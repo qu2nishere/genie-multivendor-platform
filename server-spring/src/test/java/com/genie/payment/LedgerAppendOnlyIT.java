@@ -14,9 +14,11 @@ class LedgerAppendOnlyIT extends IntegrationTestBase {
     @Test
     void ledgerRowsCannotBeUpdatedOrDeleted() {
         String ref = "test-" + UUID.randomUUID();
+        // một cặp cân (Nợ = Có) để đối soát đêm không báo lệch vì dữ liệu của test này
         jdbc.update("INSERT INTO financial_ledger (event_type, reference_id, account, debit, credit, balance_after, created_at) "
-                + "VALUES ('ESCROW_IN', ?, 'BANK', 1000, 0, 1000, now())", ref);
-        Long seq = jdbc.queryForObject("SELECT seq FROM financial_ledger WHERE reference_id = ?", Long.class, ref);
+                + "VALUES ('ESCROW_IN', ?, 'TEST_DEBIT', 1000, 0, 1000, now()), "
+                + "('ESCROW_IN', ?, 'TEST_CREDIT', 0, 1000, -1000, now())", ref, ref);
+        Long seq = jdbc.queryForObject("SELECT min(seq) FROM financial_ledger WHERE reference_id = ?", Long.class, ref);
 
         assertThatThrownBy(() -> jdbc.update("UPDATE financial_ledger SET debit = 1 WHERE seq = ?", seq))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("chỉ ghi thêm");
