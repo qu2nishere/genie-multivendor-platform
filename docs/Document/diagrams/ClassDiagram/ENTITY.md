@@ -4514,6 +4514,12 @@ Khi ngân hàng yêu cầu khách nhập OTP, giao dịch chưa thành công cũ
 
 ---
 
+**Hiện thực plan C3 (2026-11-29 — `V28`)**
+
+* Một phiên checkout nhiều shop thanh toán **một lần** → giao dịch gắn `checkoutSessionId` (đã có từ `V6`, phép XOR với `orderId`); một phiên có thể có nhiều giao dịch (thanh toán lại / đổi phương thức), tối đa **một** `SUCCESS`. Giao dịch `PENDING` bị thay bằng giao dịch mới → `CANCELLED`.
+* **Mã thanh toán** `TR{id}` (suy từ `id`, không lưu cột riêng) dùng chung làm `vnp_TxnRef` của VNPay và **nội dung chuyển khoản** VietQR; `idempotencyKey = "PAY-" + UUID`.
+* Thêm cột `returnUrl` (NULLABLE, ≤ 500) — địa chỉ trang kết quả của web mà `GET /payments/vnpay/return` chuyển hướng về (chỉ chấp nhận origin nằm trong `genie.security.cors-origins`).
+
 ## 6.2. `PaymentRefund` — Giao dịch hoàn tiền qua cổng
 Bảng: `payment_refunds`
 
@@ -5224,6 +5230,35 @@ Sổ cái là nơi duy nhất trả lời được: *"Tháng này sàn thu bao n
 
 > **Đơn COD:** tiền GHN chuyển về (webhook SePay) ghi `ESCROW_IN` với `referenceId` là mã đối soát COD của GHN — cùng một sổ cái cho cả online và COD (màn "Sổ cái tài chính" của Admin, UC-PAY-06).
 
+**f) Hiện thực plan C3 (2026-11-29) — danh mục tài khoản & bút toán**
+
+`account` lưu tên một giá trị của enum `LedgerAccount`:
+
+| Tài khoản | Ý nghĩa |
+|---|---|
+| `GATEWAY_CLEARING` | Tiền khách đã trả qua VNPay, cổng chưa chuyển về tài khoản sàn |
+| `BANK` | Tiền đã vào tài khoản ngân hàng của sàn (VietQR qua SePay, COD hãng chuyển về) |
+| `COD_RECEIVABLE` | Tiền thu hộ COD hãng vận chuyển đang giữ |
+| `ESCROW_LIABILITY` | Nợ phải trả trong ký quỹ (tiền hàng của shop chưa giải ngân) |
+| `VENDOR_PAYABLE` | Số dư ví shop (nợ phải trả shop, chờ rút) |
+| `COMMISSION_REVENUE` | Doanh thu hoa hồng |
+| `SHIPPING_PAYABLE` | Phí vận chuyển phải trả hãng |
+| `MARKETING_EXPENSE` | Chi phí sàn tài trợ: voucher sàn, freeship, Điểm |
+| `GATEWAY_FEE_EXPENSE` | Phí cổng thanh toán sàn chịu |
+| `CUSTOMER_REFUND_PAYABLE` | Tiền phải hoàn cho khách (C8) |
+
+Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với thay đổi nghiệp vụ; `balanceAfter` = số dư lũy kế của **tài khoản đó** tính theo Nợ − Có):
+
+| Khi nào | Nợ | Có |
+|---|---|---|
+| Thanh toán online thành công (mỗi đơn con) | `GATEWAY_CLEARING` (VNPay) / `BANK` (VietQR) = `grandTotal` · `MARKETING_EXPENSE` = voucher sàn (`PLATFORM_VOUCHER`), freeship (`FREESHIP_COST`), Điểm (`COIN_COST`) | `ESCROW_LIABILITY` = `grossAmount` · `SHIPPING_PAYABLE` = `shippingFee` |
+| Phí cổng (khi cấu hình `> 0`) | `GATEWAY_FEE_EXPENSE` | `GATEWAY_CLEARING` |
+| Giải ngân (UC-PAY-07) | `ESCROW_LIABILITY` = hoa hồng (`COMMISSION`) + `shopShippingSubsidy` + `netAmount` (`ESCROW_RELEASE`) | `COMMISSION_REVENUE` · `SHIPPING_PAYABLE` · `VENDOR_PAYABLE` (`PAYOUT_ACCRUE`) |
+
+Đẳng thức của mỗi đơn: `grandTotal + voucher sàn + freeship + Điểm = grossAmount + shippingFee` (C2 tính `grandTotal`), nên `ESCROW_LIABILITY` của một đơn về **0** sau khi giải ngân. Chi phí sàn tài trợ ghi **lúc tiền vào** (không đợi giải ngân) để nhóm bút toán thanh toán luôn cân.
+
+**Bất biến:** migration `V28` thêm trigger `trg_financial_ledger_append_only` (`BEFORE UPDATE OR DELETE` → lỗi) — TLCN dùng một tài khoản CSDL nên không tách quyền `INSERT, SELECT` được. Ghi qua `LedgerPoster` (bắt buộc chạy trong transaction nghiệp vụ, khóa tư vấn theo tài khoản để `balanceAfter` không lệch khi hai nhóm ghi song song). Đối soát hằng đêm (02:00 giờ VN): hash ví, Σ Nợ = Σ Có theo từng `referenceId`, số dư ví = Σ `wallet_transactions` → lệch thì báo `ESCROW_DISCREPANCY` cho Admin.
+
 ---
 
 ## 6.8. `CodRemittance` — Phiên đối soát tiền thu hộ COD
@@ -5299,6 +5334,40 @@ public class CodRemittance {
 ---
 
 # 7. NHÓM VẬN CHUYỂN
+
+## 6.9. `BankTransaction` — Sổ giao dịch ngân hàng (webhook SePay) *(bổ sung plan C3, `V28`)*
+
+Mỗi biến động tài khoản ngân hàng của sàn mà SePay báo về là **một dòng** — ghi **trước** khi khớp nghiệp vụ, chống trùng bằng `sepayId` (UNIQUE). Dùng chung cho mọi chuỗi: tiền vào `TR{id}` (thanh toán VietQR — C3), tiền vào từ hãng vận chuyển (đối soát COD — C4), tiền ra `TRRF{id}` (hoàn tiền — C8), tiền ra `TRWD{id}` (rút tiền — C9).
+
+```java
+@Entity @Table(name = "bank_transactions")
+public class BankTransaction {
+    private Long id;
+    private Long sepayId;                 // UNIQUE — `id` của SePay (webhook gửi lại → bỏ qua)
+    private TransferType transferType;    // IN | OUT
+    private BigDecimal amount;            // transferAmount
+    private String content;               // NULLABLE — nội dung chuyển khoản gốc
+    private String code;                  // NULLABLE — mã SePay tự nhận diện (trường `code`)
+    private String referenceCode;         // NULLABLE — mã giao dịch ngân hàng
+    private String accountNumber;         // NULLABLE — số tài khoản của sàn nhận / chi
+    private String gateway;               // NULLABLE — tên ngân hàng (SePay)
+    private OffsetDateTime transactionDate;
+    private BankTransferMatchType matchedType; // NULLABLE — PAYMENT | COD_REMITTANCE | REFUND | WITHDRAWAL
+    private Long matchedId;               // NULLABLE — id đối tượng đã khớp
+    private BankTransactionStatus status; // MATCHED | UNMATCHED | IGNORED
+    private String note;                  // NULLABLE — lý do không khớp (AMOUNT_MISMATCH, NO_CODE, LATE_PAYMENT_REFUND…)
+    private String rawJson;               // JSONB — body webhook nguyên văn
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
+
+    public void matched(BankTransferMatchType type, long id) { … }   // → MATCHED
+    public void unmatched(String note) { … }                          // → UNMATCHED
+}
+```
+
+Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TR\d+`. Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Lệch tiền / không có mã / phiên đã tự hủy → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+
+---
 
 ## 7.1. `ShipmentTracking` — Vận đơn
 Bảng: `shipment_trackings`
@@ -8129,6 +8198,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ---
 
 ## CHANGELOG
+
+### TLCN v1.7 — 2026-11-29 (chuỗi C3 Thanh toán & ký quỹ — `V28`)
+- Nhóm 6: `PaymentTransaction` thêm `returnUrl`, mã thanh toán `TR{id}`, phương thức `cancel()`; `EscrowLedger` thêm `openCod()`, `holdOnline()`, `releaseNow()`; mục 6.7 f) danh mục tài khoản `LedgerAccount`, bảng bút toán, trigger chỉ ghi thêm; **6.9 mới `BankTransaction`** (sổ webhook SePay dùng chung C3 / C4 / C8 / C9). Plan `plan/2026-11-28/server-spring/plan_thanh_toan_ky_quy_c3.md`.
 
 ### TLCN v1.6 — 2026-11-26 (cụm B5 Voucher, B6 Chat & realtime, UC-NOT-05 — `V27`)
 - Nhóm 10: `PlatformNotification` thêm `dispatchedAt` + `isDispatched()`, `isScheduled()`, `dispatch()`; `NotificationType` thêm `CHAT_MESSAGE` (16 → 17) và bảng nhóm hiển thị `category`.

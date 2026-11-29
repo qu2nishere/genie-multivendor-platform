@@ -1299,6 +1299,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** Không có.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Phương thức của TLCN: **VNPay, chuyển khoản VietQR (SePay), COD** (COD dùng chung mô hình ký quỹ — escrow `PENDING_FUNDING` tới khi GHN đối soát). MoMo / ZaloPay / thẻ quốc tế / BNPL thuộc bản DATN.
+- **Hiện thực (plan C3, 2026-11-29):** một **mã thanh toán** `TR{id}` (theo `payment_transactions.id`) dùng chung làm `vnp_TxnRef` VNPay và nội dung chuyển khoản VietQR (thay cho `vnp_TxnRef = checkoutSessionId` — VNPay không cho trùng `TxnRef` nên mỗi lần thanh toán lại là một giao dịch mới). Giao dịch gắn **phiên** (`checkout_session_id`); gửi lại cùng `Idempotency-Key` trả đúng giao dịch đang chờ. `return_url` phải cùng origin với web của sàn. Máy dev chạy `PAYMENT_MODE=stub` (trang giả lập VNPay + endpoint giả lập SePay đi qua đúng đường IPN / webhook thật).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1336,6 +1337,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi nhận ký quỹ (Escrow) & Khấu trừ hoa hồng (`UC-PAY-05`); `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Bắt buộc kiểm tra Idempotency để chống Race Condition khi người dùng bấm quay lại từ trình duyệt (Return URL) cùng lúc với server-to-server IPN.
+- **Hiện thực (plan C3, 2026-11-29):** IPN khóa dòng giao dịch và phiên (`FOR UPDATE`) — chạy cùng lúc với Return / IPN gửi lại / cron hủy phiên vẫn chỉ ghi nhận một lần. **Thanh toán thất bại không nhả giữ chỗ** (thay câu b7 "hoàn kho"): khách còn thanh toán lại được tới hết 15 phút, cron UC-ORD-08 nhả khi hết hạn. Mọi webhook SePay ghi `bank_transactions` trước khi khớp; tiền về khi đơn đã `AUTO_CANCELLED` → ghi `UNMATCHED` (`LATE_PAYMENT_REFUND`) + báo Admin để hoàn tay (máy trạng thái không cho đơn đã hủy sống lại); tiền về khi phiên quá hạn nhưng cron chưa chạy → giữ chỗ lại, đủ hàng thì xác nhận như thành công.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1366,6 +1368,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tiền ký quỹ không được phép rút cho đến khi đơn hoàn tất hoặc hết thời gian khiếu nại.
+- **Hiện thực (plan C3, 2026-11-29):** ký quỹ đọc số đã chụp ở `order_items` (không tính lại tỷ lệ): `gross = Σ gross_amount`, `commission = Σ commission_amount`; `shop_shipping_subsidy` = phí ship shop tự chịu khi đơn đạt ngưỡng freeship của shop (chụp vào phiên checkout lúc đặt); `net = gross − commission − shop_shipping_subsidy`. Đơn online: ký quỹ tạo lúc thanh toán thành công (`HELD`); COD: tạo ngay lúc đặt (`PENDING_FUNDING`).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1390,6 +1393,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** được bao gồm bởi `UC-PAY-05`, `UC-PAY-07`, `UC-ADM-05`, `UC-SUP-04`, `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).
+- **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1414,6 +1418,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Commit transaction. Gửi thông báo đẩy đến Vendor Portal.
   4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và chi phí sàn tài trợ của đơn (`PLATFORM_VOUCHER`, `FREESHIP_COST`, `COIN_COST`) — UC-PAY-06.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-ORD-12`.
+- **Hiện thực (plan C3, 2026-11-29):** cron 15 phút chọn ký quỹ `HELD` có `release_eligible_at <= now` và đơn `COMPLETED` (`FOR UPDATE SKIP LOCKED`, lô 100, mỗi ký quỹ một transaction); `EscrowFacade.releaseNow` dùng chung cho UC-ORD-11 / 12. Ví shop khóa dòng + `balance_hash` HMAC, mỗi lần cộng một dòng `wallet_transactions`; hai lượt giải ngân song song chỉ cộng một lần.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
