@@ -133,6 +133,13 @@ public enum ErrorCode {
     // ===== Gian hàng — trang shop công khai (API_SPEC 5.11, 15 — UC-CAT-16) =====
     SHOP_UNAVAILABLE("GNE-VND-4041", HttpStatus.NOT_FOUND, "Gian hàng không tồn tại hoặc đã ngừng hoạt động."),
 
+    // ===== Thanh toán & ký quỹ (API_SPEC 6.10–6.12, 12.1, 15 — UC-PAY-01/03/05/07; plan C3 E02.03) =====
+    PAYMENT_GATEWAY_REJECTED("GNE-PAY-4021", HttpStatus.PAYMENT_REQUIRED, "Cổng thanh toán từ chối giao dịch."),
+    PAYMENT_SESSION_NOT_FOUND("GNE-PAY-4041", HttpStatus.NOT_FOUND, "Không tìm thấy phiên thanh toán."),
+    PAYMENT_ALREADY_PROCESSED("GNE-PAY-4092", HttpStatus.CONFLICT, "Giao dịch đã được xử lý trước đó."),
+    ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
+    PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
+
     // ===== Đơn hàng / tồn kho (giữ từ khung ban đầu) =====
     OUT_OF_STOCK("GNE-INV-4090", HttpStatus.CONFLICT, "Sản phẩm đã hết hàng."),
     FLASH_SALE_SOLD_OUT("GNE-INV-4091", HttpStatus.CONFLICT, "Suất Flash Sale đã hết."),

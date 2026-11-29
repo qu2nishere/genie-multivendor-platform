@@ -49,7 +49,10 @@ public class PaymentTransaction {
     private PaymentStatus status;             // PENDING / REQUIRES_ACTION / SUCCESS / FAILED / EXPIRED / REFUNDED / PARTIALLY_REFUNDED / CANCELLED
 
     @Column(columnDefinition = "TEXT")
-    private String webhookPayload;            // NULLABLE — JSON THÔ cổng thanh toán gửi về, giữ nguyên để đối soát
+    private String webhookPayload;
+
+    @Column(length = 500)
+    private String returnUrl;                 // NULLABLE — trang kết quả của web mà Return URL VNPay chuyển về (plan C3 D3; V28)            // NULLABLE — JSON THÔ cổng thanh toán gửi về, giữ nguyên để đối soát
 
     @Version
     @Column(nullable = false)
@@ -60,6 +63,32 @@ public class PaymentTransaction {
     private OffsetDateTime createdAt;          // Thời điểm khởi tạo giao dịch
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
+
+    /** Tiền tố mã thanh toán dùng chung VNPay ({@code vnp_TxnRef}) và nội dung chuyển khoản VietQR (plan C3 D2). */
+    public static final String CODE_PREFIX = "TR";
+
+    /** Giao dịch mới cho một phiên checkout (plan C3 D1–D2) — {@code idempotencyKey} ngẫu nhiên, mã {@code TR{id}} suy từ id. */
+    public static PaymentTransaction forSession(long sessionId, PaymentMethod method, BigDecimal amount, String returnUrl) {
+        return PaymentTransaction.builder().checkoutSessionId(sessionId).paymentMethod(method).amount(amount)
+                .idempotencyKey("PAY-" + UUID.randomUUID()).status(PaymentStatus.PENDING).returnUrl(returnUrl).build();
+    }
+
+    /** Mã thanh toán {@code TR{id}} — UC-PAY-01 */
+    public String paymentCode() {
+        return CODE_PREFIX + this.id;
+    }
+
+    /** Giao dịch còn chờ cổng báo kết quả */
+    public boolean isPending() {
+        return this.status == PaymentStatus.PENDING || this.status == PaymentStatus.REQUIRES_ACTION;
+    }
+
+    /** Bị thay bằng giao dịch mới (thanh toán lại / đổi phương thức — API 6.12) hoặc phiên đã kết thúc — UC-PAY-01 */
+    public void cancel(String reason) {
+        if (!isPending()) return;
+        this.status = PaymentStatus.CANCELLED;
+        this.webhookPayload = "{\"reason\":\"" + reason + "\"}";
+    }
 
     /** Ghi nhận IPN thành công (idempotent) — UC-PAY-03 */
     public void markSuccess(String gatewayTxId, String payload) {
