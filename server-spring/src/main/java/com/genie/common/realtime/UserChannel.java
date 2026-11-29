@@ -22,6 +22,9 @@ public class UserChannel {
     /** Tin nhắn / đã xem / đang gõ của chat (API_SPEC 13; UC-SOC-01, UC-SOC-02). */
     public static final String CHAT = "/queue/chat";
 
+    /** Kết quả thanh toán của phiên checkout — màn VietQR / trang kết quả tự chuyển (API_SPEC 13; UC-PAY-03; plan C3 D17). */
+    public static final String PAYMENTS = "/queue/payments";
+
     /** Kênh chung: thông báo sàn {@code target = ALL} (API_SPEC 13) — client nào đã đăng nhập cũng đăng ký được. */
     public static final String PLATFORM_TOPIC = "/topic/platform";
 

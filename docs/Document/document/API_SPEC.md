@@ -1351,7 +1351,7 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
 *Hiện thực cổng thanh toán (plan C3 — 2026-11-29):*
 - Mỗi lần khởi tạo là một bản ghi `payment_transactions` gắn **phiên** (không gắn đơn con); **mã thanh toán** `TR{id}` dùng làm `vnp_TxnRef` của VNPay và nội dung chuyển khoản VietQR (`transfer_content`). Gửi lại 6.10 cùng `Idempotency-Key` → trả lại **đúng** giao dịch đang chờ (không tạo giao dịch mới).
 - Khối `payment` thêm `status` (`PENDING`, `SUCCESS`, `FAILED`, `CANCELLED`, `EXPIRED`); VietQR thêm `qr_image_url` (ảnh QR do `qr.sepay.vn` dựng — web hiện ảnh này), `qr_payload` là chuỗi VietQR chuẩn EMVCo (có CRC) để app ngân hàng quét được.
-- `return_url` phải cùng origin với web của sàn (`genie.security.cors-origins`) — khác → `422 GNE-VAL-4220` (`errors[].field = return_url`), chống chuyển hướng mở.
+- `return_url` phải cùng origin với web của sàn (`genie.security.cors-origins`) — khác origin / trống → dùng trang kết quả mặc định `{PUBLIC_WEB_URL}/checkout/result` (chống chuyển hướng mở; không chặn đặt hàng vì đơn đã được tạo trước khi dựng khối `payment`).
 - Máy dev / test (`PAYMENT_MODE=stub`): `payment_url` trỏ tới trang **giả lập VNPay** của backend (`/api/v1/dev/payments/vnpay/pay?…` — tham số và chữ ký đúng chuẩn VNPay); trang đó gọi đúng đường IPN + Return như cổng thật. `PAYMENT_MODE=http` → URL sandbox / thật của VNPay.
 
 ### 6.11 `GET /me/checkout-sessions/{id}` — Kết quả đặt hàng / trạng thái thanh toán

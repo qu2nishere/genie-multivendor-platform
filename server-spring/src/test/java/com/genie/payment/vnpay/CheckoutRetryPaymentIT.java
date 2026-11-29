@@ -1,0 +1,136 @@
+package com.genie.payment.vnpay;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.genie.payment.PaymentTestSupport;
+import com.genie.support.OrderTestData;
+import java.time.Duration;
+import java.util.Map;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** UC-PAY-01 luồng thay thế — thanh toán lại / đổi phương thức (API 6.12; plan C3 D6, E05.08) + trang giả lập VNPay. */
+class CheckoutRetryPaymentIT extends PaymentTestSupport {
+
+    private ResultActions repay(long user, long session, String method, String key) throws Exception {
+        var req = post("/api/v1/me/checkout-sessions/" + session + "/payments").header(HttpHeaders.AUTHORIZATION, auth(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payment_method\":\"" + method + "\",\"return_url\":\"http://localhost:4321/checkout/result\"}");
+        if (key != null) {
+            req.header("Idempotency-Key", key);
+        }
+        return mvc.perform(req);
+    }
+
+    @Test
+    void failedThenRetryCreatesANewTransactionThatCanSucceed() throws Exception {
+        Placed p = placeOneShop("VNPAY", 150_000);
+        String first = latestCode(p.sessionId());
+        ipn(vnpayCallback(first, p.amount(), false)).andExpect(jsonPath("$.RspCode").value("00"));
+
+        repay(p.buyer(), p.sessionId(), "VNPAY", OrderTestData.key()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.payment.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payment.payment_url").value(Matchers.containsString("vnp_TxnRef=TR")));
+        String second = latestCode(p.sessionId());
+        assertThat(second).isNotEqualTo(first);
+        assertThat(txStatus(first)).isEqualTo("FAILED");
+
+        ipn(vnpayCallback(second, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
+                .isEqualTo("COMPLETED");
+        // phiên đã xong → thanh toán lại bị chặn
+        repay(p.buyer(), p.sessionId(), "VIETQR", OrderTestData.key()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GNE-PAY-4094"));
+    }
+
+    @Test
+    void switchingMethodCancelsThePendingTransaction() throws Exception {
+        Placed p = placeOneShop("VNPAY", 60_000);
+        String first = latestCode(p.sessionId());
+
+        repay(p.buyer(), p.sessionId(), "VIETQR", OrderTestData.key()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.payment.method").value("VIETQR"))
+                .andExpect(jsonPath("$.data.payment.vietqr.transfer_content").value(Matchers.startsWith("TR")))
+                .andExpect(jsonPath("$.data.payment.vietqr.qr_payload").value(Matchers.startsWith("000201")))
+                .andExpect(jsonPath("$.data.payment.vietqr.qr_image_url").value(Matchers.startsWith("https://qr.sepay.vn/img")));
+        assertThat(txStatus(first)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT payment_method FROM orders WHERE checkout_session_id = ?", String.class,
+                p.sessionId())).isEqualTo("VIETQR");
+        // VNPay báo thành công cho giao dịch đã hủy → 02, không chốt đơn
+        ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
+                .isEqualTo("PAYMENT_PENDING");
+    }
+
+    @Test
+    void switchingToCodCompletesTheSessionAndOpensCodEscrow() throws Exception {
+        Placed p = placeOneShop("VNPAY", 110_000);
+        String first = latestCode(p.sessionId());
+
+        repay(p.buyer(), p.sessionId(), "COD", OrderTestData.key()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.payment.method").value("COD"));
+        assertThat(txStatus(first)).isEqualTo("CANCELLED");
+        assertThat(data.stock(p.a().variantId())).isEqualTo(9);
+        assertThat(data.reserved(p.a().variantId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT e.status FROM escrow_ledgers e JOIN orders o ON o.id = e.order_id WHERE "
+                + "o.checkout_session_id = ?", String.class, p.sessionId())).isEqualTo("PENDING_FUNDING");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'NEW_ORDER_FOR_VENDOR'",
+                Integer.class, p.a().vendorUserId())).isEqualTo(1);
+    }
+
+    @Test
+    void retryIsGuardedByOwnershipExpiryAndIdempotencyKey() throws Exception {
+        Placed p = placeOneShop("VNPAY", 50_000);
+        repay(buyer(), p.sessionId(), "VNPAY", OrderTestData.key()).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("GNE-PAY-4041"));
+        repay(p.buyer(), p.sessionId(), "VNPAY", null).andExpect(status().isUnprocessableEntity());
+        clock.advance(Duration.ofMinutes(16));
+        repay(p.buyer(), p.sessionId(), "VNPAY", OrderTestData.key()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GNE-INV-4093"));
+    }
+
+    @Test
+    void devGatewayPageRunsTheRealIpnAndReturnFlow() throws Exception {
+        Placed p = placeOneShop("VNPAY", 95_000);
+        String url = json(mvc.perform(get("/api/v1/me/checkout-sessions/" + p.sessionId())
+                .header(HttpHeaders.AUTHORIZATION, auth(p.buyer()))).andReturn(), "$.data.payment.payment_url");
+        Map<String, String> query = decodeQuery(url);
+
+        String html = mvc.perform(withParams(get("/api/v1/dev/payments/vnpay/pay"), query)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains("id=\"pay-success\"").contains(latestCode(p.sessionId()));
+
+        mvc.perform(post("/api/v1/dev/payments/vnpay/complete").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("txn_ref", latestCode(p.sessionId())).param("amount", String.valueOf(p.amount()))
+                        .param("order_info", "Thanh toan").param("result", "success"))
+                .andExpect(status().isFound())
+                .andExpect(header().string(HttpHeaders.LOCATION, Matchers.startsWith(
+                        "http://localhost:8080/api/v1/payments/vnpay/return?vnp_Amount=")));
+        assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
+                .isEqualTo("COMPLETED");
+
+        // chữ ký sai ở trang giả lập → 400
+        query.put("vnp_SecureHash", "0".repeat(128));
+        mvc.perform(withParams(get("/api/v1/dev/payments/vnpay/pay"), query)).andExpect(status().isBadRequest());
+    }
+
+    /** Tách query string như servlet container ({@code +} = khoảng trắng, giải mã %XX). */
+    private static Map<String, String> decodeQuery(String url) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (String pair : url.substring(url.indexOf('?') + 1).split("&")) {
+            int i = pair.indexOf('=');
+            m.put(java.net.URLDecoder.decode(pair.substring(0, i), java.nio.charset.StandardCharsets.UTF_8),
+                    java.net.URLDecoder.decode(pair.substring(i + 1), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return m;
+    }
+}
