@@ -3,39 +3,154 @@ package com.genie.order.checkout.application;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.genie.common.audit.AuditAction;
+import com.genie.common.audit.AuditActor;
+import com.genie.common.audit.AuditLogger;
+import com.genie.common.security.ClientInfo;
 import com.genie.order.checkout.domain.CheckoutSession;
 import com.genie.order.checkout.domain.CheckoutSessionRepository;
+import com.genie.order.checkout.domain.SessionStatus;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderItemRepository;
 import com.genie.order.order.domain.OrderRepository;
+import com.genie.order.order.domain.OrderStatus;
+import com.genie.order.order.event.OrderPaidEvent;
+import com.genie.order.reservation.application.ReservationService;
+import com.genie.order.reservation.domain.StockReservation;
+import com.genie.order.reservation.domain.StockReservationRepository;
+import com.genie.order.reservation.domain.StockReservationStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * {@code ModuleBoundaryTest} chỉ cho module khác chạm {@code order..application} — facade này trả DTO thuần
- * ({@link OrderMoney}), không lộ entity {@code Order}.
+ * ({@link OrderMoney}, {@link SessionInfo}, {@link SessionPaid}), không lộ entity {@code Order}.
  */
 @Component
 public class OrderPaymentFacade {
 
+    /** Phiên checkout nhìn từ phía thanh toán. {@code status} ∈ {@code INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED}. */
+    public record SessionInfo(long id, String code, long userId, String status, String paymentMethod, long totalAmount,
+                              OffsetDateTime expiresAt) {
+        public boolean awaitingPayment() {
+            return "INITIATED".equals(status) || "PAYMENT_PENDING".equals(status);
+        }
+    }
+
+    /** Kết quả ghi nhận đã trả tiền cho cả phiên. */
+    public enum PaidResult {
+        /** Đã chốt: mọi đơn con {@code PAID}, tồn kho trừ cứng, phiên {@code COMPLETED}. */
+        PAID,
+        /** Phiên đã {@code COMPLETED} trước đó (vd giao dịch khác của cùng phiên đã thành công) — không đổi gì. */
+        ALREADY_COMPLETED,
+        /** Phiên đã hết hạn / đơn đã tự hủy, giữ chỗ đã nhả — không hồi sinh được (plan C3 D10): sàn phải hoàn tiền. */
+        LATE
+    }
+
+    public record SessionPaid(PaidResult result, long userId, List<OrderMoney> orders) {
+    }
+
     private final OrderRepository orders;
     private final OrderItemRepository items;
     private final CheckoutSessionRepository sessions;
+    private final StockReservationRepository reservations;
+    private final ReservationService reservationService;
+    private final AuditLogger audit;
+    private final ApplicationEventPublisher events;
     private final ObjectMapper json;
 
     public OrderPaymentFacade(OrderRepository orders, OrderItemRepository items, CheckoutSessionRepository sessions,
-                              ObjectMapper json) {
+                              StockReservationRepository reservations, ReservationService reservationService,
+                              AuditLogger audit, ApplicationEventPublisher events, ObjectMapper json) {
         this.orders = orders;
         this.items = items;
         this.sessions = sessions;
+        this.reservations = reservations;
+        this.reservationService = reservationService;
+        this.audit = audit;
+        this.events = events;
         this.json = json;
+    }
+
+    /** Thông tin phiên để thanh toán (rỗng khi không có). */
+    @Transactional(readOnly = true)
+    public Optional<SessionInfo> session(long sessionId) {
+        return sessions.findById(sessionId).map(s -> {
+            List<Order> list = orders.findByCheckoutSessionIdOrderByIdAsc(sessionId);
+            String method = list.isEmpty() || list.get(0).getPaymentMethod() == null ? null
+                    : list.get(0).getPaymentMethod().name();
+            return new SessionInfo(s.getId(), OrderCodeGenerator.sessionCode(s.getId()), s.getUserId(), s.getStatus().name(),
+                    method, money(s.getTotalAmount()), s.getExpiresAt());
+        });
+    }
+
+    /**
+     * Cổng thanh toán báo đã nhận đủ tiền cho phiên (UC-PAY-03 b7). Khóa phiên {@code FOR UPDATE} (cron hủy phiên dùng
+     * {@code SKIP LOCKED} nên không chạy đè): còn chờ → chốt giữ chỗ (trừ tồn cứng), mọi đơn con {@code PAID}, phiên
+     * {@code COMPLETED}, nhật ký {@code ORDER_STATUS_CHANGED}, phát {@link OrderPaidEvent}. Chạy trong transaction của IPN.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public SessionPaid markSessionPaid(long sessionId, OffsetDateTime now) {
+        CheckoutSession s = sessions.lockById(sessionId)
+                .orElseThrow(() -> new IllegalStateException("Không có phiên checkout " + sessionId));
+        List<Order> list = orders.findByCheckoutSessionIdOrderByIdAsc(sessionId);
+        List<Long> ids = list.stream().map(Order::getId).toList();
+        if (s.getStatus() == SessionStatus.COMPLETED) {
+            return new SessionPaid(PaidResult.ALREADY_COMPLETED, s.getUserId(), moneyOf(ids));
+        }
+        List<StockReservation> held = ids.isEmpty() ? List.of()
+                : reservations.findByOrderIdInOrderByProductVariantIdAsc(ids);
+        boolean awaiting = s.getStatus() == SessionStatus.INITIATED || s.getStatus() == SessionStatus.PAYMENT_PENDING;
+        if (!awaiting || list.stream().anyMatch(o -> o.getStatus() != OrderStatus.PENDING_PAYMENT)
+                || held.stream().anyMatch(r -> r.getStatus() != StockReservationStatus.ACTIVE)) {
+            return new SessionPaid(PaidResult.LATE, s.getUserId(), moneyOf(ids));
+        }
+        reservationService.confirmAll(held);
+        for (Order o : list) {
+            o.markPaid(now);
+            orders.save(o);
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("order_code", o.getOrderCode());
+            details.put("from", OrderStatus.PENDING_PAYMENT.name());
+            details.put("to", OrderStatus.PAID.name());
+            details.put("reason", "PAYMENT_CONFIRMED");
+            details.put("payment_method", o.getPaymentMethod() == null ? null : o.getPaymentMethod().name());
+            audit.record(AuditAction.ORDER_STATUS_CHANGED, AuditActor.SYSTEM, String.valueOf(o.getId()), details,
+                    ClientInfo.system(), true);
+            events.publishEvent(new OrderPaidEvent(o.getId(), o.getOrderCode(), sessionId, o.getCustomerId(),
+                    o.getVendorId(), o.getPaymentMethod() == null ? null : o.getPaymentMethod().name(), now));
+        }
+        s.complete(now);
+        sessions.save(s);
+        return new SessionPaid(PaidResult.PAID, s.getUserId(), moneyOf(ids));
+    }
+
+    /**
+     * Cổng báo một lần thanh toán thất bại / khách hủy (UC-PAY-03 b7; plan C3 D7): đơn giữ {@code PENDING_PAYMENT}
+     * ({@code payment_status = FAILED}), phiên vẫn chờ — khách thanh toán lại được tới hết giữ chỗ; cron UC-ORD-08 nhả khi hết hạn.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markSessionPaymentFailed(long sessionId) {
+        sessions.lockById(sessionId).ifPresent(s -> {
+            for (Order o : orders.findByCheckoutSessionIdOrderByIdAsc(sessionId)) {
+                if (o.getStatus() == OrderStatus.PENDING_PAYMENT) {
+                    o.markPaymentFailed();
+                    orders.save(o);
+                }
+            }
+        });
     }
 
     /** Số tiền của các đơn con (giữ thứ tự id tăng dần). */

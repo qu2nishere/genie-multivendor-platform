@@ -98,7 +98,9 @@ class CheckoutSessionIT extends CheckoutTestSupport {
         place(u, addr, "VNPAY", l).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("PAYMENT_PENDING"))
                 .andExpect(jsonPath("$.data.payment.method").value("VNPAY"))
-                .andExpect(jsonPath("$.data.payment.payment_url").value(Matchers.nullValue()));
+                // C3 đã cài cổng thật: chế độ stub trả URL trang giả lập VNPay (plan C3 D3)
+                .andExpect(jsonPath("$.data.payment.payment_url").value(
+                        Matchers.startsWith("http://localhost:8080/api/v1/dev/payments/vnpay/pay?")));
         assertThat(data.reserved(s.variantId())).isEqualTo(2);
         assertThat(data.stock(s.variantId())).isEqualTo(5);
         // giữ chỗ 15 phút tính theo đồng hồ hệ thống (Clock) — cùng hạn với phiên

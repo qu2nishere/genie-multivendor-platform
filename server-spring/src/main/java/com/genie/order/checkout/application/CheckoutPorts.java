@@ -22,7 +22,7 @@ public class CheckoutPorts {
     @Bean
     @ConditionalOnMissingBean(PaymentInitiator.class)
     PaymentInitiator stubPaymentInitiator() {
-        return request -> new PaymentInitiator.Payment(request.method().name(), null, null);
+        return request -> new PaymentInitiator.Payment(request.method().name(), null, null, "PENDING");
     }
 
     /** C2 chưa trừ voucher / Điểm / suất Flash Sale nên hủy phiên không có gì để hoàn (C6 cài bản thật). */

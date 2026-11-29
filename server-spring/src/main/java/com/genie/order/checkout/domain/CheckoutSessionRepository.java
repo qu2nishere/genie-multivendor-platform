@@ -24,4 +24,8 @@ public interface CheckoutSessionRepository extends JpaRepository<CheckoutSession
             WHERE id = :id AND status IN ('INITIATED', 'PAYMENT_PENDING') AND expires_at <= :now
             FOR UPDATE SKIP LOCKED""", nativeQuery = true)
     Optional<CheckoutSession> lockIfExpired(@Param("id") long id, @Param("now") OffsetDateTime now);
+
+    /** Khóa phiên khi cổng thanh toán báo kết quả (chờ nếu luồng khác đang giữ) — UC-PAY-03; plan C3 D4. */
+    @Query(value = "SELECT * FROM checkout_sessions WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<CheckoutSession> lockById(@Param("id") long id);
 }

@@ -134,7 +134,19 @@ public class CheckoutService {
     public CheckoutView get(long userId, long sessionId) {
         CheckoutSession s = sessions.findById(sessionId).filter(x -> x.getUserId() == userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên đặt hàng."));
-        return view(s, orders.findByCheckoutSessionIdOrderByIdAsc(s.getId()));
+        CheckoutView v = view(s, orders.findByCheckoutSessionIdOrderByIdAsc(s.getId()));
+        return v.withPayment(currentPayment(v));
+    }
+
+    /** Khối payment chỉ đọc của 6.11 (plan C3 D6): COD → chỉ method; online → giao dịch mới nhất (không tạo giao dịch). */
+    private PaymentInitiator.Payment currentPayment(CheckoutView v) {
+        if (v.paymentMethod() == null) {
+            return null;
+        }
+        if (PaymentMethod.COD.name().equals(v.paymentMethod())) {
+            return PaymentInitiator.Payment.cod();
+        }
+        return payments.current(v.id(), PaymentMethod.valueOf(v.paymentMethod()));
     }
 
     // ===================== đặt hàng =====================
