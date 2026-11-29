@@ -304,7 +304,17 @@ public class CheckoutService {
             m.put("unit_price", i.unitPrice());
             lines.add(m);
         }));
-        return write(Map.of("lines", lines, "grand_total", p.summary().grandTotal()));
+        // Phí ship shop tự chịu khi đạt ngưỡng freeship của shop — ký quỹ trừ vào tiền shop (UC-PAY-05; plan C3 D12)
+        List<Map<String, Object>> shopsJson = new ArrayList<>();
+        p.shops().forEach(s -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("vendor_id", s.vendorUserId());
+            m.put("shipping_fee", s.shippingFee() == null ? 0 : s.shippingFee());
+            m.put("base_shipping_fee", s.baseShippingFee() == null ? 0 : s.baseShippingFee());
+            m.put("free_by_shop", s.freeByShop());
+            shopsJson.add(m);
+        });
+        return write(Map.of("lines", lines, "shops", shopsJson, "grand_total", p.summary().grandTotal()));
     }
 
     private String write(Object o) {
