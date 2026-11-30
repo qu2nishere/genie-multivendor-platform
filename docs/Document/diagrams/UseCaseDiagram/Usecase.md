@@ -1772,7 +1772,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
 
@@ -1797,7 +1797,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *2a. GHN API gặp sự cố timeout:* Hệ thống giữ nguyên trạng thái `PREPARING`, báo lỗi cho người bán thử lại sau vài phút mà không làm mất thông tin đóng gói.
 - **Quan hệ Use Case:** `<<include>>` Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) (`UC-LOG-15`).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop) (`ghnOrderCode`).
 
@@ -1828,7 +1828,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng phụ — GHN hoàn hàng về shop (`returned`):** đơn chuyển `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do "giao thất bại") và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí vận chuyển hai chiều do sàn ghi nhận vào chi phí.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [ShipmentTracking](../ClassDiagram/ENTITY.md#71-shipmenttracking--vận-đơn), [ShipmentEvent](../ClassDiagram/ENTITY.md#72-shipmentevent--sự-kiện-hành-trình).
 
@@ -1854,7 +1854,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Phí ship khách đã trả ở checkout giữ nguyên; chênh lệch phí giữa các hãng do sàn hưởng / chịu (ghi `FinancialLedger` `FREESHIP_COST` khi âm).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [VendorShippingConfig](../ClassDiagram/ENTITY.md#73-vendorshippingconfig--cấu-hình-vận-chuyển-của-shop), [ShipmentTracking](../ClassDiagram/ENTITY.md#71-shipmenttracking--vận-đơn), [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop).
 
@@ -1879,7 +1879,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Từ chối đơn ảnh hưởng tỷ lệ hủy của shop (hiển thị ở UC-VND-08).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn), [StockReservation](../ClassDiagram/ENTITY.md#55-stockreservation--giữ-chỗ-tồn-kho), [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân).
 

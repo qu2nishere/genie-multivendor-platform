@@ -60,8 +60,8 @@
 | H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 3 / 4 |
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 2 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 4 / 5 |
-| H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **48 / 66** |
+| H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
+| **Tổng** | | **54** | **12** | **56 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -155,15 +155,15 @@
 
 ## H11 — Hoàn thiện use case & tick tiến độ
 
-- [ ] **H11.01** OpenAPI
-- [ ] **H11.02** `docs/web-backend-handoff.md`
-- [ ] **H11.03** Usecase.md
-- [ ] **H11.04** `CHECKLIST_TIEN_DO_UC.md`
-- [ ] **H11.05** `BAO_CAO_UC_DOC_LAP.md`
-- [ ] **H11.06** `Quản Lý UseCase.xlsx`
-- [ ] **H11.07** README ngày (mục 7)
-- [ ] **H11.C1** docs(shipping): record seller fulfillment, waybills and carrier sync as implemented
-- [ ] **H11.08** Mở 4 PR xếp chồng vào `develop` (`c4-seller-orders` → `c4-ghn-shipment` → `c4-carrier-webhook` → `c4-cod-reconciliation`).
+- [x] **H11.01** OpenAPI
+- [x] **H11.02** `docs/web-backend-handoff.md`
+- [x] **H11.03** Usecase.md
+- [x] **H11.04** `CHECKLIST_TIEN_DO_UC.md`
+- [x] **H11.05** `BAO_CAO_UC_DOC_LAP.md`
+- [x] **H11.06** `Quản Lý UseCase.xlsx`
+- [x] **H11.07** README ngày (mục 7)
+- [x] **H11.C1** docs(shipping): record seller fulfillment, waybills and carrier sync as implemented
+- [-] **H11.08** Mở 4 PR xếp chồng vào `develop` (`c4-seller-orders` → `c4-ghn-shipment` → `c4-carrier-webhook` → `c4-cod-reconciliation`).
 
 ## Ghi chú
 
@@ -189,4 +189,5 @@
 | 2026-11-30 | H07.C1 — Đối chiếu CSV với tiền vào SePay, ghi bút toán và chống đối soát lặp. | `666eb95` |
 | 2026-11-30 | H08.C1 — Nối Seller với API xử lý đơn và phiếu PDF. | `e26fd12` |
 | 2026-11-30 | H09.C1 — Nối Admin với API nhập bảng kê và đối soát. | `5742d3a` |
-| 2026-11-30 | H10.C1 — Thêm bộ yêu cầu HTTP, CSV mẫu và kịch bản nghiệm thu. | `docs(shipping): add shipping api tests and real-run scenarios` |
+| 2026-11-30 | H10.C1 — Thêm bộ yêu cầu HTTP, CSV mẫu và kịch bản nghiệm thu. | `481d446` |
+| 2026-11-30 | H11.C1 — Cập nhật trạng thái 5 use case, checklist và tài liệu bàn giao. | `docs(shipping): record seller fulfillment, waybills and carrier sync as implemented` |

@@ -493,3 +493,5 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `fetchFollowedShopIds` | shop.api.ts | `GET /me/following/shop-ids` — **đã nối** |
 | `setFollow` | shop.api.ts | `PUT /me/following/{shop_id}`<br>`DELETE /me/following/{shop_id}` — **đã nối** |
 
+### C4 · 2026-11-30
+`seller-orders` nối danh sách, chi tiết, xử lý đơn, báo giá, bàn giao và phiếu PDF. `cod-remittances` nối danh sách, chi tiết, tải CSV và xác nhận đối soát. Chênh lệch phí thật ở `shipment_trackings.shipping_fee_actual` cần được tính khi C3/C10 giải ngân và lập báo cáo.

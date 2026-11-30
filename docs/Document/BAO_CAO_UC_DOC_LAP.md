@@ -225,7 +225,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập 2026-11-28):* [`plan_van_chuyen_c4.md`](../../plan/2026-11-28/server-spring/plan_van_chuyen_c4.md) + [progress](../../plan/2026-11-28/server-spring/progress_van_chuyen_c4.md) — mã task `Hxx.yy`, 54 task + 12 task commit; nhánh xếp chồng `feature/c4-seller-orders` → `c4-ghn-shipment` → `c4-carrier-webhook` → `c4-cod-reconciliation`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
 
-*Nền từ C3 (2026-11-30):* sổ cái / ký quỹ / ví / sổ ngân hàng SePay đã có — đối soát COD cài một `BankTransferMatcher` (tiền vào từ hãng) và gọi `EscrowFacade` nạp tiền COD (`fundCod` còn để C4); giao hàng xong gọi `EscrowFacade.scheduleRelease(orderId, deliveredAt)`.
+*Tiến độ 2026-11-30, qu2nishere:* C4 đã có API, vận đơn, webhook và đối soát COD. C5 tái sử dụng OrderLifecycleService; C8 dùng ShipmentFacade.createReturn và CancellationRefunds. Chờ nghiệm thu giao diện thật.
 
 ### C5. Sau giao hàng (4 use case)
 - Khách hàng theo dõi chi tiết hành trình đơn hàng (UC-ORD-09)

@@ -49,6 +49,8 @@ progress là bảng tick + nhật ký có mã commit).
 
 **Plan 2026-11-25 C2 (giỏ → checkout, UC-ORD-01/04/06/07/08 — nhánh xếp chồng `feature/c2-cart` → `c2-shipping-fee` → `c2-checkout-preview` → `c2-checkout-session` → `c2-order-sweeper`):** `order/cart` (API 6.1–6.7, `GET /public/variants`, giới hạn 100 dòng / 999); `catalog/product/application/VariantFacade` (C2 sở hữu — đọc dòng giỏ thẳng CSDL, `reserve / release / commitSale` bằng UPDATE có điều kiện, tăng `version`); `ShopFacade.buyInfo`; `shipping/fee` (`ShippingFeeQuoter`, bảng 15k / 30k, `HttpGhnFeeClient` bật bằng biến môi trường `GHN_MODE=http` — địa giới 2 cấp gọi GHN `POST /v2/shipping-order/preview` + `is_new_to_address`, vì `/v2/shipping-order/fee` không nhận mã phường mới; shop phải có `ghn_shop_id` thật, seed dùng số giả `19000x`); `order/checkout` (`CheckoutPricer` dùng chung cho `POST /me/checkout/preview` và `POST /me/checkout-sessions`, cổng `CheckoutDiscountPolicy` / `PaymentInitiator` / `CheckoutCompensation` với bản mặc định ở `CheckoutPorts` — C6 / C3 cài thật); `common/idempotency/IdempotencyStore` (Redis `SET NX`, khóa theo người dùng); `OrderCodeGenerator` (`TR-yyyyMMdd-######`, ngày giờ VN, nối tiếp CSDL khi Redis mất khóa); `order/reservation/application/ExpiredSessionSweeper` (60 giây); `catalog/product/application/ProductOrderGuard` + `order/order/application/OrderProductGuard`, `OrderAccountDeletionBlocker`. Test dựng dữ liệu bằng `support/OrderTestData`. Web: cờ `PUBLIC_REAL_API=cart,checkout`.
 
+**C4 (2026-11-30):** Seller xử lý đơn và bàn giao qua API, phiếu PDF Code128, webhook hành trình và đối soát COD. Flyway V29, cờ web `seller-orders,cod-remittances`. Xem progress vận chuyển ngày 2026-11-28.
+
 **Plan đang chạy:** `plan/2026-11-14/auth.md` — phân hệ AUTH (9 UC, task A00–A16, quyết định D2–D22 phải chốt trước — D1 đã đóng; tick task + ghi commit vào mục 10 của file). Tiến độ theo use case toàn hệ thống (87 UC, 5 lớp GD / BE / Test / Nối / Chạy): `docs/document/CHECKLIST_TIEN_DO_UC.md`.
 
 ## 3. Lệnh hay dùng
@@ -216,6 +218,8 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 (nối mock → API), `plan/2026-11-11/web/` (plan + progress chuyển giao diện, nguyên tắc R1–R19).
 
 ## 9. Bẫy đã biết
+
+- C4: truyền thời điểm giao thực tế vào `EscrowFacade.scheduleRelease`; facade tự cộng 7 ngày. Kho seed có mã GHN giả nên chỉ dùng với chế độ stub.
 
 - Thư mục tài liệu tên `"HOÀN CHỈNH "` có dấu cách cuối — luôn đặt trong ngoặc kép.
 - `web/` đang chạy mock: sửa logic giá / voucher phải sửa cả `*.mock.ts`; checkout mock nhận `CheckoutQuote` do client tính (khi nối thật thì bỏ).

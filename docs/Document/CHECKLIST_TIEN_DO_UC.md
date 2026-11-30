@@ -22,11 +22,11 @@
 |---|---:|
 | Tổng use case | **87** |
 | Đã triển khai (backend + test + web nối API thật) | **40** |
-| Đang triển khai | **19** |
-| Chưa có backend — giao diện đã dựng trên lớp mock | **23** |
-| Chưa có backend — xử lý phía máy chủ (cron / webhook / AI) | **5** |
+| Đang triển khai | **24** |
+| Chưa có backend — giao diện đã dựng trên lớp mock | **20** |
+| Chưa có backend — xử lý phía máy chủ (cron / webhook / AI) | **3** |
 | Giao diện `web/` (Storefront + Seller + Admin, 34 feature, chạy mock) | **429 / 429 task — xong** |
-| Backend `server-spring` | 65 entity + `V1…V28`; nhiều module đã có nghiệp vụ — mới nhất thanh toán, ký quỹ, sổ cái, giải ngân C3 (2026-11-30: 354 unit + 539 IT xanh) |
+| Backend `server-spring` | 65 entity + `V1…V29`; nhiều module đã có nghiệp vụ — mới nhất thanh toán, ký quỹ, sổ cái, giải ngân C3 (2026-11-30: 354 unit + 539 IT xanh) |
 | AI Worker `server-python` | Khung (`kyc`, `sentiment` còn TODO) |
 
 **Chú thích ngắn:** **GD** = giao diện · **BE** = backend · **Test** = kiểm thử · **Nối** = nối API thật · **Chạy** = chạy thật. `☑` xong · `◐` một phần · `☐` chưa · `—` không áp dụng. Giải thích đầy đủ ở [mục 0](#0-chu-thich).
@@ -84,7 +84,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 03. Giỏ hàng, Đặt hàng & Đơn hàng | 9 | 5 | 0 | 4 |
 | 04. Thanh toán, Ký quỹ & Sổ cái | 5 | 3 | 2 | 0 |
 | 05. Gian hàng & KYC người bán | 11 | 8 | 0 | 3 |
-| 06. Vận chuyển 3PL | 5 | 0 | 0 | 5 |
+| 06. Vận chuyển 3PL | 5 | 0 | 5 | 0 |
 | 07. Khuyến mãi, Voucher, Flash Sale & Điểm | 9 | 3 | 2 | 4 |
 | 08. Chat, Đánh giá & Theo dõi shop | 7 | 2 | 1 | 4 |
 | 09. Trả hàng, Hoàn tiền & Khiếu nại | 4 | 0 | 0 | 4 |
@@ -173,11 +173,11 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 
 | Mã | Use case | Sprint | Màn hình (web) | GD | BE | Test | Nối | Chạy | Trạng thái | Phụ trách |
 |---|---|---|---|:---:|:---:|:---:|:---:|:---:|---|---|
-| `UC-LOG-01` | Tiếp nhận đơn hàng & Đóng gói tại kho shop (Fulfillment) | S4 | `/seller/orders` | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C4 `plan/2026-11-28/server-spring/plan_van_chuyen_c4.md` (mã `Hxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-LOG-02` | Đẩy vận đơn sang GHN & In phiếu gửi hàng PDF (Waybill Label) | S4 | `/seller/orders` (đẩy vận đơn, in phiếu) | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C4 `plan/2026-11-28/server-spring/plan_van_chuyen_c4.md` (mã `Hxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-LOG-03` | Đồng bộ hành trình giao nhận qua Webhook GHN | S4 | (nền) webhook 3PL — hành trình ở `/orders/{id}` | — | ☐ | ☐ | — | ☐ | ⬜ Chưa triển khai<br><sub>xử lý phía máy chủ (cron / webhook / AI), giao diện chỉ hiển thị kết quả trên mock; đã lập plan C4 `plan/2026-11-28/server-spring/plan_van_chuyen_c4.md` (mã `Hxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-LOG-15` | Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) | S7 | (nền) chọn hãng ở `/seller/orders` | — | ☐ | ☐ | — | ☐ | ⬜ Chưa triển khai<br><sub>xử lý phía máy chủ (cron / webhook / AI), giao diện chỉ hiển thị kết quả trên mock; đã lập plan C4 `plan/2026-11-28/server-spring/plan_van_chuyen_c4.md` (mã `Hxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-LOG-16` | Người bán xác nhận / từ chối đơn hàng mới | S4 | `/seller/orders` (xác nhận / từ chối) | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C4 `plan/2026-11-28/server-spring/plan_van_chuyen_c4.md` (mã `Hxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
+| `UC-LOG-01` | Tiếp nhận đơn hàng & Đóng gói tại kho shop (Fulfillment) | S4 | `/seller/orders` | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-02` | Đẩy vận đơn sang GHN & In phiếu gửi hàng PDF (Waybill Label) | S4 | `/seller/orders` (đẩy vận đơn, in phiếu) | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-03` | Đồng bộ hành trình giao nhận qua Webhook GHN | S4 | (nền) webhook 3PL — hành trình ở `/orders/{id}` | — | ☑ | ◐ | — | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-15` | Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) | S7 | (nền) chọn hãng ở `/seller/orders` | — | ☑ | ◐ | — | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-16` | Người bán xác nhận / từ chối đơn hàng mới | S4 | `/seller/orders` (xác nhận / từ chối) | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
 
 ### Phân hệ 07 — KHUYẾN MÃI, VOUCHER, FLASH SALE & ĐIỂM (PROMOTIONS, VOUCHERS, FLASH SALE & COINS)
 
@@ -404,3 +404,5 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 2026-11-28 | ORD-01, ORD-04, ORD-06, ORD-07, ORD-08 | Chuỗi C2 Giỏ → Checkout: Nghiêm Phú Đăng Quân xác nhận đã chạy thật trên giao diện với hệ thống thật (kịch bản `docs/kiem-thu/kich-ban-2026-11-26-c2.md`) — đạt → **Chạy ☑**, 5 UC **✅ Đã triển khai** (code ở PR #110, #111) | — |
 | 2026-11-28 | PAY-01, 03, 05, 06, 07, LOG-01, 02, 03, 15, 16, ORD-09…12, PRO-04, 05, 06, 10, SOC-03, 04, 05, AI-07, SUP-01…04, VND-08, 19, 20, ADM-04, 05, 06, NOT-03 | Lập 10 plan + progress cho nhóm C3 → C11 (`plan/2026-11-28/`: README + 9 plan `server-spring/` + 1 plan `server-python/` AI Worker PhoBERT) — 415 task + 106 task commit, mỗi plan có quyết định cần chốt, cây file, ánh xạ UC → API → bảng, cổng kiểm tra, kịch bản chạy thật, giai đoạn tick checklist; cột Phụ trách 33 UC = "Theo `git config user.name` của người làm plan"; trạng thái vẫn ⬜ (chưa code) | nhánh `feature/plan-c3-c11` |
 | 2026-11-30 | PAY-01, 03, 05, 06, 07 | Chuỗi C3 (Thien211105): sổ cái kép chỉ ghi thêm + đối soát đêm, ký quỹ online / COD, ví shop hash, VNPay (URL ký, IPN, Return, thanh toán lại), webhook SePay + sổ ngân hàng, giải ngân 15 phút, web cờ `payment`. Chạy thật Chromium (`PAYMENT_MODE=stub`, kịch bản `docs/kiem-thu/kich-ban-2026-11-28-c3.md`) 14 ca đạt → PAY-05, 06, 07 **✅**; PAY-01, 03 **Chạy ◐** (chưa có khóa VNPay sandbox / SePay thật) | a80309d…c8adbe1, 4 PR xếp chồng |
+
+| 2026-11-30 | C4 · LOG-01/02/03/15/16 | Shop xử lý đơn, vận đơn PDF, webhook và đối soát COD; chờ nghiệm thu giao diện. | feature/c4-seller-orders |
