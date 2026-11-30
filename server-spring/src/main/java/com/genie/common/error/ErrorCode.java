@@ -148,6 +148,10 @@ public enum ErrorCode {
     /** Số lượng trong giỏ vượt tồn khả dụng — {@code details.stock} (API 6.3, 6.4) — plan C2 O01.04. */
     CART_QUANTITY_EXCEEDS_STOCK("GNE-INV-4094", HttpStatus.CONFLICT, "Số lượng vượt quá tồn kho hiện có."),
     ORDER_CANNOT_CANCEL("GNE-ORD-4092", HttpStatus.CONFLICT, "Đơn hàng không thể hủy ở trạng thái hiện tại."),
+    /** Đơn không tồn tại hoặc không thuộc người gọi (người mua / shop bán) — API 7.2, 10.3; plan C5 Q3. */
+    ORDER_NOT_FOUND("GNE-ORD-4041", HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."),
+    /** Xác nhận đã nhận hàng khi đơn chưa giao / đang có yêu cầu trả hàng ({@code details.hint}) — API 7.4; plan C5 Q12. */
+    ORDER_NOT_DELIVERED("GNE-ORD-4095", HttpStatus.CONFLICT, "Đơn hàng chưa giao, chưa xác nhận nhận hàng được."),
     /** Shop đang tạm nghỉ — giỏ: không chi tiết; đặt hàng: {@code details.shop_ids} (API 6.3, 6.10) — plan C2 O01.04. */
     SHOP_ON_VACATION("GNE-ORD-4093", HttpStatus.CONFLICT, "Shop đang tạm nghỉ, chưa nhận đơn."),
     /** Người mua là chủ shop của sản phẩm (API 6.3) — plan C2 O01.04. */

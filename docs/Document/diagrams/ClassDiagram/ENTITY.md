@@ -44,7 +44,7 @@
 | # | Mục | Nội dung |
 |---|-----|----------|
 | 13 | [Tiêu chuẩn Vật lý PostgreSQL 16 (mức MVP)](#13-tiêu-chuẩn-vật-lý-postgresql-16-mức-mvp) | Index cho đường dẫn nóng, quy ước migration, cấu hình tối thiểu |
-| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 55 enum dùng trong TLCN |
+| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 56 enum dùng trong TLCN |
 | — | [Phụ lục B: Bảng quan hệ Khóa ngoại](#phụ-lục-b--bảng-quan-hệ-để-vẽ-class-diagram) | 101 quan hệ, phân loại Composition / Aggregation / Association |
 | — | [Phụ lục C: Đặc tả 10 Sơ đồ Class Diagram](#phụ-lục-c--đặc-tả-10-sơ-đồ-class-diagram-bản-tlcn) | Entity, enum, phương thức, quan hệ của từng sơ đồ |
 | — | [Phụ lục D: Đối chiếu TLCN ↔ DATN](#phụ-lục-d--đối-chiếu-tlcn--datn-bản-hoàn-chỉnh--lộ-trình-mở-rộng-mô-hình) | Ánh xạ mục TLCN ↔ DATN và thứ tự mở rộng |
@@ -3657,7 +3657,7 @@ public class CheckoutSession {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private SessionStatus status;             // INITIATED / PAYMENT_PENDING / COMPLETED / FAILED / EXPIRED
+    private SessionStatus status;             // INITIATED / PAYMENT_PENDING / COMPLETED / FAILED / EXPIRED / CANCELLED
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -3700,6 +3700,12 @@ public class CheckoutSession {
     /** Hết hạn 15 phút — Sweeper nhả tồn kho — UC-ORD-08 */
     public void expire() {
         if (this.status == SessionStatus.INITIATED || this.status == SessionStatus.PAYMENT_PENDING) this.status = SessionStatus.EXPIRED;
+    }
+
+    /** Khách hủy cả nhóm đơn chưa thanh toán — API 6.13 — UC-ORD-10 */
+    public void cancel() {
+        if (this.status != SessionStatus.INITIATED && this.status != SessionStatus.PAYMENT_PENDING) throw new IllegalStateException("Phiên không còn chờ thanh toán");
+        this.status = SessionStatus.CANCELLED;
     }
 }
 ```
@@ -3852,6 +3858,22 @@ public class Order {
     @Column(length = 500)
     private String buyerNote;                 // NULLABLE — "Lời nhắn cho Shop" khách nhập ở checkout (≤ 500 ký tự) — hiển thị ở UC-LOG-01
 
+    @Column(length = 30)
+    private String cancelReason;              // NULLABLE — Mã lý do hủy: khách theo API_SPEC 16.4 (CHANGE_OF_MIND…), shop / hệ thống theo mã của bên hủy (vd PAYMENT_TIMEOUT) — UC-ORD-10
+
+    @Column(length = 500)
+    private String cancelNote;                // NULLABLE — Ghi chú kèm lý do hủy (bắt buộc khi khách chọn OTHER)
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private CancelledBy cancelledBy;          // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai hủy đơn
+
+    private OffsetDateTime cancelledAt;        // NULLABLE — Thời điểm hủy đơn
+
+    private OffsetDateTime confirmedAt;        // NULLABLE — Thời điểm shop xác nhận đơn (UC-LOG-16) — mốc dòng thời gian UC-ORD-09
+
+    private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -3982,6 +4004,15 @@ public class Order {
             throw new IllegalArgumentException("Loại hủy không hợp lệ: " + cancelType);
         if (this.status == OrderStatus.PAID && this.deliveredAt != null) throw new IllegalStateException("GNE-ORD-4092");   // COD đã giao
         transitionTo(cancelType);
+    }
+
+    /** Hủy đơn kèm người hủy, lý do, thời điểm (dòng thời gian UC-ORD-09, báo cáo UC-VND-08) — UC-ORD-10, UC-ORD-08 */
+    public void cancel(OrderStatus cancelType, CancelledBy by, String reasonCode, String note, OffsetDateTime now) {
+        cancel(cancelType);
+        this.cancelledBy = by;
+        this.cancelReason = reasonCode;
+        this.cancelNote = note;
+        this.cancelledAt = now;
     }
 
     /** Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) — UC-SUP-01 */
@@ -4721,6 +4752,12 @@ public class EscrowLedger {
     /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
     public void markRefunded() {
         if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
+        this.status = EscrowStatus.REFUNDED;
+    }
+
+    /** Đóng ký quỹ chưa nhận đồng nào (đơn COD bị hủy / hoàn về trước khi thu tiền) — không có tiền nên không bút toán — UC-ORD-10 */
+    public void closeUnfunded() {
+        if (this.status != EscrowStatus.PENDING_FUNDING || totalFunded().signum() > 0) throw new IllegalStateException("Chỉ đóng ký quỹ chưa nhận tiền, đang ở " + this.status);
         this.status = EscrowStatus.REFUNDED;
     }
 
@@ -7031,7 +7068,7 @@ random_page_cost = 1.1            # SSD
 
 # PHỤ LỤC A — TỔNG HỢP ENUM (BẢN TLCN)
 
-> Tổng hợp **55 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
+> Tổng hợp **56 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
 > Lưu dạng `VARCHAR` (`@Enumerated(EnumType.STRING)`) kèm ràng buộc `CHECK`. **Giá trị bị cắt so với bản đầy đủ** được ghi ở comment `// mở rộng:` — khi mở rộng chỉ **thêm** giá trị (không đổi tên, không đổi thứ tự lưu), dữ liệu cũ vẫn hợp lệ.
 
 ```java
@@ -7085,9 +7122,10 @@ enum FlashSaleItemStatus { PENDING, APPROVED, REJECTED }                        
 enum CoinTransactionType { CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECKOUT, ORDER_REFUND, VOUCHER_REDEEM, EXPIRED } // ← CoinTransaction.type (EXPIRED: dòng âm trừ phần còn lại của lô hết hạn sau 12 tháng, reference_id = id lô — V19, plan 2026-11-16 Điểm Genie D5; mở rộng: COSMETIC_REDEEM, VENDOR_REWARD)
 
 // ==========================================
-// NHÓM 05. ĐƠN HÀNG, PHIÊN & GIỮ CHỖ KHO (4 enum)
+// NHÓM 05. ĐƠN HÀNG, PHIÊN & GIỮ CHỖ KHO (5 enum)
 // ==========================================
-enum SessionStatus { INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED }           // ← CheckoutSession.status
+enum SessionStatus { INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED, CANCELLED } // ← CheckoutSession.status (CANCELLED: khách hủy nhóm đơn — API 6.13, plan C5 2026-11-30)
+enum CancelledBy { CUSTOMER, VENDOR, SYSTEM }                                           // ← Order.cancelledBy (plan C5 2026-11-30 — V29)
 enum OrderStatus {                                                                      // ← Order.status (19 trạng thái — giữ đủ vì GHN cũng có giao thất bại / hoàn hàng)
     PENDING_PAYMENT,   // Online: chờ thanh toán | COD: chờ shop xác nhận (đã có đơn)
     PAID,              // Online: đã TT | COD: sàn đã nhận tiền thu hộ từ GHN (fund escrow HELD)
@@ -7190,7 +7228,7 @@ enum AuditAction {                                                              
 
 # PHỤ LỤC B — BẢNG QUAN HỆ ĐỂ VẼ CLASS DIAGRAM
 
-> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **65 class `@Entity`**, **55 enum**, **101 quan hệ** phân loại Composition (◆), Aggregation (◇), Association (→).
+> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **65 class `@Entity`**, **56 enum**, **101 quan hệ** phân loại Composition (◆), Aggregation (◇), Association (→).
 
 ---
 
@@ -7406,7 +7444,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 21 | `Voucher` | `sponsorType` | `FundingParty` | 3 | Sơ đồ 3 |
 | 22 | `FlashSaleCampaign` | `status` | `FlashSaleStatus` | 4 | Sơ đồ 9 |
 | 23 | `CoinTransaction` | `type` | `CoinTransactionType` | 6 | Sơ đồ 9 |
-| 24 | `CheckoutSession` | `status` | `SessionStatus` | 5 | Sơ đồ 4 |
+| 24 | `CheckoutSession` | `status` | `SessionStatus` | 6 | Sơ đồ 4 |
+| 24b | `Order` | `cancelledBy` | `CancelledBy` | 3 | Sơ đồ 4 |
 | 25 | `Order` | `paymentMethod` | `PaymentMethod` | 3 | Sơ đồ 4 |
 | 26 | `Order` | `paymentStatus` | `PaymentStatus` | 8 | Sơ đồ 4 |
 | 27 | `Order` | `fundingStatus` | `FundingStatus` | 4 | Sơ đồ 4 |
@@ -7582,8 +7621,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   3. `OrderItem` («PK» id, «FK» orderId, «FK» productVariantId)
   4. `OrderDiscount` («PK» id, «FK» orderId, «FK» voucherId)
   5. `StockReservation` («PK» id, «FK» productVariantId, «FK» orderId, «version»)
-* **Các Enum liên kết (6 enum):** `FundingStatus`, `OrderStatus`, `PaymentMethod`, `PaymentStatus`, `SessionStatus`, `StockReservationStatus`.
-* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `CheckoutSession`: markPaymentPending(), complete(), fail(), expire() · `Order`: transitionTo(), isCod(), markPaid(), markPaymentFailed(), confirmByVendor(), startPreparing(), readyForPickup(), startDelivering(), markDelivered(), markCustomerConfirmed(), markDeliveryFailed(), retryDelivery(), startReturning(), markReturnedToVendor(), cancel(), requestReturn(), approveReturn(), rejectReturn(), markRefunded(), netPaidAmount(), complete(), recalculateGrandTotal() · `OrderItem`: applyCommission(), allocateDiscount() · `OrderDiscount`: isPlatformFunded() · `StockReservation`: isExpired(), confirm(), release()
+* **Các Enum liên kết (7 enum):** `CancelledBy`, `FundingStatus`, `OrderStatus`, `PaymentMethod`, `PaymentStatus`, `SessionStatus`, `StockReservationStatus`.
+* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `CheckoutSession`: markPaymentPending(), complete(), fail(), expire(), cancel() · `Order`: transitionTo(), isCod(), markPaid(), markPaymentFailed(), confirmByVendor(), startPreparing(), readyForPickup(), startDelivering(), markDelivered(), markCustomerConfirmed(), markDeliveryFailed(), retryDelivery(), startReturning(), markReturnedToVendor(), cancel(), requestReturn(), approveReturn(), rejectReturn(), markRefunded(), netPaidAmount(), complete(), recalculateGrandTotal() · `OrderItem`: applyCommission(), allocateDiscount() · `OrderDiscount`: isPlatformFunded() · `StockReservation`: isExpired(), confirm(), release()
 * **Ma trận quan hệ:**
   - `CheckoutSession` 0..* → 1 `User`
   - `CheckoutSession` ◇ 0..1 — 1..* `Order`
@@ -7613,7 +7652,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   7. `FinancialLedger` («PK» seq, «FK» referenceId, «FK» orderId, «FK» vendorId)
   8. `CodRemittance` («PK» id, «UQ» remittanceCode, «UQ» bankReference, «FK» reconciledByStaffId) — TLCN v1.3
 * **Các Enum liên kết (8 enum):** `CodRemittanceStatus`, `EscrowStatus`, `FinancialEventType`, `FundingSource`, `PaymentRefundStatus`, `WalletReferenceType`, `WalletTransactionType`, `WithdrawalStatus`.
-* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `PaymentTransaction`: markSuccess(), markFailed(), refundableAmount(), recordRefund() · `PaymentRefund`: markSuccess(), markFailed() · `EscrowLedger`: fund(), totalFunded(), isFullyFunded(), scheduleRelease(), isReleasable(), release(), dispute(), releaseDisputeHold(), applyPartialRefund(), markRefunded(), freeze() · `VendorWallet`: availableBalance(), credit(), debit(), holdForWithdrawal(), settleWithdrawal(), verifyHash() · `WalletTransaction`: debit(), credit(), isConsistent() · `WithdrawalRequest`: approve(), startProcessing(), complete(), reject() · `FinancialLedger`: entry()
+* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `PaymentTransaction`: markSuccess(), markFailed(), refundableAmount(), recordRefund() · `PaymentRefund`: markSuccess(), markFailed() · `EscrowLedger`: fund(), totalFunded(), isFullyFunded(), scheduleRelease(), isReleasable(), release(), dispute(), releaseDisputeHold(), applyPartialRefund(), markRefunded(), closeUnfunded(), freeze() · `VendorWallet`: availableBalance(), credit(), debit(), holdForWithdrawal(), settleWithdrawal(), verifyHash() · `WalletTransaction`: debit(), credit(), isConsistent() · `WithdrawalRequest`: approve(), startProcessing(), complete(), reject() · `FinancialLedger`: entry()
 * **Ma trận quan hệ:**
   - `PaymentTransaction` 0..* → 0..1 `CheckoutSession`
   - `PaymentTransaction` 0..* → 0..1 `Order`
@@ -8049,6 +8088,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ complete(now: OffsetDateTime): void` | Thanh toán thành công toàn phiên | UC-PAY-03 |
 |  | `+ fail(): void` | Cổng báo thất bại | UC-PAY-03 |
 |  | `+ expire(): void` | Hết hạn 15 phút | UC-ORD-08 |
+|  | `+ cancel(): void` | Khách hủy cả nhóm đơn chưa thanh toán | UC-ORD-10 |
 | `Order` | `- transitionTo(next: OrderStatus): void` | Bảo vệ máy trạng thái theo bảng ALLOWED (Document_Vi.md 3.4.2) | — |
 |  | `- isCod(): boolean` | Đơn thanh toán khi nhận hàng | — |
 |  | `+ markPaid(now: OffsetDateTime): void` | Xác nhận đã thanh toán (online qua IPN / COD sau khi GHN đối soát tiền thu hộ) | UC-PAY-03 |
@@ -8064,6 +8104,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ startReturning(): void` | GHN hoàn hàng về shop sau khi giao thất bại | UC-LOG-03 |
 |  | `+ markReturnedToVendor(): void` | Shop đã nhận lại hàng hoàn | UC-LOG-03 |
 |  | `+ cancel(cancelType: OrderStatus): void` | Hủy đơn | UC-ORD-10 |
+|  | `+ cancel(cancelType: OrderStatus, by: CancelledBy, reasonCode: String, note: String, now: OffsetDateTime): void` | Hủy đơn kèm người hủy, lý do, thời điểm | UC-ORD-10, UC-ORD-08 |
 |  | `+ requestReturn(): void` | Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) | UC-SUP-01 |
 |  | `+ approveReturn(): void` | Đồng bộ khi RefundRequest → APPROVED | UC-SUP-02 |
 |  | `+ rejectReturn(): void` | Đồng bộ khi RefundRequest → REJECTED | UC-SUP-03 |
@@ -8092,6 +8133,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ releaseDisputeHold(): void` | Sàn bác khiếu nại → quay về HELD (hoặc PENDING_FUNDING nếu COD chưa nộp) | UC-SUP-03 |
 |  | `+ applyPartialRefund(refundGross: BigDecimal, refundCommission: BigDecimal): void` | Hoàn một phần: giảm grossAmount và commissionFee đúng bằng phần của các dòng bị trả (refundCommission = Σ OrderItem.commissionAmount × tỷ lệ số lượng trả), tính lại netAmount (khách + shop + sàn = tiền gốc); sau đó releaseDisputeHold() | UC-SUP-04 |
 |  | `+ markRefunded(): void` | Hoàn tiền cho khách từ ký quỹ | UC-SUP-04 |
+|  | `+ closeUnfunded(): void` | Đóng ký quỹ chưa nhận tiền (đơn COD bị hủy trước khi thu) | UC-ORD-10 |
 |  | `+ freeze(): void` | Admin phong tỏa tạm khi nghi ngờ gian lận (xử lý thủ công) | UC-SUP-03 |
 | `FinancialLedger` | `+ {static} entry(type: FinancialEventType, account: String, debit: BigDecimal, credit: BigDecimal, referenceId: String): FinancialLedger` | Tạo bút toán (bảng chỉ INSERT, cấm UPDATE/DELETE) | UC-PAY-06 |
 | `CodRemittance` | `+ confirm(fileName: String, lines: String, staffId: Long, now: OffsetDateTime): void` | Xác nhận đối soát COD khi bảng kê cân (TLCN v1.3) | UC-LOG-03 |
@@ -8198,6 +8240,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ---
 
 ## CHANGELOG
+
+### TLCN v1.8 — 2026-11-30 (chuỗi C5 Sau giao hàng — `V29`)
+- Nhóm 5: `Order` thêm `cancelReason`, `cancelNote`, `cancelledBy` (enum mới `CancelledBy`), `cancelledAt`, `confirmedAt`, `readyForPickupAt` + `cancel(type, by, reasonCode, note, now)`; `SessionStatus` thêm `CANCELLED` (khách hủy nhóm đơn — API 6.13) + `CheckoutSession.cancel()`. Nhóm 6: `EscrowLedger.closeUnfunded()`. Tổng enum 55 → 56. Plan `plan/2026-11-30/c5.md`.
 
 ### TLCN v1.7 — 2026-11-29 (chuỗi C3 Thanh toán & ký quỹ — `V28`)
 - Nhóm 6: `PaymentTransaction` thêm `returnUrl`, mã thanh toán `TR{id}`, phương thức `cancel()`; `EscrowLedger` thêm `openCod()`, `holdOnline()`, `releaseNow()`; mục 6.7 f) danh mục tài khoản `LedgerAccount`, bảng bút toán, trigger chỉ ghi thêm; **6.9 mới `BankTransaction`** (sổ webhook SePay dùng chung C3 / C4 / C8 / C9). Plan `plan/2026-11-28/server-spring/plan_thanh_toan_ky_quy_c3.md`.

@@ -11,7 +11,7 @@ import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
 import { Badge, Button, Icon, Seal, Skeleton, VendorChip, type IconName } from '@/shared/ui';
 import { useOrder } from '../application/useOrders';
-import { STEPS, stepOf } from '../domain/order.rules';
+import { STEPS, stepOf, timelineOf } from '../domain/order.rules';
 import type { OrderDetail } from '../domain/order.types';
 import { chatHref, useOrderHandlers, type OrderHandlers } from './OrderActions';
 import { OrderStatus } from './OrdersPanel';
@@ -21,6 +21,12 @@ export interface OrderTrackingProps {
 }
 
 const EV_ICON: Record<string, IconName> = {
+  PLACED: 'file-text',
+  CONFIRMED: 'badge-check',
+  READY_FOR_PICKUP: 'package',
+  CUSTOMER_CONFIRMED: 'check',
+  COMPLETED: 'badge-check',
+  CANCELLED: 'ban',
   PAID: 'wallet',
   PREPARING: 'package',
   AWAITING_PICKUP: 'package',
@@ -102,7 +108,9 @@ function EscrowNote({ o }: { o: OrderDetail }) {
   const text = done
     ? t('orders.escrow.done')
     : o.paymentMethod === 'COD'
-      ? t('orders.escrow.cod')
+      ? o.customerConfirmedAt && o.status === 'DELIVERED'
+        ? t('orders.escrow.cod_confirmed')
+        : t('orders.escrow.cod')
       : o.status === 'DELIVERED'
         ? t('orders.escrow.delivered', {
             date: o.escrowReleaseAt
@@ -178,7 +186,7 @@ function Carrier({ o }: { o: OrderDetail }) {
 
 function Timeline({ o }: { o: OrderDetail }) {
   const { t, locale } = useT();
-  const evs = o.shipment?.events ?? [];
+  const evs = timelineOf(o);
   if (!evs.length) return null;
   return (
     <section className={card} aria-labelledby="journey">
@@ -208,7 +216,7 @@ function Timeline({ o }: { o: OrderDetail }) {
               </div>
               <div className="pb-5 flex-1">
                 <div className={cn('text-sm', first ? 'font-semibold text-strong' : 'text-body')}>
-                  {e.description}
+                  {e.description ?? t(`orders.timeline.${e.status}`)}
                 </div>
                 <div className="flex gap-3 mt-0.5 text-xs text-muted flex-wrap">
                   <span className="inline-flex items-center gap-1">

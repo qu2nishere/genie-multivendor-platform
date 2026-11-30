@@ -110,6 +110,16 @@ public class VariantFacade {
                 WHERE id = ? AND reserved_count >= ? AND stock_count >= ?""", qty, qty, variantId, qty, qty) == 1;
     }
 
+    /**
+     * Trả hàng về kho (đơn đã chốt bán bị hủy — UC-ORD-10): cộng lại {@code stock_count}. Không lọc trạng thái sản phẩm /
+     * biến thể — hàng vẫn thuộc shop kể cả khi đã ẩn / bỏ biến thể. {@code false} = không có biến thể.
+     */
+    public boolean restock(long variantId, int qty) {
+        return jdbc.update("""
+                UPDATE product_variants SET stock_count = stock_count + ?, version = version + 1
+                WHERE id = ?""", qty, variantId) == 1;
+    }
+
     /** Mảng PostgreSQL dạng chữ {@code {1,2,3}} — dùng với {@code CAST(? AS bigint[])}. */
     public static String pgArray(Long[] ids) {
         StringBuilder sb = new StringBuilder("{");

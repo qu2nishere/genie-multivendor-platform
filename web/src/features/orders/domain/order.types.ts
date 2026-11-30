@@ -80,15 +80,19 @@ export interface OrderSummary {
   paymentExpiresAt: string | null;
   /** ĐVVC đã báo giao thành công (hiện "Giao thành công", tính tab Chờ giao hàng cho COD). */
   deliveredAt: string | null;
+  /** Khách đã bấm "Đã nhận hàng" (đơn COD chờ đối soát vẫn ở DELIVERED) — plan C5 Q12. */
+  customerConfirmedAt?: string | null;
   reviewed: boolean;
   actions: OrderAction[];
 }
 
 export type Carrier = 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
 
+/** Một dòng hành trình: sự kiện hãng (CARRIER, có mô tả) hoặc mốc của đơn trên sàn (ORDER, client dịch theo status). */
 export interface ShipmentEvent {
   status: string;
-  description: string;
+  source?: 'ORDER' | 'CARRIER';
+  description: string | null;
   location: string | null;
   occurredAt: string;
 }
@@ -127,6 +131,26 @@ export interface OrderDetail extends OrderSummary {
   refund: OrderRefund | null;
   cancelReason: string | null;
   note: string | null;
+  /** Mốc của đơn trên sàn, mới nhất trước (7.2 milestones) — dùng khi chưa có vận đơn. */
+  milestones: ShipmentEvent[];
+  cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancelledAt: string | null;
+  completedAt: string | null;
+}
+
+/** Một trang "Đơn mua" (7.1 cursor) + số đơn theo tab do server đếm. */
+export interface OrderPage {
+  items: OrderSummary[];
+  counts: Record<StatusGroup, number>;
+  nextCursor: string | null;
+}
+
+/** Kết quả "Đã nhận hàng" (7.4): COD chưa đối soát → chỉ ghi nhận, chưa hoàn tất. */
+export interface ConfirmReceiptResult {
+  status: OrderStatus;
+  completedAt: string | null;
+  escrowReleased: boolean;
+  message: 'COD_AWAITING_REMITTANCE' | 'ESCROW_ON_HOLD' | null;
 }
 
 /** Nhiều đơn cùng phiên chờ thanh toán / đã hủy → hiện thành một "Nhóm đơn hàng". */

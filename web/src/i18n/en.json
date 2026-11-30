@@ -1622,13 +1622,20 @@
         "CHANGE_VARIANT": "Want a different product / variant",
         "FOUND_BETTER_PRICE": "Found a better price",
         "OTHER": "Other reason"
+      },
+      "hint": {
+        "RETURN_AFTER_DELIVERY": "The order has been handed to the carrier and can no longer be cancelled. Receive it, then request a return / refund if needed.",
+        "CANCEL_SESSION": "This order belongs to an unpaid order group — please cancel the whole group.",
+        "ALREADY_CANCELLED": "This order was already cancelled."
       }
     },
     "receipt": {
       "title": "Confirm you received the order?",
       "text": "Genie will pay {amount} to {shop}. After confirming you can no longer request a return for this order.",
       "confirm": "Received — pay the shop",
-      "done": "Thank you! The order is completed."
+      "done": "Thank you! The order is completed.",
+      "done_cod": "Noted! The order completes once Genie receives the cash collected by the carrier.",
+      "done_hold": "Your confirmation has been recorded."
     },
     "step": {
       "label": "Order progress",
@@ -1647,7 +1654,8 @@
       "cod": "You pay the courier in cash. The carrier transfers it to Genie before Genie pays the shop.",
       "delivered": "Genie is holding your money. Tap \"Order received\" to pay the shop, or it is paid automatically after 7 days ({date}) if there is no return request.",
       "after_7": "after 7 days",
-      "holding": "Genie is holding your money and only pays the shop after you confirm receipt."
+      "holding": "Genie is holding your money and only pays the shop after you confirm receipt.",
+      "cod_confirmed": "You confirmed receipt. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
     },
     "carrier": {
       "label": "Carrier",
@@ -1670,7 +1678,18 @@
       "preparing": "The seller is preparing your order",
       "request_return": "Request return / refund",
       "review": "Review products"
-    }
+    },
+    "timeline": {
+      "PLACED": "Order placed",
+      "PAID": "Paid — Genie holds the money until you receive the order",
+      "CONFIRMED": "Shop confirmed the order",
+      "READY_FOR_PICKUP": "Packed, waiting for the carrier to pick up",
+      "DELIVERED": "Delivered",
+      "CUSTOMER_CONFIRMED": "You confirmed receipt",
+      "COMPLETED": "Order completed",
+      "CANCELLED": "Order cancelled"
+    },
+    "load_more": "Load more orders"
   },
   "refunds": {
     "form": {

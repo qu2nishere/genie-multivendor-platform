@@ -41,7 +41,7 @@ export function resultView(
   },
 ): ResultView {
   if (s.status === 'COMPLETED') return 'success';
-  if (s.status === 'FAILED' || s.status === 'EXPIRED') return 'failed';
+  if (s.status === 'FAILED' || s.status === 'EXPIRED' || s.status === 'CANCELLED') return 'failed';
   // Cổng báo thất bại / khách hủy: phiên vẫn chờ (giữ hàng) nhưng lượt trả tiền này đã hỏng → màn "Thanh toán lại"
   if (s.paymentStatus === 'FAILED' || s.paymentStatus === 'EXPIRED') return 'failed';
   return 'pending';

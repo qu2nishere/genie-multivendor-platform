@@ -143,6 +143,22 @@ public class EscrowFacade {
         return true;
     }
 
+    /**
+     * Đơn COD bị hủy trước khi thu tiền (UC-ORD-10; plan C5 Q10): ký quỹ {@code PENDING_FUNDING} chưa nhận đồng nào →
+     * {@code REFUNDED}, không bút toán. Không có ký quỹ / đã đóng / đã có tiền → không làm gì ({@code false}).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean closeUnfunded(long orderId) {
+        EscrowLedger e = escrows.lockByOrderId(orderId).orElse(null);
+        if (e == null || e.getStatus() != EscrowStatus.PENDING_FUNDING || e.getGatewayFundedAmount().signum() > 0
+                || e.getCodFundedAmount().signum() > 0) {
+            return false;
+        }
+        e.closeUnfunded();
+        escrows.save(e);
+        return true;
+    }
+
     /** Trạng thái ký quỹ của đơn ({@code PENDING_FUNDING / HELD / …}) — rỗng khi chưa có. */
     @Transactional(readOnly = true)
     public Optional<String> statusOf(long orderId) {

@@ -153,6 +153,12 @@ public class EscrowLedger {
         this.status = EscrowStatus.REFUNDED;
     }
 
+    /** Đóng ký quỹ chưa nhận đồng nào (đơn COD bị hủy / hoàn về trước khi thu tiền) — không có tiền nên không bút toán — UC-ORD-10 */
+    public void closeUnfunded() {
+        if (this.status != EscrowStatus.PENDING_FUNDING || totalFunded().signum() > 0) throw new IllegalStateException("Chỉ đóng ký quỹ chưa nhận tiền, đang ở " + this.status);
+        this.status = EscrowStatus.REFUNDED;
+    }
+
     /** Admin phong tỏa tạm khi nghi ngờ gian lận (xử lý thủ công) — UC-SUP-03 */
     public void freeze() {
         if (this.status == EscrowStatus.RELEASED || this.status == EscrowStatus.REFUNDED) throw new IllegalStateException("Ký quỹ đã đóng");

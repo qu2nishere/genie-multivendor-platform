@@ -1622,13 +1622,20 @@
         "CHANGE_VARIANT": "Muốn đổi sản phẩm / phân loại",
         "FOUND_BETTER_PRICE": "Tìm được giá tốt hơn",
         "OTHER": "Lý do khác"
+      },
+      "hint": {
+        "RETURN_AFTER_DELIVERY": "Đơn đã bàn giao cho đơn vị vận chuyển nên không hủy được nữa. Hãy nhận hàng rồi gửi yêu cầu Trả hàng / Hoàn tiền nếu cần.",
+        "CANCEL_SESSION": "Đơn này nằm trong nhóm đơn chờ thanh toán — vui lòng hủy cả nhóm.",
+        "ALREADY_CANCELLED": "Đơn hàng đã được hủy trước đó."
       }
     },
     "receipt": {
       "title": "Xác nhận đã nhận hàng?",
       "text": "Genie sẽ chuyển {amount} cho {shop}. Sau khi xác nhận, bạn không thể yêu cầu trả hàng cho đơn này nữa.",
       "confirm": "Đã nhận, chuyển tiền cho shop",
-      "done": "Cảm ơn bạn! Đơn hàng đã hoàn thành."
+      "done": "Cảm ơn bạn! Đơn hàng đã hoàn thành.",
+      "done_cod": "Đã ghi nhận! Đơn sẽ hoàn thành khi Genie nhận tiền thu hộ từ đơn vị vận chuyển.",
+      "done_hold": "Đã ghi nhận xác nhận của bạn."
     },
     "step": {
       "label": "Tiến trình đơn hàng",
@@ -1647,7 +1654,8 @@
       "cod": "Bạn trả tiền mặt cho nhân viên giao hàng. Đơn vị vận chuyển chuyển khoản tiền này về Genie trước khi Genie trả cho shop.",
       "delivered": "Genie đang giữ tiền của bạn. Bấm \"Đã nhận hàng\" để Genie chuyển tiền cho shop, hoặc tiền tự chuyển sau 7 ngày (vào {date}) nếu không có yêu cầu trả hàng.",
       "after_7": "sau 7 ngày",
-      "holding": "Genie đang giữ tiền của bạn và chỉ chuyển cho shop sau khi bạn xác nhận đã nhận hàng."
+      "holding": "Genie đang giữ tiền của bạn và chỉ chuyển cho shop sau khi bạn xác nhận đã nhận hàng.",
+      "cod_confirmed": "Bạn đã xác nhận nhận hàng. Đơn vị vận chuyển đang chuyển tiền thu hộ về Genie — đơn tự hoàn thành và Genie trả tiền cho shop ngay khi đối soát xong."
     },
     "carrier": {
       "label": "Đơn vị vận chuyển",
@@ -1670,7 +1678,18 @@
       "preparing": "Người bán đang chuẩn bị hàng",
       "request_return": "Yêu cầu Trả hàng / Hoàn tiền",
       "review": "Đánh giá sản phẩm"
-    }
+    },
+    "timeline": {
+      "PLACED": "Đặt hàng thành công",
+      "PAID": "Đã thanh toán — Genie giữ tiền cho đến khi bạn nhận hàng",
+      "CONFIRMED": "Shop đã xác nhận đơn",
+      "READY_FOR_PICKUP": "Shop đã đóng gói, chờ đơn vị vận chuyển lấy hàng",
+      "DELIVERED": "Giao hàng thành công",
+      "CUSTOMER_CONFIRMED": "Bạn đã xác nhận đã nhận hàng",
+      "COMPLETED": "Đơn hàng đã hoàn thành",
+      "CANCELLED": "Đơn hàng đã hủy"
+    },
+    "load_more": "Xem thêm đơn hàng"
   },
   "refunds": {
     "form": {

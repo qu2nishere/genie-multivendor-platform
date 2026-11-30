@@ -121,6 +121,22 @@ public class Order {
     @Column(length = 500)
     private String buyerNote;                 // NULLABLE — "Lời nhắn cho Shop" khách nhập ở checkout (≤ 500 ký tự) — hiển thị ở UC-LOG-01
 
+    @Column(length = 30)
+    private String cancelReason;              // NULLABLE — Mã lý do hủy: khách theo API_SPEC 16.4 (CHANGE_OF_MIND…), shop / hệ thống theo mã của bên hủy (vd PAYMENT_TIMEOUT) — UC-ORD-10
+
+    @Column(length = 500)
+    private String cancelNote;                // NULLABLE — Ghi chú kèm lý do hủy (bắt buộc khi khách chọn OTHER)
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private CancelledBy cancelledBy;          // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai hủy đơn
+
+    private OffsetDateTime cancelledAt;        // NULLABLE — Thời điểm hủy đơn
+
+    private OffsetDateTime confirmedAt;        // NULLABLE — Thời điểm shop xác nhận đơn (UC-LOG-16) — mốc dòng thời gian UC-ORD-09
+
+    private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -251,6 +267,15 @@ public class Order {
             throw new IllegalArgumentException("Loại hủy không hợp lệ: " + cancelType);
         if (this.status == OrderStatus.PAID && this.deliveredAt != null) throw new IllegalStateException("GNE-ORD-4092");   // COD đã giao
         transitionTo(cancelType);
+    }
+
+    /** Hủy đơn kèm người hủy, lý do, thời điểm (dòng thời gian UC-ORD-09, báo cáo UC-VND-08) — UC-ORD-10, UC-ORD-08 */
+    public void cancel(OrderStatus cancelType, CancelledBy by, String reasonCode, String note, OffsetDateTime now) {
+        cancel(cancelType);
+        this.cancelledBy = by;
+        this.cancelReason = reasonCode;
+        this.cancelNote = note;
+        this.cancelledAt = now;
     }
 
     /** Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) — UC-SUP-01 */

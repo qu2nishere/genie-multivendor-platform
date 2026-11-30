@@ -1,5 +1,7 @@
 # PROGRESS — Chuỗi C5 Sau giao hàng (UC-ORD-09 · UC-ORD-10 · UC-ORD-11 · UC-ORD-12)
 
+> **2026-11-30: C5 làm theo `plan/2026-11-30/c5.md`** (làm trước C4, chốt lại theo API_SPEC + web đã dựng) — tiến độ tick ở mục 9 của file đó; file này giữ làm lịch sử.
+
 | | |
 |---|---|
 | **Plan** | [plan_sau_giao_hang_c5.md](./plan_sau_giao_hang_c5.md) — chi tiết từng task tra theo mã |
