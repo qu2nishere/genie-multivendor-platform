@@ -176,6 +176,7 @@
 | E07 | `EscrowReleaser` dùng chung cho cron và `releaseNow`; `releaseNow` bỏ chờ 7 ngày (khách đã xác nhận); ví sai hash → không giải ngân, ký quỹ giữ `HELD` |
 | E08.04 | Bỏ qua — trang giả lập cổng đặt ở backend (D3) nên web không cần route `/checkout/mock-gateway`; web chỉ thêm nút "Giả lập đã chuyển khoản" ở hộp VietQR khi `npm run dev` + cờ `payment` |
 | Cổng kiểm tra | 2026-11-30 trên `feature/c3-escrow-release`: `./mvnw clean verify` **354 unit + 539 IT xanh** (1 bỏ qua có sẵn), ArchUnit `ModuleBoundaryTest` qua; web `npm run verify` qua (lint, astro check + tsc, 407 test vitest, build, i18n 3.532 khóa) |
+| CI PR #125–#128 | 2026-11-30: CI `backend` đỏ ở `WalletPosterIT.twentyConcurrentCreditsAllLand` (`ObjectOptimisticLockingFailureException`; máy dev chạy qua do may thời điểm). Nguyên nhân: `ensureWallet` nạp ví bằng `findByVendorId` trước `lockByVendorId` → truy vấn khóa trả lại bản đã nạp (số dư / `version` cũ). Sửa `existsByVendorId` — commit `d05a03a` ở `feature/c3-ledger-escrow`, merge lên 3 nhánh trên |
 | E09.04 | Chạy thật 2026-11-30: Chromium (Playwright) + web dev + backend local stub, CSDL riêng `genie_c3` (CSDL `genie` máy dev lệch checksum V26 cũ). 14 ca Đạt (TC-C3-01/02/03/05/07/08/10/11/12/13/16/17/18/21/22), 0 lỗi; ca còn lại phủ bằng IT. Chưa kiểm với VNPay / SePay thật. Chi tiết: `docs/kiem-thu/kich-ban-2026-11-28-c3.md` mục 6 |
 
 ## Nhật ký
@@ -186,3 +187,4 @@
 | 2026-11-29 | E00–E05: chốt D1–D21; tài liệu; V28; sổ cái kép + đối soát đêm; ký quỹ COD + ví; VNPay (khởi tạo, IPN, Return, thanh toán lại, giả lập cổng) | a80309d, 5ea2b91, 04c639b, e04ca2b, 13a2973, f387e9d, d1fc18e |
 | 2026-11-29 | E06 webhook SePay + sổ ngân hàng; E07 giải ngân 15 phút + `releaseNow` | a694125, 0581972 |
 | 2026-11-30 | E08 nối web (cờ `payment`, ảnh QR, realtime, màn thất bại); E09 `payments.http`, kịch bản, chạy thật Chromium 14 ca Đạt; E10 tick tài liệu, mở 4 PR | 9d327f4, c8adbe1, E10.C1 (commit cuối nhánh) |
+| 2026-11-30 | Sửa lỗi CI: cộng ví song song lên ví mới tạo bị optimistic lock (bản ví nạp trước khi khóa) | d05a03a |
