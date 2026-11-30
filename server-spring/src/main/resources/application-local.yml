@@ -25,6 +25,14 @@ logging:
 genie:
   ai-worker:
     mode: ${AI_WORKER_MODE:stub}                  # máy dev: giả lập AI Worker (ADR 0011 mục 6); chạy cùng AI Worker thật → AI_WORKER_MODE=http
+  payment:
+    mode: ${PAYMENT_MODE:stub}                    # máy dev: trang giả lập VNPay + giả lập SePay (plan C3 D3); có khóa sandbox → PAYMENT_MODE=http
+    vnpay:
+      tmn-code: ${VNPAY_TMN_CODE:GENIEDEV}
+      hash-secret: ${VNPAY_HASH_SECRET:local-vnpay-secret}
+    sepay:
+      api-key: ${SEPAY_API_KEY:local-sepay-key}
+      account-number: ${SEPAY_ACCOUNT_NUMBER:0001234567890}
   seed:
     demo-data: ${GENIE_SEED_DEMO:true}           # nạp dữ liệu mẫu (R__seed_demo + db/seed); không muốn → GENIE_SEED_DEMO=false trong .env
   security:

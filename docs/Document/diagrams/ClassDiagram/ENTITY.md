@@ -4518,7 +4518,7 @@ Khi ngân hàng yêu cầu khách nhập OTP, giao dịch chưa thành công cũ
 
 * Một phiên checkout nhiều shop thanh toán **một lần** → giao dịch gắn `checkoutSessionId` (đã có từ `V6`, phép XOR với `orderId`); một phiên có thể có nhiều giao dịch (thanh toán lại / đổi phương thức), tối đa **một** `SUCCESS`. Giao dịch `PENDING` bị thay bằng giao dịch mới → `CANCELLED`.
 * **Mã thanh toán** `TR{id}` (suy từ `id`, không lưu cột riêng) dùng chung làm `vnp_TxnRef` của VNPay và **nội dung chuyển khoản** VietQR; `idempotencyKey = "PAY-" + UUID`.
-* Thêm cột `returnUrl` (NULLABLE, ≤ 500) — địa chỉ trang kết quả của web mà `GET /payments/vnpay/return` chuyển hướng về (chỉ chấp nhận origin nằm trong `genie.security.cors-origins`).
+* Thêm cột `returnUrl` (NULLABLE, ≤ 500) — địa chỉ trang kết quả của web mà `GET /payments/vnpay/return` chuyển hướng về (chỉ chấp nhận origin nằm trong `genie.security.cors-origins`; khác → trang kết quả mặc định của web).
 
 ## 6.2. `PaymentRefund` — Giao dịch hoàn tiền qua cổng
 Bảng: `payment_refunds`

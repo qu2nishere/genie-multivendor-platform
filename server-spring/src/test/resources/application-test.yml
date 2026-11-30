@@ -23,6 +23,16 @@ genie:
     cors-origins: http://localhost:4321
   scheduling:
     enabled: false
+  payment:
+    mode: stub                                   # trang giả lập VNPay + giả lập SePay (plan C3 D3)
+    api-base-url: http://localhost:8080
+    vnpay:
+      tmn-code: TESTTMN
+      hash-secret: test-vnpay-secret
+      return-url: http://localhost:8080/api/v1/payments/vnpay/return
+    sepay:
+      api-key: test-sepay-key
+      account-number: "0001234567890"
   ai-worker:
     mode: stub                                   # test thay client bằng FakeKycVerificationClient (@Primary)
 

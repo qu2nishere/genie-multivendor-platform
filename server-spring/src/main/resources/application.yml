@@ -94,6 +94,23 @@ genie:
       - { id: 1, coin-cost: 500, voucher-code: COIN500 }
       - { id: 2, coin-cost: 1000, voucher-code: COIN1000 }
       - { id: 3, coin-cost: 2000, voucher-code: COIN2000 }
+  payment:
+    # Thanh toán & ký quỹ (UC-PAY-01/03/05/07; plan C3 D3; docs/cau-hinh-moi-truong.md 6.5)
+    mode: ${PAYMENT_MODE:http}                   # http = VNPay sandbox / thật; stub = trang giả lập VNPay + giả lập webhook SePay
+    api-base-url: ${PUBLIC_API_URL:http://localhost:8080}
+    vnpay:
+      tmn-code: ${VNPAY_TMN_CODE:}
+      hash-secret: ${VNPAY_HASH_SECRET:}
+      pay-url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}   # backend — chuyển tiếp về web
+      fee-percent: ${VNPAY_FEE_PERCENT:0}
+    sepay:
+      api-key: ${SEPAY_API_KEY:}
+      account-number: ${SEPAY_ACCOUNT_NUMBER:}
+      account-name: ${SEPAY_ACCOUNT_NAME:GENIE GIU TIEN}
+      bank-name: ${SEPAY_BANK_NAME:MB Bank}
+      bank-code: ${SEPAY_BANK_CODE:MB}
+      bank-bin: ${SEPAY_BANK_BIN:970422}
   seed:
     # Dữ liệu mẫu: R__seed_demo.sql + thư mục db/seed (SeedDataFlywayCustomizer). Production luôn false (ADR 0010)
     demo-data: ${GENIE_SEED_DEMO:false}
@@ -141,15 +158,6 @@ genie:
         UNREADABLE_IMAGE: 30
     ai-timeout: 30s                # AI Worker không gọi lại sau 30 giây → chuyển duyệt tay (LLD 9.6)
     supplement-days: 7             # hạn bổ sung hồ sơ (UC-VND-04)
-  payment:
-    vnpay:
-      tmn-code: ${VNPAY_TMN_CODE:}
-      hash-secret: ${VNPAY_HASH_SECRET:}
-      url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-      return-url: ${VNPAY_RETURN_URL:http://localhost:4321/checkout/result}
-    sepay:
-      api-key: ${SEPAY_API_KEY:}
-      account-number: ${SEPAY_ACCOUNT_NUMBER:}
   shipping:
     ghn:
       token: ${GHN_TOKEN:}
