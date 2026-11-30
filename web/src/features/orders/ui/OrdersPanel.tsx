@@ -218,9 +218,11 @@ function Panel({ tab }: OrdersPanelProps) {
       id: g,
       label: t(`orders.tab.${g}`),
       href: `/orders?tab=${g.toLowerCase()}`,
+      // số đơn do server đếm trên toàn bộ đơn (7.1 summary.counts — plan C5 Q3)
+      badge: q.counts && q.counts[g] > 0 ? q.counts[g] : undefined,
     })),
   ];
-  const rows = groupOrders(q.data?.items ?? []);
+  const rows = groupOrders(q.items);
 
   return (
     <section
@@ -248,6 +250,16 @@ function Panel({ tab }: OrdersPanelProps) {
               <OrderCard key={r.order.id} o={r.order} h={handlers} />
             ),
           )
+        )}
+        {q.hasNextPage && (
+          <Button
+            variant="outline"
+            className="self-center"
+            loading={q.isFetchingNextPage}
+            onClick={() => void q.fetchNextPage()}
+          >
+            {t('orders.load_more')}
+          </Button>
         )}
       </div>
       {dialogs}

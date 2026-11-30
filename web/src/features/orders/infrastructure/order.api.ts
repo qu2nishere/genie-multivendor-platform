@@ -1,18 +1,33 @@
-// Đơn mua (API_SPEC 7.1–7.4). Mock: đơn mẫu + đơn vừa đặt ở checkout, giữ thay đổi trong phiên tab.
-import { api } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+// Đơn mua (API_SPEC 6.13, 7.1–7.4; plan 2026-11-30 C5 — cờ `orders`). Mock: đơn mẫu + đơn vừa đặt ở
+// checkout, giữ thay đổi trong phiên tab.
+import { api, request } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import type { CursorPagination } from '@/shared/api/types';
+import { isMocked } from '@/shared/config/env';
 import { activityStore } from '@/shared/api/mock/activity';
 import { placedStore, type MockPlacedSession } from '@/shared/api/mock/placed';
 import { allowedActions, countByGroup, filterByGroup } from '../domain/order.rules';
 import type {
   CancelReason,
+  ConfirmReceiptResult,
   OrderDetail,
+  OrderPage,
   OrderStatus,
-  OrderSummary,
   StatusGroup,
 } from '../domain/order.types';
-import type { OrderDetailDto, OrderSummaryDto } from './order.dto';
-import { toOrderDetail, toOrderSummary } from './order.mapper';
+import type {
+  CancelResultDto,
+  CancelSessionResultDto,
+  ConfirmReceiptDto,
+  OrderDetailDto,
+  OrderSummaryDto,
+} from './order.dto';
+import { toConfirmResult, toOrderDetail, toOrderSummary } from './order.mapper';
+
+/** Đơn mua gọi API thật khi `PUBLIC_REAL_API` có `orders` (plan C5 Q19). */
+const USE_MOCK = isMocked('orders');
+/** Số đơn mỗi trang (7.1: mặc định 10, tối đa 50). */
+const PAGE_SIZE = 20;
 import { placedToDto, SEED_PENDING_SESSION, seedOrders } from './order.mock';
 
 const seedDb = mockState<OrderDetailDto[]>('orders', () => seedOrders());
@@ -108,6 +123,11 @@ const actionsOf = (o: OrderDetailDto) =>
     deliveredAt: o.delivered_at,
     reviewed: o.is_reviewed,
     returnWindowClosed: o.return_window_closed,
+    customerConfirmedAt: o.customer_confirmed_at ?? null,
+    hasShipment: o.shipment != null,
+    openRefund:
+      o.refund_request != null && !['REJECTED', 'REFUNDED'].includes(o.refund_request.status),
+    hasRefund: o.refund_request != null ? true : undefined,
   });
 
 /** Sửa một đơn mock (đơn mẫu hoặc đơn vừa đặt) và tính lại nút hợp lệ. */
@@ -127,19 +147,20 @@ export function patchMockOrder(id: number, patch: Partial<OrderDetailDto>): Orde
   return next;
 }
 
-export async function listOrders(
-  group?: StatusGroup,
-): Promise<{ items: OrderSummary[]; counts: Record<StatusGroup, number> }> {
+export async function listOrders(group?: StatusGroup, cursor?: string | null): Promise<OrderPage> {
   if (USE_MOCK) {
     await mockDelay();
     const all = allMock().map(toOrderSummary);
-    return { items: filterByGroup(all, group), counts: countByGroup(all) };
+    return { items: filterByGroup(all, group), counts: countByGroup(all), nextCursor: null };
   }
-  const r = await api.get<OrderSummaryDto[]>('/me/orders', {
-    query: { status_group: group, limit: 50 },
+  const res = await request<OrderSummaryDto[]>('/me/orders', {
+    method: 'GET',
+    query: { status_group: group, limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) },
   });
-  const items = r.map(toOrderSummary);
-  return { items, counts: countByGroup(items) };
+  const items = (res.data ?? []).map(toOrderSummary);
+  const counts = (res.summary?.counts ?? null) as Record<StatusGroup, number> | null;
+  const p = res.pagination as CursorPagination | undefined;
+  return { items, counts: counts ?? countByGroup(items), nextCursor: p?.next_cursor ?? null };
 }
 
 export async function getOrder(id: number): Promise<OrderDetail> {
@@ -152,12 +173,16 @@ export async function getOrder(id: number): Promise<OrderDetail> {
   return toOrderDetail(await api.get<OrderDetailDto>(`/me/orders/${id}`));
 }
 
-/** POST /me/orders/{id}/cancel — từ READY_FOR_PICKUP trở đi → 409 GNE-ORD-4092. */
+/**
+ * POST /me/orders/{id}/cancel — 409 GNE-ORD-4092 kèm `details.hint`: RETURN_AFTER_DELIVERY (đã bàn giao
+ * vận chuyển), CANCEL_SESSION (đơn online chưa trả trong nhóm nhiều đơn — dùng cancelSession),
+ * ALREADY_CANCELLED.
+ */
 export async function cancelOrder(
   id: number,
   reason: CancelReason,
   note: string | null,
-): Promise<{ refundInitiated: boolean }> {
+): Promise<{ refundInitiated: boolean; cancelledIds: number[] }> {
   if (USE_MOCK) {
     await mockDelay(300);
     const o = allMock().find((x) => x.id === id);
@@ -166,27 +191,79 @@ export async function cancelOrder(
     patchMockOrder(id, {
       status: 'CANCELLED',
       cancel_reason: reason,
+      cancelled_by: 'CUSTOMER',
+      cancelled_at: new Date().toISOString(),
       note: note ?? o.note,
       payment_expires_at: null,
     });
-    return { refundInitiated: o.status !== 'PENDING_PAYMENT' && o.payment_method !== 'COD' };
+    return {
+      refundInitiated: o.status !== 'PENDING_PAYMENT' && o.payment_method !== 'COD',
+      cancelledIds: [id],
+    };
   }
-  const r = await api.post<{ status: string; refund_initiated: boolean }>(
-    `/me/orders/${id}/cancel`,
-    { reason_code: reason, note },
-  );
-  return { refundInitiated: r.refund_initiated };
+  const r = await api.post<CancelResultDto>(`/me/orders/${id}/cancel`, {
+    reason_code: reason,
+    note,
+  });
+  return { refundInitiated: r.refund_initiated, cancelledIds: r.cancelled_order_ids ?? [id] };
 }
 
-/** POST /me/orders/{id}/confirm-receipt — chưa DELIVERED → 409 GNE-ORD-4095. */
-export async function confirmReceipt(id: number): Promise<void> {
+/** POST /me/checkout-sessions/{id}/cancel (6.13) — hủy cả nhóm đơn chưa thanh toán. */
+export async function cancelSession(
+  sessionId: number,
+  reason: CancelReason,
+  note: string | null,
+): Promise<number[]> {
+  if (USE_MOCK) {
+    await mockDelay(300);
+    const group = allMock().filter(
+      (o) => o.checkout_session_id === sessionId && o.status === 'PENDING_PAYMENT',
+    );
+    if (group.length === 0) mockFail('GNE-PAY-4094');
+    for (const o of group)
+      patchMockOrder(o.id, {
+        status: 'CANCELLED',
+        cancel_reason: reason,
+        cancelled_by: 'CUSTOMER',
+        cancelled_at: new Date().toISOString(),
+        payment_expires_at: null,
+      });
+    return group.map((o) => o.id);
+  }
+  const r = await api.post<CancelSessionResultDto>(`/me/checkout-sessions/${sessionId}/cancel`, {
+    reason_code: reason,
+    note,
+  });
+  return r.cancelled_order_ids;
+}
+
+/**
+ * POST /me/orders/{id}/confirm-receipt — chưa giao → 409 GNE-ORD-4095. Đơn COD sàn chưa đối soát →
+ * chỉ ghi nhận (status DELIVERED, message COD_AWAITING_REMITTANCE).
+ */
+export async function confirmReceipt(id: number): Promise<ConfirmReceiptResult> {
   if (USE_MOCK) {
     await mockDelay(300);
     const o = allMock().find((x) => x.id === id);
     if (!o) mockFail('GNE-ORD-4041');
     if (!o.allowed_actions.includes('CONFIRM_RECEIPT')) mockFail('GNE-ORD-4095');
-    patchMockOrder(id, { status: 'COMPLETED', escrow_release_at: new Date().toISOString() });
-    return;
+    const now = new Date().toISOString();
+    if (o.payment_method === 'COD' && o.status === 'DELIVERED') {
+      patchMockOrder(id, { customer_confirmed_at: now });
+      return toConfirmResult({
+        status: 'DELIVERED',
+        completed_at: null,
+        escrow_released: false,
+        message: 'COD_AWAITING_REMITTANCE',
+      });
+    }
+    patchMockOrder(id, {
+      status: 'COMPLETED',
+      customer_confirmed_at: now,
+      completed_at: now,
+      escrow_release_at: now,
+    });
+    return toConfirmResult({ status: 'COMPLETED', completed_at: now, escrow_released: true });
   }
-  await api.post(`/me/orders/${id}/confirm-receipt`);
+  return toConfirmResult(await api.post<ConfirmReceiptDto>(`/me/orders/${id}/confirm-receipt`));
 }
