@@ -129,6 +129,16 @@ public class Order {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal coinDiscountAmount = BigDecimal.ZERO; // Số tiền quy đổi tương ứng từ Điểm (1 Điểm = 1₫)
 
+    private OffsetDateTime confirmedAt;
+    private boolean autoConfirmed;
+    private OffsetDateTime shipmentClaimUntil;
+    @Column(length = 550)
+    private String cancelReason;
+    @Column(length = 30)
+    private String cancelledBy;
+    private OffsetDateTime cancelledAt;
+    private OffsetDateTime readyForPickupAt;
+
     // ===== QUAN HỆ =====
     @OneToMany
     @JoinColumn(name = "order_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua OrderItem.orderId
@@ -188,7 +198,7 @@ public class Order {
 
     /** Shop xác nhận đơn (online đã PAID / COD chưa thu tiền) — UC-LOG-01 */
     public void confirmByVendor() {
-        if (!isCod() && this.status != OrderStatus.PAID) throw new IllegalStateException("Đơn online phải PAID trước khi xác nhận");
+        if (this.status != (isCod() ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID)) throw new IllegalStateException("Đơn online phải PAID trước khi xác nhận");
         transitionTo(OrderStatus.CONFIRMED);   // online: PAID → CONFIRMED; COD: PENDING_PAYMENT → CONFIRMED
         if (isCod()) this.fundingStatus = FundingStatus.UNFUNDED;
     }

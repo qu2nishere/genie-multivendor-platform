@@ -9,5 +9,9 @@ import java.util.List;
  */
 public interface CheckoutCompensation {
 
+    default void onOrderCancelled(long orderId) {
+        // C6 restores order-scoped discounts when present.
+    }
+
     void onExpired(long sessionId, long userId, List<Long> orderIds);
 }

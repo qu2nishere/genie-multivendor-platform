@@ -19,6 +19,9 @@ import org.hibernate.type.SqlTypes;
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentTracking {
 
+    private String labelObjectKey;
+    private java.math.BigDecimal shippingFeeActual;
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;                          // Khoá chính
 

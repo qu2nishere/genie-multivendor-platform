@@ -66,6 +66,19 @@ public class ReservationService {
         return reservations.saveAll(out);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void restoreOrder(long orderId, OffsetDateTime now) {
+        for (var row : reservations.findByOrderIdInOrderByProductVariantIdAsc(List.of(orderId))) {
+            if (row.getStatus() == StockReservationStatus.CONFIRMED) {
+                variants.restoreSale(row.getProductVariantId(), row.getReservedQuantity());
+                row.setStatus(StockReservationStatus.RELEASED);
+                row.setReleasedAt(now);
+            } else if (row.getStatus() == StockReservationStatus.ACTIVE) {
+                releaseIfActive(row, StockReservationStatus.RELEASED, now);
+            }
+        }
+    }
+
     /** Chốt bán (COD đặt xong / thanh toán thành công): trừ tồn thật, giữ chỗ → {@code CONFIRMED}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void confirmAll(List<StockReservation> list) {

@@ -102,6 +102,11 @@ public class VariantFacade {
                 WHERE id = ? AND reserved_count >= ?""", qty, variantId, qty) == 1;
     }
 
+    public void restoreSale(long variantId, int quantity) {
+        if (jdbc.update("UPDATE product_variants SET stock_count = stock_count + ?, version = version + 1 WHERE id = ?",
+                quantity, variantId) != 1) throw new IllegalStateException("Missing variant " + variantId);
+    }
+
     /** Chốt bán (COD / thanh toán xong): trừ tồn thật và bỏ giữ chỗ trong cùng một câu. */
     public boolean commitSale(long variantId, int qty) {
         return jdbc.update("""

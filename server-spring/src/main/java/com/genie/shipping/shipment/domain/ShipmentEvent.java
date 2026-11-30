@@ -18,6 +18,8 @@ import org.hibernate.type.SqlTypes;
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentEvent {
 
+    private String carrierEventId;
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;                          // Khoá chính
 
