@@ -30,7 +30,7 @@ public class CheckoutSession {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private SessionStatus status;             // INITIATED / PAYMENT_PENDING / COMPLETED / FAILED / EXPIRED
+    private SessionStatus status;             // INITIATED / PAYMENT_PENDING / COMPLETED / FAILED / EXPIRED / CANCELLED
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -73,5 +73,11 @@ public class CheckoutSession {
     /** Hết hạn 15 phút — Sweeper nhả tồn kho — UC-ORD-08 */
     public void expire() {
         if (this.status == SessionStatus.INITIATED || this.status == SessionStatus.PAYMENT_PENDING) this.status = SessionStatus.EXPIRED;
+    }
+
+    /** Khách hủy cả nhóm đơn chưa thanh toán — API 6.13 — UC-ORD-10 */
+    public void cancel() {
+        if (this.status != SessionStatus.INITIATED && this.status != SessionStatus.PAYMENT_PENDING) throw new IllegalStateException("Phiên không còn chờ thanh toán");
+        this.status = SessionStatus.CANCELLED;
     }
 }
