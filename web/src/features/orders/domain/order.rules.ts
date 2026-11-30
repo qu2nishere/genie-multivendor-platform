@@ -6,6 +6,7 @@ import type {
   OrderStatus,
   OrderSummary,
   PaymentMethod,
+  ShipmentEvent,
   StatusGroup,
 } from './order.types';
 
@@ -111,8 +112,8 @@ export function stepOf(s: OrderStatus): number {
 }
 
 /**
- * Nút hợp lệ theo trạng thái (server trả allowed_actions; mock dùng hàm này). Bám prototype Actions:
- * hủy được tới PREPARING (từ READY_FOR_PICKUP → GNE-ORD-4092); trả hàng khi đã giao và còn hạn 7 ngày.
+ * Nút hợp lệ theo trạng thái — bản sao ĐÚNG bảng `OrderActions` của server (plan 2026-11-30 C5 mục 3.2).
+ * Chỉ dùng cho nhánh mock: với API thật, giao diện chỉ đọc `allowed_actions` server trả.
  */
 export function allowedActions(o: {
   status: OrderStatus;
@@ -120,21 +121,51 @@ export function allowedActions(o: {
   deliveredAt: string | null;
   reviewed: boolean;
   returnWindowClosed?: boolean;
+  customerConfirmedAt?: string | null;
+  /** Đã có vận đơn chiều đi — hết hủy được. */
+  hasShipment?: boolean;
+  /** Có yêu cầu trả hàng chưa kết thúc. */
+  openRefund?: boolean;
+  /** Từng có yêu cầu trả hàng (mặc định có với các trạng thái trả hàng). */
+  hasRefund?: boolean;
 }): OrderAction[] {
   const s = o.status;
-  if (s === 'PENDING_PAYMENT') return o.paymentMethod === 'COD' ? ['CANCEL'] : ['PAY', 'CANCEL'];
-  if (s === 'PAID' && o.paymentMethod === 'COD' && o.deliveredAt)
-    return o.returnWindowClosed ? ['TRACK', 'CHAT'] : ['REQUEST_RETURN', 'TRACK', 'CHAT'];
-  if (s === 'PAID' || s === 'CONFIRMED' || s === 'PREPARING') return ['TRACK', 'CHAT', 'CANCEL'];
+  const cod = o.paymentMethod === 'COD';
+  const cancel: OrderAction[] = o.hasShipment ? [] : ['CANCEL'];
+  if (s === 'PENDING_PAYMENT') return cod ? ['TRACK', 'CHAT', ...cancel] : ['PAY', 'CANCEL'];
+  const delivered = s === 'DELIVERED' || (s === 'PAID' && cod && o.deliveredAt != null);
+  if (delivered) {
+    if (o.openRefund) return ['VIEW_RETURN', 'TRACK', 'CHAT'];
+    return [
+      ...(o.customerConfirmedAt ? [] : (['CONFIRM_RECEIPT'] as const)),
+      ...(o.returnWindowClosed ? [] : (['REQUEST_RETURN'] as const)),
+      'TRACK',
+      'CHAT',
+    ];
+  }
+  if (s === 'PAID' || s === 'CONFIRMED' || s === 'PREPARING') return ['TRACK', 'CHAT', ...cancel];
   if (s === 'READY_FOR_PICKUP' || s === 'DELIVERING' || s === 'DELIVERY_FAILED')
     return ['TRACK', 'CHAT'];
-  if (s === 'DELIVERED')
-    return o.returnWindowClosed
-      ? ['CONFIRM_RECEIPT', 'TRACK', 'CHAT']
-      : ['CONFIRM_RECEIPT', 'REQUEST_RETURN', 'TRACK', 'CHAT'];
   if (s === 'COMPLETED') return [...(o.reviewed ? [] : (['REVIEW'] as const)), 'BUY_AGAIN', 'CHAT'];
-  if (isReturn(s) && s !== 'REFUNDED') return ['VIEW_RETURN', 'CHAT'];
+  if (isReturn(s) && s !== 'REFUNDED')
+    return [
+      ...((o.hasRefund ?? true) ? (['VIEW_RETURN'] as const) : []),
+      ...(s === 'RETURNING' ? (['TRACK'] as const) : []),
+      'CHAT',
+    ];
   return ['BUY_AGAIN', 'CHAT'];
+}
+
+/**
+ * Dòng hành trình để hiển thị, mới nhất trước: có vận đơn → `shipment.events` (server đã trộn mốc của đơn);
+ * chưa có → `milestones`. Mốc `source = ORDER` không có mô tả — giao diện dịch theo `status`.
+ */
+export function timelineOf(o: {
+  shipment: { events: ShipmentEvent[] } | null;
+  milestones: ShipmentEvent[];
+}): ShipmentEvent[] {
+  const evs = o.shipment?.events.length ? o.shipment.events : o.milestones;
+  return [...evs].sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
 }
 
 /** Lọc theo tab; undefined = tất cả. */
