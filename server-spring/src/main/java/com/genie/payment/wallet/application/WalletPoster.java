@@ -74,7 +74,8 @@ public class WalletPoster {
     /** Tạo ví 0₫ nếu shop chưa có (idempotent — UNIQUE vendor_id). */
     @Transactional(propagation = Propagation.REQUIRED)
     public void ensureWallet(long vendorUserId) {
-        if (wallets.findByVendorId(vendorUserId).isEmpty()) {
+        // existsBy… thay vì findBy…: không nạp ví (chưa khóa) vào persistence context trước lockByVendorId
+        if (!wallets.existsByVendorId(vendorUserId)) {
             wallets.insertIfAbsent(vendorUserId, hasher.hash(vendorUserId, BigDecimal.ZERO, BigDecimal.ZERO));
         }
     }
