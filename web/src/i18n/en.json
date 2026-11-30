@@ -935,7 +935,9 @@
       "expired": "The QR code has expired; the order was cancelled and stock released.",
       "note": "Transfer the exact amount and note so SePay can confirm automatically. A wrong note needs manual reconciliation.",
       "waiting": "Waiting for SePay to confirm the transfer…",
-      "change": "Change method"
+      "change": "Change method",
+      "image_alt": "VietQR code for transfer {content}",
+      "simulate": "Simulate the bank transfer (dev only)"
     },
     "modal": {
       "pick_title": "Choose a payment method",

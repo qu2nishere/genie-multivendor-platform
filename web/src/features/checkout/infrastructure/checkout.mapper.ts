@@ -24,6 +24,7 @@ export const toPayment = (p: PaymentDto): PaymentInstruction | null =>
             amount: p.vietqr.amount,
             transferContent: p.vietqr.transfer_content,
             qrPayload: p.vietqr.qr_payload,
+            ...(p.vietqr.qr_image_url ? { qrImageUrl: p.vietqr.qr_image_url } : {}),
             expiresAt: p.vietqr.expires_at,
           },
         }
@@ -50,6 +51,7 @@ export const toCheckoutSession = (d: CheckoutSessionDto): CheckoutSession => ({
     grandTotal: d.summary.grand_total,
   },
   payment: d.payment ? toPayment(d.payment) : null,
+  paymentStatus: d.payment?.status ?? null,
 });
 
 /** @param withDiscounts false khi backend chưa áp voucher / Điểm (plan C2 D2) → không gửi mã voucher của mock. */

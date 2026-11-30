@@ -11,6 +11,20 @@ export const NOTE_MAX = 500;
 
 export type CheckoutStatus = 'INITIATED' | 'PAYMENT_PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
 
+/**
+ * Trạng thái giao dịch thanh toán mới nhất của phiên (API 6.11 `payment.status`, plan C3). Thanh toán thất bại giữ
+ * phiên `PAYMENT_PENDING` (hàng còn giữ tới hết 15 phút — khách thanh toán lại được), nên trang kết quả đọc thêm trường này.
+ */
+export type PaymentState =
+  | 'PENDING'
+  | 'REQUIRES_ACTION'
+  | 'SUCCESS'
+  | 'FAILED'
+  | 'EXPIRED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED'
+  | 'CANCELLED';
+
 export interface VietQrInfo {
   bankName: string;
   accountNumber: string;
@@ -19,6 +33,8 @@ export interface VietQrInfo {
   /** Nội dung chuyển khoản `TR{mã}` để SePay đối soát. */
   transferContent: string;
   qrPayload: string;
+  /** Ảnh QR do SePay vẽ (`qr.sepay.vn`); không có → vẽ từ `qrPayload`. */
+  qrImageUrl?: string;
   expiresAt: string;
 }
 
@@ -52,6 +68,8 @@ export interface CheckoutSession {
     grandTotal: number;
   };
   payment: PaymentInstruction | null;
+  /** `null` = COD / chưa có giao dịch. */
+  paymentStatus: PaymentState | null;
 }
 
 /** Yêu cầu đặt hàng (6.10). Server tính lại giá — client không gửi tiền. */

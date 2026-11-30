@@ -44,6 +44,16 @@ describe('checkout.rules', () => {
     expect(resultView({ status: 'FAILED', paymentMethod: 'VNPAY' })).toBe('failed');
     expect(resultView({ status: 'EXPIRED', paymentMethod: 'VIETQR' })).toBe('failed');
     expect(resultView({ status: 'PAYMENT_PENDING', paymentMethod: 'VIETQR' })).toBe('pending');
+    // C3: IPN báo thất bại → phiên còn giữ hàng nhưng màn kết quả là "thất bại — thanh toán lại"
+    expect(
+      resultView({ status: 'PAYMENT_PENDING', paymentMethod: 'VNPAY', paymentStatus: 'FAILED' }),
+    ).toBe('failed');
+    expect(
+      resultView({ status: 'PAYMENT_PENDING', paymentMethod: 'VNPAY', paymentStatus: 'PENDING' }),
+    ).toBe('pending');
+    expect(
+      resultView({ status: 'COMPLETED', paymentMethod: 'VIETQR', paymentStatus: 'SUCCESS' }),
+    ).toBe('success');
   });
 
   it('mã đơn theo ngày Việt Nam', () => {

@@ -1,20 +1,29 @@
 // $CheckoutSession + khối payment (API_SPEC 6.10–6.12) — snake_case.
+import type { PaymentState } from '../domain/checkout.types';
+
 export type PaymentDto =
   /** payment_url = null khi chưa có cổng thanh toán thật (plan C2 D3 — cổng giả lập). */
-  | { method: 'VNPAY'; payment_url: string | null }
-  | {
-      method: 'VIETQR';
-      vietqr: {
-        bank_name: string;
-        account_number: string;
-        account_name: string;
-        amount: number;
-        transfer_content: string;
-        qr_payload: string;
-        expires_at: string;
-      } | null;
-    }
-  | { method: 'COD' };
+  (
+    | { method: 'VNPAY'; payment_url: string | null }
+    | {
+        method: 'VIETQR';
+        vietqr: {
+          bank_name: string;
+          account_number: string;
+          account_name: string;
+          amount: number;
+          transfer_content: string;
+          qr_payload: string;
+          /** Ảnh QR của SePay (plan C3 E05) — bản mock không có. */
+          qr_image_url?: string | null;
+          expires_at: string;
+        } | null;
+      }
+    | { method: 'COD' }
+  ) & {
+    /** Trạng thái giao dịch mới nhất (plan C3) — mock / COD không có. */
+    status?: PaymentState | null;
+  };
 
 export interface CheckoutSessionDto {
   id: number;

@@ -7,10 +7,12 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { toast } from '@/shared/ui';
 import {
+  DEV_SIMULATOR,
   MOCK_VNPAY_URL,
   useCheckoutSession,
   useRetryPayment,
   useSettleMockPayment,
+  useSimulateTransfer,
 } from '../application/useCheckout';
 import type { CheckoutSession, PaymentMethod } from '../domain/checkout.types';
 
@@ -29,6 +31,7 @@ export function PaymentFlow({ session: placed, pick = false, onClose }: PaymentF
   const [picking, setPicking] = useState(pick);
   const retry = useRetryPayment();
   const settle = useSettleMockPayment();
+  const simulate = useSimulateTransfer();
   const pay = session.payment;
   const waitingQr = !picking && pay?.method === 'VIETQR';
   const poll = useCheckoutSession(waitingQr ? session.id : null, true);
@@ -44,9 +47,13 @@ export function PaymentFlow({ session: placed, pick = false, onClose }: PaymentF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pay, picking]);
 
-  // VietQR: SePay báo đã nhận tiền → sang trang kết quả
+  // VietQR: SePay báo đã nhận tiền (hoặc giữ hàng hết hạn) → sang trang kết quả
   useEffect(() => {
-    if (poll.data && poll.data.status !== 'PAYMENT_PENDING') go();
+    if (
+      poll.data &&
+      (poll.data.status !== 'PAYMENT_PENDING' || poll.data.paymentStatus === 'FAILED')
+    )
+      go();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [poll.data]);
 
@@ -83,6 +90,19 @@ export function PaymentFlow({ session: placed, pick = false, onClose }: PaymentF
       onPick={choose}
       onBackFromQr={() => setPicking(true)}
       onClose={onClose}
+      onSimulateTransfer={
+        DEV_SIMULATOR && pay?.method === 'VIETQR'
+          ? () =>
+              simulate.mutate(
+                { content: pay.vietqr.transferContent, amount: pay.vietqr.amount },
+                {
+                  onSuccess: () => void poll.refetch(),
+                  onError: (e) => toast.error(errorMessage(e, t)),
+                },
+              )
+          : undefined
+      }
+      simulating={simulate.isPending}
     />
   );
 }

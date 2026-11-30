@@ -35,9 +35,15 @@ export const hasStaleCartItems = (fieldErrors: readonly { field: string }[]): bo
 
 /** Kết quả hiển thị ở /checkout/result (chỉ đọc trạng thái, không đổi đơn — TS 10.3). */
 export type ResultView = 'success' | 'pending' | 'failed';
-export function resultView(s: Pick<CheckoutSession, 'status' | 'paymentMethod'>): ResultView {
+export function resultView(
+  s: Pick<CheckoutSession, 'status' | 'paymentMethod'> & {
+    paymentStatus?: CheckoutSession['paymentStatus'];
+  },
+): ResultView {
   if (s.status === 'COMPLETED') return 'success';
   if (s.status === 'FAILED' || s.status === 'EXPIRED') return 'failed';
+  // Cổng báo thất bại / khách hủy: phiên vẫn chờ (giữ hàng) nhưng lượt trả tiền này đã hỏng → màn "Thanh toán lại"
+  if (s.paymentStatus === 'FAILED' || s.paymentStatus === 'EXPIRED') return 'failed';
   return 'pending';
 }
 
