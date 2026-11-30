@@ -50,6 +50,23 @@ public class SellerOrderController {
         return responses.ok(shipments.quotes(me.id(),id));
     }
 
+    @Operation(summary = "UC-LOG-02 — In phiếu gửi hàng")
+    @GetMapping(value="/{id}/shipping-label", produces="application/pdf")
+    public ResponseEntity<byte[]> label(@CurrentUser AuthUser me,@PathVariable long id) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(shipments.label(me.id(),id));
+    }
+
+    public record Handover(String carrier) {}
+
+    @Operation(summary = "UC-LOG-02 — Tạo vận đơn và bàn giao")
+    @PostMapping("/{id}/shipments")
+    public ResponseEntity<?> handover(@CurrentUser AuthUser me,@PathVariable long id,
+            @RequestHeader(value="Idempotency-Key",required=false) String key,
+            @RequestBody(required=false) Handover body, ClientInfo client) {
+        return responses.created(shipments.create(me.id(),id,body==null ? null : body.carrier(),key,client));
+    }
+
     public record Rejection(@jakarta.validation.constraints.NotNull OrderLifecycleService.Reason reasonCode,
                             @jakarta.validation.constraints.Size(max = 500) String note) {}
 
