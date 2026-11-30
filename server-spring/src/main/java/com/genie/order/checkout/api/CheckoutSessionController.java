@@ -3,10 +3,14 @@ package com.genie.order.checkout.api;
 import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
 import com.genie.common.security.AuthUser;
+import com.genie.common.security.ClientInfo;
 import com.genie.common.security.CurrentUser;
 import com.genie.order.checkout.application.CheckoutPaymentService;
 import com.genie.order.checkout.application.CheckoutService;
 import com.genie.order.checkout.application.CheckoutView;
+import com.genie.order.order.api.CancelRequest;
+import com.genie.order.order.application.BuyerOrderViews;
+import com.genie.order.order.application.OrderLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
@@ -27,12 +31,14 @@ public class CheckoutSessionController {
 
     private final CheckoutService checkout;
     private final CheckoutPaymentService repayments;
+    private final OrderLifecycleService lifecycle;
     private final ApiResponseFactory responses;
 
     public CheckoutSessionController(CheckoutService checkout, CheckoutPaymentService repayments,
-                                     ApiResponseFactory responses) {
+                                     OrderLifecycleService lifecycle, ApiResponseFactory responses) {
         this.checkout = checkout;
         this.repayments = repayments;
+        this.lifecycle = lifecycle;
         this.responses = responses;
     }
 
@@ -67,5 +73,19 @@ public class CheckoutSessionController {
                                                            @Valid @RequestBody RepayRequest req) {
         CheckoutView v = repayments.repay(me.id(), id, req.paymentMethod(), req.returnUrl(), idempotencyKey);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(responses.ok(v).getBody());
+    }
+
+    @Operation(summary = "UC-ORD-10 — Hủy nhóm đơn chưa thanh toán",
+            description = "Phiên của người gọi (khác → 404 GNE-PAY-4041) đang chờ thanh toán (khác / IPN vừa chốt → 409 "
+                    + "GNE-PAY-4094). Phiên CANCELLED, mọi đơn con CANCELLED, nhả giữ chỗ, hoàn voucher / Điểm. "
+                    + "note bắt buộc khi reason_code = OTHER.")
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ApiResponse<BuyerOrderViews.CancelSessionResult>> cancel(@CurrentUser AuthUser me,
+                                                                                   @PathVariable long id,
+                                                                                   @RequestBody CancelRequest body,
+                                                                                   ClientInfo client) {
+        CancelRequest b = body == null ? new CancelRequest(null, null) : body;
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(responses.ok(lifecycle.cancelSession(me.id(), id, b.reasonCode(), b.note(), client)).getBody());
     }
 }
