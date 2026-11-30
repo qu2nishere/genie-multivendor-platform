@@ -83,6 +83,43 @@ public class OrderLifecycleService {
         changed(order, OrderStatus.CONFIRMED, now, audit.resolve(vendorId), client);
     }
 
+    @org.springframework.context.event.EventListener
+    public void applyShipmentStatus(com.genie.shipping.shipment.event.ShipmentStatusChangedEvent event) {
+        Order order = orders.lockById(event.orderId()).orElseThrow();
+        var at = event.occurredAt();
+        String next = event.status();
+        if (next.equals("LOST") || next.equals("AWAITING_PICKUP")) return;
+        // A later carrier update can be the first one received after a missed pickup.
+        if (order.getStatus() == OrderStatus.READY_FOR_PICKUP) {
+            systemStep(order, at, order::startDelivering);
+            notify(order.getCustomerId(), order, "Đơn đang được giao", "Hãng đã nhận hàng");
+        }
+        boolean retry = next.equals("OUT_FOR_DELIVERY") || next.equals("DELIVERED");
+        if (retry && order.getStatus() == OrderStatus.DELIVERY_FAILED) systemStep(order, at, order::retryDelivery);
+        boolean returning = next.equals("RETURNING") || next.equals("RETURNED");
+        if ((next.equals("FAILED") || returning) && order.getStatus() == OrderStatus.DELIVERING) {
+            systemStep(order, at, order::markDeliveryFailed);
+            notify(order.getCustomerId(), order, "Giao hàng thất bại", "Vui lòng giữ liên lạc");
+        }
+        if (returning && order.getStatus() == OrderStatus.DELIVERY_FAILED) systemStep(order, at, order::startReturning);
+        if (next.equals("RETURNED") && order.getStatus() == OrderStatus.RETURNING) {
+            systemStep(order, at, order::markReturnedToVendor);
+            reservations.restoreOrder(order.getId(), at);
+            if (order.getPaymentMethod() != com.genie.common.domain.PaymentMethod.COD)
+                refunds.refund(order.getId(), "DELIVERY_FAILED_RETURNED");
+        }
+        if (next.equals("DELIVERED") && order.getStatus() == OrderStatus.DELIVERING) {
+            systemStep(order, at, () -> order.markDelivered(at));
+            notify(order.getCustomerId(), order, "Giao hàng thành công", "Vui lòng xác nhận đã nhận hàng");
+        }
+    }
+
+    private void systemStep(Order order, OffsetDateTime time, Runnable transition) {
+        var previous = order.getStatus();
+        transition.run();
+        changed(order, previous, time, AuditActor.SYSTEM, ClientInfo.system());
+    }
+
     public void handedOver(long vendor, long id, String trackingCode, ClientInfo client) {
         var order = owned(vendor, id);
         order.readyForPickup();
