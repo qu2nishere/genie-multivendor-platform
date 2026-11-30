@@ -280,3 +280,6 @@ docker compose up -d                                     # nginx, frontend, back
 | `KYC_DOWNLOAD_MAX_BYTES` / `KYC_DOWNLOAD_TIMEOUT_S` | `12582912` / `5` | Giới hạn tải một ảnh |
 | `KYC_MAX_CONCURRENCY` / `KYC_PIPELINE_TIMEOUT_S` | `1` / `20` | Số hồ sơ xử lý cùng lúc; quá thời gian → gửi phần đã có + `PIPELINE_TIMEOUT` |
 | `CALLBACK_RETRIES` | `3` | Số lần thử lại callback (1 s / 2 s / 4 s) khi lỗi mạng / 5xx |
+
+### Vận chuyển C4
+`CARRIER_MODE=stub` dùng vận đơn nội bộ. Với `http`, GHN dùng `GHN_TOKEN`, `GHN_API_URL` và mã kho của từng shop. Khai báo `GHN_WEBHOOK_SECRET` rồi đăng ký URL `/api/v1/shipping/ghn/webhook/{secret}` tại hãng. Hãng giả lập dùng biến cùng mẫu. Thiếu secret thì webhook trả 401. Cấu hình `genie.cod.carrier-patterns` nhận regex đối soát với nhóm đầu là mã hãng. Bật `seller-orders,cod-remittances` trong `PUBLIC_REAL_API`.

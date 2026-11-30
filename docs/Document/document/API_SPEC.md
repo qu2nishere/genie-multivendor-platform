@@ -1696,7 +1696,7 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 #### `GET /seller/orders`
 | Query | Mô tả |
 |---|---|
-| `tab` | `NEW, TO_PREPARE, DELIVERING, DELIVERED, CANCELLED` (bỏ trống = tất cả). Ánh xạ trạng thái ở mục 16.3. Tab "Trả hàng" dùng 10.4 |
+| `tab` | `NEW, TO_PREPARE, SHIPPING (alias DELIVERING), DELIVERED, RETURNS, CANCELLED` (bỏ trống = tất cả). Ánh xạ trạng thái ở mục 16.3. Tab "Trả hàng" dùng 10.4 |
 | `q` | Mã đơn hoặc tên khách |
 | `customer_id` | Đơn của một khách (menu "Gửi đơn hàng" trong chat của shop) |
 | `sort` | `NEWEST` (mặc định), `OLDEST` |
@@ -1742,35 +1742,34 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 Địa chỉ đầy đủ chỉ trả ở chi tiết (danh sách chỉ có `ship_to` rút gọn). `404 GNE-ORD-4041` nếu đơn không tồn tại hoặc không thuộc shop.
 
 #### `POST /seller/orders/{id}/confirm` — Xác nhận đơn
-`200` `{ "status": "CONFIRMED" }`. Khách nhận thông báo "Shop đã xác nhận đơn".
+`200` (envelope thành công). Đơn chuyển sang `CONFIRMED`. Khách nhận thông báo "Shop đã xác nhận đơn".
 
 #### `POST /seller/orders/{id}/reject` — Từ chối đơn
 ```json
 { "reason_code": "OUT_OF_STOCK", "note": null }
 ```
-`note` bắt buộc khi `reason_code = OTHER`. `200` `{ "status": "CANCELLED_BY_VENDOR" }` — tự nhả tồn kho, hoàn Điểm, voucher; đơn online tự hoàn tiền.
+`note` bắt buộc khi `reason_code = OTHER`. `200` (envelope thành công). Đơn chuyển sang `CANCELLED_BY_VENDOR` — tự nhả tồn kho, hoàn Điểm, voucher; đơn online tạo cảnh báo cho nhân viên hoàn tiền qua cổng CancellationRefunds.
 
 #### `POST /seller/orders/{id}/prepare` — Chuẩn bị hàng
-`200` `{ "status": "PREPARING" }`.
+`200` (envelope thành công). Đơn chuyển sang `PREPARING`.
 
 #### `GET /seller/orders/{id}/shipping-quotes` — Báo giá hãng vận chuyển
 **Màn hình:** modal "Yêu cầu lấy hàng (3PL)" (các hãng shop đã bật, phí, thời gian, hãng được chọn)
 ```json
 [ { "carrier": "GHN", "fee": 24000, "estimated_days": 2, "is_selected": false }, { "carrier": "GHTK", "fee": 22000, "estimated_days": 3, "is_selected": true } ]
 ```
-Luật chọn ở LLD 9.5. Mọi hãng lỗi → trả GHN với phí dự phòng.
+Chọn phí thấp nhất trong nhóm ETA không quá hãng nhanh nhất + 1 ngày. Nếu mọi hãng lỗi và GHN đang bật, dùng phí checkout. Không có hãng phù hợp trả 409 GNE-LOG-4092.
 
 #### `POST /seller/orders/{id}/shipments` 🔁 — Bàn giao cho ĐVVC
 `201`:
 ```json
 { "carrier": "GHTK", "tracking_code": "VN931042841", "status": "AWAITING_PICKUP" }
 ```
-Đơn chuyển `READY_FOR_PICKUP`. Tạo vận đơn thất bại sau 3 lần thử → `502 GNE-LOG-5021` ("Tạo vận đơn thất bại, thử lại").
+Gửi `{carrier?}` và Idempotency-Key. Đơn chuyển `READY_FOR_PICKUP`. Đã có vận đơn trả 409 GNE-LOG-4091. Hãng lỗi → `502 GNE-LOG-5021` ("Tạo vận đơn thất bại, thử lại").
 
 #### `GET /seller/orders/{id}/shipping-label` — Phiếu gửi hàng
 **Màn hình:** modal "Phiếu gửi hàng" / "In lại vận đơn"
-- `Accept: application/json` → `{ "carrier": "GHTK", "tracking_code": "VN931042841", "recipient_name": "Lê Hoàng Phúc", "ship_to": "Hải Châu, Đà Nẵng", "item_count": 1, "cod_amount": 0, "is_prepaid": true }`
-- `Accept: application/pdf` → PDF khổ A6 từ hãng.
+Phản hồi application/pdf, khổ 100 × 150 mm, Code128, điện thoại che giữa, số tiền thu hộ cho COD.
 
 ### 10.4 Trả hàng (phía shop)
 UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, mã đơn, trạng thái, hạn "còn 31 giờ", khách, sản phẩm, phương án, lý do, ảnh + video bằng chứng, số tiền; nút Yêu cầu bổ sung / Từ chối / Đồng ý nhận lại hàng / Đồng ý hoàn tiền / Đã nhận hàng hoàn / Nhờ Sàn phân xử)
@@ -2461,21 +2460,18 @@ Một phiên = một khoản tiền thu hộ hãng vận chuyển chuyển về 
 `200` → phiên + `statement_file_name` + `lines` (như phản hồi preview bên dưới).
 
 #### `POST /admin/cod-remittances/{id}/reconciliation-preview` — Đối chiếu bảng kê
-Client đọc CSV (nhỏ, 3 cột) thành JSON rồi gửi — không upload tệp.
-```json
-{ "statement_file_name": "bang-ke-0612.csv", "lines": [ { "tracking_code": "VN931042698", "amount": 640000, "fee": 28000 } ] }
-```
+Multipart với trường file, CSV UTF-8: tracking_code,cod_amount,fee. Tổng lệch trả 422 kèm lines và totals trong details.
 `200`:
 ```json
 {
-  "lines": [ { "tracking_code": "VN931042698", "order_code": "TR-20260608-000136", "statement_amount": 640000, "order_amount": 640000, "fee": 28000, "result": "MATCH" } ],
+  "lines": [ { "tracking_code": "VN931042698", "order_code": "TR-20260608-000136", "statement_amount": 640000, "order_amount": 640000, "fee": 28000, "result": "MATCHED" } ],
   "totals": { "statement_net": 1075000, "received_amount": 1075000, "matched_count": 2, "is_balanced": true }
 }
 ```
-`result` ∈ `MATCH, AMOUNT_MISMATCH, NOT_FOUND`. "Xác nhận đối soát" chỉ bật khi `is_balanced` và có ≥ 1 dòng khớp.
+`result` ∈ `MATCHED, AMOUNT_MISMATCH, NOT_FOUND, ALREADY_RECONCILED`. "Xác nhận đối soát" chỉ bật khi `is_balanced` và mọi dòng đều khớp.
 
 #### `POST /admin/cod-remittances/{id}/confirm` 🔁
-Body như preview. `200` `{ "status": "DONE", "funded_order_count": 2 }` — các đơn COD khớp: ký quỹ `PENDING_FUNDING → HELD`, đơn `DELIVERED → PAID`, ghi `financial_ledger`. `422 GNE-LOG-4221` nếu không cân.
+JSON gồm statement_file_name và lines[{tracking_code, amount, fee}]. `200` `{ "status": "DONE", "funded_order_count": 2 }` — các đơn COD khớp: ký quỹ `PENDING_FUNDING → HELD`, đơn `DELIVERED → PAID`, ghi `financial_ledger`. `422 GNE-LOG-4221` nếu không cân.
 
 ### 11.8 Cấu hình hoa hồng
 UC-CAT-14 · `UPDATE_COMMISSION` · **Màn hình:** Phí hoa hồng mặc định (Lưu mặc định), Hoa hồng theo ngành hàng (tỷ lệ + công tắc, Lưu cấu hình). Thứ tự áp dụng: riêng của shop → ngành của sản phẩm → ngành cha gần nhất → mặc định toàn sàn. API dùng **phần trăm** (2 chữ số thập phân), CSDL lưu phân số (`categories.commission_rate`, `platform_settings` khóa `commission.default_rate`, scale 4). *(hiện thực plan B2, 2026-11-22)*
@@ -2829,7 +2825,7 @@ Không có màn hình nhưng bắt buộc để các màn hình thanh toán, gia
 | `GET /payments/vnpay/return` | Trình duyệt khách (VNPay chuyển về) | `vnp_SecureHash` HMAC-SHA512 | Chỉ kiểm chữ ký rồi `302` về `{return_url}?session_id=…&result=success|failed` (trạng thái thật lấy từ IPN) |
 | `GET /payments/vnpay/ipn` | VNPay | HMAC-SHA512 | Xác nhận thanh toán → đơn `PAID`, ký quỹ `HELD`. Trả `{"RspCode":"00"}`; sai chữ ký `97`; đã xử lý `02`; lệch tiền `04` (LLD SD-03) |
 | `POST /payments/sepay/webhook` | SePay | Header `Authorization: Apikey …` | Tiền vào nội dung `TR…` → thanh toán VietQR; tiền vào từ hãng vận chuyển → tạo phiên `cod-remittances`; tiền ra `TRWD…` → lệnh rút `COMPLETED`; tiền ra `TRRF…` → hoàn tiền `SUCCESS`. Body theo định dạng SePay (camelCase: `id`, `gateway`, `transactionDate`, `accountNumber`, `code`, `content`, `transferType` `in/out`, `transferAmount`, `accumulated`, `subAccount`, `referenceCode`, `description`), idempotent theo `id`; trả `200 { "success": true }` |
-| `POST /shipping/{carrier}/webhook/{secret}` | GHN, GHTK, ViettelPost, J&T | `secret` trên URL + IP allowlist | `carrier` ∈ `ghn, ghtk, viettel_post, jnt_express`; body là payload gốc của hãng (adapter chuẩn hóa). Ghi `shipment_events`, cập nhật đơn (`DELIVERING`, `DELIVERED`, `DELIVERY_FAILED`, `RETURNING`…); trả `200` `{ "received": true }` |
+| `POST /shipping/{carrier}/webhook/{secret}` | GHN, GHTK, ViettelPost, J&T | `secret` riêng của hãng trên URL | `carrier` ∈ `ghn, ghtk, viettel_post, jnt_express`; body gồm `OrderCode`, `Status`, `Time` và các trường tùy chọn `Warehouse`, `Reason`. Ghi `shipment_events`, cập nhật đơn (`DELIVERING`, `DELIVERED`, `DELIVERY_FAILED`, `RETURNING`…); trả `200` với thân rỗng |
 | `PATCH /internal/kyc/{id}/result` | AI Worker | `X-Internal-Token` | **Đã sửa 2026-11-18 (ADR 0011 mục 5):** worker không kết luận. Body `{ checks: {qr_code, mrz, mrz_qr_match, cccd_number_valid, expiry_rule_valid, face_match, face_duplicate, national_emblem, fingerprint} (true/false/null), face_match_score, liveness_score, signals[{code}], extracted{identity_number, full_name, date_of_birth, gender, address, issue_date, expiry_date, legacy_identity_number}, errors[], model{} }` → backend tính điểm theo bảng `genie.kyc.risk.points` và tự duyệt / chuyển duyệt tay / từ chối; idempotent; trả `200 { "kyc_status" }`. Yêu cầu gửi đi: `POST {AI_WORKER_URL}/kyc/verify {kyc_id, documents{id_front, id_back, selfie} (URL 5 phút), declared{identity_number, full_name}, biometric_consent, callback_url}` → `202` |
 | `PATCH /internal/reviews/{id}/sentiment` | AI Worker | `X-Internal-Token` | `{ "label": "NEGATIVE", "score": 0.91, "model": "phobert-genie-v1" }` → `aspect_sentiment_json.overall` |
 | `GET /public/health` | Uptime Kuma | — | `{ "status": "UP" }` — trả nguyên văn, **không** bọc phong bì §0.3 |

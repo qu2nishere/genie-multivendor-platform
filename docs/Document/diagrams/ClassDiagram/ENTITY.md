@@ -8231,3 +8231,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ### MVP v1.0 — 2026-10-28
 - Tạo bản MVP từ bản đầy đủ v2.15: giữ 38/162 entity trong 12 nhóm, rút enum (chỉ cắt giá trị, không đổi tên).
+
+### Bổ sung C4 — Flyway V29 (2026-11-30)
+- **5.2 orders** lưu `confirmed_at`, `auto_confirmed`, `cancel_reason`, `cancelled_by`, `cancelled_at`, `ready_for_pickup_at`. `shipment_claim_until` giữ quyền bàn giao trong khi gọi hãng bên ngoài transaction.
+- **7.1 shipment_trackings** lưu `shipping_fee_actual` và `label_object_key` dự phòng. Cặp hãng và mã tra cứu là duy nhất.
+- **7.2 shipment_events** chống lặp bằng UNIQUE trên `shipment_id, carrier_event_id`. Lưu cả sự kiện đến muộn, chỉ áp dụng sự kiện tiến trạng thái.
+- **6.8 cod_remittances** đi từ WAITING sang DONE khi mọi dòng hợp lệ và tổng thu trừ phí bằng tiền ngân hàng nhận. Ghi audit tài chính `COD_RECONCILED` trong cùng transaction với sổ cái và ký quỹ.
