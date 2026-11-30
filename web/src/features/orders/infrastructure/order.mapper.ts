@@ -1,5 +1,25 @@
-import type { OrderDetail, OrderItem, OrderSummary } from '../domain/order.types';
-import type { OrderDetailDto, OrderItemDto, OrderSummaryDto } from './order.dto';
+import type {
+  ConfirmReceiptResult,
+  OrderDetail,
+  OrderItem,
+  OrderSummary,
+  ShipmentEvent,
+} from '../domain/order.types';
+import type {
+  ConfirmReceiptDto,
+  OrderDetailDto,
+  OrderItemDto,
+  OrderSummaryDto,
+  TimelineEventDto,
+} from './order.dto';
+
+const toEvent = (e: TimelineEventDto): ShipmentEvent => ({
+  status: e.status,
+  source: e.source ?? 'CARRIER',
+  description: e.description,
+  location: e.location,
+  occurredAt: e.occurred_at,
+});
 
 const toItem = (d: OrderItemDto): OrderItem => ({
   id: d.id,
@@ -28,6 +48,7 @@ export const toOrderSummary = (d: OrderSummaryDto): OrderSummary => ({
   grandTotal: d.grand_total,
   paymentExpiresAt: d.payment_expires_at,
   deliveredAt: d.delivered_at,
+  customerConfirmedAt: d.customer_confirmed_at ?? null,
   reviewed: d.is_reviewed,
   actions: d.allowed_actions,
 });
@@ -46,12 +67,7 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
     trackingCode: d.shipment.tracking_code,
     estimatedDeliveryAt: d.shipment.estimated_delivery_at,
     deliveredAt: d.shipment.delivered_at,
-    events: d.shipment.events.map((e) => ({
-      status: e.status,
-      description: e.description,
-      location: e.location,
-      occurredAt: e.occurred_at,
-    })),
+    events: d.shipment.events.map(toEvent),
   },
   escrowReleaseAt: d.escrow_release_at,
   returnWindowClosed: d.return_window_closed,
@@ -69,4 +85,15 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
   },
   cancelReason: d.cancel_reason,
   note: d.note,
+  milestones: (d.milestones ?? []).map(toEvent),
+  cancelledBy: d.cancelled_by ?? null,
+  cancelledAt: d.cancelled_at ?? null,
+  completedAt: d.completed_at ?? null,
+});
+
+export const toConfirmResult = (d: ConfirmReceiptDto): ConfirmReceiptResult => ({
+  status: d.status,
+  completedAt: d.completed_at,
+  escrowReleased: d.escrow_released ?? d.status === 'COMPLETED',
+  message: d.message ?? null,
 });
