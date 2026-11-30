@@ -57,11 +57,11 @@
 | H05 | Tạo vận đơn & phiếu PDF (UC-LOG-02) | 4 | 1 | 4 / 5 |
 | H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 7 / 8 |
 | H07 | Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation` | 4 | 1 | 4 / 5 |
-| H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 0 / 4 |
+| H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 3 / 4 |
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 0 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **39 / 66** |
+| **Tổng** | | **54** | **12** | **42 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -135,10 +135,10 @@
 
 ## H08 — Nối web Seller › Đơn hàng (cờ `seller-orders`)
 
-- [ ] **H08.01** `order.api.ts` + `fulfillment.api.ts`
+- [x] **H08.01** `order.api.ts` + `fulfillment.api.ts`
 - [ ] **H08.02** Màn danh sách + chi tiết: tab đếm, tìm, xác nhận, hộp từ chối (mã lý do + ghi chú), chuẩn bị, báo giá (đánh dấu "Đề xuất"), bàn giao (Idempotency-Key), in phiếu (mở PDF tab mới); lỗi `4092` / `4091` / `5021` hiện đúng chỗ; badge "Đơn mới" ở menu theo `summary.counts.NEW`. Kiểm 9 theme, khổ 360 px.
-- [ ] **H08.03** vi / en + `error-codes.ts`; test mapper; `npm run verify`.
-- [ ] **H08.C1** feat(seller-ui): connect seller order fulfillment to the real api
+- [x] **H08.03** vi / en + `error-codes.ts`; test mapper; `npm run verify`.
+- [x] **H08.C1** feat(seller-ui): connect seller order fulfillment to the real api
 
 ## H09 — Nối web Admin › Đối soát COD (cờ `cod-remittances`)
 
@@ -186,4 +186,5 @@
 | 2026-11-30 | H05.C1 — Tạo vận đơn bàn giao, đường tạo vận đơn hoàn và phiếu PDF. | `9e57687` |
 | 2026-11-30 | H06.C1 — Nhận webhook, xử lý sự kiện muộn hoặc lặp và đồng bộ hành trình GHN. | `6cc017a` |
 | 2026-11-30 | H06.C2 — Đặt hạn giải ngân khi giao thành công và đóng ký quỹ COD khi hoàn hàng. | `1608644` |
-| 2026-11-30 | H07.C1 — Đối chiếu CSV với tiền vào SePay, ghi bút toán và chống đối soát lặp. | `feat(payment): reconcile carrier cod remittances against uploaded statements` |
+| 2026-11-30 | H07.C1 — Đối chiếu CSV với tiền vào SePay, ghi bút toán và chống đối soát lặp. | `666eb95` |
+| 2026-11-30 | H08.C1 — Nối Seller với API xử lý đơn và phiếu PDF. | `feat(seller-ui): connect seller order fulfillment to the real api` |

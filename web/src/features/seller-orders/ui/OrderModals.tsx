@@ -1,7 +1,7 @@
 // Các hộp thoại của màn Đơn hàng (prototype Fulfillment.jsx) — plan G11.16–G11.17: Từ chối đơn (lý do,
 // react-hook-form + zod), Chi tiết đơn (10.3 GET detail), Yêu cầu lấy hàng (so sánh hãng, bàn giao ĐVVC),
 // Phiếu gửi hàng (in).
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import logomark from '@/assets/brand/logomark.svg';
 import { errorMessage } from '@/shared/api/errors';
@@ -138,7 +138,9 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
       }
       footer={<Button onClick={onClose}>{t('common.action.close')}</Button>}
     >
-      {!o || !b ? (
+      {q.error ? (
+        <p role="alert">{errorMessage(q.error, t)}</p>
+      ) : !o || !b ? (
         <Skeleton lines={6} />
       ) : (
         <div className="flex flex-col gap-3.5">
@@ -170,6 +172,21 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
               <Row k={t('seller-orders.detail.paid')} v={formatVND(o.total, { locale })} strong />
             </div>
           </div>
+          {o.autoConfirmed && (
+            <Badge variant="neutral">{t('seller-orders.detail.auto_confirmed')}</Badge>
+          )}
+          {o.confirmedAt && (
+            <Row k={t('seller-orders.status.CONFIRMED')} v={<When iso={o.confirmedAt} />} />
+          )}
+          {o.readyForPickupAt && (
+            <Row
+              k={t('seller-orders.shipment.AWAITING_PICKUP')}
+              v={<When iso={o.readyForPickupAt} />}
+            />
+          )}
+          {o.deliveredAt && (
+            <Row k={t('seller-orders.status.DELIVERED')} v={<When iso={o.deliveredAt} />} />
+          )}
           {o.note && (
             <div>
               <div className={labelCls}>{t('seller-orders.card.note')}</div>
@@ -213,6 +230,9 @@ export function RouteModal({
   const quotes = useShippingQuotes(order?.id ?? null);
   const ship = useCreateShipment();
   const best = quotes.data ? pickQuote(quotes.data) : null;
+  const [choice, setChoice] = useState<string>();
+  useEffect(() => setChoice(undefined), [order?.id]);
+  const selected = quotes.data?.find((quote) => quote.carrier === choice) ?? best;
   const busy = ship.isPending;
   return (
     <Modal
@@ -232,13 +252,17 @@ export function RouteModal({
             disabled={!best}
             onClick={() =>
               order &&
-              ship.mutate(order.id, {
-                onSuccess: () => {
-                  toast.success(t('seller-orders.route.done'));
-                  onDone(order.id);
+              selected &&
+              ship.mutate(
+                { id: order.id, carrier: selected.carrier },
+                {
+                  onSuccess: () => {
+                    toast.success(t('seller-orders.route.done'));
+                    onDone(order.id);
+                  },
+                  onError: (e) => toast.error(errorMessage(e, t)),
                 },
-                onError: (e) => toast.error(errorMessage(e, t)),
-              })
+              )
             }
           >
             {busy ? t('seller-orders.route.placing') : t('seller-orders.route.submit')}
@@ -252,7 +276,9 @@ export function RouteModal({
             {t('seller-orders.route.intro_a')} <b className="code">{order.code}</b>
             {t('seller-orders.route.intro_b')}
           </p>
-          {!quotes.data ? (
+          {quotes.error ? (
+            <p role="alert">{errorMessage(quotes.error, t)}</p>
+          ) : !quotes.data ? (
             <Skeleton lines={2} />
           ) : (
             quotes.data.map((c) => {
@@ -264,6 +290,13 @@ export function RouteModal({
                     on ? 'border-primary bg-primary-tint' : 'border-line-subtle bg-surface-card'
                   }`}
                 >
+                  <input
+                    type="radio"
+                    name="carrier"
+                    aria-label={CARRIER_NAME[c.carrier]}
+                    checked={selected?.carrier === c.carrier}
+                    onChange={() => setChoice(c.carrier)}
+                  />
                   <Icon name="truck" size={17} className="text-muted" />
                   <b className="flex-1 font-semibold text-sm text-strong">
                     {CARRIER_NAME[c.carrier]}
@@ -289,7 +322,17 @@ const BARS = Array.from({ length: 48 }, (_, i) => ((i * 7) % 3) + 1);
 export function WaybillModal({ id, onClose }: { id: number | null; onClose: () => void }) {
   const { t, locale } = useT();
   const q = useShippingLabel(id);
-  const l = q.data;
+  const [pdfUrl, setPdfUrl] = useState<string>();
+  useEffect(() => {
+    if (!(q.data instanceof Blob) || id == null) {
+      setPdfUrl(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(q.data);
+    setPdfUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [q.data, id]);
+  const l = q.data instanceof Blob ? undefined : q.data;
   return (
     <Modal
       open={id != null}
@@ -301,13 +344,21 @@ export function WaybillModal({ id, onClose }: { id: number | null; onClose: () =
           <Button variant="ghost" onClick={onClose}>
             {t('common.action.close')}
           </Button>
-          <Button iconLeft="printer" disabled={!l} onClick={() => window.print()}>
+          <Button
+            iconLeft="printer"
+            disabled={!l && !pdfUrl}
+            onClick={() => (pdfUrl ? window.open(pdfUrl, '_blank', 'noopener') : window.print())}
+          >
             {t('seller-orders.waybill.print')}
           </Button>
         </>
       }
     >
-      {!l ? (
+      {q.error ? (
+        <p role="alert">{errorMessage(q.error, t)}</p>
+      ) : pdfUrl ? (
+        <iframe src={pdfUrl} title={t('seller-orders.waybill.title')} className="w-full h-80" />
+      ) : !l ? (
         <Skeleton lines={6} />
       ) : (
         <div className="border-2 border-dashed border-line-strong rounded-md p-[18px]">

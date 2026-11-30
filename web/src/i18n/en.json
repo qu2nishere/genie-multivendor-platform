@@ -169,6 +169,8 @@
     "GNE-VND-4222": "Auto-reply needs a message.",
     "GNE-VND-4223": "The KYC file is missing documents.",
     "GNE-VND-4224": "The reopening date must be within the next 30 days.",
+    "GNE-LOG-4091": "This order already has a waybill.",
+    "GNE-LOG-4092": "No carrier serves this route.",
     "GNE-LOG-4221": "The COD statement doesn't balance.",
     "GNE-LOG-5021": "The carrier failed to create the waybill. Please try again.",
     "GNE-LOG-5022": "GHN failed to sync the pickup address. Please try again.",
@@ -2091,6 +2093,7 @@
   },
   "seller-orders": {
     "status": {
+      "RETURNS": "Returned orders",
       "NEW": "To confirm",
       "CONFIRMED": "Confirmed",
       "PREPARING": "Preparing",
@@ -2099,6 +2102,11 @@
       "CANCELLED": "Cancelled"
     },
     "shipment": {
+      "PICKED_UP": "Picked up",
+      "FAILED": "Delivery failed",
+      "RETURNING": "Returning",
+      "RETURNED": "Returned",
+      "LOST": "Lost",
       "AWAITING_PICKUP": "Awaiting pickup",
       "IN_TRANSIT": "In transit",
       "OUT_FOR_DELIVERY": "Out for delivery",
@@ -2114,6 +2122,7 @@
     "tabs": {
       "label": "Filter orders by status",
       "ALL": "All",
+      "RETURNS": "Returned orders",
       "NEW": "New",
       "TO_PREPARE": "To prepare",
       "DELIVERING": "Delivering",
@@ -2164,6 +2173,7 @@
       }
     },
     "detail": {
+      "auto_confirmed": "Automatically confirmed",
       "title": "Order {code}",
       "loading": "Order details",
       "placed": "Placed",

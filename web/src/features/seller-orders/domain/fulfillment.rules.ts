@@ -7,8 +7,8 @@ export type OrderAction = 'CONFIRM' | 'REJECT' | 'PREPARE' | 'HAND_OVER' | 'PRIN
 /** 10.3 `allowed_actions` — mock tự suy; API thật trả sẵn. */
 export function allowedActions(o: Pick<SellerOrder, 'status' | 'shipment'>): OrderAction[] {
   if (o.status === 'NEW') return ['CONFIRM', 'REJECT'];
-  if (o.status === 'CONFIRMED') return ['PREPARE'];
-  if (o.status === 'PREPARING') return ['HAND_OVER'];
+  if (o.status === 'CONFIRMED') return ['PREPARE', 'REJECT'];
+  if (o.status === 'PREPARING') return ['HAND_OVER', 'REJECT'];
   if (o.shipment?.trackingCode && o.status === 'DELIVERING') return ['PRINT_LABEL'];
   return [];
 }
