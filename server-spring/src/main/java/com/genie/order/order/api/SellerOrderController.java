@@ -42,6 +42,14 @@ public class SellerOrderController {
         return responses.ok(query.detail(me.id(), id));
     }
 
+    private final com.genie.order.order.application.SellerShipments shipments;
+
+    @Operation(summary = "UC-LOG-15 — Báo giá các hãng")
+    @GetMapping("/{id}/shipping-quotes")
+    public ResponseEntity<?> quotes(@CurrentUser AuthUser me,@PathVariable long id) {
+        return responses.ok(shipments.quotes(me.id(),id));
+    }
+
     public record Rejection(@jakarta.validation.constraints.NotNull OrderLifecycleService.Reason reasonCode,
                             @jakarta.validation.constraints.Size(max = 500) String note) {}
 

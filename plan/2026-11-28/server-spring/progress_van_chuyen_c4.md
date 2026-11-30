@@ -53,7 +53,7 @@
 | H01 | Tài liệu trước | 4 | 1 | 5 / 5 |
 | H02 | Migration & vòng đời đơn | 5 | 1 | 5 / 6 |
 | H03 | Shop xác nhận / từ chối / chuẩn bị (UC-LOG-16, LOG-01) | 4 | 1 | 4 / 5 |
-| H04 | Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment` | 5 | 1 | 0 / 6 |
+| H04 | Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment` | 5 | 1 | 4 / 6 |
 | H05 | Tạo vận đơn & phiếu PDF (UC-LOG-02) | 4 | 1 | 0 / 5 |
 | H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 0 / 8 |
 | H07 | Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation` | 4 | 1 | 0 / 5 |
@@ -61,7 +61,7 @@
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 0 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **20 / 66** |
+| **Tổng** | | **54** | **12** | **24 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -100,11 +100,11 @@
 ## H04 — Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment`
 
 - [ ] **H04.01** `CarrierGateway` (`quote`, `createOrder`, `detail`, `parseWebhook`) + `CarrierQuote(carrier, fee, eta, serviceName)`; `StubCarrierGateway` theo hãng (bảng phí vùng, ETA cố định)
-- [ ] **H04.02** `GhnCarrierGateway` (`http`)
-- [ ] **H04.03** `CarrierRouter` (D6)
-- [ ] **H04.04** `ShipmentFacade.quotes(orderId…)` + `GET /seller/orders/{id}/shipping-quotes`.
+- [x] **H04.02** `GhnCarrierGateway` (`http`)
+- [x] **H04.03** `CarrierRouter` (D6)
+- [x] **H04.04** `ShipmentFacade.quotes(orderId…)` + `GET /seller/orders/{id}/shipping-quotes`.
 - [ ] **H04.05** Test
-- [ ] **H04.C1** feat(shipping): quote enabled carriers in parallel and recommend the best one
+- [x] **H04.C1** feat(shipping): quote enabled carriers in parallel and recommend the best one
 
 ## H05 — Tạo vận đơn & phiếu PDF (UC-LOG-02)
 
@@ -181,4 +181,5 @@
 | 2026-11-28 | Lập plan và progress | Nhánh lập plan |
 | 2026-11-30 | H01.C1 — Ghi đặc tả API, thực thể và cấu hình hãng. | `f3ebe7e` |
 | 2026-11-30 | H02.C1 — Thêm migration V29, vòng đời đơn, hoàn tồn và audit. | `5fd2c67` |
-| 2026-11-30 | H03.C1 — Nối danh sách, chi tiết, xác nhận, từ chối, chuẩn bị và tự xác nhận. | `feat(order): let sellers confirm, reject and prepare new orders` |
+| 2026-11-30 | H03.C1 — Nối danh sách, chi tiết, xác nhận, từ chối, chuẩn bị và tự xác nhận. | `8fe888b` |
+| 2026-11-30 | H04.C1 — Báo giá các hãng, áp dụng điều kiện Genie Express và chọn hãng đề xuất. | `feat(shipping): quote enabled carriers in parallel and recommend the best one` |
