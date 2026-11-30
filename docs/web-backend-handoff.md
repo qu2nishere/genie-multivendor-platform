@@ -325,10 +325,15 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 ### `orders`
 
+Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên thẻ / chi tiết chỉ đọc `allowed_actions` server trả; `allowedActions()` chỉ còn cho nhánh mock.
+
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `getOrder` | order.api.ts | `GET /me/orders/{id}` |
-| `confirmReceipt` | order.api.ts | `POST /me/orders/{id}/confirm-receipt` |
+| `listOrders` | order.api.ts | `GET /me/orders?status_group&cursor&limit` — **nối ở plan C5** (phong bì `pagination` + `summary.counts`, "Xem thêm") |
+| `getOrder` | order.api.ts | `GET /me/orders/{id}` — **nối ở plan C5** (`milestones`, `shipment.events[].source`) |
+| `cancelOrder` | order.api.ts | `POST /me/orders/{id}/cancel` — **nối ở plan C5** (`409 GNE-ORD-4092` đọc `details.hint`) |
+| `cancelSession` | order.api.ts | `POST /me/checkout-sessions/{id}/cancel` (6.13) — **nối ở plan C5** (nhóm đơn chờ thanh toán) |
+| `confirmReceipt` | order.api.ts | `POST /me/orders/{id}/confirm-receipt` — **nối ở plan C5** (COD chưa đối soát → `message = COD_AWAITING_REMITTANCE`) |
 
 ### `product`
 
