@@ -52,7 +52,7 @@
 | H00 | Chuẩn bị | 6 | 0 | 6 / 6 |
 | H01 | Tài liệu trước | 4 | 1 | 5 / 5 |
 | H02 | Migration & vòng đời đơn | 5 | 1 | 5 / 6 |
-| H03 | Shop xác nhận / từ chối / chuẩn bị (UC-LOG-16, LOG-01) | 4 | 1 | 0 / 5 |
+| H03 | Shop xác nhận / từ chối / chuẩn bị (UC-LOG-16, LOG-01) | 4 | 1 | 4 / 5 |
 | H04 | Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment` | 5 | 1 | 0 / 6 |
 | H05 | Tạo vận đơn & phiếu PDF (UC-LOG-02) | 4 | 1 | 0 / 5 |
 | H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 0 / 8 |
@@ -61,7 +61,7 @@
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 0 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **16 / 66** |
+| **Tổng** | | **54** | **12** | **20 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -91,11 +91,11 @@
 
 ## H03 — Shop xác nhận / từ chối / chuẩn bị (UC-LOG-16, LOG-01)
 
-- [ ] **H03.01** `SellerOrderQuery`
-- [ ] **H03.02** `SellerOrderController`
-- [ ] **H03.03** `AutoConfirmOrdersJob` (D3) + thông báo (D18).
+- [x] **H03.01** `SellerOrderQuery`
+- [x] **H03.02** `SellerOrderController`
+- [x] **H03.03** `AutoConfirmOrdersJob` (D3) + thông báo (D18).
 - [ ] **H03.04** Test
-- [ ] **H03.C1** feat(order): let sellers confirm, reject and prepare new orders
+- [x] **H03.C1** feat(order): let sellers confirm, reject and prepare new orders
 
 ## H04 — Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment`
 
@@ -180,4 +180,5 @@
 |---|---|---|
 | 2026-11-28 | Lập plan và progress | Nhánh lập plan |
 | 2026-11-30 | H01.C1 — Ghi đặc tả API, thực thể và cấu hình hãng. | `f3ebe7e` |
-| 2026-11-30 | H02.C1 — Thêm migration V29, vòng đời đơn, hoàn tồn và audit. | `feat(order): add order lifecycle service with vendor cancellation hooks` |
+| 2026-11-30 | H02.C1 — Thêm migration V29, vòng đời đơn, hoàn tồn và audit. | `5fd2c67` |
+| 2026-11-30 | H03.C1 — Nối danh sách, chi tiết, xác nhận, từ chối, chuẩn bị và tự xác nhận. | `feat(order): let sellers confirm, reject and prepare new orders` |
