@@ -1169,14 +1169,14 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** Hiển thị Timeline dòng thời gian các mốc sự kiện giao nhận.
 - **Luồng sự kiện chính:**
   1. Khách hàng vào mục Đơn mua > Chi tiết đơn hàng.
-  2. Client gọi `GET /api/v1/customer/orders/{id}`.
+  2. Client gọi `GET /api/v1/me/orders/{id}` (danh sách: `GET /api/v1/me/orders?status_group=…` — API_SPEC 7.1, 7.2). Đơn không phải của người gọi → `404 GNE-ORD-4041`.
   3. Server trả về thông tin trạng thái theo chuỗi chuẩn hóa 19 trạng thái:
      - Với đơn Online: `PENDING_PAYMENT` ➔ `PAID` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `COMPLETED`.
      - Với đơn COD: `PENDING_PAYMENT` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `PAID` ➔ `COMPLETED`.
-  4. Server trả về mã vận đơn (`ghnOrderCode` hoặc `trackingCode` của `ShipmentTracking` / `DeliveryOrder`), đơn vị vận chuyển, lịch sử các sự kiện lấy từ bảng `shipment_events`.
+  4. Server trả về mã vận đơn (`ghnOrderCode` hoặc `trackingCode` của `ShipmentTracking` / `DeliveryOrder`), đơn vị vận chuyển, lịch sử các sự kiện lấy từ bảng `shipment_events` trộn với các mốc của đơn trên sàn (`milestones`: đặt hàng, đã thanh toán, shop xác nhận, đã giao cho ĐVVC, giao thành công, khách xác nhận, hoàn tất, đã hủy) và danh sách nút được phép (`allowed_actions`) do server tính.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (2026-11-30, plan `plan/2026-11-30/c5.md`, nhánh `feature/c5`) — `GET /me/orders`, `GET /me/orders/{id}` + web cờ `orders` đã viết; chờ `./mvnw verify`, `npm run verify` và chạy thật.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [ShipmentTracking](../ClassDiagram/ENTITY.md#71-shipmenttracking--vận-đơn), [ShipmentEvent](../ClassDiagram/ENTITY.md#72-shipmentevent--sự-kiện-hành-trình).
 
@@ -1190,18 +1190,18 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tiền điều kiện:** Đơn hàng đang ở trạng thái `PENDING_PAYMENT`, `PAID`, `CONFIRMED` hoặc `PREPARING` (chưa chuyển sang `READY_FOR_PICKUP` hoặc `DELIVERING`).
 - **Hậu điều kiện:** Đơn hàng chuyển `CANCELLED`; giải phóng tồn kho; hoàn tiền tự động nếu đơn đã thanh toán.
 - **Luồng sự kiện chính:**
-  1. Khách hàng bấm "Hủy đơn" trên giao diện chi tiết đơn hàng, chọn lý do hủy (Đổi ý, Đổi địa chỉ, Tìm được giá rẻ hơn...).
+  1. Khách hàng bấm "Hủy đơn" trên giao diện chi tiết đơn hàng, chọn lý do hủy (`CHANGE_OF_MIND`, `CHANGE_ADDRESS`, `CHANGE_VARIANT`, `FOUND_BETTER_PRICE`, `OTHER` — `OTHER` bắt buộc ghi chú); client gọi `POST /api/v1/me/orders/{id}/cancel`.
   2. Backend kiểm tra máy trạng thái đơn hàng (State Machine):
-     - Nếu trạng thái là `READY_FOR_PICKUP`, `DELIVERING` hoặc `DELIVERED`: Từ chối hủy, thông báo: "Đơn hàng đã được đóng gói hoặc bàn giao cho đơn vị vận chuyển, không thể hủy trực tiếp. Vui lòng nhận hàng rồi tạo yêu cầu Trả hàng/Hoàn tiền".
+     - Nếu trạng thái là `READY_FOR_PICKUP`, `DELIVERING` hoặc `DELIVERED`, **hoặc đơn đã có vận đơn chiều đi**: Từ chối hủy (`409 GNE-ORD-4092`, `details.hint = RETURN_AFTER_DELIVERY`), thông báo: "Đơn hàng đã được đóng gói hoặc bàn giao cho đơn vị vận chuyển, không thể hủy trực tiếp. Vui lòng nhận hàng rồi tạo yêu cầu Trả hàng/Hoàn tiền".
      - Nếu trạng thái hợp lệ (`PENDING_PAYMENT`, `PAID`, `CONFIRMED`, `PREPARING`): Mở transaction cập nhật `orders.status = 'CANCELLED'` (hoặc `'CANCELLED_BY_VENDOR'` nếu shop hủy). **Shop hủy được ngay từ `PENDING_PAYMENT`** (đơn COD đang chờ shop xác nhận hoặc đơn online chưa thanh toán: hết hàng, không giao tới khu vực) mà không phải xác nhận đơn trước; tỷ lệ shop tự hủy hiển thị trong báo cáo shop (`UC-VND-08`).
   3. Hoàn trả tồn kho theo mô hình giữ chỗ: đơn `PENDING_PAYMENT` → `StockReservation.release()` rồi `reserved_count = reserved_count − Q` (chưa trừ tồn cứng); đơn đã `PAID` / `CONFIRMED` / `PREPARING` (đã `commitSale`) → `stock_count = stock_count + Q`.
   4. Nếu đơn hàng đã thanh toán trực tuyến (`PAID`):
-     - Hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`) và hoàn tiền theo `UC-SUP-04` (VNPay qua API refund; VietQR chuyển khoản tay, SePay xác nhận).
-     - Cập nhật số tiền ký quỹ trong `escrow_ledgers` thành `REFUNDED`.
+     - Hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`) và hoàn tiền theo `UC-SUP-04` (VNPay qua API refund; VietQR chuyển khoản tay, SePay xác nhận) — qua cổng `CancellationRefunds`; tới khi chuỗi C8 cài bản thật, bản mặc định gửi cảnh báo "Đơn … cần hoàn tiền" cho Staff (ký quỹ giữ `HELD`, không giải ngân vì đơn không `COMPLETED`).
+     - Cập nhật số tiền ký quỹ trong `escrow_ledgers` thành `REFUNDED` khi hoàn xong. Đơn COD: ký quỹ `PENDING_FUNDING` đóng ngay (`REFUNDED`, chưa có tiền nên không bút toán).
   5. Hoàn lại lượt dùng Voucher cho khách hàng.
   6. Gửi thông báo cho Người bán biết đơn hàng đã bị hủy.
 - **Luồng thay thế / Ngoại lệ:**
-  - *Hủy cả nhóm đơn (phiên checkout chưa thanh toán):* nút "Huỷ nhóm đơn" hủy mọi đơn con `PENDING_PAYMENT` của phiên trong một transaction — hoàn Điểm và voucher, nhả giữ chỗ tồn kho.
+  - *Hủy cả nhóm đơn (phiên checkout chưa thanh toán):* nút "Huỷ nhóm đơn" (`POST /api/v1/me/checkout-sessions/{id}/cancel`) hủy mọi đơn con `PENDING_PAYMENT` của phiên trong một transaction — phiên `CANCELLED`, hoàn Điểm và voucher, nhả giữ chỗ tồn kho, hủy giao dịch cổng đang chờ. Đơn online chưa thanh toán **chỉ hủy theo phiên** (hủy một đơn con làm lệch số tiền phiên): phiên một đơn → server tự chuyển sang hủy phiên; phiên nhiều đơn → `409 GNE-ORD-4092` `details.hint = CANCEL_SESSION`. Tiền tới muộn sau khi hủy đi nhánh thanh toán muộn của `UC-PAY-03` (sàn ghi nợ hoàn khách).
   - *Đơn chờ thanh toán:* nút "Thanh toán ngay" chuyển sang UC-PAY-01 (thanh toán lại cho phiên còn hiệu lực).
 - **Quan hệ Use Case:** Không có.
 - **Ràng buộc nghiệp vụ & Kỹ thuật — Hủy một phần:**
@@ -1209,7 +1209,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Hoàn tiền và hoàn tồn kho chỉ tính trên phần đã phân bổ cho đơn con bị hủy (`order_discounts`, `OrderItem` — xem phân bổ chiết khấu UC-PRO-04); phần giảm giá đã phân bổ cho đơn con bị hủy **không** chuyển sang đơn còn lại; lượt dùng voucher sàn chỉ được hoàn khi **toàn bộ** đơn con của phiên bị hủy.
   - Không bỏ từng món trong một đơn con trước khi giao; muốn bỏ một món thì hủy đơn con và đặt lại, hoặc nhận hàng rồi yêu cầu trả hàng một phần (`UC-SUP-01`).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (2026-11-30, plan `plan/2026-11-30/c5.md`) — hủy đơn / hủy nhóm (6.13), trả hàng về kho, đóng ký quỹ COD đã viết; hoàn tiền đơn online qua cổng `CancellationRefunds` (bản mặc định báo Staff — C8 làm bản thật), hoàn voucher / Điểm chờ C6; chờ verify + chạy thật.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ).
 
@@ -1224,7 +1224,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** Đơn hàng chuyển `COMPLETED`; nếu ký quỹ đã `HELD` thì tiền được giải ngân ngay vào ví người bán.
 - **Luồng sự kiện chính:**
   1. Khách hàng nhận hàng từ bưu tá GHN, kiểm tra gói hàng và bấm "Đã nhận được hàng".
-  2. Client gọi `POST /api/v1/customer/orders/{id}/confirm-received`.
+  2. Client gọi `POST /api/v1/me/orders/{id}/confirm-receipt` (API_SPEC 7.4).
   3. Backend kiểm tra đơn thuộc khách hàng và đang `DELIVERED` / `PAID`; gọi `Order.markCustomerConfirmed(now)` (idempotent, ghi `customerConfirmedAt`).
   4. Kiểm tra ký quỹ của đơn:
      - **`escrow_ledgers.status = HELD`** (VNPay, hoặc COD đã đối soát): mở transaction — `Order.complete()` → `COMPLETED`; `EscrowLedger.release(now)` trả `netAmount`; `VendorWallet.credit(netAmount)` và ghi `WalletTransaction` `CREDIT_ESCROW_RELEASE`; ghi `system_logs` `ESCROW_RELEASED`.
@@ -1232,10 +1232,11 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Gửi thông báo in-app cho người bán (`ESCROW_RELEASED` / `ORDER_STATUS_CHANGED`) và mở nút "Đánh giá sản phẩm" cho khách (`UC-SOC-03`).
 - **Luồng thay thế / Ngoại lệ:**
   - *1a. Hàng bị lỗi / bể vỡ / giao thiếu:* khách không xác nhận mà bấm "Yêu cầu Trả hàng / Hoàn tiền" ➔ `UC-SUP-01`.
+  - *3a. Đơn chưa giao / có yêu cầu trả hàng đang mở:* `409 GNE-ORD-4095` (`details.hint = RETURN_IN_PROGRESS` khi có yêu cầu mở). Bấm lại khi đơn đã `COMPLETED` → trả kết quả cũ, không giải ngân lần hai.
 - **Quan hệ Use Case:** được mở rộng bởi `UC-SUP-01` (điểm «Báo hàng có vấn đề»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Giải ngân **chỉ** khi `EscrowLedger.status = HELD` (đã có tiền thật trong tài khoản sàn) — chống chiếm dụng vốn sàn với đơn COD.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đang triển khai (2026-11-30, plan `plan/2026-11-30/c5.md`) — `POST /me/orders/{id}/confirm-receipt` giải ngân khi ký quỹ `HELD`, COD chưa đối soát chỉ ghi nhận; chờ verify + chạy thật (trạng thái giao dựng bằng SQL tới khi có C4).
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví).
 
@@ -1258,13 +1259,13 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
                        AND r.status IN ('REQUESTED','AWAITING_EVIDENCE','SHOP_REJECTED','DISPUTED','AWAITING_RETURN_SHIPMENT','APPROVED'))
      FOR UPDATE SKIP LOCKED LIMIT 200;
      ```
-  2. Với từng đơn: `Order.complete()` → `COMPLETED`, `EscrowLedger.scheduleRelease(now)` đặt `releaseEligibleAt = now`.
+  2. Với từng đơn (mỗi đơn một transaction, khóa dòng đơn trước rồi tới ký quỹ): `Order.complete()` → `COMPLETED`, giải ngân ngay (`EscrowFacade.releaseNow` — kéo `releaseEligibleAt` về `now`). Ngưỡng cấu hình `genie.order.auto-complete-after` (mặc định `P7D`).
   3. `UC-PAY-07` giải ngân ngay trong lượt chạy. Đơn COD chưa đối soát (`DELIVERED` + ký quỹ `PENDING_FUNDING`) **không** bị chọn — đơn đó được hoàn tất ở bước đối soát (`UC-LOG-03`) vì `markPaid()` chỉ hợp lệ khi đơn còn `DELIVERED`.
   4. Ghi `system_logs` `ORDER_STATUS_CHANGED` với lý do "Tự động hoàn tất do hết hạn 7 ngày".
 - **Quan hệ Use Case:** `<<include>>` Tự động giải phóng tiền ký quỹ về ví người bán (`UC-PAY-07`).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Không bao giờ giải ngân ký quỹ ở trạng thái `PENDING_FUNDING`, `DISPUTED`, `FROZEN`.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* Đang triển khai (2026-11-30, plan `plan/2026-11-30/c5.md`) — `AutoCompleteOrdersJob` mỗi giờ + hoàn tất ngay sau đối soát COD (`CodRemittedCompletionListener`); chờ verify.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền).
 
