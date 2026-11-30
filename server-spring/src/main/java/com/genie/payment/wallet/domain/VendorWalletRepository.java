@@ -11,6 +11,13 @@ public interface VendorWalletRepository extends JpaRepository<VendorWallet, Long
 
     Optional<VendorWallet> findByVendorId(Long vendorId);
 
+    /**
+     * Có ví chưa — KHÔNG nạp entity vào persistence context. Dùng trước {@link #lockByVendorId}: nếu ví đã được nạp
+     * (không khóa) trong transaction, truy vấn khóa trả lại đúng bản đã nạp với số dư / {@code version} cũ → ghi đè
+     * bị từ chối (optimistic lock) khi nhiều lượt cộng ví chạy song song.
+     */
+    boolean existsByVendorId(Long vendorId);
+
     /** Khóa ví shop trước mọi thay đổi số dư (TS 10 — {@code SELECT … FOR UPDATE}; plan C3 N7). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT w FROM VendorWallet w WHERE w.vendorId = :vendorId")
