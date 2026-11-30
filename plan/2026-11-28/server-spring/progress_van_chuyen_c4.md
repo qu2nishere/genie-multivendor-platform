@@ -59,9 +59,9 @@
 | H07 | Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation` | 4 | 1 | 4 / 5 |
 | H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 3 / 4 |
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 2 / 2 |
-| H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
+| H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 4 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **44 / 66** |
+| **Tổng** | | **54** | **12** | **48 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -147,11 +147,11 @@
 
 ## H10 — Dữ liệu demo, kiểm thử & chạy thật
 
-- [ ] **H10.01** Seed
-- [ ] **H10.02** `docs/api-tests/shipping.http`
-- [ ] **H10.03** `docs/kiem-thu/kich-ban-2026-11-28-c4.md`
+- [x] **H10.01** Seed
+- [x] **H10.02** `docs/api-tests/shipping.http`
+- [x] **H10.03** `docs/kiem-thu/kich-ban-2026-11-28-c4.md`
 - [ ] **H10.04** Chạy thật
-- [ ] **H10.C1** docs(shipping): add shipping api tests and real-run scenarios
+- [x] **H10.C1** docs(shipping): add shipping api tests and real-run scenarios
 
 ## H11 — Hoàn thiện use case & tick tiến độ
 
@@ -188,4 +188,5 @@
 | 2026-11-30 | H06.C2 — Đặt hạn giải ngân khi giao thành công và đóng ký quỹ COD khi hoàn hàng. | `1608644` |
 | 2026-11-30 | H07.C1 — Đối chiếu CSV với tiền vào SePay, ghi bút toán và chống đối soát lặp. | `666eb95` |
 | 2026-11-30 | H08.C1 — Nối Seller với API xử lý đơn và phiếu PDF. | `e26fd12` |
-| 2026-11-30 | H09.C1 — Nối Admin với API nhập bảng kê và đối soát. | `feat(admin-ui): connect cod remittance reconciliation to the real api` |
+| 2026-11-30 | H09.C1 — Nối Admin với API nhập bảng kê và đối soát. | `5742d3a` |
+| 2026-11-30 | H10.C1 — Thêm bộ yêu cầu HTTP, CSV mẫu và kịch bản nghiệm thu. | `docs(shipping): add shipping api tests and real-run scenarios` |
