@@ -1380,7 +1380,7 @@ UC-PAY-01 · **Màn hình:** "Thử thanh toán lại", "Đổi phương thức"
 ```json
 { "payment_method": "VIETQR", "return_url": "https://genie.vn/checkout/result" }
 ```
-`200` → khối `payment` như 6.10. Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút.
+`200` → cả phiên như 6.11 (có khối `payment` mới như 6.10; plan C3 — web chỉ đọc `data.payment` vẫn chạy). Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút.
 
 *Plan C3 (2026-11-29):* header `Idempotency-Key` bắt buộc. Phiên phải của người gọi (`404 GNE-PAY-4041`) và còn `PAYMENT_PENDING` (`409 GNE-PAY-4094` khi đã `COMPLETED` / `EXPIRED`); quá `reservation_expires_at` → `409 GNE-INV-4093`. Giao dịch `PENDING` cũ → `CANCELLED`, tạo giao dịch mới (mã `TR` mới). Một lần thanh toán **thất bại không nhả giữ chỗ** — khách còn trả lại được tới hết 15 phút; hết hạn thì cron UC-ORD-08 nhả. Chọn `COD` → mọi đơn con đổi `payment_method = COD`, chốt tồn kho, phiên `COMPLETED`, ký quỹ `PENDING_FUNDING`, báo shop như đơn COD mới.
 

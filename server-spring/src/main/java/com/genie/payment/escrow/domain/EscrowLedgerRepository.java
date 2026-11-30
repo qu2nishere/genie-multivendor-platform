@@ -35,4 +35,12 @@ public interface EscrowLedgerRepository extends JpaRepository<EscrowLedger, Long
     @Query(value = "SELECT * FROM escrow_ledgers WHERE id = :id AND status = 'HELD' FOR UPDATE SKIP LOCKED",
             nativeQuery = true)
     Optional<EscrowLedger> lockHeldSkipLocked(@Param("id") long id);
+
+    /** Mã đơn để ghi sổ cái / nhật ký (read-model bảng orders — payment không import order..domain). */
+    @Query(value = "SELECT order_code FROM orders WHERE id = :orderId", nativeQuery = true)
+    Optional<String> orderCodeOf(@Param("orderId") long orderId);
+
+    /** Đơn đã {@code COMPLETED} chưa (read-model) — giải ngân chỉ cho đơn hoàn tất (UC-PAY-07 tiền điều kiện). */
+    @Query(value = "SELECT count(*) > 0 FROM orders WHERE id = :orderId AND status = 'COMPLETED'", nativeQuery = true)
+    boolean isOrderCompleted(@Param("orderId") long orderId);
 }

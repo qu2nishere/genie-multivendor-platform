@@ -212,6 +212,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập 2026-11-28):* [`plan_thanh_toan_ky_quy_c3.md`](../../plan/2026-11-28/server-spring/plan_thanh_toan_ky_quy_c3.md) + [progress](../../plan/2026-11-28/server-spring/progress_thanh_toan_ky_quy_c3.md) — mã task `Exx.yy`, 57 task + 11 task commit; nhánh xếp chồng `feature/c3-ledger-escrow` → `c3-vnpay` → `c3-sepay-vietqr` → `c3-escrow-release`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
 
+*Tiến độ (2026-11-30, Phụ trách **Thien211105**):* **Xong 3 / 5 ✅, 2 / 5 🟡** — UC-PAY-05, 06, 07 đủ 5 lớp; UC-PAY-01, 03 xong backend + test + nối web (cờ `payment`), chạy thật Chromium ở `PAYMENT_MODE=stub` đạt 14 ca (`docs/kiem-thu/kich-ban-2026-11-28-c3.md`) — **Chạy ◐** vì chưa kiểm với VNPay sandbox / SePay thật. Đã có cho chuỗi sau: sổ cái `LedgerPoster` (chỉ ghi thêm), `EscrowFacade` (`openCod`, `holdOnline`, `scheduleRelease`, `releaseNow`), `WalletPoster` (`credit` / `debit` + hash), sổ ngân hàng SePay `bank_transactions` + cổng `BankTransferMatcher`.
+
 ### C4. Vận chuyển (5 use case)
 - Người bán xác nhận / từ chối đơn hàng mới (UC-LOG-16)
 - Tiếp nhận đơn hàng & Đóng gói tại kho shop (UC-LOG-01)
@@ -223,6 +225,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập 2026-11-28):* [`plan_van_chuyen_c4.md`](../../plan/2026-11-28/server-spring/plan_van_chuyen_c4.md) + [progress](../../plan/2026-11-28/server-spring/progress_van_chuyen_c4.md) — mã task `Hxx.yy`, 54 task + 12 task commit; nhánh xếp chồng `feature/c4-seller-orders` → `c4-ghn-shipment` → `c4-carrier-webhook` → `c4-cod-reconciliation`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
 
+*Nền từ C3 (2026-11-30):* sổ cái / ký quỹ / ví / sổ ngân hàng SePay đã có — đối soát COD cài một `BankTransferMatcher` (tiền vào từ hãng) và gọi `EscrowFacade` nạp tiền COD (`fundCod` còn để C4); giao hàng xong gọi `EscrowFacade.scheduleRelease(orderId, deliveredAt)`.
+
 ### C5. Sau giao hàng (4 use case)
 - Khách hàng theo dõi chi tiết hành trình đơn hàng (UC-ORD-09)
 - Khách hàng yêu cầu hủy đơn hàng (UC-ORD-10)
@@ -232,6 +236,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 *Phụ thuộc:* cần đơn + vận đơn + ký quỹ; *Tự động hoàn tất đơn* «include» *Tự động giải phóng tiền ký quỹ*.
 
 *Plan (lập 2026-11-28):* [`plan_sau_giao_hang_c5.md`](../../plan/2026-11-28/server-spring/plan_sau_giao_hang_c5.md) + [progress](../../plan/2026-11-28/server-spring/progress_sau_giao_hang_c5.md) — mã task `Dxx.yy`, 35 task + 8 task commit; nhánh xếp chồng `feature/c5-buyer-orders` → `c5-cancel-complete`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
+
+*Nền từ C3 (2026-11-30):* "Đã nhận hàng" / tự hoàn tất gọi `EscrowFacade.releaseNow(orderId, now)` trong transaction chuyển đơn sang `COMPLETED`; cron `EscrowReleaseJob` 15 phút đã chạy.
 
 ### C6. Khuyến mãi khi mua (4 use case)
 - Thuật toán Stacking Voucher 3 Tầng & Điểm tự động khi Checkout (UC-PRO-04)
@@ -263,6 +269,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập 2026-11-28):* [`plan_tra_hang_hoan_tien_c8.md`](../../plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md) + [progress](../../plan/2026-11-28/server-spring/progress_tra_hang_hoan_tien_c8.md) — mã task `Uxx.yy`, 45 task + 13 task commit; nhánh xếp chồng `feature/c8-refund-requests` → `c8-refund-execution` → `c8-disputes`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
 
+*Nền từ C3 (2026-11-30):* sổ cái / ký quỹ / ví / sổ ngân hàng SePay đã có — hoàn tiền cài `BankTransferMatcher` cho `TRRF{id}` (tiền ra), ghi nợ `CUSTOMER_REFUND_PAYABLE` đã phát sinh từ tiền vào trễ / trùng; thu hồi ví dùng `WalletPoster.debit`.
+
 ### C9. Ví & rút tiền (3 use case)
 - Xem ví & sổ giao dịch người bán (UC-VND-20)
 - Người bán gửi yêu cầu rút tiền từ Ví về Ngân hàng (UC-ADM-04)
@@ -271,6 +279,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 *Phụ thuộc:* cần ví có tiền từ *Tự động giải phóng tiền ký quỹ*; *Gửi yêu cầu rút tiền* dùng tài khoản do *Đăng ký tài khoản nhận giải ngân* (cụm B4) tạo.
 
 *Plan (lập 2026-11-28):* [`plan_vi_rut_tien_c9.md`](../../plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md) + [progress](../../plan/2026-11-28/server-spring/progress_vi_rut_tien_c9.md) — mã task `Ixx.yy`, 34 task + 8 task commit; nhánh xếp chồng `feature/c9-seller-wallet` → `c9-payouts`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
+
+*Nền từ C3 (2026-11-30):* ví shop (`WalletPoster.debit`, hash HMAC) và sổ ngân hàng SePay đã có — rút tiền cài `BankTransferMatcher` cho `TRWD{id}`.
 
 ### C10. Báo cáo (3 use case)
 - Xem báo cáo doanh thu & Phân tích bán hàng (UC-VND-08)

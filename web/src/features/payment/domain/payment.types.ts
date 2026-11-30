@@ -11,6 +11,8 @@ export interface VietQrView {
   amount: number;
   transferContent: string;
   qrPayload: string;
+  /** Ảnh QR thật (SePay) — không có thì vẽ mã từ `qrPayload`. */
+  qrImageUrl?: string;
   expiresAt: string;
 }
 

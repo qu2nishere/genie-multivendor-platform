@@ -48,12 +48,14 @@ public class EscrowFacade {
 
     private final EscrowLedgerRepository escrows;
     private final LedgerPoster ledger;
+    private final EscrowReleaser releaser;
     private final BigDecimal vnpayFeePercent;
 
-    public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger,
+    public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger, EscrowReleaser releaser,
                         @Value("${genie.payment.vnpay.fee-percent:0}") BigDecimal vnpayFeePercent) {
         this.escrows = escrows;
         this.ledger = ledger;
+        this.releaser = releaser;
         this.vnpayFeePercent = vnpayFeePercent;
     }
 
@@ -120,6 +122,25 @@ public class EscrowFacade {
                 escrows.save(e);
             }
         });
+    }
+
+    /**
+     * Giải ngân ngay (UC-ORD-11 khách bấm "Đã nhận hàng", UC-ORD-12 b3 — C5 gọi trong transaction chuyển đơn sang
+     * {@code COMPLETED}): khóa ký quỹ của đơn (CHỜ nếu cron đang giữ), chỉ giải ngân khi còn {@code HELD} và đủ tiền — khách
+     * đã xác nhận nên không chờ hết 7 ngày ({@code release_eligible_at} kéo về {@code now}). {@code FROZEN / DISPUTED /
+     * PENDING_FUNDING / RELEASED} → {@code false}, không đổi gì. Người gọi bảo đảm đơn đã {@code COMPLETED}.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean releaseNow(long orderId, OffsetDateTime now) {
+        EscrowLedger e = escrows.lockByOrderId(orderId).orElse(null);
+        if (e == null || e.getStatus() != EscrowStatus.HELD || !e.isFullyFunded()) {
+            return false;
+        }
+        if (e.getReleaseEligibleAt() == null || e.getReleaseEligibleAt().isAfter(now)) {
+            e.setReleaseEligibleAt(now);
+        }
+        releaser.release(e, now, "BUYER_CONFIRMED");
+        return true;
     }
 
     /** Trạng thái ký quỹ của đơn ({@code PENDING_FUNDING / HELD / …}) — rỗng khi chưa có. */

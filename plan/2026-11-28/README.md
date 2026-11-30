@@ -119,7 +119,7 @@ Các plan **chỉ được thêm các cạnh sau** (đã kiểm không tạo vò
 
 | Thứ tự | Plan | Use case phải tick khi xong | Phân hệ checklist | Phụ trách (`git config user.name`) | Xong plan |
 |:---:|---|---|---|---|:---:|
-| 1 | C3 Thanh toán & ký quỹ | `UC-PAY-01`, `UC-PAY-03`, `UC-PAY-05`, `UC-PAY-06`, `UC-PAY-07` | 04 (+5) | | ☐ |
+| 1 | C3 Thanh toán & ký quỹ | `UC-PAY-01`, `UC-PAY-03`, `UC-PAY-05`, `UC-PAY-06`, `UC-PAY-07` | 04 (+5) — 2026-11-30: +3 ✅ (PAY-05, 06, 07), +2 🟡 (PAY-01, 03 chờ kiểm VNPay / SePay thật) | Thien211105 | ◐ |
 | 2 | C4 Vận chuyển | `UC-LOG-16`, `UC-LOG-01`, `UC-LOG-02`, `UC-LOG-15`, `UC-LOG-03` | 06 (+5) | | ☐ |
 | 3 | C5 Sau giao hàng | `UC-ORD-09`, `UC-ORD-10`, `UC-ORD-11`, `UC-ORD-12` | 03 (+4) | | ☐ |
 | 4 | C6 Khuyến mãi khi mua | `UC-PRO-04`, `UC-PRO-10`, `UC-PRO-05`, `UC-PRO-06` | 07 (+4) | | ☐ |

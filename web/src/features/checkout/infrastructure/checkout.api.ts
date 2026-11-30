@@ -1,7 +1,8 @@
 // Đặt hàng & thanh toán (API_SPEC 6.10–6.12). Mọi lệnh tạo tiền gửi Idempotency-Key (TS 8).
-// Đặt hàng / xem phiên nối API thật khi `PUBLIC_REAL_API` có `checkout` (plan C2 O07.08); thanh toán lại (6.12) thuộc C3.
+// Đặt hàng / xem phiên nối API thật khi `PUBLIC_REAL_API` có `checkout` (plan C2 O07.08); khối thanh toán VNPay / VietQR,
+// thanh toán lại (6.12), giả lập chuyển khoản dev nối thật khi có thêm `payment` (plan C3 D20, E08.01).
 import { api } from '@/shared/api/http';
-import { mockDelay, mockFail, USE_MOCK as ALL_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import { placedStore } from '@/shared/api/mock/placed';
 import type {
@@ -25,6 +26,14 @@ import {
 export { MOCK_VNPAY_URL };
 
 const USE_MOCK = isMocked('checkout');
+/**
+ * Thanh toán online thật (C3). Đặt hàng thật mà chưa bật `payment` → bỏ khối payment như trước C3 (UI đưa sang trang kết
+ * quả "chờ thanh toán"); `payment` không có nghĩa khi `checkout` còn mock (cổng giả lập của mock lo phần thanh toán).
+ */
+export const PAYMENT_LIVE = !USE_MOCK && !isMocked('payment');
+
+const live = (s: CheckoutSession): CheckoutSession =>
+  PAYMENT_LIVE ? s : { ...s, payment: null, paymentStatus: null };
 
 /**
  * Đồng hồ giữ hàng ở trang Thanh toán (trước khi đặt) chỉ là mô phỏng của chế độ mock (G10.19). Nối API thật thì server
@@ -51,13 +60,15 @@ export async function createCheckout(
     if (again) return toCheckoutSession(sessionDto(again, true));
     return toCheckoutSession(sessionDto(mockPlace(input, quote, new Date(), idempotencyKey), true));
   }
-  return toCheckoutSession(
-    await api.post<CheckoutSessionDto>(
-      '/me/checkout-sessions',
-      toPlaceOrderDto(input, DISCOUNTS_ENABLED),
-      {
-        idempotencyKey,
-      },
+  return live(
+    toCheckoutSession(
+      await api.post<CheckoutSessionDto>(
+        '/me/checkout-sessions',
+        toPlaceOrderDto(input, DISCOUNTS_ENABLED),
+        {
+          idempotencyKey,
+        },
+      ),
     ),
   );
 }
@@ -77,28 +88,44 @@ export async function getCheckoutSession(id: number): Promise<CheckoutSession> {
       s = mockSettle(id, true) ?? s;
     return toCheckoutSession(sessionDto(s, s.status === 'PAYMENT_PENDING'));
   }
-  return toCheckoutSession(await api.get<CheckoutSessionDto>(`/me/checkout-sessions/${id}`));
+  return live(toCheckoutSession(await api.get<CheckoutSessionDto>(`/me/checkout-sessions/${id}`)));
 }
 
-/** POST /me/checkout-sessions/{id}/payments — thanh toán lại / đổi phương thức. */
+/**
+ * POST /me/checkout-sessions/{id}/payments — thanh toán lại / đổi phương thức (trả lại cả phiên như 6.11). Lỗi: 404
+ * GNE-PAY-4041, 409 GNE-PAY-4094 (phiên không còn chờ), 409 GNE-INV-4093 (hết 15 phút giữ hàng).
+ */
 export async function retryPayment(
   id: number,
   method: PaymentMethod,
   idempotencyKey: string,
 ): Promise<CheckoutSession> {
-  if (ALL_MOCK) {
+  if (USE_MOCK || !PAYMENT_LIVE) {
     await mockDelay(400);
     const s = mockRepay(id, method);
     if (!s) mockFail('GNE-ORD-4041');
     if (Date.parse(s.reservation_expires_at) < Date.now()) mockFail('GNE-INV-4093');
     return toCheckoutSession(sessionDto(s, true));
   }
-  const r = await api.post<{ payment: PaymentDto }>(
+  const r = await api.post<CheckoutSessionDto & { payment?: PaymentDto }>(
     `/me/checkout-sessions/${id}/payments`,
     { payment_method: method, return_url: `${window.location.origin}/checkout/result` },
     { idempotencyKey },
   );
-  return { ...(await getCheckoutSession(id)), payment: toPayment(r.payment) };
+  // Bản cũ của spec chỉ trả `{ payment }` → đọc lại phiên
+  if (r.id == null && r.payment)
+    return { ...(await getCheckoutSession(id)), payment: toPayment(r.payment) };
+  return toCheckoutSession(r);
+}
+
+/**
+ * Chỉ máy dev (backend `PAYMENT_MODE=stub`): giả lập SePay báo "đã nhận chuyển khoản" — đi qua đúng webhook thật
+ * (`POST /dev/payments/sepay/transfers`, plan C3 D3). Môi trường thật không có endpoint này (404).
+ */
+export const DEV_SIMULATOR = PAYMENT_LIVE && import.meta.env.DEV;
+
+export async function simulateBankTransfer(content: string, amount: number): Promise<void> {
+  await api.post('/dev/payments/sepay/transfers', { content, amount, transfer_type: 'in' });
 }
 
 /**

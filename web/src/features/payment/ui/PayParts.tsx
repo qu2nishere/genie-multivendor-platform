@@ -33,8 +33,33 @@ const useSecondsTo = (iso: string) => {
   return left;
 };
 
+/** Ảnh QR thật của SePay; tải lỗi (mất mạng / chặn ảnh ngoài) → vẽ mã từ payload. */
+function QrImage({ qr }: { qr: VietQrView }) {
+  const { t } = useT();
+  const [broken, setBroken] = useState(false);
+  if (!qr.qrImageUrl || broken) return <QrPlaceholder seed={qr.qrPayload} />;
+  return (
+    <img
+      src={qr.qrImageUrl}
+      alt={t('payment.qr.image_alt', { content: qr.transferContent })}
+      width={220}
+      height={220}
+      className="w-[220px] h-[220px] bg-white rounded-md"
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
+export interface VietQrPanelProps {
+  qr: VietQrView;
+  onBack: () => void;
+  /** Chỉ máy dev (backend giả lập): nút "Giả lập đã chuyển khoản". */
+  onSimulate?: () => void;
+  simulating?: boolean;
+}
+
 /** Mã VietQR giữ chỗ + thông tin chuyển khoản; chờ SePay xác nhận (trang gọi lại phiên mỗi 3 giây). */
-export function VietQrPanel({ qr, onBack }: { qr: VietQrView; onBack: () => void }) {
+export function VietQrPanel({ qr, onBack, onSimulate, simulating }: VietQrPanelProps) {
   const { t, locale } = useT();
   const left = useSecondsTo(qr.expiresAt);
   const expired = left === 0;
@@ -57,7 +82,7 @@ export function VietQrPanel({ qr, onBack }: { qr: VietQrView; onBack: () => void
   return (
     <div>
       <div className={cn('grid place-items-center p-3', expired && 'opacity-25')}>
-        <QrPlaceholder seed={qr.qrPayload} />
+        <QrImage qr={qr} />
       </div>
       <p
         className={cn('m-0 mb-2.5 text-center text-sm', expired ? 'text-red-600' : 'text-muted')}
@@ -106,6 +131,18 @@ export function VietQrPanel({ qr, onBack }: { qr: VietQrView; onBack: () => void
           {t('payment.qr.waiting')}
         </p>
       )}
+      {onSimulate && !expired && (
+        <Button
+          block
+          variant="outline"
+          iconLeft="banknote"
+          className="mb-2"
+          loading={simulating}
+          onClick={onSimulate}
+        >
+          {t('payment.qr.simulate')}
+        </Button>
+      )}
       <Button block variant="ghost" onClick={onBack}>
         {t(expired ? 'common.action.close' : 'payment.qr.change')}
       </Button>
@@ -123,6 +160,9 @@ export interface PayModalProps {
   onPick: (m: PayMethod) => void;
   onBackFromQr: () => void;
   onClose: () => void;
+  /** Chỉ máy dev: giả lập SePay báo đã nhận tiền. */
+  onSimulateTransfer?: () => void;
+  simulating?: boolean;
 }
 
 /** Thanh toán lại / đổi phương thức cho phiên đang chờ (prototype PayModal). */
@@ -135,6 +175,8 @@ export function PayModal({
   onPick,
   onBackFromQr,
   onClose,
+  onSimulateTransfer,
+  simulating,
 }: PayModalProps) {
   const { t, locale } = useT();
   const [method, setMethod] = useState<PayMethod>(initial);
@@ -164,7 +206,12 @@ export function PayModal({
       }
     >
       {qr ? (
-        <VietQrPanel qr={qr} onBack={onBackFromQr} />
+        <VietQrPanel
+          qr={qr}
+          onBack={onBackFromQr}
+          onSimulate={onSimulateTransfer}
+          simulating={simulating}
+        />
       ) : (
         <div role="radiogroup" aria-label={t('payment.modal.pick_title')}>
           {(['VNPAY', 'VIETQR', 'COD'] as const).map((m) => (
