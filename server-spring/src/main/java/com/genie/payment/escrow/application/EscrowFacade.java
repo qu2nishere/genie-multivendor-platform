@@ -114,6 +114,25 @@ public class EscrowFacade {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public void fundCod(OrderMoney m, long fee, OffsetDateTime at) {
+        var e = escrows.lockByOrderId(m.orderId()).orElseThrow();
+        var a = EscrowAmounts.of(m);
+        if (e.getStatus() != EscrowStatus.PENDING_FUNDING || e.getFundingSource() != FundingSource.COD_CASH
+                || !a.balances() || fee < 0 || fee > a.customerPaid()) {
+            throw new IllegalStateException("Invalid COD funding");
+        }
+        e.fund(BigDecimal.valueOf(a.fundedGross()), FundingSource.COD_CASH, at);
+        ledger.post(LedgerGroup.of(m.orderCode()).order(m.orderId()).vendor(m.vendorUserId())
+                .debit(FinancialEventType.ESCROW_IN, LedgerAccount.BANK, a.customerPaid() - fee)
+                .debit(FinancialEventType.GATEWAY_FEE, LedgerAccount.GATEWAY_FEE_EXPENSE, fee)
+                .debit(FinancialEventType.PLATFORM_VOUCHER, LedgerAccount.MARKETING_EXPENSE, a.platformVoucher())
+                .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.MARKETING_EXPENSE, a.freeship())
+                .debit(FinancialEventType.COIN_COST, LedgerAccount.MARKETING_EXPENSE, a.coin())
+                .credit(FinancialEventType.ESCROW_IN, LedgerAccount.ESCROW_LIABILITY, a.gross())
+                .credit(FinancialEventType.ESCROW_IN, LedgerAccount.SHIPPING_PAYABLE, a.platformShippingFee()).build());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public void closeUncollected(long orderId) {
         escrows.lockByOrderId(orderId).filter(e -> e.getFundingSource() == FundingSource.COD_CASH
                 && e.getStatus() == EscrowStatus.PENDING_FUNDING).ifPresent(e -> {

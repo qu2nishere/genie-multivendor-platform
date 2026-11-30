@@ -210,6 +210,18 @@ public class OrderPaymentFacade {
         return out;
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markCodRemitted(long id, OffsetDateTime at) {
+        Order order = orders.lockById(id).orElseThrow();
+        if (order.getPaymentMethod() != com.genie.common.domain.PaymentMethod.COD
+                || order.getStatus() != OrderStatus.DELIVERED) throw new IllegalStateException("COD order is not delivered");
+        order.markPaid(at);
+        audit.record(AuditAction.ORDER_STATUS_CHANGED, AuditActor.SYSTEM, Long.toString(id),
+                Map.of("from","DELIVERED","to","PAID","reason","COD_RECONCILED"),ClientInfo.system(),true);
+        events.publishEvent(new OrderPaidEvent(id,order.getOrderCode(),order.getCheckoutSessionId(),
+                order.getCustomerId(),order.getVendorId(),"COD",at));
+    }
+
     static long money(BigDecimal v) {
         return v == null ? 0 : v.setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
