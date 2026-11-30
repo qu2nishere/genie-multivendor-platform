@@ -148,6 +148,12 @@ public class EscrowLedger {
     }
 
     /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
+    public void closeUncollectedCod() {
+        if (this.status != EscrowStatus.PENDING_FUNDING || this.fundingSource != FundingSource.COD_CASH)
+            throw new IllegalStateException("Expected unfunded COD escrow");
+        this.status = EscrowStatus.REFUNDED;
+    }
+
     public void markRefunded() {
         if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
         this.status = EscrowStatus.REFUNDED;

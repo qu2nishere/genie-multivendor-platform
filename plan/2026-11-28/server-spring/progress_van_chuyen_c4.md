@@ -55,13 +55,13 @@
 | H03 | Shop xác nhận / từ chối / chuẩn bị (UC-LOG-16, LOG-01) | 4 | 1 | 4 / 5 |
 | H04 | Điều phối đa hãng (UC-LOG-15) — nhánh `feature/c4-ghn-shipment` | 5 | 1 | 4 / 6 |
 | H05 | Tạo vận đơn & phiếu PDF (UC-LOG-02) | 4 | 1 | 4 / 5 |
-| H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 6 / 8 |
+| H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 7 / 8 |
 | H07 | Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation` | 4 | 1 | 0 / 5 |
 | H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 0 / 4 |
 | H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 0 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **34 / 66** |
+| **Tổng** | | **54** | **12** | **35 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -123,7 +123,7 @@
 - [x] **H06.05** `ShipmentSyncJob` (D14).
 - [ ] **H06.06** Test
 - [x] **H06.C1** feat(shipping): sync shipment journeys from carrier webhooks into order states
-- [ ] **H06.C2** feat(payment): schedule escrow release on delivery and close cod escrow on return
+- [x] **H06.C2** feat(payment): schedule escrow release on delivery and close cod escrow on return
 
 ## H07 — Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation`
 
@@ -184,4 +184,5 @@
 | 2026-11-30 | H03.C1 — Nối danh sách, chi tiết, xác nhận, từ chối, chuẩn bị và tự xác nhận. | `8fe888b` |
 | 2026-11-30 | H04.C1 — Báo giá các hãng, áp dụng điều kiện Genie Express và chọn hãng đề xuất. | `b319717` |
 | 2026-11-30 | H05.C1 — Tạo vận đơn bàn giao, đường tạo vận đơn hoàn và phiếu PDF. | `9e57687` |
-| 2026-11-30 | H06.C1 — Nhận webhook, xử lý sự kiện muộn hoặc lặp và đồng bộ hành trình GHN. | `feat(shipping): sync shipment journeys from carrier webhooks into order states` |
+| 2026-11-30 | H06.C1 — Nhận webhook, xử lý sự kiện muộn hoặc lặp và đồng bộ hành trình GHN. | `6cc017a` |
+| 2026-11-30 | H06.C2 — Đặt hạn giải ngân khi giao thành công và đóng ký quỹ COD khi hoàn hàng. | `feat(payment): schedule escrow release on delivery and close cod escrow on return` |

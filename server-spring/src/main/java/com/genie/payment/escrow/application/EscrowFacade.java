@@ -113,6 +113,20 @@ public class EscrowFacade {
         return out;
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void closeUncollected(long orderId) {
+        escrows.lockByOrderId(orderId).filter(e -> e.getFundingSource() == FundingSource.COD_CASH
+                && e.getStatus() == EscrowStatus.PENDING_FUNDING).ifPresent(e -> {
+            e.closeUncollectedCod();
+            long fee = e.getPlatformShippingFee().longValueExact() * 2;
+            if (fee > 0) {
+                ledger.post(LedgerGroup.of(escrows.orderCodeOf(orderId).orElseThrow()).order(orderId)
+                        .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.MARKETING_EXPENSE, fee)
+                        .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.SHIPPING_PAYABLE, fee).build());
+            }
+        });
+    }
+
     /** Đơn đã giao: đặt mốc giải ngân {@code deliveredAt + 7 ngày} (UC-LOG-03 b5 — C4 gọi). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void scheduleRelease(long orderId, OffsetDateTime deliveredAt) {
