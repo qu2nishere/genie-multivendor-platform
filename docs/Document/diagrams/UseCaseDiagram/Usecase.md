@@ -1301,7 +1301,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Phương thức của TLCN: **VNPay, chuyển khoản VietQR (SePay), COD** (COD dùng chung mô hình ký quỹ — escrow `PENDING_FUNDING` tới khi GHN đối soát). MoMo / ZaloPay / thẻ quốc tế / BNPL thuộc bản DATN.
 - **Hiện thực (plan C3, 2026-11-29):** một **mã thanh toán** `TR{id}` (theo `payment_transactions.id`) dùng chung làm `vnp_TxnRef` VNPay và nội dung chuyển khoản VietQR (thay cho `vnp_TxnRef = checkoutSessionId` — VNPay không cho trùng `TxnRef` nên mỗi lần thanh toán lại là một giao dịch mới). Giao dịch gắn **phiên** (`checkout_session_id`); gửi lại cùng `Idempotency-Key` trả đúng giao dịch đang chờ. `return_url` phải cùng origin với web của sàn. Máy dev chạy `PAYMENT_MODE=stub` (trang giả lập VNPay + endpoint giả lập SePay đi qua đúng đường IPN / webhook thật).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** (2026-11-30, plan C3) — backend `payment/vnpay` (`GatewayPaymentInitiator`: `payment_url` ký HMAC-SHA512 API 2.1.0, `vnp_TxnRef = TR{id}`; khối `vietqr` + ảnh `qr.sepay.vn`; `POST /me/checkout-sessions/{id}/payments` thanh toán lại / đổi phương thức) + test `VnpayIpnIT`, `CheckoutRetryPaymentIT`; web nối thật (cờ `payment`); chạy thật Chromium ở `PAYMENT_MODE=stub` (trang giả lập cổng của backend) đạt. Còn: kiểm với VNPay sandbox / SePay thật (`PAYMENT_MODE=http` + URL công khai).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [PaymentTransaction](../ClassDiagram/ENTITY.md#61-paymenttransaction--giao-dịch-thanh-toán), [CheckoutSession](../ClassDiagram/ENTITY.md#51-checkoutsession--phiên-thanh-toán).
 
@@ -1339,7 +1339,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Bắt buộc kiểm tra Idempotency để chống Race Condition khi người dùng bấm quay lại từ trình duyệt (Return URL) cùng lúc với server-to-server IPN.
 - **Hiện thực (plan C3, 2026-11-29):** IPN khóa dòng giao dịch và phiên (`FOR UPDATE`) — chạy cùng lúc với Return / IPN gửi lại / cron hủy phiên vẫn chỉ ghi nhận một lần. **Thanh toán thất bại không nhả giữ chỗ** (thay câu b7 "hoàn kho"): khách còn thanh toán lại được tới hết 15 phút, cron UC-ORD-08 nhả khi hết hạn. Mọi webhook SePay ghi `bank_transactions` trước khi khớp; tiền về khi đơn đã `AUTO_CANCELLED` → ghi `UNMATCHED` (`LATE_PAYMENT_REFUND`) + báo Admin để hoàn tay (máy trạng thái không cho đơn đã hủy sống lại); tiền về khi phiên quá hạn nhưng cron chưa chạy → giữ chỗ lại, đủ hàng thì xác nhận như thành công.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* **Đang triển khai** (2026-11-30, plan C3) — `GET /payments/vnpay/ipn` (97 → 01 → 04 → 02 → 00, khóa giao dịch), Return chỉ chuyển trang; `POST /payments/sepay/webhook` (Apikey, ghi `bank_transactions` trước, khớp `TR{id}`, trùng `id` bỏ qua, lệch tiền / không mã → Staff); test `VnpayIpnIT`, `VnpayIpnConcurrencyIT`, `SepayWebhookIT`; chạy thật qua giả lập (IPN gửi lại → `02`, webhook trùng / sai khóa) đạt. Còn: IPN / webhook từ hãng thật; khớp `TRRF` / `TRWD` (C8 / C9).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [PaymentTransaction](../ClassDiagram/ENTITY.md#61-paymenttransaction--giao-dịch-thanh-toán), [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [AdminNotification](../ClassDiagram/ENTITY.md#105-adminnotification--thông-báo-nội-bộ-cho-quản-trị-viên).
 
@@ -1370,7 +1370,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Tiền ký quỹ không được phép rút cho đến khi đơn hoàn tất hoặc hết thời gian khiếu nại.
 - **Hiện thực (plan C3, 2026-11-29):** ký quỹ đọc số đã chụp ở `order_items` (không tính lại tỷ lệ): `gross = Σ gross_amount`, `commission = Σ commission_amount`; `shop_shipping_subsidy` = phí ship shop tự chịu khi đơn đạt ngưỡng freeship của shop (chụp vào phiên checkout lúc đặt); `net = gross − commission − shop_shipping_subsidy`. Đơn online: ký quỹ tạo lúc thanh toán thành công (`HELD`); COD: tạo ngay lúc đặt (`PENDING_FUNDING`).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* **Đã triển khai** (2026-11-30, plan C3) — `EscrowFacade`: online thành công → ký quỹ `HELD` `ONLINE_GATEWAY` + bút toán `ESCROW_IN`; COD → `PENDING_FUNDING` `COD_CASH` lúc đặt; hoa hồng = Σ `order_items.commission_amount`; test `CodEscrowIT`, `EscrowAmountsTest`, `VnpayIpnIT`; chạy thật đạt. Phần của chuỗi sau: nạp tiền COD khi đối soát (C4), tranh chấp / hoàn (C8).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn), [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop), [Category](../ClassDiagram/ENTITY.md#21-category--danh-mục-ngành-hàng).
 
@@ -1395,7 +1395,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).
 - **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* **Đã triển khai** (2026-11-30, plan C3) — `LedgerPoster` (nhóm bút toán cân Nợ = Có, 10 tài khoản `LedgerAccount`, `balance_after` theo tài khoản), trigger `trg_financial_ledger_append_only` chặn UPDATE / DELETE, `LedgerReconciliationJob` 02:00 (hash ví, cân sổ → `ESCROW_DISCREPANCY`); test `LedgerPosterIT`, `LedgerAppendOnlyIT`, `LedgerReconciliationIT`; chạy thật (sổ cân, trigger chặn) đạt. Màn Sổ cái Admin để C10.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [FinancialLedger](../ClassDiagram/ENTITY.md#67-financialledger--sổ-cái-tài-chính-chỉ-ghi-thêm), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [PaymentTransaction](../ClassDiagram/ENTITY.md#61-paymenttransaction--giao-dịch-thanh-toán).
 
@@ -1420,7 +1420,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-ORD-12`.
 - **Hiện thực (plan C3, 2026-11-29):** cron 15 phút chọn ký quỹ `HELD` có `release_eligible_at <= now` và đơn `COMPLETED` (`FOR UPDATE SKIP LOCKED`, lô 100, mỗi ký quỹ một transaction); `EscrowFacade.releaseNow` dùng chung cho UC-ORD-11 / 12. Ví shop khóa dòng + `balance_hash` HMAC, mỗi lần cộng một dòng `wallet_transactions`; hai lượt giải ngân song song chỉ cộng một lần.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* **Đã triển khai** (2026-11-30, plan C3) — `EscrowReleaseJob` 15 phút (`HELD`, quá `release_eligible_at`, đơn `COMPLETED`, `SKIP LOCKED`) + `EscrowFacade.releaseNow` cho "Đã nhận hàng" (C5): ví shop + `net_amount` (khóa dòng, hash HMAC), `CREDIT_ESCROW_RELEASE`, bút toán hoa hồng / `PAYOUT_ACCRUE`, nhật ký `ESCROW_RELEASED`, thông báo `WALLET_CREDITED`; bỏ qua `FROZEN / DISPUTED / PENDING_FUNDING`; test `EscrowReleaseIT`, `EscrowReleaseConcurrencyIT`; chạy thật (đơn dựng `COMPLETED` bằng SQL vì C5 chưa có) đạt.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví), [FinancialLedger](../ClassDiagram/ENTITY.md#67-financialledger--sổ-cái-tài-chính-chỉ-ghi-thêm).
 

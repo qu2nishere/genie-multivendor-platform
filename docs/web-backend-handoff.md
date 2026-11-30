@@ -66,14 +66,15 @@ khi nối, server tính lại và client **không** gửi kèm.
 | Banner trang chủ | Admin sửa trong phiên tab; storefront SSR đọc bộ gốc | Cùng bảng banner |
 | Tải tệp (ảnh, video, giấy tờ KYC) | Bỏ qua bước PUT MinIO, trả `object_key` giả | `POST /uploads/presigned-urls` → PUT MinIO (đã có ở nhánh thật `shared/api/upload.ts`) |
 | Đăng nhập Google / Apple | Hộp "Tiếp tục với Google" đăng nhập ngay | `GET /auth/oauth/{provider}/authorize` (đã có ở nhánh thật) |
-| Thanh toán VNPAY | Cổng mô phỏng trong trang | Chuyển tới `payment_url` (đã có ở nhánh thật) |
+| Thanh toán VNPAY | Cổng mô phỏng trong trang | Chuyển tới `payment_url` — **nối ở plan C3** (`PUBLIC_REAL_API=…,checkout,payment`); backend `PAYMENT_MODE=stub` trả trang giả lập cổng của backend |
+| Thanh toán VietQR | Mock tự báo đã nhận tiền sau ~12 giây | Ảnh `qr_image_url` (SePay) + hỏi 6.11 mỗi 3 giây + nghe `/user/queue/payments`; máy dev có nút "Giả lập đã chuyển khoản" (`POST /dev/payments/sepay/transfers`) — **nối ở plan C3** |
 
 ## 5. Hàm chỉ có ở mock — xóa khi nối
 
 | Hàm | Tệp | Dùng ở |
 |---|---|---|
 | ~~`mockTyping`~~ | `chat/infrastructure/chat.api.ts` | Chỉ còn ở nhánh mock — chạy thật dùng gói `TYPING` (`/app/chat.typing`, plan chat M06) |
-| `settleMockPayment` | `checkout/infrastructure/checkout.api.ts` | cổng VNPAY mô phỏng (`useCheckout`) |
+| `settleMockPayment` | `checkout/infrastructure/checkout.api.ts` | cổng VNPAY mô phỏng (`useCheckout`) — chỉ còn ở nhánh mock (plan C3: nhánh thật không gọi) |
 | `markReported` | `seller-reviews/infrastructure/review.api.ts` | đánh dấu đã báo cáo trong kho mock (`useShopReviews`) — server trả `is_reported_by_me` |
 
 ## 6. Toàn bộ hàm có nhánh mock (sinh từ mã)
@@ -296,10 +297,11 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `createCheckout` | checkout.api.ts | `POST /me/checkout-sessions` |
+| `createCheckout` | checkout.api.ts | `POST /me/checkout-sessions` — khối `payment` (`status`, `payment_url`, `vietqr.qr_image_url`) chỉ giữ khi có cờ `payment` (plan C3) |
 | `getCheckoutSession` | checkout.api.ts | `GET /me/checkout-sessions/{id}` |
-| `retryPayment` | checkout.api.ts | `POST /me/checkout-sessions/{id}/payments` |
-| `settleMockPayment` | checkout.api.ts | — |
+| `retryPayment` | checkout.api.ts | `POST /me/checkout-sessions/{id}/payments` — **nối ở plan C3** (trả lại cả phiên) |
+| `simulateBankTransfer` | checkout.api.ts | `POST /dev/payments/sepay/transfers` — chỉ máy dev, backend `PAYMENT_MODE=stub` |
+| `settleMockPayment` | checkout.api.ts | — (chỉ mock) |
 | `getShipPolicies` | shipping.api.ts | `POST /me/checkout/preview` — **nối ở plan C2** (`PUBLIC_REAL_API=checkout`; thay cho `shipping-policies`) |
 
 ### `coins`
