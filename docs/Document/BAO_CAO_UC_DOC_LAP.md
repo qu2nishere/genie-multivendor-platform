@@ -239,6 +239,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Nền từ C3 (2026-11-30):* "Đã nhận hàng" / tự hoàn tất gọi `EscrowFacade.releaseNow(orderId, now)` trong transaction chuyển đơn sang `COMPLETED`; cron `EscrowReleaseJob` 15 phút đã chạy.
 
+*Tiến độ (2026-11-30, Phụ trách **Khoa18062005**, nhánh `feature/c5`, plan [`plan/2026-11-30/c5.md`](../../plan/2026-11-30/c5.md) — làm **trước C4**):* **4 / 4 🟡 Đang triển khai** — backend (V29, `OrderLifecycleService`, API 7.1–7.4 + 6.13, job tự hoàn tất, listener đối soát COD), 3 unit + 4 IT, web cờ `orders` đã viết; **chưa chạy `./mvnw verify` / `npm run verify`, chưa chạy thật, chưa commit**. C5 dựng sẵn phần nền mà C4 / C8 dùng lại: cột hủy / `confirmed_at` / `ready_for_pickup_at` (V29), `OrderLifecycleService.recordTransition`, cổng `CancellationRefunds` (C8 cài), `OrderEscrowGateway`, nội dung `OrderStatusChangedEvent` / `OrderCompletedEvent`. C7 dùng `OrderCompletedEvent` + cờ `REVIEW` trong `allowed_actions`; C8 dùng `REQUEST_RETURN` / `VIEW_RETURN`.
+
 ### C6. Khuyến mãi khi mua (4 use case)
 - Thuật toán Stacking Voucher 3 Tầng & Điểm tự động khi Checkout (UC-PRO-04)
 - Sử dụng Điểm Genie để giảm trừ thanh toán đơn hàng (UC-PRO-10)
