@@ -58,10 +58,10 @@
 | H06 | Webhook & đồng bộ hành trình (UC-LOG-03) — nhánh `feature/c4-carrier-webhook` | 6 | 2 | 7 / 8 |
 | H07 | Đối soát COD (UC-LOG-03 luồng phụ) — nhánh `feature/c4-cod-reconciliation` | 4 | 1 | 4 / 5 |
 | H08 | Nối web Seller › Đơn hàng (cờ `seller-orders`) | 3 | 1 | 3 / 4 |
-| H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 0 / 2 |
+| H09 | Nối web Admin › Đối soát COD (cờ `cod-remittances`) | 1 | 1 | 2 / 2 |
 | H10 | Dữ liệu demo, kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
 | H11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **54** | **12** | **42 / 66** |
+| **Tổng** | | **54** | **12** | **44 / 66** |
 
 ## H00 — Chuẩn bị
 
@@ -142,8 +142,8 @@
 
 ## H09 — Nối web Admin › Đối soát COD (cờ `cod-remittances`)
 
-- [ ] **H09.01** `finance.api.ts` (4 hàm COD) theo `isMocked('cod-remittances')`; tải CSV (multipart), bảng đối chiếu 4 trạng thái, tổng lệch (`4221`) hiện cảnh báo, nút xác nhận chỉ bật khi cân.
-- [ ] **H09.C1** feat(admin-ui): connect cod remittance reconciliation to the real api
+- [x] **H09.01** `finance.api.ts` (4 hàm COD) theo `isMocked('cod-remittances')`; tải CSV (multipart), bảng đối chiếu 4 trạng thái, tổng lệch (`4221`) hiện cảnh báo, nút xác nhận chỉ bật khi cân.
+- [x] **H09.C1** feat(admin-ui): connect cod remittance reconciliation to the real api
 
 ## H10 — Dữ liệu demo, kiểm thử & chạy thật
 
@@ -187,4 +187,5 @@
 | 2026-11-30 | H06.C1 — Nhận webhook, xử lý sự kiện muộn hoặc lặp và đồng bộ hành trình GHN. | `6cc017a` |
 | 2026-11-30 | H06.C2 — Đặt hạn giải ngân khi giao thành công và đóng ký quỹ COD khi hoàn hàng. | `1608644` |
 | 2026-11-30 | H07.C1 — Đối chiếu CSV với tiền vào SePay, ghi bút toán và chống đối soát lặp. | `666eb95` |
-| 2026-11-30 | H08.C1 — Nối Seller với API xử lý đơn và phiếu PDF. | `feat(seller-ui): connect seller order fulfillment to the real api` |
+| 2026-11-30 | H08.C1 — Nối Seller với API xử lý đơn và phiếu PDF. | `e26fd12` |
+| 2026-11-30 | H09.C1 — Nối Admin với API nhập bảng kê và đối soát. | `feat(admin-ui): connect cod remittance reconciliation to the real api` |

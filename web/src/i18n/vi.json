@@ -4044,6 +4044,7 @@
       },
       "result": {
         "MATCH": "Khớp",
+        "ALREADY_RECONCILED": "Đã đối soát",
         "AMOUNT_MISMATCH": "Lệch số tiền",
         "NOT_FOUND": "Không tìm thấy vận đơn"
       },

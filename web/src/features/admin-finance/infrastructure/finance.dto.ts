@@ -43,7 +43,7 @@ export interface ReconciliationDto {
     order_code: string | null;
     statement_amount: number;
     order_amount: number | null;
-    result: 'MATCH' | 'AMOUNT_MISMATCH' | 'NOT_FOUND';
+    result: 'ALREADY_RECONCILED' | 'MATCHED' | 'MATCH' | 'AMOUNT_MISMATCH' | 'NOT_FOUND';
   })[];
   totals: {
     statement_net: number;

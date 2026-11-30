@@ -72,4 +72,4 @@ export function reconcile(
 }
 
 export const canConfirm = (r: Reconciliation | null): boolean =>
-  !!r && r.totals.balanced && r.totals.matchedCount > 0;
+  !!r && r.totals.balanced && r.totals.matchedCount > 0 && r.totals.matchedCount === r.lines.length;

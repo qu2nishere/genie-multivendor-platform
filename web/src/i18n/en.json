@@ -4044,6 +4044,7 @@
       },
       "result": {
         "MATCH": "Match",
+        "ALREADY_RECONCILED": "Already reconciled",
         "AMOUNT_MISMATCH": "Amount mismatch",
         "NOT_FOUND": "Shipment not found"
       },
