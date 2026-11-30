@@ -1,0 +1,141 @@
+### UC-PAY-01 / 03 / 05 / 06 / 07 — Thanh toán VNPay, VietQR (SePay), ký quỹ, sổ cái, giải ngân (plan C3 E09.02)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local (PAYMENT_MODE=stub mặc định) + dữ liệu mẫu.
+# Mật khẩu Genie@123. Khóa máy dev: VNPAY_HASH_SECRET=local-vnpay-secret, SEPAY_API_KEY=local-sepay-key.
+# Chế độ stub: payment_url trỏ về trang giả lập cổng của chính backend (/api/v1/dev/payments/vnpay/pay) — bấm
+# "Thanh toán thành công" là backend tự gọi IPN đã ký rồi chuyển về trang kết quả. PAYMENT_MODE=http + khóa sandbox
+# thật → payment_url là sandbox.vnpayment.vn, IPN cần URL công khai (cloudflared / ngrok — docs/kiem-thu/kich-ban-2026-11-28-c3.md).
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập người mua — chép access_token vào @tok
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@tok = <access_token bước 1>
+# Thêm 1–2 dòng giỏ của shop KHÁC TechZone (order-cart.http bước 2), địa chỉ mặc định của người mua:
+#   SELECT id FROM addresses WHERE user_id = (SELECT id FROM users WHERE email = 'mai.tran@gmail.com') AND is_default;
+@line = <id dòng giỏ>
+@addr = <id địa chỉ>
+
+### 2. ĐÚNG — đặt hàng VNPay (201; status PAYMENT_PENDING; payment.payment_url có vnp_TxnRef=TR{id}, vnp_SecureHash)
+POST {{base}}/me/checkout-sessions
+Authorization: Bearer {{tok}}
+Idempotency-Key: pay-vnpay-001
+Content-Type: application/json
+
+{ "cart_item_ids": [{{line}}], "address_id": {{addr}}, "payment_method": "VNPAY",
+  "return_url": "http://localhost:4321/checkout/result" }
+
+### 3. ĐÚNG — gửi lại cùng Idempotency-Key → cùng phiên, cùng payment_url (không sinh giao dịch mới)
+POST {{base}}/me/checkout-sessions
+Authorization: Bearer {{tok}}
+Idempotency-Key: pay-vnpay-001
+Content-Type: application/json
+
+{ "cart_item_ids": [{{line}}], "address_id": {{addr}}, "payment_method": "VNPAY",
+  "return_url": "http://localhost:4321/checkout/result" }
+
+@session = <data.id bước 2>
+@code = <TR… — vnp_TxnRef trong payment_url>
+@amount = <data.summary.grand_total>
+
+### 4. ĐÚNG — 6.11 đọc phiên: payment.status PENDING
+GET {{base}}/me/checkout-sessions/{{session}}
+Authorization: Bearer {{tok}}
+
+### 5. IPN VNPay — 6 nhánh (VNPay gọi GET, tham số đã ký HMAC-SHA512)
+# Chữ ký: sắp tham số vnp_* (bỏ vnp_SecureHash) theo tên, nối "k=URLEncode(v)" bằng "&" (dấu cách → "+"),
+# HMAC-SHA512 khóa VNPAY_HASH_SECRET, hex chữ thường. Tính nhanh bằng Node:
+#   node -e "const c=require('crypto');const p={vnp_Amount:'<amount*100>',vnp_BankCode:'NCB',vnp_OrderInfo:'x',vnp_PayDate:'20261128142500',vnp_ResponseCode:'00',vnp_TmnCode:'GENIEDEV',vnp_TransactionNo:'14000001',vnp_TransactionStatus:'00',vnp_TxnRef:'<code>'};const q=Object.keys(p).sort().map(k=>k+'='+encodeURIComponent(p[k]).replace(/%20/g,'+')).join('&');console.log(q+'&vnp_SecureHash='+c.createHmac('sha512','local-vnpay-secret').update(q).digest('hex'))"
+# Dán chuỗi in ra sau "ipn?":
+#   00 Confirm Success  — lần đầu, đúng chữ ký / số tiền → phiên COMPLETED, mọi đơn con PAID, ký quỹ HELD, sổ cái ESCROW_IN
+#   02 Order already confirmed — gửi lại đúng request trên
+#   04 Invalid amount   — sửa vnp_Amount rồi ký lại
+#   01 Order not found  — vnp_TxnRef=TR999999999
+#   97 Invalid Checksum — sửa một ký tự vnp_SecureHash
+#   00 + giao dịch FAILED — vnp_ResponseCode=24 (khách hủy), vnp_TransactionStatus=02 → giữ hàng còn, thanh toán lại được
+GET {{base}}/payments/vnpay/ipn?<chuỗi đã ký>
+
+### 6. Return URL — chỉ kiểm chữ ký rồi 302 về web (?session=…&session_id=…&result=success|failed|invalid), KHÔNG đổi trạng thái
+GET {{base}}/payments/vnpay/return?<chuỗi đã ký>
+
+### 7. Giả lập cổng (chỉ stub) — mở payment_url trong trình duyệt, hoặc gọi thẳng:
+POST {{base}}/dev/payments/vnpay/complete
+Content-Type: application/x-www-form-urlencoded
+
+txn_ref={{code}}&amount={{amount}}&result=success
+
+### 8. ĐÚNG — thanh toán lại / đổi phương thức sau khi thất bại (6.12; giao dịch cũ → CANCELLED; trả cả phiên)
+POST {{base}}/me/checkout-sessions/{{session}}/payments
+Authorization: Bearer {{tok}}
+Idempotency-Key: pay-retry-001
+Content-Type: application/json
+
+{ "payment_method": "VIETQR", "return_url": "http://localhost:4321/checkout/result" }
+
+### 9. SAI — đổi phương thức khi phiên đã COMPLETED → 409 GNE-PAY-4094; quá 15 phút giữ hàng → 409 GNE-INV-4093
+POST {{base}}/me/checkout-sessions/{{session}}/payments
+Authorization: Bearer {{tok}}
+Idempotency-Key: pay-retry-002
+Content-Type: application/json
+
+{ "payment_method": "COD" }
+
+@qrCode = <payment.vietqr.transfer_content bước 8 (TR…)>
+@qrAmount = <payment.vietqr.amount>
+
+### 10. Webhook SePay — ĐÚNG: đủ tiền, nội dung chứa TR{id} → 200 {"success":true}; giao dịch SUCCESS, bank_transactions MATCHED,
+# sổ cái Nợ BANK = số tiền. Gửi lại cùng "id" → 200, không ghi gì thêm (webhook trùng).
+POST {{base}}/payments/sepay/webhook
+Authorization: Apikey local-sepay-key
+Content-Type: application/json
+
+{ "id": 900001, "gateway": "MBBank", "transactionDate": "2026-11-28 14:25:00", "accountNumber": "0001234567890",
+  "code": null, "content": "MBVCB.1234.{{qrCode}} chuyen tien", "transferType": "in", "transferAmount": {{qrAmount}},
+  "accumulated": 0, "subAccount": null, "referenceCode": "FT900001", "description": "BankAPINotify" }
+
+### 11. SAI — thiếu tiền → 200, bank_transactions UNMATCHED "AMOUNT_MISMATCH…", Staff nhận SYSTEM_ALERT; giao dịch vẫn PENDING
+POST {{base}}/payments/sepay/webhook
+Authorization: Apikey local-sepay-key
+Content-Type: application/json
+
+{ "id": 900002, "gateway": "MBBank", "transactionDate": "2026-11-28 14:26:00", "accountNumber": "0001234567890",
+  "content": "{{qrCode}}", "transferType": "in", "transferAmount": 1000, "referenceCode": "FT900002" }
+
+### 12. SAI — sai Apikey → 401 {"success":false}, không ghi dòng nào
+POST {{base}}/payments/sepay/webhook
+Authorization: Apikey wrong
+Content-Type: application/json
+
+{ "id": 900003, "content": "{{qrCode}}", "transferType": "in", "transferAmount": {{qrAmount}} }
+
+### 13. Tiền ra không mang mã (phí ngân hàng) → IGNORED; tiền vào không mã → UNMATCHED "NO_CODE" + cảnh báo
+POST {{base}}/payments/sepay/webhook
+Authorization: Apikey local-sepay-key
+Content-Type: application/json
+
+{ "id": 900004, "content": "Phi duy tri tai khoan", "transferType": "out", "transferAmount": 11000 }
+
+### 14. Giả lập SePay (chỉ stub) — dựng body + Apikey đúng rồi đi qua đúng webhook (trả kết quả khớp để xem)
+POST {{base}}/dev/payments/sepay/transfers
+Content-Type: application/json
+
+{ "content": "{{qrCode}}", "amount": {{qrAmount}}, "transfer_type": "in" }
+
+### 15. Kiểm bằng SQL (psql -h localhost -p 5433 -U genie genie)
+#   Ký quỹ:  SELECT o.order_code, e.status, e.gross_amount, e.commission_fee, e.net_amount, e.gateway_funded_amount
+#            FROM escrow_ledgers e JOIN orders o ON o.id = e.order_id ORDER BY e.id DESC LIMIT 5;
+#   Sổ cái cân theo đơn: SELECT reference_id, sum(debit), sum(credit) FROM financial_ledger GROUP BY reference_id
+#            HAVING sum(debit) <> sum(credit);   -- phải rỗng
+#   Sổ cái chỉ ghi thêm: UPDATE financial_ledger SET debit = 0 WHERE id = 1;   -- lỗi "financial_ledger chỉ ghi thêm"
+#   Sổ ngân hàng: SELECT sepay_id, transfer_type, amount, content, status, matched_type, matched_id, note
+#            FROM bank_transactions ORDER BY id DESC LIMIT 10;
+
+### 16. Giải ngân (UC-PAY-07) — C5 chưa có nên dựng đơn hoàn tất bằng SQL:
+#   UPDATE orders SET status = 'COMPLETED' WHERE order_code = '<mã đơn>';
+#   UPDATE escrow_ledgers SET release_eligible_at = now() - interval '1 minute'
+#     WHERE order_id = (SELECT id FROM orders WHERE order_code = '<mã đơn>');
+# Đợi lượt EscrowReleaseJob (15 phút; chạy thử: --genie.payment.escrow-release-interval=PT30S) → ký quỹ RELEASED,
+# vendor_wallets.balance += net_amount (hash hợp lệ), wallet_transactions CREDIT_ESCROW_RELEASE, nhật ký ESCROW_RELEASED,
+# shop nhận thông báo WALLET_CREDITED. Ký quỹ FROZEN / DISPUTED / PENDING_FUNDING (COD chưa đối soát) không bao giờ được chọn.
