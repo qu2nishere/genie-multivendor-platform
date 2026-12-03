@@ -2972,7 +2972,7 @@
     "tab": {
       "ALL": "Tất cả ({count})",
       "UNREPLIED": "Chưa phản hồi ({count})",
-      "LOW_RATING": "Cần chú ý (≤3★)"
+      "LOW_RATING": "Cần chú ý ≤3★ ({count})"
     },
     "empty": "Không có đánh giá nào ở mục này.",
     "variant": "Phân loại: {name}",

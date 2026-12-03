@@ -274,7 +274,10 @@ export default function ReviewsPage() {
                   id: 'UNREPLIED',
                   label: t('seller-reviews.tab.UNREPLIED', { count: s?.counts.UNREPLIED ?? 0 }),
                 },
-                { id: 'LOW_RATING', label: t('seller-reviews.tab.LOW_RATING') },
+                {
+                  id: 'LOW_RATING',
+                  label: t('seller-reviews.tab.LOW_RATING', { count: s?.counts.LOW_RATING ?? 0 }),
+                },
               ]}
             />
           </div>
