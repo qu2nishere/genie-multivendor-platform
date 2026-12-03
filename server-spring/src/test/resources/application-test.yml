@@ -34,7 +34,9 @@ genie:
       api-key: test-sepay-key
       account-number: "0001234567890"
   ai-worker:
-    mode: stub                                   # test thay client bằng FakeKycVerificationClient (@Primary)
+    mode: stub                                   # test thay client bằng FakeKycVerificationClient / FakeSentimentClient (@Primary)
+  sentiment:
+    retry-delays: PT0.01S,PT0.01S,PT0.01S        # thử lại gửi PhoBERT không chờ 2 / 8 / 30 giây (plan C7 D16)
 
 logging:
   level:
