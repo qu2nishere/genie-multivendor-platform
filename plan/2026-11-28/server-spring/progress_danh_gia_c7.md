@@ -125,14 +125,14 @@
 - [x] **R07.03** `admin-moderation/review.api.ts`
 - [x] **R07.04** `seller-analytics` `getSentiment`
 - [x] **R07.05** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
-- [ ] **R07.C1** 🔖 COMMIT `feat(web): connect reviews, seller replies, review moderation and sentiment stats to the real api` · hash: `…`
+- [x] **R07.C1** 🔖 COMMIT `feat(web): connect reviews, seller replies, review moderation and sentiment stats to the real api` · hash: `f0c969c`
 
 ## R08 — Kiểm thử & chạy thật
 
-- [ ] **R08.01** Seed
-- [ ] **R08.02** `docs/api-tests/reviews.http`
-- [ ] **R08.03** `docs/kiem-thu/kich-ban-2026-11-28-c7.md`
-- [ ] **R08.04** Chạy thật
+- [x] **R08.01** Seed
+- [x] **R08.02** `docs/api-tests/reviews.http`
+- [x] **R08.03** `docs/kiem-thu/kich-ban-2026-11-28-c7.md`
+- [x] **R08.04** Chạy thật
 - [ ] **R08.C1** 🔖 COMMIT `docs(social): add review api tests and real-run scenarios` · hash: `…`
 
 ## R09 — Hoàn thiện use case & tick tiến độ
@@ -151,7 +151,12 @@
 
 | Task | Ghi chú |
 |---|---|
-| | |
+| D9 / R02.01 | Migration lấy **`V30`** (không phải `V31` tạm): `V29` đã do C5 chiếm; C6 đổi sang số kế tiếp khi mở PR (README mục 5 đã ghi) |
+| R03.04 – R06.05 | IT dựng đơn `COMPLETED` bằng SQL (`ReviewTestSupport.order`) — luồng đặt / giao / hoàn tất đã có test ở C2 – C5. PhoBERT trong IT là `FakeSentimentClient` (`@Primary`, như `FakeKycVerificationClient`); thử lại 10 ms trong profile test |
+| R06 | Cổng `./mvnw verify` toàn bộ 2026-12-03: 373 unit + 590 IT xanh (gồm `ModuleBoundaryTest` với cạnh mới `promotion → social`, `SchemaValidationIT`, `SeedDataIT`) |
+| R07 | `npm run verify` xanh. Thêm khối "Xu hướng theo tuần" + "5 sản phẩm nhiều đánh giá tiêu cực" ở Phân tích; nhãn "AI: …" + "Đã bị ẩn" ở Seller › Đánh giá; mã lý do báo cáo web `FAKE_BUYER` → `FAKE_PURCHASE` (theo API); luật chặn SĐT của web chép đúng backend |
+| R08.01 | **Không** seed đánh giá (N2) — dữ liệu chạy thật tạo bằng luồng thật |
+| R08.04 | Chạy thật 2026-12-03 (Playwright + hệ thống thật, CSDL riêng `genie_c7`): 21 / 22 ca Đạt, chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6. TC-C7-20 (AI Worker PhoBERT thật) chờ plan [6] → UC-AI-07 ô *Chạy* `◐` |
 
 ## Nhật ký
 
