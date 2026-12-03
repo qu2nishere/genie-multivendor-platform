@@ -75,15 +75,15 @@
 - [x] **R01.01** ENTITY 9.1 (ẩn tên D5, không sửa / xóa D3, Điểm thưởng không thu hồi D7), 9.3 (D9), 10.1 (`REVIEW_REPLIED`), Phụ lục A (`REVIEW_RESTORED`, `ReviewReportStatus`), Phụ lục E; LUU_TRU bucket `review-media`.
 - [x] **R01.02** API_SPEC
 - [x] **R01.03** Usecase.md
-- [ ] **R01.C1** 🔖 COMMIT `docs(social): specify verified reviews, seller replies, review moderation and sentiment callbacks` · hash: `…`
+- [x] **R01.C1** 🔖 COMMIT `docs(social): specify verified reviews, seller replies, review moderation and sentiment callbacks` · hash: `2fcffd4`
 
 ## R02 — Migration & cổng
 
-- [ ] **R02.01** `V31__c7_review_moderation.sql` (D9, D11 `REVIEW_REPLIED`, `REVIEW_RESTORED`)
-- [ ] **R02.02** Cổng trong social + bản mặc định (`ReviewPorts`) + 4 bản cài ở order / catalog / vendor / promotion (D2, D6, D7, D8).
-- [ ] **R02.03** `UploadPurpose.REVIEW_IMAGE / REVIEW_VIDEO` (D4), `ErrorCode`, `AuditAction`, `NotificationType`.
-- [ ] **R02.04** Test
-- [ ] **R02.C1** 🔖 COMMIT `feat(db): add review report states and review indexes` · hash: `…`
+- [x] **R02.01** `V31__c7_review_moderation.sql` (D9, D11 `REVIEW_REPLIED`, `REVIEW_RESTORED`)
+- [x] **R02.02** Cổng trong social + bản mặc định (`ReviewPorts`) + 4 bản cài ở order / catalog / vendor / promotion (D2, D6, D7, D8).
+- [x] **R02.03** `UploadPurpose.REVIEW_IMAGE / REVIEW_VIDEO` (D4), `ErrorCode`, `AuditAction`, `NotificationType`.
+- [x] **R02.04** Test
+- [x] **R02.C1** 🔖 COMMIT `feat(db): add review report states and review indexes` · hash: `3c8ec99`
 - [ ] **R02.C2** 🔖 COMMIT `feat(social): add review ports implemented by order, catalog, vendor and promotion` · hash: `…`
 
 ## R03 — Đánh giá đã mua (UC-SOC-03)
