@@ -6050,6 +6050,11 @@ public class ProductReview {
         this.isVisible = false;
     }
 
+    /** Hiện lại đánh giá đã ẩn nhầm ("Hiện lại", ghi SystemLog REVIEW_RESTORED) — UC-SOC-05 (plan C7 D14) */
+    public void restore() {
+        this.isVisible = true;
+    }
+
     /** Cộng / trừ bộ đếm "Hữu ích" khi thêm / xóa ReviewHelpfulVote — UC-SOC-03 */
     public void adjustHelpful(int delta) {
         this.helpfulCount = Math.max(0, this.helpfulCount + delta);
@@ -6091,6 +6096,14 @@ Khi review vi phạm (chửi bậy, spam), staff ẩn chứ không xoá. Vì sao
 **d) `vendorReply` nhúng thẳng thay vì bảng riêng**
 Shop chỉ được phản hồi **1 lần cho 1 review** (không phải cuộc hội thoại nhiều lượt). Quan hệ 1-1 nên nhúng 2 cột vào là hợp lý, tránh thêm bảng và thêm JOIN.
 > Nếu nghiệp vụ mai sau cho phép trao đổi qua lại nhiều lượt, đây sẽ là lúc phải tách thành bảng `review_replies` riêng.
+
+**e) Luật nghiệp vụ đã hiện thực (plan 2026-11-28 C7 — UC-SOC-03/04/05, UC-AI-07)**
+- **Không sửa / xóa** đánh giá sau khi gửi, **không giới hạn thời gian** đánh giá sau khi đơn `COMPLETED` (UC không có luồng sửa / hạn — D3).
+- **Ẩn tên** (`isAnonymous = true`): mọi đầu ra (trang sản phẩm, Seller, hàng chờ kiểm duyệt) chỉ hiện ký tự đầu + `***` + ký tự cuối của tên, ảnh đại diện để trống (D5).
+- `imageUrlsJson` lưu **khóa** tệp trong bucket công khai `review-media` (`review/{reviewId}/{uuid}.jpg`), `videoUrl` lưu khóa video; API ghép URL công khai lúc đọc (D4).
+- Đánh giá có ≥ 1 ảnh hoặc video được **+50 Điểm** (`CoinTransaction.type = REVIEW_BONUS`, `referenceId = review:{id}`) trong cùng transaction; bị ẩn sau đó **không thu hồi** Điểm (D7).
+- `Product.rating` và `VendorProfile.ratingAvg / ratingCount` **tính lại bằng `AVG` các đánh giá `isVisible = true`** trong cùng transaction mỗi khi tạo / ẩn / hiện (khóa `products` rồi `vendor_profiles` — D6); `orders.is_reviewed = true` khi mọi dòng của đơn đã có đánh giá (D8).
+- `aspectSentimentJson` chỉ để tham khảo (shop / kiểm duyệt) — **không** hiện cho khách, không đổi số sao, không tự ẩn.
 
 ---
 
@@ -6165,6 +6178,15 @@ public class ReviewReport {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm báo cáo
+
+    // ---- Xử lý báo cáo (plan 2026-11-28 C7 D9, V30) ----
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(nullable = false, length = 20)
+    private ReviewReportStatus status = ReviewReportStatus.PENDING; // PENDING / RESOLVED_HIDDEN (đã ẩn đánh giá) / RESOLVED_KEPT (giữ hiển thị)
+
+    private Long resolvedByStaffId;           // NULLABLE — FK → users.id — nhân viên đóng báo cáo
+    private OffsetDateTime resolvedAt;        // NULLABLE — Thời điểm đóng báo cáo
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -6172,7 +6194,15 @@ public class ReviewReport {
     public static ReviewReport of(Long reviewId, Long reporterId, ReviewReportReason reason, String note, OffsetDateTime now) {
         ReviewReport r = new ReviewReport();
         r.reviewId = reviewId; r.reporterId = reporterId; r.reason = reason; r.note = note; r.createdAt = now;
+        r.status = ReviewReportStatus.PENDING;
         return r;
+    }
+
+    /** Nhân viên đóng báo cáo đang chờ (ẩn hoặc giữ đánh giá) — UC-SOC-05 */
+    public void resolve(ReviewReportStatus outcome, Long staffId, OffsetDateTime now) {
+        if (this.status != ReviewReportStatus.PENDING) throw new IllegalStateException("Báo cáo đã được xử lý");
+        if (outcome == ReviewReportStatus.PENDING) throw new IllegalArgumentException("Kết quả phải là RESOLVED_*");
+        this.status = outcome; this.resolvedByStaffId = staffId; this.resolvedAt = now;
     }
 }
 ```
@@ -6182,6 +6212,10 @@ public class ReviewReport {
 **Kiểm duyệt dựa vào cộng đồng (Community Moderation)**
 Sàn không thể thuê người đọc hết hàng triệu review. Giải pháp: để người dùng và shop báo cáo, hệ thống ưu tiên xử lý theo số lượt báo cáo. Review bị báo cáo nhiều lần sẽ được đẩy lên đầu hàng đợi kiểm duyệt.
 > **Rủi ro cần lường trước:** shop có thể lạm dụng để vùi dập review tiêu cực hợp lệ. Vì thế báo cáo **chỉ là tín hiệu ưu tiên**, quyết định ẩn (`ProductReview.isVisible = false`) phải do con người đưa ra, và mọi thao tác ẩn đều ghi vào `SystemLog` (`REVIEW_HIDDEN`).
+
+**Ràng buộc đã hiện thực (plan C7 D9–D10, V30)**
+- UNIQUE `(review_id, reporter_id)` — mỗi người báo cáo một đánh giá một lần (`409 GNE-SOC-4093`); không báo cáo đánh giá của chính mình; nhân viên không báo cáo (họ kiểm duyệt trực tiếp).
+- Hàng chờ Admin nhóm theo đánh giá: `PENDING` = còn báo cáo chờ; `HIDDEN` = đánh giá đã ẩn; `RESOLVED` = đã "Giữ hiển thị". Thứ tự `PENDING`: ≥ 3 báo cáo → PhoBERT `NEGATIVE` với `score ≥ 0,85` → báo cáo mới nhất (UC-SOC-05 b2).
 
 **`FAKE_PURCHASE` — nghịch lý thú vị**
 Dù `orderItemId` UNIQUE đã đảm bảo người đánh giá có mua hàng thật, vẫn tồn tại gian lận tinh vi: **shop đối thủ đặt hàng thật rồi đánh giá 1 sao**. Về mặt kỹ thuật đây là "đã mua hàng" hợp lệ, chỉ con người mới phát hiện được động cơ. Lý do báo cáo này chính là để xử lý tình huống đó.
@@ -7188,15 +7222,17 @@ enum NotificationType {                                                         
     ORDER_STATUS_CHANGED, KYC_APPROVED, KYC_REJECTED, PAYMENT_SUCCESS, PAYMENT_FAILED, ESCROW_RELEASED,
     WALLET_CREDITED, SYSTEM_ALERT, REFUND_PROCESSED, NEW_PLATFORM_VOUCHER, NEW_VENDOR_VOUCHER, NEW_ORDER_FOR_VENDOR,
     FLASH_SALE_REMINDER, NEW_DEVICE_LOGIN, PRODUCT_APPROVED, PRODUCT_REJECTED,  // cảnh báo đăng nhập thiết bị lạ (UC-AUTH-02), kết quả duyệt SP (UC-CAT-12/13)
-    CHAT_MESSAGE                                                                // tin nhắn mới khi người nhận offline — tab "Chat" (UC-SOC-01, V27; một thông báo chưa đọc / hội thoại)
+    CHAT_MESSAGE,                                                               // tin nhắn mới khi người nhận offline — tab "Chat" (UC-SOC-01, V27; một thông báo chưa đọc / hội thoại)
+    REVIEW_REPLIED                                                              // shop vừa phản hồi đánh giá của khách (UC-SOC-04, V30)
 }
 // Nhóm hiển thị (API 3.12 category, plan 2026-11-26 thông báo D6) — NotificationCategory.of(type), không lưu CSDL:
-//   ORDER = ORDER_STATUS_CHANGED, PAYMENT_SUCCESS, PAYMENT_FAILED, REFUND_PROCESSED, NEW_ORDER_FOR_VENDOR, ESCROW_RELEASED, WALLET_CREDITED
+//   ORDER = ORDER_STATUS_CHANGED, PAYMENT_SUCCESS, PAYMENT_FAILED, REFUND_PROCESSED, NEW_ORDER_FOR_VENDOR, ESCROW_RELEASED, WALLET_CREDITED, REVIEW_REPLIED
 //   PROMOTION = NEW_PLATFORM_VOUCHER, NEW_VENDOR_VOUCHER, FLASH_SALE_REMINDER · CHAT = CHAT_MESSAGE
 //   SYSTEM = SYSTEM_ALERT, KYC_APPROVED, KYC_REJECTED, NEW_DEVICE_LOGIN, PRODUCT_APPROVED, PRODUCT_REJECTED + mọi thông báo sàn / thông báo nhân viên
 enum NotificationChannel { IN_APP, EMAIL }                                              // ← Notification.channel (mở rộng: PUSH, SMS, ZNS, WEBSOCKET)
 enum NotificationDeliveryStatus { PENDING, SENT, DELIVERED, FAILED }                    // ← Notification.deliveryStatus
 enum ReviewReportReason { SPAM, OFFENSIVE, FAKE_PURCHASE }                              // ← ReviewReport.reason
+enum ReviewReportStatus { PENDING, RESOLVED_HIDDEN, RESOLVED_KEPT }                     // ← ReviewReport.status (V30, plan 2026-11-28 C7 D9)
 enum PlatformNotificationTarget { ALL, CUSTOMER, VENDOR, SPECIFIC_USERS }               // ← PlatformNotification.target (mở rộng: SHIPPER)
 enum BannerPosition { HOME_TOP_CAROUSEL, HOME_TOP_SIDE, HOME_MIDDLE, CATEGORY_TOP, FLASH_SALE_TOP, POPUP } // ← HomeBanner.position
 // BannerState { LIVE, SCHEDULED, ENDED, OFF } — KHÔNG lưu CSDL, do HomeBanner.state(now) tính (API 11.16 — plan banner D3)
@@ -7218,11 +7254,12 @@ enum AuditAction {                                                              
     KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED, PAYOUT_ACCOUNT_CHANGED, // Mở shop & KYC (V20, plan 2026-11-16 D3): yêu cầu bổ sung, đưa lại hàng chờ, nhân viên mở giấy tờ (NFR-07), đổi / xóa tài khoản nhận tiền
     BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, // Banner theo động từ cụ thể (V24, plan 2026-11-22 nhật ký banner N1) — details.changes {trường: {from, to}} khi sửa
     PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, // Thông báo sàn (V27, UC-NOT-05)
-    VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED                    // Voucher sàn (V27, UC-PRO-02) — details.changes khi sửa
+    VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED,                   // Voucher sàn (V27, UC-PRO-02) — details.changes khi sửa
+    REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V30, UC-SOC-05 — plan C7 D14)
 }
 ```
 
-> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED` · **MODERATION** = `REVIEW_HIDDEN, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
+> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED` · **MODERATION** = `REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
 
 ---
 
@@ -7472,7 +7509,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 48 | `RefundRequest` | `status` | `RefundStatus` | 9 | Sơ đồ 6 |
 | 49 | `RefundEvidence` | `mediaType` | `MediaType` | 2 | Sơ đồ 6 |
 | 50 | `ReviewReport` | `reason` | `ReviewReportReason` | 3 | Sơ đồ 7 |
-| 51 | `Notification` | `type` | `NotificationType` | 17 (+ `CHAT_MESSAGE`, V27) | Sơ đồ 10 |
+| 50b | `ReviewReport` | `status` | `ReviewReportStatus` | 3 (V30, plan C7) | Sơ đồ 7 |
+| 51 | `Notification` | `type` | `NotificationType` | 18 (+ `CHAT_MESSAGE` V27, `REVIEW_REPLIED` V30) | Sơ đồ 10 |
 | 52 | `Notification` | `channel` | `NotificationChannel` | 2 | Sơ đồ 10 |
 | 53 | `Notification` | `deliveryStatus` | `NotificationDeliveryStatus` | 4 | Sơ đồ 10 |
 | 54 | `PlatformNotification` | `target` | `PlatformNotificationTarget` | 4 | Sơ đồ 10 |
@@ -8198,10 +8236,12 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |---|---|---|---|
 | `ProductReview` | `+ reply(text: String, now: OffsetDateTime): void` | Shop phản hồi đánh giá | UC-SOC-04 |
 |  | `+ hide(): void` | Ẩn đánh giá vi phạm (do con người quyết định) | UC-SOC-03 |
+|  | `+ restore(): void` | Hiện lại đánh giá đã ẩn (ghi `REVIEW_RESTORED`) — plan C7 | UC-SOC-05 |
 |  | `+ adjustHelpful(delta: int): void` | Cộng / trừ bộ đếm "Hữu ích" khi thêm / xóa ReviewHelpfulVote | UC-SOC-03 |
 |  | `+ attachSentiment(aspectJson: String): void` | Lưu kết quả phân tích cảm xúc PhoBERT (TLCN: khóa `overall`) | UC-AI-07 |
 | `ReviewHelpfulVote` | `+ {static} of(reviewId: Long, userId: Long, reviewAuthorId: Long, now: OffsetDateTime): ReviewHelpfulVote` | Bấm "Hữu ích" (bấm lần 2 = xóa dòng và trừ helpfulCount) | UC-SOC-03 |
 | `ReviewReport` | `+ {static} of(reviewId: Long, reporterId: Long, reason: ReviewReportReason, note: String, now: OffsetDateTime): ReviewReport` | Báo cáo đánh giá vi phạm | UC-SOC-05 |
+|  | `+ resolve(outcome: ReviewReportStatus, staffId: Long, now: OffsetDateTime): void` | Đóng báo cáo đang chờ (ẩn / giữ) — plan C7 | UC-SOC-05 |
 | `ShopFollow` | `+ {static} of(customerId: Long, vendorId: Long, now: OffsetDateTime): ShopFollow` | Theo dõi shop (UNIQUE customer+vendor) | UC-SOC-06 |
 
 ## E.10. Nhóm 10 — Thông báo & nội dung sàn
