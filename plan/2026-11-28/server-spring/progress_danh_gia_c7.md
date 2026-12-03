@@ -84,14 +84,14 @@
 - [x] **R02.03** `UploadPurpose.REVIEW_IMAGE / REVIEW_VIDEO` (D4), `ErrorCode`, `AuditAction`, `NotificationType`.
 - [x] **R02.04** Test
 - [x] **R02.C1** 🔖 COMMIT `feat(db): add review report states and review indexes` · hash: `3c8ec99`
-- [ ] **R02.C2** 🔖 COMMIT `feat(social): add review ports implemented by order, catalog, vendor and promotion` · hash: `…`
+- [x] **R02.C2** 🔖 COMMIT `feat(social): add review ports implemented by order, catalog, vendor and promotion` · hash: `eb6b84b`
 
 ## R03 — Đánh giá đã mua (UC-SOC-03)
 
-- [ ] **R03.01** `ReviewService.create` (D1, D2, D6–D8) + `ReviewNames` (D5).
-- [ ] **R03.02** `ReviewQueryService`
-- [ ] **R03.03** `HelpfulVoteService` + `ReviewInteractionController` (`PUT / DELETE /reviews/{id}/helpful-vote`) (D13).
-- [ ] **R03.04** Test
+- [x] **R03.01** `ReviewService.create` (D1, D2, D6–D8) + `ReviewNames` (D5).
+- [x] **R03.02** `ReviewQueryService`
+- [x] **R03.03** `HelpfulVoteService` + `ReviewInteractionController` (`PUT / DELETE /reviews/{id}/helpful-vote`) (D13).
+- [x] **R03.04** Test
 - [ ] **R03.C1** 🔖 COMMIT `feat(social): let verified buyers review purchased items with photos and helpful votes` · hash: `…`
 
 ## R04 — Phản hồi của shop (UC-SOC-04)

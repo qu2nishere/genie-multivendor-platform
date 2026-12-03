@@ -5,7 +5,15 @@ import com.genie.common.security.JwtService;
 import com.genie.support.IntegrationTestBase;
 import com.genie.support.OrderTestData;
 import com.genie.support.TestDataBuilder;
+import com.jayway.jsonpath.JsonPath;
+import io.minio.StatObjectArgs;
+import io.minio.errors.ErrorResponseException;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -117,6 +125,41 @@ public abstract class ReviewTestSupport extends IntegrationTestBase {
 
     protected void setName(long userId, String fullName) {
         jdbc.update("UPDATE customer_profiles SET full_name = ? WHERE user_id = ?", fullName, userId);
+    }
+
+    // ===== Tệp ảnh / video =====
+
+    protected static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+    private final HttpClient http = HttpClient.newHttpClient();
+
+    /** Xin link {@code purpose} + PUT tệp lên Silo như trình duyệt; trả khóa {@code tmp/…}. */
+    protected String upload(long user, String purpose, String contentType, byte[] bytes) throws Exception {
+        var r = mvc.perform(MockMvcRequestBuilders.post("/api/v1/uploads/presigned-urls").header("Authorization", auth(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"purpose\":\"" + purpose + "\",\"content_type\":\"" + contentType + "\",\"content_length\":"
+                        + bytes.length + "}")).andReturn();
+        String body = r.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        if (r.getResponse().getStatus() != 200 && r.getResponse().getStatus() != 201) {
+            throw new IllegalStateException("Xin link tải lên lỗi: " + body);
+        }
+        String url = JsonPath.read(body, "$.data.upload_url");
+        HttpRequest put = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType)
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes)).build();
+        http.send(put, HttpResponse.BodyHandlers.discarding());
+        return JsonPath.read(body, "$.data.object_key");
+    }
+
+    protected String uploadImage(long user) throws Exception {
+        return upload(user, "REVIEW_IMAGE", "image/png", PNG);
+    }
+
+    protected static boolean existsInSilo(String key) throws Exception {
+        try {
+            siloClient().statObject(StatObjectArgs.builder().bucket("review-media").object(key).build());
+            return true;
+        } catch (ErrorResponseException e) {
+            return false;
+        }
     }
 
     // ===== Gọi API =====

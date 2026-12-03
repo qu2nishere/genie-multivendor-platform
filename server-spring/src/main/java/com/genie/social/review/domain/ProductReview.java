@@ -15,6 +15,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "product_reviews")
+@org.hibernate.annotations.DynamicUpdate // chỉ ghi cột đổi: helpful_count do UPDATE nguyên tử (plan C7 D13), không bị ghi đè khi lưu entity
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ProductReview {
 
