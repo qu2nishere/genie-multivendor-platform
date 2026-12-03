@@ -92,13 +92,13 @@
 - [x] **R03.02** `ReviewQueryService`
 - [x] **R03.03** `HelpfulVoteService` + `ReviewInteractionController` (`PUT / DELETE /reviews/{id}/helpful-vote`) (D13).
 - [x] **R03.04** Test
-- [ ] **R03.C1** 🔖 COMMIT `feat(social): let verified buyers review purchased items with photos and helpful votes` · hash: `…`
+- [x] **R03.C1** 🔖 COMMIT `feat(social): let verified buyers review purchased items with photos and helpful votes` · hash: `b5d9b95`
 
 ## R04 — Phản hồi của shop (UC-SOC-04)
 
-- [ ] **R04.01** `PhoneNumberGuard` (D11) + `SellerReviewService` + `SellerReviewController` (`GET /seller/reviews`, `PUT /seller/reviews/{id}/reply`).
-- [ ] **R04.02** Thông báo `REVIEW_REPLIED` (AFTER_COMMIT)
-- [ ] **R04.03** Test
+- [x] **R04.01** `PhoneNumberGuard` (D11) + `SellerReviewService` + `SellerReviewController` (`GET /seller/reviews`, `PUT /seller/reviews/{id}/reply`).
+- [x] **R04.02** Thông báo `REVIEW_REPLIED` (AFTER_COMMIT)
+- [x] **R04.03** Test
 - [ ] **R04.C1** 🔖 COMMIT `feat(social): let sellers reply once to reviews with a phone number guard` · hash: `…`
 
 ## R05 — Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation`
