@@ -106,16 +106,16 @@
 - [x] **R05.01** `ReviewReportService` + `POST /reviews/{id}/reports` (D10).
 - [x] **R05.02** `ReviewModerationService` + `AdminReviewModerationController` (D14)
 - [x] **R05.03** Test
-- [ ] **R05.C1** 🔖 COMMIT `feat(social): add review reports and a prioritized moderation queue` · hash: `…`
+- [x] **R05.C1** 🔖 COMMIT `feat(social): add review reports and a prioritized moderation queue` · hash: `cc257ae`
 
 ## R06 — Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend`
 
-- [ ] **R06.01** `SentimentDispatcher` (AFTER_COMMIT + `@Async`, bỏ qua đánh giá chỉ có sao) + `SentimentClient` (`HttpSentimentClient` / `StubSentimentClient`, D15) + thử lại (D16).
-- [ ] **R06.02** `InternalSentimentController` `PATCH /internal/reviews/{id}/sentiment` + `SentimentResultService` (`attachSentiment`, nhãn hợp lệ, `score` 0–1, xóa cache).
-- [ ] **R06.03** `SentimentRescanJob` (D16).
-- [ ] **R06.04** `SellerSentimentStats` + `SellerSentimentController` `GET /seller/analytics/sentiment` (D17) + cache.
-- [ ] **R06.05** Test
-- [ ] **R06.C1** 🔖 COMMIT `feat(social): send reviews to the sentiment worker and store callback results` · hash: `…`
+- [x] **R06.01** `SentimentDispatcher` (AFTER_COMMIT + `@Async`, bỏ qua đánh giá chỉ có sao) + `SentimentClient` (`HttpSentimentClient` / `StubSentimentClient`, D15) + thử lại (D16).
+- [x] **R06.02** `InternalSentimentController` `PATCH /internal/reviews/{id}/sentiment` + `SentimentResultService` (`attachSentiment`, nhãn hợp lệ, `score` 0–1, xóa cache).
+- [x] **R06.03** `SentimentRescanJob` (D16).
+- [x] **R06.04** `SellerSentimentStats` + `SellerSentimentController` `GET /seller/analytics/sentiment` (D17) + cache.
+- [x] **R06.05** Test
+- [x] **R06.C1** 🔖 COMMIT `feat(social): send reviews to the sentiment worker and store callback results` · hash: `7f536b3`
 - [ ] **R06.C2** 🔖 COMMIT `feat(social): serve seller sentiment statistics with a rescan job` · hash: `…`
 
 ## R07 — Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`)
