@@ -85,6 +85,11 @@ public class ProductReview {
         this.isVisible = false;
     }
 
+    /** Hiện lại đánh giá đã ẩn nhầm ("Hiện lại", ghi SystemLog REVIEW_RESTORED) — UC-SOC-05 (plan C7 D14) */
+    public void restore() {
+        this.isVisible = true;
+    }
+
     /** Cộng / trừ bộ đếm "Hữu ích" khi thêm / xóa ReviewHelpfulVote — UC-SOC-03 */
     public void adjustHelpful(int delta) {
         this.helpfulCount = Math.max(0, this.helpfulCount + delta);

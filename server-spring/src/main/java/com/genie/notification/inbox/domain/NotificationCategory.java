@@ -15,7 +15,7 @@ public enum NotificationCategory {
     public static NotificationCategory of(NotificationType type) {
         return switch (type) {
             case ORDER_STATUS_CHANGED, PAYMENT_SUCCESS, PAYMENT_FAILED, REFUND_PROCESSED, NEW_ORDER_FOR_VENDOR,
-                 ESCROW_RELEASED, WALLET_CREDITED -> ORDER;
+                 ESCROW_RELEASED, WALLET_CREDITED, REVIEW_REPLIED -> ORDER;
             case NEW_PLATFORM_VOUCHER, NEW_VENDOR_VOUCHER, FLASH_SALE_REMINDER -> PROMOTION;
             case SYSTEM_ALERT, KYC_APPROVED, KYC_REJECTED, NEW_DEVICE_LOGIN, PRODUCT_APPROVED, PRODUCT_REJECTED -> SYSTEM;
             case CHAT_MESSAGE -> CHAT;
