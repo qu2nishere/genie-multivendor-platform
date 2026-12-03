@@ -62,4 +62,8 @@ export interface Sentiment {
   negative: number;
   previousPositive: number;
   worst: { productId: number; name: string; negative: number } | null;
+  /** Xu hướng theo tuần (thứ Hai, giờ VN) — UC-AI-07 b5. */
+  weekly: { weekStart: string; positive: number; neutral: number; negative: number }[];
+  /** ≤ 5 sản phẩm nhiều đánh giá tiêu cực nhất (UC-VND-08 b8). */
+  topNegative: { productId: number; name: string; negative: number }[];
 }

@@ -1,7 +1,7 @@
 // "Đánh giá sản phẩm" (prototype ReviewModal.jsx) — plan G10.42: lần lượt từng sản phẩm trong đơn,
 // 1–5 sao, nhận xét, ≤ 5 ảnh (+50 Điểm), 1 video ≤ 30 MB, ẩn tên; "Gửi và đánh giá sản phẩm tiếp theo".
 import { useEffect, useState } from 'react';
-import { errorMessage } from '@/shared/api/errors';
+import { errorMessage, isApiError } from '@/shared/api/errors';
 import type { UploadedFile } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { Button, MediaPicker, Modal, Radio, RatingInput, Textarea, toast } from '@/shared/ui';
@@ -53,6 +53,20 @@ export function ReviewModal({ open, order, reviewedIds = [], onClose }: ReviewMo
   if (!item) return null;
   const last = idx === items.length - 1;
 
+  const next = (coins: number) => {
+    const total = earned + coins;
+    if (last) {
+      toast.success(
+        total > 0 ? t('reviews.form.done_points', { points: total }) : t('reviews.form.done'),
+      );
+      onClose();
+      return;
+    }
+    setEarned(total);
+    setIdx(idx + 1);
+    clear();
+  };
+
   const submit = () =>
     create.mutate(
       {
@@ -65,20 +79,12 @@ export function ReviewModal({ open, order, reviewedIds = [], onClose }: ReviewMo
         anonymous: anon,
       },
       {
-        onSuccess: (r) => {
-          const total = earned + r.coinsAwarded;
-          if (last) {
-            toast.success(
-              total > 0 ? t('reviews.form.done_points', { points: total }) : t('reviews.form.done'),
-            );
-            onClose();
-            return;
-          }
-          setEarned(total);
-          setIdx(idx + 1);
-          clear();
+        onSuccess: (r) => next(r.coinsAwarded),
+        onError: (e) => {
+          toast.error(errorMessage(e, t));
+          // dòng này đã được đánh giá (ở thiết bị khác / lần trước) → chuyển sang sản phẩm kế
+          if (isApiError(e) && e.code === 'GNE-SOC-4091') next(0);
         },
-        onError: (e) => toast.error(errorMessage(e, t)),
       },
     );
 

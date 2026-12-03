@@ -116,15 +116,15 @@
 - [x] **R06.04** `SellerSentimentStats` + `SellerSentimentController` `GET /seller/analytics/sentiment` (D17) + cache.
 - [x] **R06.05** Test
 - [x] **R06.C1** 🔖 COMMIT `feat(social): send reviews to the sentiment worker and store callback results` · hash: `7f536b3`
-- [ ] **R06.C2** 🔖 COMMIT `feat(social): serve seller sentiment statistics with a rescan job` · hash: `…`
+- [x] **R06.C2** 🔖 COMMIT `feat(social): serve seller sentiment statistics with a rescan job` · hash: `7645546`
 
 ## R07 — Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`)
 
-- [ ] **R07.01** `reviews/review.api.ts` (4 hàm)
-- [ ] **R07.02** `seller-reviews/review.api.ts`
-- [ ] **R07.03** `admin-moderation/review.api.ts`
-- [ ] **R07.04** `seller-analytics` `getSentiment`
-- [ ] **R07.05** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
+- [x] **R07.01** `reviews/review.api.ts` (4 hàm)
+- [x] **R07.02** `seller-reviews/review.api.ts`
+- [x] **R07.03** `admin-moderation/review.api.ts`
+- [x] **R07.04** `seller-analytics` `getSentiment`
+- [x] **R07.05** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
 - [ ] **R07.C1** 🔖 COMMIT `feat(web): connect reviews, seller replies, review moderation and sentiment stats to the real api` · hash: `…`
 
 ## R08 — Kiểm thử & chạy thật

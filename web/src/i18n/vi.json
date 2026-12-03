@@ -1137,7 +1137,7 @@
       "reasons": {
         "SPAM": "Spam / chuyển hướng giao dịch",
         "OFFENSIVE": "Ngôn từ thô tục, xúc phạm",
-        "FAKE_BUYER": "Mua giả, không phải người mua thật"
+        "FAKE_PURCHASE": "Mua giả, không phải người mua thật"
       }
     },
     "form": {
@@ -2456,7 +2456,10 @@
       "negative": "Tiêu cực",
       "rate": "Tỉ lệ tích cực",
       "worst": "Sản phẩm bị chê nhiều nhất",
-      "worst_value": "{name} · {count} đánh giá tiêu cực"
+      "worst_value": "{name} · {count} đánh giá tiêu cực",
+      "weekly": "Xu hướng theo tuần",
+      "week_value": "Tuần {week}: {positive} tích cực · {neutral} trung lập · {negative} tiêu cực",
+      "top_negative": "5 sản phẩm nhiều đánh giá tiêu cực"
     },
     "top": {
       "title": "Sản phẩm bán chạy trong 30 ngày qua",
@@ -2987,7 +2990,14 @@
     "report_note": "Ghi chú thêm (không bắt buộc)",
     "report_hint": "Báo cáo chỉ là tín hiệu ưu tiên. Quyết định ẩn đánh giá do nhân viên kiểm duyệt của sàn đưa ra.",
     "report_send": "Gửi báo cáo",
-    "report_sent": "Đã gửi báo cáo"
+    "report_sent": "Đã gửi báo cáo",
+    "hidden": "Đã bị ẩn",
+    "ai": {
+      "POSITIVE": "AI: Tích cực",
+      "NEUTRAL": "AI: Trung tính",
+      "NEGATIVE": "AI: Tiêu cực"
+    },
+    "ai_score": "Độ tin cậy {score}%"
   },
   "seller-settings": {
     "title": "Cài đặt Shop",
@@ -4568,6 +4578,7 @@
         "PAYOUT_REJECTED": "Từ chối rút tiền",
         "REFUND_PROCESSED": "Hoàn tiền",
         "REVIEW_HIDDEN": "Ẩn đánh giá",
+        "REVIEW_RESTORED": "Hiện lại đánh giá",
         "COMMISSION_UPDATED": "Sửa hoa hồng",
         "PERMISSION_GRANTED": "Cấp quyền",
         "PERMISSION_REVOKED": "Thu hồi quyền",

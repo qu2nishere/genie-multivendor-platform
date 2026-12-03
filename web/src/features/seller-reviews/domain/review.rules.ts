@@ -3,8 +3,15 @@
 import type { ReviewStats, ReviewTab, ShopReview } from './review.types';
 
 export const REPLY_MAX = 500;
-/** Số điện thoại Việt Nam trong phản hồi (0… hoặc +84…, có thể cách bằng khoảng trắng / . / -). */
-export const hasPhone = (s: string): boolean => /(?:\+84|0)(?:[\s.-]?\d){8,10}/.test(s);
+const CANDIDATE = /(?<!\d)\+?\d(?:[ .-]?\d){8,12}(?!\d)/g;
+const VN_PHONE = /^(?:0|84)(?:[35789]\d{8}|2\d{9})$/;
+/**
+ * Số điện thoại Việt Nam trong phản hồi — chép đúng luật của backend `PhoneNumberGuard` (plan C7 D11): cụm 9–13 chữ số
+ * (có thể ngăn bởi một khoảng trắng / . / -, không dính chữ số khác), chuẩn hóa thành 0[35789]… / 02… / 84… / +84….
+ * Mã đơn TR-20260608-000141, giá 1.500.000 không bị chặn.
+ */
+export const hasPhone = (s: string): boolean =>
+  Array.from(s.matchAll(CANDIDATE)).some((m) => VN_PHONE.test(m[0].replace(/\D/g, '')));
 
 export type ReplyIssue = 'empty' | 'long' | 'phone';
 export function replyIssue(s: string): ReplyIssue | null {

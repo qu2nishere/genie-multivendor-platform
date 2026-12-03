@@ -8,6 +8,7 @@ import { useT } from '@/shared/hooks/useT';
 import { formatDate, formatNumber } from '@/shared/lib/format';
 import {
   Avatar,
+  Badge,
   Button,
   EmptyState,
   Icon,
@@ -40,6 +41,21 @@ function ReviewCard({ r }: { r: ShopReview }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-sm text-strong">{r.reviewer.name}</span>
+            {!r.isVisible && <Badge variant="neutral">{t('seller-reviews.hidden')}</Badge>}
+            {r.sentiment && (
+              <Badge
+                variant={
+                  r.sentiment.label === 'NEGATIVE'
+                    ? 'danger'
+                    : r.sentiment.label === 'POSITIVE'
+                      ? 'success'
+                      : 'neutral'
+                }
+                title={t('seller-reviews.ai_score', { score: Math.round(r.sentiment.score * 100) })}
+              >
+                {t(`seller-reviews.ai.${r.sentiment.label}`)}
+              </Badge>
+            )}
             <time className="text-xs text-subtle ml-auto" dateTime={r.createdAt}>
               {formatDate(r.createdAt, { locale })}
             </time>

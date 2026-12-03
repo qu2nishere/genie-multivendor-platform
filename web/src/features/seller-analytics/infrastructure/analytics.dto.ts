@@ -47,4 +47,6 @@ export interface SentimentDto {
   negative: number;
   previous_positive: number;
   most_negative_product: { product_id: number; name: string; negative: number } | null;
+  weekly?: { week_start: string; positive: number; neutral: number; negative: number }[];
+  top_negative_products?: { product_id: number; name: string; negative: number }[];
 }

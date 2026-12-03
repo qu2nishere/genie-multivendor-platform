@@ -5,7 +5,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '@/shared/hooks/useT';
 import { downloadCsv } from '@/shared/lib/csv';
-import { formatMoneyShort, formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
+import {
+  formatDate,
+  formatMoneyShort,
+  formatNumber,
+  formatPercent,
+  formatVND,
+} from '@/shared/lib/format';
 import { Button, buttonClass, Icon, Select, Skeleton } from '@/shared/ui';
 import { Delta, SegBar, StatTile, TimeChart } from '@/shared/ui/dash';
 import {
@@ -344,6 +350,38 @@ export default function StatsPage() {
                         count: sent.data.worst.negative,
                       })}
                     </b>
+                  </div>
+                )}
+                {sent.data.weekly.length > 1 && (
+                  <div className="dash-row max-md:flex-col max-md:gap-1">
+                    <span>{t('seller-analytics.sentiment.weekly')}</span>
+                    <ul className="m-0 flex list-none flex-col items-end gap-0.5 p-0 text-sm max-md:items-start">
+                      {sent.data.weekly.map((w) => (
+                        <li key={w.weekStart}>
+                          {t('seller-analytics.sentiment.week_value', {
+                            week: formatDate(w.weekStart, { locale }),
+                            positive: num(w.positive),
+                            neutral: num(w.neutral),
+                            negative: num(w.negative),
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {sent.data.topNegative.length > 1 && (
+                  <div className="dash-row max-md:flex-col max-md:gap-1">
+                    <span>{t('seller-analytics.sentiment.top_negative')}</span>
+                    <ol className="m-0 flex flex-col items-end gap-0.5 pl-5 text-sm max-md:items-start">
+                      {sent.data.topNegative.map((p) => (
+                        <li key={p.productId}>
+                          {t('seller-analytics.sentiment.worst_value', {
+                            name: p.name,
+                            count: p.negative,
+                          })}
+                        </li>
+                      ))}
+                    </ol>
                   </div>
                 )}
               </div>

@@ -1,7 +1,8 @@
 // Đánh giá phía shop (API_SPEC 10.8): GET /seller/reviews (+ summary), PUT /seller/reviews/{id}/reply.
 // Báo cáo vi phạm dùng chung POST /reviews/{id}/reports (feature reviews). Mock: prototype REVIEWS, DIST.
 import { request, api } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import { productImg } from '@/shared/lib/assets';
 import { hasPhone, inTab } from '../domain/review.rules';
 import type { ReviewStats, ReviewTab, ShopReview } from '../domain/review.types';
@@ -13,11 +14,16 @@ interface ReviewDto {
   product_name: string;
   variant_name: string | null;
   content: string;
-  media: { url: string; media_type: 'IMAGE' | 'VIDEO' }[];
+  media: { url: string; type: 'IMAGE' | 'VIDEO' }[];
   created_at: string;
   reply: { content: string; replied_at: string } | null;
   is_reported_by_me: boolean;
+  is_visible?: boolean;
+  sentiment?: { label: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'; score: number } | null;
 }
+
+/** Cờ `seller-reviews` (plan 2026-11-28 C7 R07.02). */
+const MOCK = isMocked('seller-reviews');
 
 const toReview = (d: ReviewDto): ShopReview => ({
   id: d.id,
@@ -26,10 +32,12 @@ const toReview = (d: ReviewDto): ShopReview => ({
   productName: d.product_name,
   variantName: d.variant_name,
   content: d.content,
-  images: d.media.filter((m) => m.media_type === 'IMAGE').map((m) => m.url),
+  images: d.media.filter((m) => m.type === 'IMAGE').map((m) => m.url),
   createdAt: d.created_at,
   reply: d.reply && { content: d.reply.content, repliedAt: d.reply.replied_at },
   reportedByMe: d.is_reported_by_me,
+  isVisible: d.is_visible ?? true,
+  sentiment: d.sentiment ?? null,
 });
 
 const rv = (
@@ -49,7 +57,7 @@ const rv = (
   product_name: product,
   variant_name: variant,
   content,
-  media: imgs.map((i) => ({ url: productImg(i), media_type: 'IMAGE' as const })),
+  media: imgs.map((i) => ({ url: productImg(i), type: 'IMAGE' as const })),
   created_at: `${at}T10:00:00+07:00`,
   reply: reply ? { content: reply, replied_at: `${at}T12:00:00+07:00` } : null,
   is_reported_by_me: false,
@@ -96,7 +104,7 @@ const DIST = { 5: 842, 4: 196, 3: 48, 2: 14, 1: 9 } as const;
 export async function listShopReviews(
   tab: ReviewTab,
 ): Promise<{ items: ShopReview[]; stats: ReviewStats }> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(200);
     const all = db.get().map(toReview);
     const count = Object.values(DIST).reduce((n, v) => n + v, 0);
@@ -145,7 +153,7 @@ export async function listShopReviews(
 }
 
 export async function replyReview(id: number, content: string): Promise<void> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(250);
     if (hasPhone(content)) mockFail('GNE-SOC-4221');
     const all = db.get();
@@ -164,6 +172,6 @@ export async function replyReview(id: number, content: string): Promise<void> {
 
 /** Đánh dấu đã báo cáo trong mock (API thật trả `is_reported_by_me` ở lần tải sau). */
 export function markReported(id: number): void {
-  if (!USE_MOCK) return;
+  if (!MOCK) return;
   db.set(db.get().map((r) => (r.id === id ? { ...r, is_reported_by_me: true } : r)));
 }

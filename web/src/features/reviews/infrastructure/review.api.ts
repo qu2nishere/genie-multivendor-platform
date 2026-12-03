@@ -1,20 +1,24 @@
-// Đánh giá sản phẩm: GET /public/products/{id}/reviews (kèm summary), POST /reviews/{id}/helpful,
-// POST /reviews/{id}/reports. Mock khi USE_MOCK.
+// Đánh giá sản phẩm (UC-SOC-03, UC-SOC-05): GET /public/products/{id}/reviews (kèm summary — API 5.8),
+// PUT / DELETE /reviews/{id}/helpful-vote, POST /reviews/{id}/reports (7.10), POST /me/reviews (7.9).
+// Mock khi cờ `reviews` chưa có trong PUBLIC_REAL_API (plan 2026-11-28 C7 R07.01).
 import { api, request } from '@/shared/api/http';
-import { mockDelay, mockFail, paginatePage, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import { activityStore } from '@/shared/api/mock/activity';
-import { env } from '@/shared/config/env';
+import { env, isMocked } from '@/shared/config/env';
 import { isPagePagination } from '@/shared/api/types';
 import { matchesFilter, summarize } from '../domain/review.rules';
 import type { ReportReason, ReviewFilter, ReviewPage } from '../domain/review.types';
-import type { ReviewDto, ReviewSummaryDto } from './review.dto';
-import { toReview, toSummary } from './review.mapper';
-import { reported, reviewDtos, toggleMockHelpful } from './review.mock';
+import type { HelpfulStateDto, PublicReviewDto, PublicSummaryDto } from './review.dto';
+import { filterQuery, fromApi, summaryFromApi, toReview } from './review.mapper';
+import { reported, reviewDtos, setMockHelpful } from './review.mock';
 
 export const REVIEW_PAGE_SIZE = 5;
 
+const MOCK = isMocked('reviews');
+
+const onServer = () => typeof window === 'undefined';
 const baseUrl = () =>
-  typeof window === 'undefined' ? (env.INTERNAL_API_URL ?? env.PUBLIC_API_URL) : env.PUBLIC_API_URL;
+  onServer() ? (env.INTERNAL_API_URL ?? env.PUBLIC_API_URL) : env.PUBLIC_API_URL;
 
 export async function listReviews(
   productId: number,
@@ -22,7 +26,7 @@ export async function listReviews(
 ): Promise<ReviewPage> {
   const filter = opts.filter ?? 'all';
   const size = opts.size ?? REVIEW_PAGE_SIZE;
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay();
     const all = reviewDtos(productId).map(toReview);
     const page = paginatePage(
@@ -31,37 +35,43 @@ export async function listReviews(
     );
     return { ...page, summary: summarize(all) };
   }
-  const res = await request<ReviewDto[]>(`/public/products/${productId}/reviews`, {
-    auth: false,
+  // SSR gọi không token (trang công khai, cache được); trình duyệt gửi token để có is_helpful_by_me
+  const res = await request<PublicReviewDto[]>(`/public/products/${productId}/reviews`, {
+    auth: !onServer(),
     baseUrl: baseUrl(),
-    query: { filter, page: opts.page ?? 1, size },
+    query: { ...filterQuery(filter), page: opts.page ?? 1, size },
   });
   const pg = isPagePagination(res.pagination)
     ? res.pagination
     : { page: 1, size, total_items: res.data.length, total_pages: 1 };
-  const summary = (res as { summary?: ReviewSummaryDto }).summary;
-  const items = res.data.map(toReview);
-  return { items, ...pg, summary: summary ? toSummary(summary) : summarize(items) };
+  const summary = (res as { summary?: PublicSummaryDto }).summary;
+  const items = res.data.map((d) => fromApi(d, productId));
+  return { items, ...pg, summary: summary ? summaryFromApi(summary) : summarize(items) };
 }
 
-/** Bật / tắt "Hữu ích" — trả trạng thái mới. Cần đăng nhập. */
-export async function toggleHelpful(reviewId: string): Promise<boolean> {
-  if (USE_MOCK) {
+/** Bật / tắt "Hữu ích" (idempotent) — trả trạng thái mới. Cần đăng nhập. */
+export async function setHelpful(
+  reviewId: string,
+  on: boolean,
+): Promise<{ helpful: boolean; count: number | null }> {
+  if (MOCK) {
     await mockDelay(150);
-    return toggleMockHelpful(reviewId);
+    return { helpful: setMockHelpful(reviewId, on), count: null };
   }
-  return (await api.post<{ helpful: boolean }>(`/reviews/${encodeURIComponent(reviewId)}/helpful`))
-    .helpful;
+  const path = `/reviews/${encodeURIComponent(reviewId)}/helpful-vote`;
+  const r = on ? await api.put<HelpfulStateDto>(path) : await api.delete<HelpfulStateDto>(path);
+  return { helpful: r.is_helpful_by_me, count: r.helpful_count };
 }
 
-/** Báo cáo đánh giá vi phạm (chuyển bộ phận kiểm duyệt). Cần đăng nhập. */
+/** Báo cáo đánh giá vi phạm (chuyển bộ phận kiểm duyệt). Cần đăng nhập; đã báo cáo → 409 GNE-SOC-4093. */
 export async function reportReview(
   reviewId: string,
   reason: ReportReason,
   note?: string,
 ): Promise<void> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(250);
+    if (reported.has(reviewId)) mockFail('GNE-SOC-4093');
     reported.add(reviewId);
     return;
   }
@@ -82,15 +92,15 @@ export interface ReviewInput {
   anonymous: boolean;
 }
 
-/** POST /me/reviews — +50 Điểm khi có ảnh; đã đánh giá → 409 GNE-SOC-4091. */
+/** POST /me/reviews — +50 Điểm khi có ảnh / video; đã đánh giá → 409 GNE-SOC-4091. */
 export async function createReview(
   input: ReviewInput,
 ): Promise<{ id: number; coinsAwarded: number }> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(400);
     const db = activityStore.get();
     if (db.reviews.some((r) => r.order_item_id === input.orderItemId)) mockFail('GNE-SOC-4091');
-    const coins = input.imageKeys.length ? 50 : 0;
+    const coins = input.imageKeys.length || input.videoKey ? 50 : 0;
     const id = 5500 + db.reviews.length + 1;
     activityStore.set({
       ...db,

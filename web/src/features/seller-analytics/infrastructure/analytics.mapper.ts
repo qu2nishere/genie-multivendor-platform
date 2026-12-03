@@ -68,4 +68,15 @@ export const toSentiment = (d: SentimentDto): Sentiment => ({
     name: d.most_negative_product.name,
     negative: d.most_negative_product.negative,
   },
+  weekly: (d.weekly ?? []).map((w) => ({
+    weekStart: w.week_start,
+    positive: w.positive,
+    neutral: w.neutral,
+    negative: w.negative,
+  })),
+  topNegative: (d.top_negative_products ?? []).map((p) => ({
+    productId: p.product_id,
+    name: p.name,
+    negative: p.negative,
+  })),
 });
