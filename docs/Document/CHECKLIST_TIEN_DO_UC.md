@@ -22,11 +22,11 @@
 |---|---:|
 | Tổng use case | **87** |
 | Đã triển khai (backend + test + web nối API thật) | **40** |
-| Đang triển khai | **32** |
-| Chưa có backend — giao diện đã dựng trên lớp mock | **13** |
+| Đang triển khai | **36** |
+| Chưa có backend — giao diện đã dựng trên lớp mock | **9** |
 | Chưa có backend — xử lý phía máy chủ (cron / webhook / AI) | **2** |
 | Giao diện `web/` (Storefront + Seller + Admin, 34 feature, chạy mock) | **429 / 429 task — xong** |
-| Backend `server-spring` | 65 entity + 1 entity mới (`FlashSalePurchase`) + `V1…V31`; nhiều module đã có nghiệp vụ — mới nhất vận chuyển C4 (2026-12-04: gộp với C5 / C6, migration C4 đổi thành `V31`) và khuyến mãi khi mua C6 (2026-12-03) |
+| Backend `server-spring` | 65 entity + 1 entity mới (`FlashSalePurchase`) + `V1…V32`; nhiều module đã có nghiệp vụ — mới nhất vận chuyển C4 (2026-12-04: gộp với C5 / C6, migration C4 đổi thành `V31`) và khuyến mãi khi mua C6 (2026-12-03) |
 | AI Worker `server-python` | Khung (`kyc`, `sentiment` còn TODO) |
 
 **Chú thích ngắn:** **GD** = giao diện · **BE** = backend · **Test** = kiểm thử · **Nối** = nối API thật · **Chạy** = chạy thật. `☑` xong · `◐` một phần · `☐` chưa · `—` không áp dụng. Giải thích đầy đủ ở [mục 0](#0-chu-thich).
@@ -87,7 +87,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 06. Vận chuyển 3PL | 5 | 0 | 5 | 0 |
 | 07. Khuyến mãi, Voucher, Flash Sale & Điểm | 9 | 3 | 6 | 0 |
 | 08. Chat, Đánh giá & Theo dõi shop | 7 | 2 | 1 | 4 |
-| 09. Trả hàng, Hoàn tiền & Khiếu nại | 4 | 0 | 0 | 4 |
+| 09. Trả hàng, Hoàn tiền & Khiếu nại | 4 | 0 | 4 | 0 |
 | 10. Thông báo | 3 | 2 | 0 | 1 |
 | 11. Quản trị sàn, Nhân viên & Rút tiền | 8 | 3 | 2 | 3 |
 
@@ -209,10 +209,10 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 
 | Mã | Use case | Sprint | Màn hình (web) | GD | BE | Test | Nối | Chạy | Trạng thái | Phụ trách |
 |---|---|---|---|:---:|:---:|:---:|:---:|:---:|---|---|
-| `UC-SUP-01` | Tạo yêu cầu Trả hàng / Hoàn tiền (Return & Refund Request) | S5 | `/orders/{id}` › Trả hàng / hoàn tiền | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C8 `plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md` (mã `Uxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-SUP-02` | Người bán tiếp nhận và xử lý yêu cầu trả hàng | S5 | `/seller/returns` | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C8 `plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md` (mã `Uxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-SUP-03` | Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) | S5 | `/admin/refunds` | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C8 `plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md` (mã `Uxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
-| `UC-SUP-04` | Thực hiện hoàn tiền (VNPay / VietQR / COD) | S5 | `/admin/refunds` (hoàn tiền) | ☑ | ☐ | ☐ | ☐ | ☐ | ⬜ Chưa triển khai<br><sub>giao diện đã dựng trên lớp mock; đã lập plan C8 `plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md` (mã `Uxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
+| `UC-SUP-01` | Tạo yêu cầu Trả hàng / Hoàn tiền (Return & Refund Request) | S5 | `/orders/{id}` › Trả hàng / hoàn tiền | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>plan C8 `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`, `V32__c8_refund_dispute.sql`; BE `POST/GET /me/refund-requests` (7 ngày, ≥ 1 ảnh + 1 video, tiền theo dòng cộng dồn, TK hoàn mã hóa); test `RefundRequestCreateIT`, `PartialRefundIT`; web cờ `refunds`; còn chạy thật `docs/kiem-thu/kich-ban-2026-12-04-c8.md`</sub> | qu2nishere |
+| `UC-SUP-02` | Người bán tiếp nhận và xử lý yêu cầu trả hàng | S5 | `/seller/returns` | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>plan C8 `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`, `V32__c8_refund_dispute.sql`; BE `/seller/refund-requests` + vận đơn chiều về + `RefundDeadlineJob`; test `SellerRefundIT`, `ReturnShipmentIT`, `RefundDeadlineJobIT`; web cờ `seller-refunds`; còn chạy thật `docs/kiem-thu/kich-ban-2026-12-04-c8.md`</sub> | qu2nishere |
+| `UC-SUP-03` | Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) | S5 | `/admin/refunds` | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>plan C8 `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`, `V32__c8_refund_dispute.sql`; BE `/admin/disputes` 4 phán quyết + mở lại + phong tỏa ký quỹ; test `DisputeResolveIT`, `EscrowFreezeIT`; web cờ `admin-disputes`; còn chạy thật `docs/kiem-thu/kich-ban-2026-12-04-c8.md`</sub> | qu2nishere |
+| `UC-SUP-04` | Thực hiện hoàn tiền (VNPay / VietQR / COD) | S5 | `/admin/refunds` (hoàn tiền) | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>plan C8 `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`, `V32__c8_refund_dispute.sql`; VNPay refund API + thử lại / đồng bộ, chuyển khoản tay `TRRF` + SePay, COD chờ đối soát, hoàn tự động khi hủy; test `VnpayRefundIT`, `ManualRefundTransferIT`, `CancellationRefundIT`, `CodRemittanceDuringReturnIT`; còn chạy thật `docs/kiem-thu/kich-ban-2026-12-04-c8.md`</sub> | qu2nishere |
 
 ### Phân hệ 10 — THÔNG BÁO (NOTIFICATIONS)
 
@@ -308,7 +308,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | **C5** Sau giao hàng | [plan](../../plan/2026-11-28/server-spring/plan_sau_giao_hang_c5.md) · [progress](../../plan/2026-11-28/server-spring/progress_sau_giao_hang_c5.md) | UC-ORD-09, UC-ORD-10, UC-ORD-11, UC-ORD-12 | `Dxx.yy` | `feature/c5` (làm theo `plan/2026-11-30/c5.md`) | 38 / 10 — đang làm (Khoa18062005): code + tài liệu xong, verify xanh; đã commit 35 commit (2026-12-04); chờ chạy thật |
 | **C6** Khuyến mãi khi mua | [plan](../../plan/2026-11-28/server-spring/plan_khuyen_mai_khi_mua_c6.md) · [progress](../../plan/2026-11-28/server-spring/progress_khuyen_mai_khi_mua_c6.md) | UC-PRO-04, UC-PRO-10, UC-PRO-05, UC-PRO-06 | `Xxx.yy` | `feature/c6` (một nhánh — người làm chọn 2026-12-03) | đang làm (Khoa18062005): code backend + web + tài liệu xong, `./mvnw verify` + `npm run verify` xanh 2026-12-03; đã commit 35 commit (2026-12-04); chờ chạy thật |
 | **C7** Đánh giá | [plan](../../plan/2026-11-28/server-spring/plan_danh_gia_c7.md) · [progress](../../plan/2026-11-28/server-spring/progress_danh_gia_c7.md) | UC-SOC-03, UC-SOC-04, UC-SOC-05, UC-AI-07 | `Rxx.yy` | `feature/c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend` (+ AI Worker `feature/ai-worker-sentiment`) | 45 / 11 |
-| **C8** Trả hàng & hoàn tiền | [plan](../../plan/2026-11-28/server-spring/plan_tra_hang_hoan_tien_c8.md) · [progress](../../plan/2026-11-28/server-spring/progress_tra_hang_hoan_tien_c8.md) | UC-SUP-01, UC-SUP-02, UC-SUP-03, UC-SUP-04 | `Uxx.yy` | `feature/c8-refund-requests` → `c8-refund-execution` → `c8-disputes` | 45 / 13 |
+| **C8** Trả hàng & hoàn tiền | [plan](../../plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md) · [progress](../../plan/2026-12-04/server-spring/progress_tra_hang_hoan_tien_c8.md) | UC-SUP-01, UC-SUP-02, UC-SUP-03, UC-SUP-04 | `Uxx.yy` | `feature/c8-refund-requests` → `c8-refund-execution` → `c8-disputes` | 45 / 13 |
 | **C9** Ví & rút tiền | [plan](../../plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md) · [progress](../../plan/2026-11-28/server-spring/progress_vi_rut_tien_c9.md) | UC-VND-20, UC-ADM-04, UC-ADM-05 | `Ixx.yy` | `feature/c9-seller-wallet` → `c9-payouts` | 34 / 8 |
 | **C10** Báo cáo | [plan](../../plan/2026-11-28/server-spring/plan_bao_cao_c10.md) · [progress](../../plan/2026-11-28/server-spring/progress_bao_cao_c10.md) | UC-VND-08, UC-ADM-06, UC-VND-19 | `Qxx.yy` | `feature/c10-vacation` → `c10-seller-analytics` → `c10-admin-dashboard` | 34 / 8 |
 | **C11** Email giao dịch | [plan](../../plan/2026-11-28/server-spring/plan_email_giao_dich_c11.md) · [progress](../../plan/2026-11-28/server-spring/progress_email_giao_dich_c11.md) | UC-NOT-03 | `Jxx.yy` | `feature/c11-email-outbox` → `c11-transaction-emails` | 35 / 12 |
@@ -409,3 +409,4 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 2026-12-03 | PRO-04, PRO-10, PRO-05, PRO-06 | Plan C6 (nhánh `feature/c6`, Khoa18062005): BE — `promotion/stacking` (bộ tính 3 tầng + Điểm, Picker 6.9, ghi lượt khi đặt, hoàn khi hết hạn / hủy), `promotion/coin/CoinCheckoutService` + `creditBack` giữ hạn lô, `promotion/flashsale` (Admin / Seller / công khai, cron 1 phút, giữ suất chống bán vượt), cổng checkout `FlashSalePricing` / `FlashSaleReservations`, `V30__c6_flash_sale.sql`, seed `R__seed_demo_55`; test `StackingEngineTest`, `DiscountAllocatorTest`, `CoinLotsRefundTest`, `CheckoutPromotionIT`, `FlashSaleIT`; web cờ `checkout-vouchers`, `flash-sales`, `seller-flash-sales`, `admin-flash-sales`. GD ☑ BE ☑ Test ◐ Nối ◐ Chạy ☐ — chờ verify + chạy thật `docs/kiem-thu/kich-ban-2026-11-28-c6.md` | `feature/c6` |
 | 2026-12-03 | PRO-04, PRO-10, PRO-05, PRO-06 | `./mvnw clean verify` xanh (569 test; sửa `coins.max_usable` = trần 50% không phụ thuộc số dư) và `npm run verify` xanh (sửa boundaries: `promotions/infrastructure/flash.api.ts` trả DTO thô, map thẻ sản phẩm ở `ui/currentFlashSale.ts` qua `application/currentFlashSale.ts`). Test ☐→☑, Nối ◐→☑; Chạy ☐ — chờ chạy thật | 35 commit `e5f3e51` … `a337722` (`feature/c6`) |
 | 2026-12-03 | C4 · LOG-01/02/03/15/16 | Rà soát + sửa (ký quỹ COD khi shop từ chối, chống vận đơn GHN trùng, job tự xác nhận, LOST báo Staff); lớp **Test ◐ → ☑** (`SellerOrderFlowIT`, `CarrierRouterTest`, `GhnCarrierGatewayTest`…; `./mvnw verify` 405 + 548 xanh). Plan `plan/2026-12-03/server-spring/plan_sua_c4.md` | feature/c4-seller-orders (chưa commit) |
+| 2026-12-04 | SUP-01, SUP-02, SUP-03, SUP-04 | Chuỗi C8 (qu2nishere, nhánh `feature/c8-refund-requests`, plan `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`): `V32__c8_refund_dispute.sql`; `support/refund` (khách / shop / cron hạn chót / vận đơn chiều về / thực hiện hoàn / `CancellationRefunds` thật), `support/dispute` (phân xử, phong tỏa, lệnh hoàn); `payment/refund` (`RefundPaymentFacade`, `RefundTransferMatcher` TRRF, `VnpayRefundClient`); cầu nối C3 / C4 / C5 (D23 đối soát COD khi đang trả hàng, D24 tự hoàn tất đơn hoàn một phần); 12 IT + 3 unit mới; web cờ `refunds`, `seller-refunds`, `admin-disputes`. `./mvnw verify` xanh (611 IT), `npm run verify` xanh. GD ☑ BE ☑ Test ☑ Nối ☑ Chạy ☐ | (chưa commit) |

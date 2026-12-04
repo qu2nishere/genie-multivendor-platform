@@ -145,15 +145,15 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listDisputes` | dispute.api.ts | `GET /admin/disputes` |
-| `resolveDispute` | dispute.api.ts | `POST /admin/disputes/{id}/resolve` |
-| `confirmReturnReceived` | dispute.api.ts | `POST /admin/disputes/{id}/confirm-return-received` |
-| `reopenDispute` | dispute.api.ts | `POST /admin/disputes/{id}/reopen` |
-| `freezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/freeze` |
-| `unfreezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/unfreeze` |
-| `syncRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/sync` |
-| `retryRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/retry` |
-| `markRefundTransferred` | dispute.api.ts | `POST /admin/refunds/{refundId}/mark-transferred` |
+| `listDisputes` | dispute.api.ts | `GET /admin/disputes` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `resolveDispute` | dispute.api.ts | `POST /admin/disputes/{id}/resolve` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `confirmReturnReceived` | dispute.api.ts | `POST /admin/disputes/{id}/confirm-return-received` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `reopenDispute` | dispute.api.ts | `POST /admin/disputes/{id}/reopen` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `freezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/freeze` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `unfreezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/unfreeze` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `syncRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/sync` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `retryRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/retry` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `markRefundTransferred` | dispute.api.ts | `POST /admin/refunds/{refundId}/mark-transferred` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
 
 ### `admin-finance`
 
@@ -372,11 +372,11 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listBanks` | refund.api.ts | `GET /public/banks`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
-| `createRefund` | refund.api.ts | `POST /me/refund-requests` |
-| `addEvidence` | refund.api.ts | `POST /me/refund-requests/{id}/evidence` |
-| `escalateRefund` | refund.api.ts | `POST /me/refund-requests/{id}/escalate` |
-| `acceptRejection` | refund.api.ts | `POST /me/refund-requests/{id}/accept-rejection` |
+| `listBanks` | refund.api.ts | `GET /public/banks`  — **đã nối** (`PUBLIC_REAL_API=refunds`; dùng chung danh mục của `vendor`) |
+| `createRefund` | refund.api.ts | `POST /me/refund-requests` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `addEvidence` | refund.api.ts | `POST /me/refund-requests/{id}/evidence` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `escalateRefund` | refund.api.ts | `POST /me/refund-requests/{id}/escalate` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `acceptRejection` | refund.api.ts | `POST /me/refund-requests/{id}/accept-rejection` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
 
 ### `reviews`
 
@@ -429,8 +429,8 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 | `getShippingQuotes` | fulfillment.api.ts | `GET /seller/orders/{id}/shipping-quotes` |
 | `getShippingLabel` | fulfillment.api.ts | `GET /seller/orders/{id}/shipping-label` |
 | `listSellerOrders` | order.api.ts | `GET /seller/orders` |
-| `listSellerRefunds` | refund.api.ts | `GET /seller/refund-requests` |
-| `actOnRefund` | refund.api.ts | `POST /seller/refund-requests/{id}/{action}` |
+| `listSellerRefunds` | refund.api.ts | `GET /seller/refund-requests` — **đã nối** (`PUBLIC_REAL_API=seller-refunds`, plan C8) |
+| `actOnRefund` | refund.api.ts | `POST /seller/refund-requests/{id}/{action}` — **đã nối** (`PUBLIC_REAL_API=seller-refunds`, plan C8) |
 
 ### `seller-products`
 
