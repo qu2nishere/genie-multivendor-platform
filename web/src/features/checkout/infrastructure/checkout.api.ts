@@ -12,7 +12,7 @@ import type {
   PlaceOrderInput,
 } from '../domain/checkout.types';
 import type { CheckoutSessionDto, PaymentDto } from './checkout.dto';
-import { DISCOUNTS_ENABLED } from './shipping.api';
+import { DISCOUNTS_ENABLED, SERVER_DISCOUNTS } from './shipping.api';
 import { toCheckoutSession, toPayment, toPlaceOrderDto } from './checkout.mapper';
 import {
   MOCK_SEPAY_MS,
@@ -44,7 +44,8 @@ export const HOLD_TIMER_BEFORE_ORDER = USE_MOCK;
 /**
  * POST /me/checkout-sessions — đặt hàng: server tính lại giá, giữ chỗ 15 phút, tách đơn theo shop,
  * xóa dòng đã đặt khỏi giỏ. Lỗi: 409 GNE-INV-4090 (hết hàng — details.out_of_stock_cart_item_ids),
- * GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực), 503 GNE-SYS-5030 (thử lại cùng key).
+ * GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực — details.voucher_id), 409 GNE-INV-4091 (hết suất
+ * Flash Sale), 422 GNE-PRO-4222 / 4225 (Điểm), 503 GNE-SYS-5030 (thử lại cùng key).
  * `quote` chỉ dùng khi chạy mock (xem CheckoutQuote).
  */
 export async function createCheckout(
@@ -64,7 +65,7 @@ export async function createCheckout(
     toCheckoutSession(
       await api.post<CheckoutSessionDto>(
         '/me/checkout-sessions',
-        toPlaceOrderDto(input, DISCOUNTS_ENABLED),
+        toPlaceOrderDto(input, DISCOUNTS_ENABLED, SERVER_DISCOUNTS),
         {
           idempotencyKey,
         },

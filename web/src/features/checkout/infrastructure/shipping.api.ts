@@ -2,17 +2,25 @@ import { api } from '@/shared/api/http';
 import { mockDelay } from '@/shared/api/mock';
 import { SEED_SHOPS } from '@/shared/api/mock/seed';
 import { isMocked } from '@/shared/config/env';
+import type { DiscountSelection, ServerPricing } from '../domain/discount.types';
 import type { ShipPolicy } from '../domain/shipping.rules';
-import type { PreviewDto, PreviewShopDto, ShipPolicyDto } from './shipping.dto';
+import { toSelectionDto, toServerPricing } from './pricing.mapper';
+import type { PreviewDto, PreviewRequestDto, PreviewShopDto, ShipPolicyDto } from './shipping.dto';
 
 /** Giỏ / thanh toán nối API thật khi `PUBLIC_REAL_API` có `checkout` (plan C2 O06.06). */
 const CHECKOUT_MOCK = isMocked('checkout');
 
 /**
- * Voucher / Điểm chỉ tính được khi chạy mock hoàn toàn hoặc backend đã có nhóm `voucher` (chuỗi C6). Nối `checkout`
- * thật mà chưa có voucher → server không áp giảm giá (API 6.8, plan C2 D2) → giao diện ẩn ô Voucher / Điểm.
+ * Giảm giá do server tính (voucher 3 tầng + Điểm + Flash Sale — chuỗi C6): `checkout` thật + cờ `checkout-vouchers`
+ * (plan C6 D20). Khi bật, Giỏ / Thanh toán lấy số từ 6.8 và Voucher Picker từ 6.9 thay cho bộ tính phía client.
  */
-export const DISCOUNTS_ENABLED = CHECKOUT_MOCK || !isMocked('voucher');
+export const SERVER_DISCOUNTS = !CHECKOUT_MOCK && !isMocked('checkout-vouchers');
+
+/**
+ * Voucher / Điểm hiện được khi chạy mock hoàn toàn (bộ tính phía client) hoặc server tính giảm giá (C6). Nối `checkout`
+ * thật mà chưa bật `checkout-vouchers` → server không nhận mã → giao diện ẩn ô Voucher / Điểm (API 6.8, plan C2 D2).
+ */
+export const DISCOUNTS_ENABLED = CHECKOUT_MOCK || SERVER_DISCOUNTS;
 
 const toPolicy = (d: ShipPolicyDto): ShipPolicy => ({
   fee: d.shipping_fee,
@@ -56,4 +64,21 @@ export async function getShipPolicies(
     address_id: scope.addressId,
   });
   return Object.fromEntries(r.shops.map((d) => [d.shop.id, toPreviewPolicy(d)]));
+}
+
+/** Đầu vào tính giá ở server: dòng giỏ + địa chỉ + lựa chọn (`null` = để server chọn bộ tốt nhất) + có dùng Điểm. */
+export interface PricingRequest extends ShipQuoteScope {
+  selection: DiscountSelection | null;
+  useCoins: boolean;
+}
+
+/** POST /me/checkout/preview (6.8) — số tiền, phân bổ, bộ mã đã áp, bộ tốt nhất, Điểm (plan C6 X08.01). */
+export async function previewPricing(r: PricingRequest): Promise<ServerPricing> {
+  const body: PreviewRequestDto = {
+    cart_item_ids: r.cartItemIds,
+    address_id: r.addressId,
+    use_coins: r.useCoins,
+    ...(r.selection ? { vouchers: toSelectionDto(r.selection) } : {}),
+  };
+  return toServerPricing(await api.post<PreviewDto>('/me/checkout/preview', body));
 }
