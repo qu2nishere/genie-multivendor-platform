@@ -10,10 +10,13 @@ import com.genie.order.cart.application.PurchaseRules.Reason;
 import com.genie.order.cart.domain.CartItem;
 import com.genie.order.cart.domain.CartItemRepository;
 import com.genie.order.cart.domain.CartRepository;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.AppliedVoucher;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.Discounts;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.LineAmount;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.Selection;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.ShopAmount;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.ShopDiscount;
+import com.genie.order.checkout.application.FlashSalePricing.FlashOffer;
 import com.genie.shipping.fee.application.Parcel;
 import com.genie.shipping.fee.application.ShippingFeeQuoter;
 import com.genie.shipping.fee.application.ShippingQuote;
@@ -53,11 +56,12 @@ public class CheckoutPricer {
     private final AddressFacade addresses;
     private final ShippingFeeQuoter shipping;
     private final CheckoutDiscountPolicy discounts;
+    private final FlashSalePricing flashSales;
     private final Clock clock;
 
     public CheckoutPricer(CartRepository carts, CartItemRepository cartItems, VariantFacade variants, ShopFacade shops,
                           AddressFacade addresses, ShippingFeeQuoter shipping, CheckoutDiscountPolicy discounts,
-                          Clock clock) {
+                          FlashSalePricing flashSales, Clock clock) {
         this.carts = carts;
         this.cartItems = cartItems;
         this.variants = variants;
@@ -65,16 +69,38 @@ public class CheckoutPricer {
         this.addresses = addresses;
         this.shipping = shipping;
         this.discounts = discounts;
+        this.flashSales = flashSales;
         this.clock = clock;
     }
 
-    /** Một dòng đã tính giá. {@code line} = dữ liệu catalog lúc tính (snapshot đơn dùng lại). */
+    /**
+     * Một dòng đã tính giá. {@code line} = dữ liệu catalog lúc tính (snapshot đơn dùng lại). {@code flash} khác
+     * {@code null} khi một đơn vị đầu của dòng được giá Flash Sale (plan C6 D16): {@code flashUnits()} = 1 đơn vị tính
+     * {@code flash.price()}, còn lại {@code unitPrice}.
+     */
     public record PricedItem(long cartItemId, long variantId, String productName, String imageUrl, String variantName,
                              long unitPrice, int quantity, boolean isAvailable, String unavailableReason,
-                             VariantLine line) {
+                             VariantLine line, FlashOffer flash) {
+
+        public PricedItem(long cartItemId, long variantId, String productName, String imageUrl, String variantName,
+                          long unitPrice, int quantity, boolean isAvailable, String unavailableReason, VariantLine line) {
+            this(cartItemId, variantId, productName, imageUrl, variantName, unitPrice, quantity, isAvailable,
+                    unavailableReason, line, null);
+        }
+
+        /** Số đơn vị tính giá Flash Sale (0 hoặc 1). */
+        public int flashUnits() {
+            return flash == null || quantity <= 0 ? 0 : 1;
+        }
 
         public long lineTotal() {
-            return unitPrice * quantity;
+            int f = flashUnits();
+            return (f == 0 ? 0 : flash.price() * f) + unitPrice * (quantity - f);
+        }
+
+        PricedItem unavailable(String reason) {
+            return new PricedItem(cartItemId, variantId, productName, imageUrl, variantName, unitPrice, quantity, false,
+                    reason, line, null);
         }
     }
 
@@ -85,7 +111,14 @@ public class CheckoutPricer {
     public record PricedShop(long vendorUserId, ShopBuyInfo shop, List<PricedItem> items, long subtotal,
                              Long shippingFee, Long baseShippingFee, Long freeShipThreshold, boolean freeByShop,
                              boolean estimatedFee, long shopDiscount, long platformDiscount, long freeshipDiscount,
-                             long total) {
+                             long coinDiscount, AppliedVoucher shopVoucher, long total) {
+
+        public PricedShop(long vendorUserId, ShopBuyInfo shop, List<PricedItem> items, long subtotal, Long shippingFee,
+                          Long baseShippingFee, Long freeShipThreshold, boolean freeByShop, boolean estimatedFee,
+                          long shopDiscount, long platformDiscount, long freeshipDiscount, long total) {
+            this(vendorUserId, shop, items, subtotal, shippingFee, baseShippingFee, freeShipThreshold, freeByShop,
+                    estimatedFee, shopDiscount, platformDiscount, freeshipDiscount, 0, null, total);
+        }
 
         public List<PricedItem> available() {
             return items.stream().filter(PricedItem::isAvailable).toList();
@@ -110,6 +143,27 @@ public class CheckoutPricer {
      */
     @Transactional(readOnly = true)
     public Priced price(long userId, Collection<Long> cartItemIds, Long addressId, Selection selection) {
+        Draft dr = draft(userId, cartItemIds, addressId);
+        AddressSnapshot address = dr.address();
+        List<PricedShop> draft = dr.shops();
+        Discounts applied = discounts.apply(userId, draft.stream().map(CheckoutPricer::amount).toList(),
+                selection == null ? Selection.EMPTY : selection);
+        return finish(address, draft, applied);
+    }
+
+    /**
+     * Tiền hàng theo shop (đã tính giá Flash Sale, phí ship theo địa chỉ mặc định khi {@code addressId} trống) — đầu vào
+     * Voucher Picker (API 6.9) của {@code promotion} (plan C6 D7). Không áp giảm giá.
+     */
+    @Transactional(readOnly = true)
+    public List<ShopAmount> amounts(long userId, Collection<Long> cartItemIds, Long addressId) {
+        return draft(userId, cartItemIds, addressId).shops().stream().map(CheckoutPricer::amount).toList();
+    }
+
+    private record Draft(AddressSnapshot address, List<PricedShop> shops) {
+    }
+
+    private Draft draft(long userId, Collection<Long> cartItemIds, Long addressId) {
         if (cartItemIds == null || cartItemIds.isEmpty()) {
             throw InvalidRequestException.of("cart_item_ids", "REQUIRED", null, "Chọn ít nhất một sản phẩm.");
         }
@@ -128,7 +182,9 @@ public class CheckoutPricer {
         Map<Long, VariantLine> lines = variants.lines(rows.stream().map(CartItem::getProductVariantId).toList());
         Set<Long> vendorIds = new LinkedHashSet<>();
         lines.values().forEach(l -> vendorIds.add(l.vendorUserId()));
-        Map<Long, ShopBuyInfo> shopInfo = shops.buyInfo(vendorIds, OffsetDateTime.now(clock));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Map<Long, ShopBuyInfo> shopInfo = shops.buyInfo(vendorIds, now);
+        Map<Long, FlashOffer> offers = lines.isEmpty() ? Map.of() : flashSales.offersFor(userId, lines.keySet(), now);
 
         Map<Long, List<PricedItem>> byVendor = new LinkedHashMap<>();
         for (CartItem r : rows) {
@@ -140,9 +196,13 @@ public class CheckoutPricer {
             if (reason == null && r.getQuantity() > l.available()) {
                 reason = Reason.OUT_OF_STOCK;
             }
+            FlashOffer offer = offers.get(l.variantId());
+            if (offer != null && (!offer.usable() || offer.price() >= l.unitPrice())) {
+                offer = null;   // hết suất / đã mua suất này / giá Flash không rẻ hơn → giá thường
+            }
             byVendor.computeIfAbsent(l.vendorUserId(), k -> new ArrayList<>()).add(new PricedItem(r.getId(),
                     l.variantId(), l.productName(), l.imageUrl(), l.variantName(), l.unitPrice(), r.getQuantity(),
-                    reason == null, PurchaseRules.publicReason(reason), l));
+                    reason == null, PurchaseRules.publicReason(reason), l, reason == null ? offer : null));
         }
 
         // Phí ship từng shop trên các dòng mua được
@@ -160,9 +220,7 @@ public class CheckoutPricer {
             if (address != null && !ok.isEmpty()) {
                 ShippingQuote q = shipping.quote(parcel(e.getKey(), s, address, ok, subtotal));
                 if (q.unavailable()) {
-                    items = items.stream().map(i -> i.isAvailable() ? new PricedItem(i.cartItemId(), i.variantId(),
-                            i.productName(), i.imageUrl(), i.variantName(), i.unitPrice(), i.quantity(), false,
-                            SHIPPING_UNAVAILABLE, i.line()) : i).toList();
+                    items = items.stream().map(i -> i.isAvailable() ? i.unavailable(SHIPPING_UNAVAILABLE) : i).toList();
                     subtotal = 0;
                     fee = 0L;
                 } else {
@@ -178,19 +236,21 @@ public class CheckoutPricer {
             draft.add(new PricedShop(e.getKey(), s, items, subtotal, fee, base, threshold, free, estimated, 0, 0, 0, 0));
         }
 
-        Discounts applied = discounts.apply(userId, draft.stream().map(p -> new ShopAmount(p.vendorUserId(),
-                p.subtotal(), p.shippingFee() == null ? 0 : p.shippingFee())).toList(),
-                selection == null ? Selection.EMPTY : selection);
+        return new Draft(address, draft);
+    }
+
+    private Priced finish(AddressSnapshot address, List<PricedShop> draft, Discounts applied) {
         List<PricedShop> priced = new ArrayList<>();
         long sub = 0, ship = 0, platform = 0, freeship = 0, shopDisc = 0;
         int orders = 0, itemCount = 0;
         for (PricedShop p : draft) {
             ShopDiscount d = applied.forShop(p.vendorUserId());
             long fee = p.shippingFee() == null ? 0 : p.shippingFee();
-            long total = Math.max(0, p.subtotal() + fee - d.shopDiscount() - d.platformDiscount() - d.freeshipDiscount());
+            long total = Math.max(0, p.subtotal() + fee - d.shopDiscount() - d.platformDiscount() - d.freeshipDiscount()
+                    - d.coinDiscount());
             priced.add(new PricedShop(p.vendorUserId(), p.shop(), p.items(), p.subtotal(), p.shippingFee(),
                     p.baseShippingFee(), p.freeShipThreshold(), p.freeByShop(), p.estimatedFee(), d.shopDiscount(),
-                    d.platformDiscount(), d.freeshipDiscount(), total));
+                    d.platformDiscount(), d.freeshipDiscount(), d.coinDiscount(), d.shopVoucher(), total));
             int n = p.available().size();
             if (n > 0) {
                 orders++;
@@ -206,6 +266,14 @@ public class CheckoutPricer {
         long grand = Math.max(0, sub + ship - platform - freeship - shopDisc - coin);
         return new Priced(address, priced, applied,
                 new Summary(sub, ship, platform, freeship, shopDisc, coin, grand, orders, itemCount));
+    }
+
+    /** Đầu vào cổng giảm giá: chỉ dòng mua được (plan C6 D3). */
+    private static ShopAmount amount(PricedShop p) {
+        List<LineAmount> lines = p.available().stream().map(i -> new LineAmount(i.cartItemId(), i.variantId(),
+                i.line().productId(), i.line().categoryId(), i.lineTotal())).toList();
+        return new ShopAmount(p.vendorUserId(), p.shop() == null ? 0 : p.shop().shopId(), p.subtotal(),
+                p.shippingFee() == null ? 0 : p.shippingFee(), lines);
     }
 
     /** Kiện của một shop: tổng gram, kích thước lớn nhất, kho lấy hàng, người bán trả ship cho mọi món? (D7). */
