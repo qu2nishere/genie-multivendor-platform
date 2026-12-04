@@ -23,6 +23,10 @@ export interface VariantGroup {
 export interface FlashInfo {
   sold: number;
   total: number;
+  /** Giá Flash Sale (1 suất / người) — chỉ ở trang chi tiết khi API trả (plan C6 X09.01). */
+  price?: number;
+  /** Giờ kết thúc chiến dịch (ISO). */
+  endsAt?: string;
 }
 
 /** Dữ liệu cho thẻ / danh sách (GET /public/products). */
