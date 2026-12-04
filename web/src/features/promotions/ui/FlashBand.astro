@@ -3,6 +3,7 @@
 // SSR: tiêu đề, banner FLASH_SALE_TOP, lưới sản phẩm có thanh "đã bán" (FlashBar), dải voucher.
 // Island: đồng hồ đếm tới 24:00 giờ Việt Nam (tải lại không đặt lại), tim yêu thích, nút Lưu voucher.
 import { ProductGrid, type ProductSummary } from '@/features/product';
+import type { CurrentFlashSale } from './currentFlashSale';
 import { createT } from '@/shared/lib/i18n';
 import { Countdown, Icon } from '@/shared/ui';
 import { listLiveBanners } from '../infrastructure/banner.api';
@@ -14,9 +15,18 @@ interface Props {
   vouchers: SaveVoucherItem[];
   /** Đích "Xem tất cả". */
   moreHref?: string;
+  /**
+   * Flash Sale thật (API 5.16 — plan C6 X09.01): `undefined` = còn mock (lưới `products`, đồng hồ tới 24:00);
+   * `null` = không có chiến dịch → ẩn lưới; có → lưới của chiến dịch + đồng hồ tới giờ kết thúc (hoặc giờ mở).
+   */
+  flash?: CurrentFlashSale | null;
 }
 
-const { products, vouchers, moreHref = '/flash-sale' } = Astro.props;
+const { products, vouchers, moreHref = '/flash-sale', flash } = Astro.props;
+const real = flash !== undefined;
+const items = real ? (flash?.items ?? []) : products;
+const target = flash ? (flash.upcoming ? flash.startsAt : flash.endsAt) : null;
+const seconds = target ? Math.max(0, Math.floor((Date.parse(target) - Date.now()) / 1000)) : 0;
 const t = createT(Astro.locals.lang ?? 'vi');
 const banners = await listLiveBanners('FLASH_SALE_TOP');
 ---
@@ -25,7 +35,18 @@ const banners = await listLiveBanners('FLASH_SALE_TOP');
   <div class="tr-flash__in">
     <div class="tr-section__head tr-flash__head">
       <h2 id="flash-title">{t('home.flash.title')}</h2>
-      <Countdown client:idle until="midnight" variant="clock" />
+      {
+        !real ? (
+          <Countdown client:idle until="midnight" variant="clock" />
+        ) : flash ? (
+          <span class="inline-flex items-center gap-2">
+            <span class="text-sm text-muted">
+              {t(flash.upcoming ? 'home.flash.starts_in' : 'home.flash.ends_in')}
+            </span>
+            <Countdown client:idle seconds={seconds} variant="clock" format="hh:mm:ss" />
+          </span>
+        ) : null
+      }
       <a class="tr-more" href={moreHref}>
         {t('home.flash.see_all')}
         <Icon name="chevron-right" size={16} />
@@ -42,7 +63,13 @@ const banners = await listLiveBanners('FLASH_SALE_TOP');
         </div>
       )
     }
-    <ProductGrid client:visible items={products} flashBar aria-label={t('home.flash.list')} />
+    {
+      items.length > 0 ? (
+        <ProductGrid client:visible items={items} flashBar aria-label={t('home.flash.list')} />
+      ) : (
+        real && <p class="text-sm text-muted m-0 py-4">{t('home.flash.none')}</p>
+      )
+    }
     <h3 class="tr-vouchers__title">{t('home.vouchers.title')}</h3>
     <SaveVoucher client:idle items={vouchers} />
   </div>

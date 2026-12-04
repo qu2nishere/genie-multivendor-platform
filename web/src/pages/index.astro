@@ -8,6 +8,8 @@ import { listFeed, listProducts, ProductFeed, productHref } from '@/features/pro
 import {
   BannerPair,
   BannerPopup,
+  FLASH_SALES_MOCKED,
+  getCurrentFlashSale,
   HomeBanners,
   listFeaturedVouchers,
   listLiveBanners,
@@ -27,17 +29,20 @@ const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 
 // Gợi ý trang chủ bắt đầu sau 6 sản phẩm của kệ hero (prototype: PRODUCTS[(i + 6) % n])
 const FEED_SIZE = 36;
-const [shelfPage, feed, flashPage, shops, top, side, middle, popup, featured] = await Promise.all([
-  listProducts({ size: 6 }),
-  listFeed({ page: 1, size: FEED_SIZE, offset: 6 }),
-  listProducts({ flash: true, size: 6 }),
-  listShops(),
-  listLiveBanners('HOME_TOP_CAROUSEL'),
-  listLiveBanners('HOME_TOP_SIDE'),
-  listLiveBanners('HOME_MIDDLE'),
-  listLiveBanners('POPUP'),
-  listFeaturedVouchers(4),
-]);
+const [shelfPage, feed, flashPage, shops, top, side, middle, popup, featured, flashSale] =
+  await Promise.all([
+    listProducts({ size: 6 }),
+    listFeed({ page: 1, size: FEED_SIZE, offset: 6 }),
+    listProducts({ flash: true, size: 6 }),
+    listShops(),
+    listLiveBanners('HOME_TOP_CAROUSEL'),
+    listLiveBanners('HOME_TOP_SIDE'),
+    listLiveBanners('HOME_MIDDLE'),
+    listLiveBanners('POPUP'),
+    listFeaturedVouchers(4),
+    // Flash Sale thật (API 5.16 — cờ `flash-sales`); mock → null và dùng lưới Flash của dữ liệu mẫu
+    FLASH_SALES_MOCKED ? Promise.resolve(undefined) : getCurrentFlashSale(6),
+  ]);
 
 // Dải voucher (prototype Home.jsx SaveVoucher): chạy thật lấy "Mã giảm giá hot" từ API 5.13 (plan 2026-11-26 voucher
 // V08.01); mock giữ chữ trên phiếu theo bản gốc.
@@ -151,7 +156,7 @@ const vouchers =
     )
   }
 
-  <FlashBand products={flashPage.items} vouchers={vouchers} />
+  <FlashBand products={flashPage.items} vouchers={vouchers} flash={flashSale} />
 
   <section class="tr-section" aria-labelledby="shops-title">
     <div class="tr-section__head"><h2 id="shops-title">{t('home.shops.title')}</h2></div>
