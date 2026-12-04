@@ -147,13 +147,17 @@ public class EscrowLedger {
         this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
     }
 
-    /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
+    /**
+     * Đóng ký quỹ COD chưa từng thu được tiền (đơn hủy trước khi giao / hàng hoàn về shop — plan C4 D12, plan sửa C4 F1):
+     * {@code PENDING_FUNDING → REFUNDED}, số tiền đã nạp vẫn là 0.
+     */
     public void closeUncollectedCod() {
         if (this.status != EscrowStatus.PENDING_FUNDING || this.fundingSource != FundingSource.COD_CASH)
             throw new IllegalStateException("Expected unfunded COD escrow");
         this.status = EscrowStatus.REFUNDED;
     }
 
+    /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
     public void markRefunded() {
         if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
         this.status = EscrowStatus.REFUNDED;

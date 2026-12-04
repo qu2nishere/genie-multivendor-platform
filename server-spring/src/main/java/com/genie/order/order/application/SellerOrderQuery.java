@@ -1,5 +1,7 @@
+// Read-model danh sách / chi tiết đơn của shop (API_SPEC 10.3; plan C4 D4, H03.01)
 package com.genie.order.order.application;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.genie.common.error.BusinessException;
@@ -7,78 +9,100 @@ import com.genie.common.error.ErrorCode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * JSON dựng sẵn bằng {@code jsonb_build_object} (khuôn API 10.3, web {@code seller-orders/order.dto.ts}). Tab (D4):
+ * {@code NEW} (online {@code PAID} chưa giao + COD chờ), {@code TO_PREPARE}, {@code SHIPPING} (web gọi {@code DELIVERING}),
+ * {@code DELIVERED} (gồm COD đã đối soát {@code PAID} có {@code delivered_at}), {@code RETURNS}, {@code CANCELLED}.
+ * Đơn online chưa trả tiền không hiện với shop. Tìm theo mã đơn / tên khách, bỏ dấu ({@code immutable_unaccent} — V21).
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SellerOrderQuery {
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
-    public record Listing(Page<JsonNode> page, Map<String, Long> counts) {}
-
-    private static final String SOURCE = """
-            with seller_orders as (
-                select o.*, cp.full_name, cp.avatar_url,
-                    case when o.status = 'PENDING_PAYMENT' or (o.status = 'PAID' and delivered_at is null) then 'NEW'
-                         when o.status in ('CONFIRMED','PREPARING') then 'TO_PREPARE'
-                         when o.status in ('READY_FOR_PICKUP','DELIVERING','DELIVERY_FAILED') then 'SHIPPING'
-                         when o.status in ('DELIVERED','PAID','COMPLETED') then 'DELIVERED'
-                         when o.status in ('AUTO_CANCELLED','CANCELLED','CANCELLED_BY_VENDOR') then 'CANCELLED'
-                         else 'RETURNS' end as tab
-                from orders o left join customer_profiles cp on cp.user_id = o.customer_id
-                where o.vendor_id = ? and (o.status <> 'PENDING_PAYMENT' or o.payment_method = 'COD')
-                  and position(immutable_unaccent(lower(?)) in
-                       immutable_unaccent(lower(concat(o.order_code,' ',cp.full_name)))) > 0
-            )
-            """;
-    private static final String VIEW = """
-            select jsonb_build_object(
-                'id',o.id,'code',order_code,'status',case tab when 'TO_PREPARE' then o.status
-                     when 'SHIPPING' then 'DELIVERING' else tab end,
-                'order_status',o.status,'created_at',o.created_at,'confirmed_at',confirmed_at,
-                'auto_confirmed',auto_confirmed,'ready_for_pickup_at',ready_for_pickup_at,
-                'shipping_expected_at',shipping_expected_at,'delivered_at',delivered_at,'cancelled_at',cancelled_at,
-                'buyer_note',buyer_note,'reject_reason',cancel_reason,'grand_total',grand_total,
-                'payment_method',payment_method,'shipping_address',shipping_address_snapshot_json,
-                'ship_to',shipping_address_snapshot_json->>'full_address',
-                'customer',jsonb_build_object('id',customer_id,'name',coalesce(full_name,
-                    shipping_address_snapshot_json->>'recipient_name'),'avatar_url',avatar_url),
-                'items',coalesce((select jsonb_agg(jsonb_build_object('product_name',product_name_snapshot,
-                    'variant_name',sku_snapshot,'quantity',quantity,'unit_price',unit_price) order by i.id)
-                    from order_items i where i.order_id=o.id),'[]'::jsonb),
-                'shipment',(select jsonb_build_object('carrier',carrier_type,'tracking_code',tracking_code,
-                    'status',s.status,'carrier_status_text',s.status) from shipment_trackings s
-                    where s.order_id=o.id and direction='OUTBOUND' limit 1))
-            from seller_orders o
-            """;
-
-    public Listing list(long vendor, String tab, String q, String sort, int page, int size) {
-        var paging = PageRequest.of(Math.max(1, page)-1, Math.clamp(size, 1, 100));
-        var counts = new LinkedHashMap<String, Long>();
-        jdbc.query(SOURCE + "select tab,count(*) from seller_orders group by tab",
-                rs -> { counts.put(rs.getString(1), rs.getLong(2)); }, vendor, q);
-        counts.put("ALL", counts.values().stream().mapToLong(Long::longValue).sum());
-        counts.put("DELIVERING", counts.getOrDefault("SHIPPING", 0L));
-        String filter = tab.equals("DELIVERING") ? "SHIPPING" : tab;
-        String direction = "OLDEST".equals(sort) ? "asc" : "desc";
-        var items = jdbc.query(SOURCE + VIEW + " where (?='ALL' or tab=?) order by created_at " + direction
-                + ", id " + direction + " limit ? offset ?", (rs,n) -> parse(rs.getString(1)),
-                vendor, q, filter, filter, paging.getPageSize(), paging.getOffset());
-        return new Listing(new PageImpl<>(items, paging, counts.getOrDefault(filter,0L)), counts);
+    public record Listing(Page<JsonNode> page, Map<String, Long> counts) {
     }
 
-    public JsonNode detail(long vendor, long id) {
-        return jdbc.query(SOURCE + VIEW + " where id=?", (rs,n) -> parse(rs.getString(1)), vendor, "", id)
+    private static final String SOURCE = """
+            WITH seller_orders AS (
+                SELECT o.*, cp.full_name, cp.avatar_url,
+                       CASE WHEN o.status = 'PENDING_PAYMENT' OR (o.status = 'PAID' AND o.delivered_at IS NULL) THEN 'NEW'
+                            WHEN o.status IN ('CONFIRMED', 'PREPARING') THEN 'TO_PREPARE'
+                            WHEN o.status IN ('READY_FOR_PICKUP', 'DELIVERING', 'DELIVERY_FAILED') THEN 'SHIPPING'
+                            WHEN o.status IN ('DELIVERED', 'PAID', 'COMPLETED') THEN 'DELIVERED'
+                            WHEN o.status IN ('AUTO_CANCELLED', 'CANCELLED', 'CANCELLED_BY_VENDOR') THEN 'CANCELLED'
+                            ELSE 'RETURNS' END AS tab
+                FROM orders o
+                LEFT JOIN customer_profiles cp ON cp.user_id = o.customer_id
+                WHERE o.vendor_id = ? AND (o.status <> 'PENDING_PAYMENT' OR o.payment_method = 'COD')
+                  AND position(immutable_unaccent(lower(?))
+                               IN immutable_unaccent(lower(concat(o.order_code, ' ', cp.full_name)))) > 0
+            )
+            """;
+
+    private static final String VIEW = """
+            SELECT jsonb_build_object(
+                'id', o.id, 'code', o.order_code,
+                'status', CASE tab WHEN 'TO_PREPARE' THEN o.status WHEN 'SHIPPING' THEN 'DELIVERING' ELSE tab END,
+                'order_status', o.status, 'created_at', o.created_at, 'confirmed_at', o.confirmed_at,
+                'auto_confirmed', o.auto_confirmed, 'ready_for_pickup_at', o.ready_for_pickup_at,
+                'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
+                'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', o.cancel_reason,
+                'grand_total', o.grand_total, 'payment_method', o.payment_method,
+                'shipping_address', o.shipping_address_snapshot_json,
+                'ship_to', o.shipping_address_snapshot_json ->> 'full_address',
+                'customer', jsonb_build_object('id', o.customer_id,
+                    'name', coalesce(o.full_name, o.shipping_address_snapshot_json ->> 'recipient_name'),
+                    'avatar_url', o.avatar_url),
+                'items', coalesce((SELECT jsonb_agg(jsonb_build_object('product_name', i.product_name_snapshot,
+                                      'variant_name', i.sku_snapshot, 'quantity', i.quantity, 'unit_price', i.unit_price)
+                                      ORDER BY i.id)
+                                   FROM order_items i WHERE i.order_id = o.id), '[]'::jsonb),
+                'shipment', (SELECT jsonb_build_object('carrier', s.carrier_type, 'tracking_code', s.tracking_code,
+                                 'status', s.status, 'carrier_status_text', s.status)
+                             FROM shipment_trackings s
+                             WHERE s.order_id = o.id AND s.direction = 'OUTBOUND' LIMIT 1))
+            FROM seller_orders o
+            """;
+
+    public Listing list(long vendorId, String tab, String q, String sort, int page, int size) {
+        PageRequest paging = PageRequest.of(Math.max(1, page) - 1, Math.clamp(size, 1, 100));
+        Map<String, Long> counts = new LinkedHashMap<>();
+        jdbc.query(SOURCE + "SELECT tab, count(*) FROM seller_orders GROUP BY tab",
+                rs -> {
+                    counts.put(rs.getString(1), rs.getLong(2));
+                }, vendorId, q);
+        counts.put("ALL", counts.values().stream().mapToLong(Long::longValue).sum());
+        counts.put("DELIVERING", counts.getOrDefault("SHIPPING", 0L));   // tên tab phía web
+        String filter = "DELIVERING".equals(tab) ? "SHIPPING" : tab;
+        String direction = "OLDEST".equals(sort) ? "ASC" : "DESC";       // chỉ 2 giá trị cố định — không ghép chuỗi người dùng
+        var items = jdbc.query(SOURCE + VIEW + " WHERE (? = 'ALL' OR tab = ?) ORDER BY created_at " + direction
+                        + ", id " + direction + " LIMIT ? OFFSET ?",
+                (rs, n) -> parse(rs.getString(1)), vendorId, q, filter, filter, paging.getPageSize(), paging.getOffset());
+        return new Listing(new PageImpl<>(items, paging, counts.getOrDefault(filter, 0L)), counts);
+    }
+
+    /** Đơn không thuộc shop → {@code 404 GNE-ORD-4041}. */
+    public JsonNode detail(long vendorId, long id) {
+        return jdbc.query(SOURCE + VIEW + " WHERE id = ?", (rs, n) -> parse(rs.getString(1)), vendorId, "", id)
                 .stream().findFirst().orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
     }
 
     private JsonNode parse(String value) {
-        try { return json.readTree(value); }
-        catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+        try {
+            return json.readTree(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

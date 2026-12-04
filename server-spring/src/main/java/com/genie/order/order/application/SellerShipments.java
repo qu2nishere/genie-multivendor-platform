@@ -1,24 +1,64 @@
+// Shop báo giá hãng, bàn giao, in phiếu (UC-LOG-15, UC-LOG-02; plan C4 D6, D8, D9, N4; plan sửa C4 S01.03, S02.04)
 package com.genie.order.order.application;
 
-import com.genie.common.error.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.genie.common.domain.PaymentMethod;
+import com.genie.common.error.BusinessException;
+import com.genie.common.error.ErrorCode;
 import com.genie.common.idempotency.IdempotencyStore;
 import com.genie.common.security.ClientInfo;
-import com.genie.order.order.domain.*;
-import com.genie.shipping.carrier.application.CarrierGateway.*;
+import com.genie.order.order.domain.Order;
+import com.genie.order.order.domain.OrderRepository;
+import com.genie.order.order.domain.OrderStatus;
+import com.genie.shipping.carrier.application.CarrierGateway.Item;
+import com.genie.shipping.carrier.application.CarrierGateway.Parcel;
+import com.genie.shipping.carrier.application.CarrierGateway.Quote;
+import com.genie.shipping.carrier.application.CarrierGateway.Waybill;
 import com.genie.shipping.shipment.application.ShipmentFacade;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.*;
-import java.util.*;
+import com.genie.shipping.shipment.application.WaybillPdfRenderer;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/**
+ * Bàn giao (D8) theo 3 bước, gọi hãng <b>ngoài</b> transaction (N4):
+ * <ol>
+ *   <li>transaction ngắn: khóa đơn, kiểm {@code PREPARING}, đặt "đang bàn giao" ({@code shipment_claim_until}, 2 phút —
+ *       shop không từ chối được trong lúc này), dựng kiện hàng;</li>
+ *   <li>gọi hãng — lỗi → gỡ claim, {@code 502}; hãng dùng mã đơn làm {@code client_order_code} nên gọi lại không tạo vận đơn
+ *       thứ hai;</li>
+ *   <li>transaction ngắn: ghi vận đơn + {@code READY_FOR_PICKUP}. Lỗi ở bước này sau khi hãng đã tạo vận đơn → log ERROR kèm
+ *       mã để Staff hủy tay trên trang hãng (plan C4 mục 9).</li>
+ * </ol>
+ */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SellerShipments {
+
+    private static final Duration CLAIM = Duration.ofMinutes(2);
+    /** Thiếu thông số sản phẩm → mặc định (D8): 500 g, 20×15×10 cm. */
+    private static final int DEFAULT_GRAMS = 500;
+    private static final int DEFAULT_LENGTH = 20;
+    private static final int DEFAULT_WIDTH = 15;
+    private static final int DEFAULT_HEIGHT = 10;
+
     private final SellerOrderQuery query;
-    private final com.genie.shipping.shipment.application.WaybillPdfRenderer pdf;
+    private final WaybillPdfRenderer pdf;
     private final OrderRepository orders;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -28,115 +68,156 @@ public class SellerShipments {
     private final IdempotencyStore keys;
     private final Clock clock;
 
-    public List<Quote> quotes(long vendor, long id) {
-        return shipments.quotes(parcel(vendor,id,false));
+    /** Báo giá các hãng shop bật (D6) — chỉ khi đơn đang {@code PREPARING}. */
+    public List<Quote> quotes(long vendorId, long orderId) {
+        Parcel parcel = tx.execute(status -> parcel(owned(vendorId, orderId)));
+        return shipments.quotes(parcel);
     }
 
-    public Waybill create(long vendor,long id,String carrier,String key, ClientInfo client) {
-        String scope = "shipment-" + id;
-        if (keys.begin(scope,vendor,key).isPresent()) return existing(vendor,id);
-        OffsetDateTime lease = OffsetDateTime.now(clock).plusMinutes(2);
+    /**
+     * 🔁 Tạo vận đơn. Cùng {@code Idempotency-Key} đã xong → trả vận đơn cũ; đã có vận đơn → {@code 409 GNE-LOG-4091};
+     * hãng lỗi → {@code 502 GNE-LOG-5021} (đơn giữ {@code PREPARING}).
+     */
+    public Waybill create(long vendorId, long orderId, String carrier, String key, ClientInfo client) {
+        String scope = "shipment-" + orderId;
+        if (keys.begin(scope, vendorId, key).isPresent()) {
+            return shipments.outbound(orderId).orElseThrow(OrderLifecycleService::invalidStep);
+        }
         try {
-            var parcel = tx.execute(status -> {
-                var order = owned(vendor,id);
-                var p = parcel(vendor,id,true);
-                if (order.getShipmentClaimUntil()!=null && order.getShipmentClaimUntil().isAfter(OffsetDateTime.now(clock)))
-                    throw new BusinessException(ErrorCode.SHIPMENT_EXISTS);
-                order.setShipmentClaimUntil(lease);
-                return p;
-            });
-            Waybill result;
-            try { result = shipments.create(parcel,carrier); }
-            catch (RuntimeException ex) {
-                jdbc.update("update orders set shipment_claim_until=null where id=? and shipment_claim_until=?",id,lease);
-                throw ex;
+            OffsetDateTime lease = OffsetDateTime.now(clock).plus(CLAIM);
+            Parcel parcel = tx.execute(status -> claim(owned(vendorId, orderId), lease));
+            Waybill bill;
+            try {
+                bill = shipments.create(parcel, carrier);
+            } catch (RuntimeException e) {
+                jdbc.update("UPDATE orders SET shipment_claim_until = NULL WHERE id = ? AND shipment_claim_until = ?",
+                        orderId, lease);
+                throw e;
             }
-            tx.executeWithoutResult(status -> {
-                var order = owned(vendor,id);
-                if (order.getStatus()!=OrderStatus.PREPARING) throw new BusinessException(ErrorCode.SHIPMENT_EXISTS);
-                jdbc.update("""
-                        insert into shipment_trackings(order_id,direction,tracking_code,carrier_type,carrier_order_id,
-                            status,shipping_fee_actual) values (?,'OUTBOUND',?,?,?,'AWAITING_PICKUP',?)
-                        """, id,result.trackingCode(),result.carrier(),result.trackingCode(),result.fee());
-                lifecycle.handedOver(vendor,id,result.trackingCode(),client);
-            });
-            keys.complete(scope,vendor,key,result.trackingCode());
-            return result;
+            record(vendorId, orderId, bill, client);
+            keys.complete(scope, vendorId, key, bill.trackingCode());
+            return bill;
         } catch (RuntimeException e) {
-            keys.abort(scope,vendor,key);
+            keys.abort(scope, vendorId, key);
             throw e;
         }
     }
 
-    private Order owned(long vendor,long id) {
-        return orders.lockForVendor(id,vendor).orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
+    private Parcel claim(Order order, OffsetDateTime lease) {
+        if (order.getStatus() != OrderStatus.PREPARING) {
+            throw order.getGhnOrderCode() != null ? new BusinessException(ErrorCode.SHIPMENT_EXISTS)
+                    : OrderLifecycleService.invalidStep();
+        }
+        if (order.getShipmentClaimUntil() != null && order.getShipmentClaimUntil().isAfter(OffsetDateTime.now(clock))) {
+            throw new BusinessException(ErrorCode.SHIPMENT_EXISTS, "Đơn hàng đang được bàn giao, vui lòng chờ.");
+        }
+        order.setShipmentClaimUntil(lease);
+        return parcel(order);
     }
 
-    public byte[] label(long vendor,long id) {
-        var shipment = existing(vendor,id);
-        var detail = query.detail(vendor,id);
-        var address = detail.path("shipping_address");
-        var lines = new ArrayList<String>();
-        lines.add("Đơn hàng " + detail.path("code").asText());
+    private void record(long vendorId, long orderId, Waybill bill, ClientInfo client) {
+        try {
+            tx.executeWithoutResult(status -> {
+                Order order = owned(vendorId, orderId);
+                if (order.getStatus() != OrderStatus.PREPARING) {
+                    throw new BusinessException(ErrorCode.ORDER_CANNOT_CANCEL,
+                            "Đơn hàng đã đổi trạng thái trong lúc tạo vận đơn.");
+                }
+                shipments.recordOutbound(orderId, bill);
+                lifecycle.handedOver(order, bill.trackingCode(), client);
+            });
+        } catch (RuntimeException e) {
+            log.error("Hãng {} đã tạo vận đơn {} cho đơn {} nhưng không ghi được — cần hủy tay trên trang hãng: {}",
+                    bill.carrier(), bill.trackingCode(), orderId, e.toString());
+            throw e;
+        }
+    }
+
+    /** Phiếu PDF A6 (D9): người gửi, người nhận (SĐT che giữa), mã đơn, hàng (không giá), tiền thu hộ. */
+    public byte[] label(long vendorId, long orderId) {
+        JsonNode detail = query.detail(vendorId, orderId);   // 404 nếu không phải đơn của shop
+        Waybill shipment = shipments.outbound(orderId).orElseThrow(() ->
+                new BusinessException(ErrorCode.ORDER_CANNOT_CANCEL, "Đơn hàng chưa có vận đơn."));
+        JsonNode address = detail.path("shipping_address");
+        List<String> lines = new ArrayList<>();
+        lines.add("Đơn hàng " + detail.path("code").asText() + " · " + shipment.carrier());
         jdbc.query("""
-                select shop_name,pickup_phone,pickup_address_line,pickup_ward,pickup_province
-                from vendor_profiles where user_id=?
+                SELECT shop_name, pickup_phone, pickup_address_line, pickup_ward, pickup_province
+                FROM vendor_profiles WHERE user_id = ?
                 """, rs -> {
-                    lines.add("Người gửi: " + rs.getString(1) + " " + java.util.Objects.toString(rs.getString(2),""));
-                    lines.add(String.join(", ",java.util.stream.Stream.of(rs.getString(3),rs.getString(4),rs.getString(5))
-                            .filter(Objects::nonNull).toList()));
-                }, vendor);
+            lines.add("Người gửi: " + rs.getString(1) + " " + Objects.toString(rs.getString(2), ""));
+            lines.add(String.join(", ", Stream.of(rs.getString(3), rs.getString(4), rs.getString(5))
+                    .filter(Objects::nonNull).toList()));
+        }, vendorId);
         lines.add("Người nhận: " + address.path("recipient_name").asText());
-        String phone = address.path("phone_number").asText();
-        lines.add(phone.length()>6 ? phone.substring(0,3) + "****" + phone.substring(phone.length()-3) : "***");
+        lines.add(maskPhone(address.path("phone_number").asText()));
         lines.add(address.path("full_address").asText());
-        for (var item : detail.path("items")) lines.add(item.path("quantity").asText()+" × "+item.path("product_name").asText());
-        if ("COD".equals(detail.path("payment_method").asText())) lines.add("Thu hộ: " + detail.path("grand_total").asLong() + " ₫");
-        return pdf.render(shipment.trackingCode(),lines);
+        for (JsonNode item : detail.path("items")) {
+            lines.add(item.path("quantity").asText() + " × " + item.path("product_name").asText());
+        }
+        if ("COD".equals(detail.path("payment_method").asText())) {
+            lines.add("Thu hộ: " + detail.path("grand_total").asLong() + " ₫");
+        }
+        return pdf.render(shipment.trackingCode(), lines);
     }
 
-    public Waybill existing(long vendor,long id) {
-        return jdbc.query("""
-                select s.carrier_type,s.tracking_code,s.shipping_fee_actual from shipment_trackings s
-                join orders o on o.id=s.order_id where o.vendor_id=? and o.id=? and direction='OUTBOUND'
-                """,(rs,n)->new Waybill(rs.getString(1),rs.getString(2),rs.getLong(3)),vendor,id)
-                .stream().findFirst().orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
+    static String maskPhone(String phone) {
+        return phone.length() > 6 ? phone.substring(0, 3) + "****" + phone.substring(phone.length() - 3) : "***";
     }
 
-    private Parcel parcel(long vendor,long id,boolean creating) {
-        var rows = jdbc.query("""
-                select o.*,v.ghn_shop_id,v.pickup_province_id from orders o join vendor_profiles v on v.user_id=o.vendor_id
-                where o.id=? and o.vendor_id=?
-                """,(rs,n)-> {
-                    if (!"PREPARING".equals(rs.getString("status"))) {
-                        throw new BusinessException(creating && rs.getString("ghn_order_code")!=null
-                                ? ErrorCode.SHIPMENT_EXISTS : ErrorCode.ORDER_CANNOT_CANCEL);
-                    }
-                    var items = new ArrayList<Item>();
-                    int[] dimensions = {0,0,0,0};
-                    jdbc.query("""
-                            select i.product_name_snapshot,i.quantity,p.weight,p.length,p.width,p.height
-                            from order_items i join product_variants pv on pv.id=i.product_variant_id
-                            join products p on p.id=pv.product_id where i.order_id=? order by i.id
-                            """, item -> {
-                                int qty = item.getInt(2);
-                                items.add(new Item(item.getString(1),qty));
-                                dimensions[0] += qty * positive(item.getDouble(3),500);
-                                dimensions[1] = Math.max(dimensions[1],positive(item.getDouble(4),20));
-                                dimensions[2] = Math.max(dimensions[2],positive(item.getDouble(5),15));
-                                dimensions[3] += qty * positive(item.getDouble(6),10);
-                            },id);
-                    try {
-                        var address = json.readTree(rs.getString("shipping_address_snapshot_json"));
-                        return new Parcel(id,vendor,rs.getString("order_code"),rs.getObject("ghn_shop_id",Integer.class),
-                            rs.getObject("pickup_province_id",Integer.class),address.path("province_id").asInt(),address,
-                            dimensions[0],dimensions[1],dimensions[2],dimensions[3],
-                            "COD".equals(rs.getString("payment_method")) ? rs.getLong("grand_total") : 0,
-                            rs.getLong("shipping_fee"),items);
-                    } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
-                },id,vendor);
-        return rows.stream().findFirst().orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
+    private Order owned(long vendorId, long orderId) {
+        return orders.lockForVendor(orderId, vendorId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
     }
 
-    private static int positive(double value,int fallback) { return value > 0 ? (int)Math.ceil(value) : fallback; }
+    /** Dựng kiện hàng từ đơn (đã khóa, đang {@code PREPARING}) + kho shop + kích thước sản phẩm. */
+    private Parcel parcel(Order order) {
+        if (order.getStatus() != OrderStatus.PREPARING) {
+            throw OrderLifecycleService.invalidStep();
+        }
+        Map<String, Object> shop = jdbc.queryForMap(
+                "SELECT ghn_shop_id, pickup_province_id FROM vendor_profiles WHERE user_id = ?", order.getVendorId());
+        List<Item> items = new ArrayList<>();
+        int[] size = {0, 0, 0, 0};   // gram, dài (max), rộng (max), cao (cộng dồn)
+        jdbc.query("""
+                SELECT i.product_name_snapshot, i.quantity, p.weight, p.length, p.width, p.height
+                FROM order_items i
+                JOIN product_variants pv ON pv.id = i.product_variant_id
+                JOIN products p ON p.id = pv.product_id
+                WHERE i.order_id = ? ORDER BY i.id
+                """, rs -> {
+            int qty = rs.getInt(2);
+            items.add(new Item(rs.getString(1), qty));
+            size[0] += qty * positive(rs.getDouble(3), DEFAULT_GRAMS);
+            size[1] = Math.max(size[1], positive(rs.getDouble(4), DEFAULT_LENGTH));
+            size[2] = Math.max(size[2], positive(rs.getDouble(5), DEFAULT_WIDTH));
+            size[3] += qty * positive(rs.getDouble(6), DEFAULT_HEIGHT);
+        }, order.getId());
+        JsonNode address = readAddress(order.getShippingAddressSnapshotJson());
+        return new Parcel(order.getId(), order.getVendorId(), order.getOrderCode(), toInt(shop.get("ghn_shop_id")),
+                toInt(shop.get("pickup_province_id")), address.path("province_id").asInt(), address,
+                size[0], size[1], size[2], size[3],
+                order.getPaymentMethod() == PaymentMethod.COD ? money(order.getGrandTotal()) : 0,
+                money(order.getShippingFee()), items, null, null);   // TLCN chưa lưu tọa độ → Genie Express bị bỏ qua (D5)
+    }
+
+    private JsonNode readAddress(String snapshot) {
+        try {
+            return json.readTree(snapshot);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Snapshot địa chỉ hỏng", e);
+        }
+    }
+
+    private static Integer toInt(Object value) {
+        return value instanceof Number n ? n.intValue() : null;
+    }
+
+    private static long money(BigDecimal value) {
+        return value == null ? 0 : value.setScale(0, RoundingMode.HALF_UP).longValueExact();
+    }
+
+    private static int positive(double value, int fallback) {
+        return value > 0 ? (int) Math.ceil(value) : fallback;
+    }
 }

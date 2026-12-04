@@ -10,6 +10,7 @@ import com.genie.common.security.ClientInfo;
 import com.genie.order.checkout.domain.CheckoutSession;
 import com.genie.order.checkout.domain.CheckoutSessionRepository;
 import com.genie.order.checkout.domain.SessionStatus;
+import com.genie.order.order.application.OrderLifecycleService;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderItemRepository;
 import com.genie.order.order.domain.OrderRepository;
@@ -70,10 +71,12 @@ public class OrderPaymentFacade {
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
+    private final OrderLifecycleService lifecycle;
 
     public OrderPaymentFacade(OrderRepository orders, OrderItemRepository items, CheckoutSessionRepository sessions,
                               StockReservationRepository reservations, ReservationService reservationService,
-                              AuditLogger audit, ApplicationEventPublisher events, ObjectMapper json) {
+                              AuditLogger audit, ApplicationEventPublisher events, ObjectMapper json,
+                              OrderLifecycleService lifecycle) {
         this.orders = orders;
         this.items = items;
         this.sessions = sessions;
@@ -82,6 +85,7 @@ public class OrderPaymentFacade {
         this.audit = audit;
         this.events = events;
         this.json = json;
+        this.lifecycle = lifecycle;
     }
 
     /** Thông tin phiên để thanh toán (rỗng khi không có). */
@@ -210,16 +214,18 @@ public class OrderPaymentFacade {
         return out;
     }
 
+    /**
+     * Hãng đã chuyển tiền thu hộ, Staff đối soát xong (UC-LOG-03 luồng phụ; plan C4 D16): {@code DELIVERED → PAID} qua
+     * {@code OrderLifecycleService} (audit + {@code OrderStatusChangedEvent}) rồi phát {@link OrderPaidEvent} nguồn COD
+     * (C5 D7 nghe để hoàn tất ngay khi khách đã xác nhận / quá 7 ngày).
+     *
+     * @throws com.genie.common.error.BusinessException {@code 409 GNE-ORD-4092} khi không phải đơn COD đã giao
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void markCodRemitted(long id, OffsetDateTime at) {
-        Order order = orders.lockById(id).orElseThrow();
-        if (order.getPaymentMethod() != com.genie.common.domain.PaymentMethod.COD
-                || order.getStatus() != OrderStatus.DELIVERED) throw new IllegalStateException("COD order is not delivered");
-        order.markPaid(at);
-        audit.record(AuditAction.ORDER_STATUS_CHANGED, AuditActor.SYSTEM, Long.toString(id),
-                Map.of("from","DELIVERED","to","PAID","reason","COD_RECONCILED"),ClientInfo.system(),true);
-        events.publishEvent(new OrderPaidEvent(id,order.getOrderCode(),order.getCheckoutSessionId(),
-                order.getCustomerId(),order.getVendorId(),"COD",at));
+        Order order = lifecycle.codRemitted(id, at);
+        events.publishEvent(new OrderPaidEvent(id, order.getOrderCode(), order.getCheckoutSessionId(),
+                order.getCustomerId(), order.getVendorId(), "COD", at));
     }
 
     static long money(BigDecimal v) {

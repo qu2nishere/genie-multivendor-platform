@@ -99,7 +99,7 @@ public class Order {
                                               // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
-    private String ghnOrderCode;              // NULLABLE — Mã vận đơn bên GHN, để tra cứu hành trình
+    private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi (tên cột giữ từ bản GHN; chứa mã của mọi hãng — ENTITY 5.2)
 
     private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
 
@@ -129,15 +129,16 @@ public class Order {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal coinDiscountAmount = BigDecimal.ZERO; // Số tiền quy đổi tương ứng từ Điểm (1 Điểm = 1₫)
 
-    private OffsetDateTime confirmedAt;
-    private boolean autoConfirmed;
-    private OffsetDateTime shipmentClaimUntil;
+    // ===== Mốc xử lý đơn phía shop (V29 — plan C4 D1–D4; C5 dựng dòng thời gian, C10 dùng auto_confirmed) =====
+    private OffsetDateTime confirmedAt;        // NULLABLE — lúc shop / sàn xác nhận
+    private boolean autoConfirmed;             // sàn tự xác nhận sau 24 giờ (UC-VND-08 đếm)
+    private OffsetDateTime shipmentClaimUntil; // NULLABLE — đang gọi hãng tạo vận đơn tới lúc này (chặn từ chối / bấm trùng)
     @Column(length = 550)
-    private String cancelReason;
+    private String cancelReason;               // NULLABLE — mã lý do (+ " — ghi chú")
     @Column(length = 30)
-    private String cancelledBy;
-    private OffsetDateTime cancelledAt;
-    private OffsetDateTime readyForPickupAt;
+    private String cancelledBy;                // NULLABLE — VENDOR | CUSTOMER | SYSTEM
+    private OffsetDateTime cancelledAt;        // NULLABLE
+    private OffsetDateTime readyForPickupAt;   // NULLABLE — lúc bàn giao hãng (có vận đơn)
 
     // ===== QUAN HỆ =====
     @OneToMany

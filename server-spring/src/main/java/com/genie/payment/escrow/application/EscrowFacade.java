@@ -113,13 +113,19 @@ public class EscrowFacade {
         return out;
     }
 
+    /**
+     * Tiền thu hộ COD đã về sàn (UC-LOG-03 luồng phụ; plan C4 D16): {@code PENDING_FUNDING → HELD}; bút toán Nợ {@code BANK}
+     * (thực nhận) + Nợ {@code GATEWAY_FEE_EXPENSE} (phí thu hộ hãng trừ) + phần sàn tài trợ / Có {@code ESCROW_LIABILITY}
+     * + {@code SHIPPING_PAYABLE}.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void fundCod(OrderMoney m, long fee, OffsetDateTime at) {
-        var e = escrows.lockByOrderId(m.orderId()).orElseThrow();
-        var a = EscrowAmounts.of(m);
+        EscrowLedger e = escrows.lockByOrderId(m.orderId()).orElseThrow();
+        EscrowAmounts a = EscrowAmounts.of(m);
         if (e.getStatus() != EscrowStatus.PENDING_FUNDING || e.getFundingSource() != FundingSource.COD_CASH
                 || !a.balances() || fee < 0 || fee > a.customerPaid()) {
-            throw new IllegalStateException("Invalid COD funding");
+            throw new IllegalStateException("Ký quỹ COD đơn " + m.orderCode() + " không nạp được ("
+                    + e.getStatus() + ")");
         }
         e.fund(BigDecimal.valueOf(a.fundedGross()), FundingSource.COD_CASH, at);
         ledger.post(LedgerGroup.of(m.orderCode()).order(m.orderId()).vendor(m.vendorUserId())
@@ -132,10 +138,13 @@ public class EscrowFacade {
                 .credit(FinancialEventType.ESCROW_IN, LedgerAccount.SHIPPING_PAYABLE, a.platformShippingFee()).build());
     }
 
+    /**
+     * Hàng COD hoàn về shop (plan C4 D12): đóng ký quỹ chưa thu + bút toán phí ship 2 chiều sàn chịu
+     * ({@code FREESHIP_COST}). Ký quỹ không phải COD chờ nạp → bỏ qua (đơn online do C8 hoàn).
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void closeUncollected(long orderId) {
-        escrows.lockByOrderId(orderId).filter(e -> e.getFundingSource() == FundingSource.COD_CASH
-                && e.getStatus() == EscrowStatus.PENDING_FUNDING).ifPresent(e -> {
+        escrows.lockByOrderId(orderId).filter(EscrowFacade::uncollectedCod).ifPresent(e -> {
             e.closeUncollectedCod();
             long fee = e.getPlatformShippingFee().longValueExact() * 2;
             if (fee > 0) {
@@ -144,6 +153,19 @@ public class EscrowFacade {
                         .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.SHIPPING_PAYABLE, fee).build());
             }
         });
+    }
+
+    /**
+     * Đơn COD bị hủy trước khi giao (shop từ chối — C4 D2; khách hủy — C5 D9): đóng ký quỹ chưa thu, không bút toán (chưa
+     * từng ghi sổ ở {@link #openCod}). Không phải COD chờ nạp → bỏ qua. Idempotent.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void closeCancelledCod(long orderId) {
+        escrows.lockByOrderId(orderId).filter(EscrowFacade::uncollectedCod).ifPresent(EscrowLedger::closeUncollectedCod);
+    }
+
+    private static boolean uncollectedCod(EscrowLedger e) {
+        return e.getFundingSource() == FundingSource.COD_CASH && e.getStatus() == EscrowStatus.PENDING_FUNDING;
     }
 
     /** Đơn đã giao: đặt mốc giải ngân {@code deliveredAt + 7 ngày} (UC-LOG-03 b5 — C4 gọi). */

@@ -19,9 +19,6 @@ import org.hibernate.type.SqlTypes;
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentTracking {
 
-    private String labelObjectKey;
-    private java.math.BigDecimal shippingFeeActual;
-
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;                          // Khoá chính
 
@@ -51,6 +48,12 @@ public class ShipmentTracking {
     private OffsetDateTime estimatedDeliveryAt; // NULLABLE — Ngày giao DỰ KIẾN hãng vận chuyển cam kết
 
     private OffsetDateTime actualDeliveredAt;  // NULLABLE — Ngày giao THỰC TẾ
+
+    @Column(length = 500)
+    private String labelObjectKey;            // NULLABLE — phiếu PDF lưu Silo (DATN; TLCN sinh mỗi lần in — plan C4 D9)
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal shippingFeeActual;     // NULLABLE — phí thật hãng tính khi tạo vận đơn (plan C4 D7 — C3 đọc khi giải ngân)
 
     // ===== QUAN HỆ =====
     @OneToMany

@@ -1,10 +1,14 @@
+// Bảng chuẩn hóa trạng thái hãng → ShipmentTrackingStatus (UC-LOG-03 b7; plan C4 D10, H06.01)
 package com.genie.shipping.shipment.application;
 
 import com.genie.shipping.shipment.domain.ShipmentTrackingStatus;
 import java.util.Locale;
 
+/** Mã GHN + mã chung của bản giả lập các hãng khác. Mã lạ / {@code cancel} → {@code null} (giữ nguyên + cảnh báo). */
 final class CarrierStatusMapper {
-    private CarrierStatusMapper() {}
+
+    private CarrierStatusMapper() {
+    }
 
     static ShipmentTrackingStatus map(String raw) {
         return switch (raw.toLowerCase(Locale.ROOT)) {
@@ -21,8 +25,14 @@ final class CarrierStatusMapper {
         };
     }
 
+    /**
+     * Chỉ cho đi tiến: luồng thuận theo thứ tự enum; {@code FAILED} được giao lại / hoàn / thất lạc; {@code RETURNING} chỉ
+     * tới {@code RETURNED / LOST}; {@code DELIVERED / RETURNED / LOST} là điểm cuối.
+     */
     static boolean advances(ShipmentTrackingStatus from, ShipmentTrackingStatus to) {
-        if (to == null || from == to) return false;
+        if (to == null || from == to) {
+            return false;
+        }
         return switch (from) {
             case DELIVERED, RETURNED, LOST -> false;
             case RETURNING -> to == ShipmentTrackingStatus.RETURNED || to == ShipmentTrackingStatus.LOST;

@@ -18,8 +18,6 @@ import org.hibernate.type.SqlTypes;
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentEvent {
 
-    private String carrierEventId;
-
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;                          // Khoá chính
 
@@ -28,6 +26,9 @@ public class ShipmentEvent {
 
     @Column(nullable = false, length = 100)
     private String eventStatus;               // Mã trạng thái THÔ do hãng vận chuyển gửi về
+
+    @Column(length = 255)
+    private String carrierEventId;            // NULLABLE — khóa chống trùng sự kiện hãng = mã vận đơn|trạng thái|thời điểm (UNIQUE cùng shipment_id — plan C4 D11)
 
     @Column(length = 255)
     private String location;                  // NULLABLE — Địa điểm xảy ra sự kiện: "Kho Sóc Sơn - Hà Nội"
