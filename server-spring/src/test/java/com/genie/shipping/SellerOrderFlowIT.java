@@ -117,17 +117,17 @@ class SellerOrderFlowIT extends PaymentTestSupport {
     }
 
     @Test
-    void rejectingPaidOnlineOrderRestocksAndAsksStaffToRefund() throws Exception {
+    void rejectingPaidOnlineOrderRestocksAndRefundsTheCustomer() throws Exception {
         Placed p = placePaidOnline();
         int stock = data.stock(p.sku().variantId());
         mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/reject").header("Authorization", seller(p.shop()))
                 .contentType("application/json").content("{\"reason_code\":\"WRONG_PRICE\",\"note\":\"Sai giá\"}"))
                 .andExpect(status().isOk());
         assertThat(data.stock(p.sku().variantId())).isEqualTo(stock + 1);
-        assertThat(escrowStatus(p.orderId())).isEqualTo("HELD");   // C8 hoàn tiền
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_notifications WHERE title = ?", Integer.class,
-                "Đơn " + jdbc.queryForObject("SELECT order_code FROM orders WHERE id = ?", String.class, p.orderId())
-                        + " cần hoàn tiền")).isOne();
+        // C8 D17: CancellationRefunds thật — yêu cầu hệ thống hoàn VNPay ngay sau commit
+        assertThat(escrowStatus(p.orderId())).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForObject("SELECT status FROM refund_requests WHERE order_id = ? AND system_generated",
+                String.class, p.orderId())).isEqualTo("REFUNDED");
     }
 
     @Test

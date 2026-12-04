@@ -53,9 +53,10 @@ class BuyerCancelOrderIT extends BuyerOrderTestSupport {
 
         assertThat(orderStatus(o.orderId())).isEqualTo("CANCELLED");
         assertThat(data.stock(o.variantId())).isEqualTo(stockBefore + 1);
-        assertThat(escrowStatus(o.orderId())).isEqualTo("HELD");   // chờ C8 hoàn — không giải ngân vì đơn không COMPLETED
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_notifications WHERE title LIKE ?", Integer.class,
-                "Đơn %cần hoàn tiền")).isGreaterThanOrEqualTo(1);
+        // C8 D17 cài CancellationRefunds thật: yêu cầu hệ thống + hoàn VNPay sau commit → ký quỹ REFUNDED
+        assertThat(escrowStatus(o.orderId())).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForObject("SELECT status FROM refund_requests WHERE order_id = ? AND system_generated",
+                String.class, o.orderId())).isEqualTo("REFUNDED");
     }
 
     @Test
