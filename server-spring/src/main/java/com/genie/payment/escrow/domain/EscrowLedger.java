@@ -75,6 +75,10 @@ public class EscrowLedger {
 
     private OffsetDateTime releasedAt;         // NULLABLE — Thời điểm THỰC SỰ giải ngân
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private EscrowStatus statusBeforeFreeze;  // NULLABLE — trạng thái trước khi Admin phong tỏa, gỡ phong tỏa thì trả về (V32 — plan C8 D13)
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo bút toán ký quỹ
@@ -162,6 +166,34 @@ public class EscrowLedger {
     /** Admin phong tỏa tạm khi nghi ngờ gian lận (xử lý thủ công) — UC-SUP-03 */
     public void freeze() {
         if (this.status == EscrowStatus.RELEASED || this.status == EscrowStatus.REFUNDED) throw new IllegalStateException("Ký quỹ đã đóng");
+        if (this.status == EscrowStatus.FROZEN) return;   // bấm lại → giữ trạng thái đã nhớ
+        this.statusBeforeFreeze = this.status;
         this.status = EscrowStatus.FROZEN;
+    }
+
+    /** Gỡ phong tỏa → trạng thái trước đó; nếu trước đó chờ nạp mà nay đã đủ tiền (COD đối soát lúc đang phong tỏa) → HELD — UC-SUP-03 (plan C8 D13) */
+    public void unfreeze() {
+        if (this.status != EscrowStatus.FROZEN) throw new IllegalStateException("Ký quỹ không bị phong tỏa");
+        EscrowStatus back = this.statusBeforeFreeze == null ? EscrowStatus.HELD : this.statusBeforeFreeze;
+        if (back == EscrowStatus.PENDING_FUNDING && isFullyFunded()) back = EscrowStatus.HELD;
+        this.status = back;
+        this.statusBeforeFreeze = null;
+    }
+
+    /** Khóa tranh chấp khi ký quỹ đang phong tỏa: gỡ phong tỏa sẽ về DISPUTED — UC-SUP-01 (plan C8 D5, D13) */
+    public void disputeWhileFrozen() {
+        if (this.status != EscrowStatus.FROZEN) throw new IllegalStateException("Ký quỹ không bị phong tỏa");
+        this.statusBeforeFreeze = EscrowStatus.DISPUTED;
+    }
+
+    /** Đóng tranh chấp khi ký quỹ đang phong tỏa: gỡ phong tỏa sẽ về HELD / PENDING_FUNDING — UC-SUP-03 (plan C8 D8) */
+    public void releaseDisputeHoldWhileFrozen() {
+        if (this.status != EscrowStatus.FROZEN || this.statusBeforeFreeze != EscrowStatus.DISPUTED) return;
+        this.statusBeforeFreeze = isFullyFunded() ? EscrowStatus.HELD : EscrowStatus.PENDING_FUNDING;
+    }
+
+    /** Tổng đã nạp từ mọi nguồn = 0 (COD chưa đối soát) — plan C8 D11, D23 */
+    public boolean isUnfunded() {
+        return totalFunded().signum() == 0;
     }
 }

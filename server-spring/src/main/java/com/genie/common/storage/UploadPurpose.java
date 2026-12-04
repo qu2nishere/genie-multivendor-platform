@@ -28,6 +28,14 @@ public enum UploadPurpose {
      */
     CHAT_IMAGE("chat-media", Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024, 0, false, false, null),
 
+    /**
+     * Ảnh / video bằng chứng trả hàng (UC-SUP-01, 03; plan C8 D4; LUU_TRU mục bucket) — bucket RIÊNG TƯ
+     * {@code refund-evidence}, JPEG / PNG / WebP / MP4 ≤ 10 MB mỗi tệp, khách và chủ shop xin được; khóa chính thức
+     * {@code refund/{id}/{customer|vendor}/…}, chỉ xem qua link ký 10 phút (kiểm quyền ở module support).
+     */
+    REFUND_EVIDENCE("refund-evidence", Set.of("image/jpeg", "image/png", "image/webp", "video/mp4"),
+            10L * 1024 * 1024, 0, false, false, null),
+
     NOTIFICATION_IMAGE("content-assets", Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024, 0, true, false,
             "MANAGE_PLATFORM_NOTIFICATION"),
 

@@ -164,6 +164,18 @@ public enum ErrorCode {
     ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
 
+    // ===== Trả hàng & hoàn tiền (API_SPEC 7.5–7.8, 10.4, 11.4, 15 — UC-SUP-01…04; plan C8 U02.03) =====
+    REFUND_NOT_FOUND("GNE-SUP-4041", HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu trả hàng."),
+    REFUND_EVIDENCE_ALREADY_REQUESTED("GNE-SUP-4091", HttpStatus.CONFLICT,
+            "Shop đã yêu cầu bổ sung bằng chứng một lần cho yêu cầu này."),
+    REFUND_NOT_ALLOWED("GNE-SUP-4092", HttpStatus.CONFLICT,
+            "Đơn đã quá hạn trả hàng 7 ngày hoặc đang có yêu cầu trả hàng khác."),
+    REFUND_INVALID_STEP("GNE-SUP-4093", HttpStatus.CONFLICT, "Yêu cầu trả hàng không ở bước cho phép thao tác này."),
+    REFUND_EVIDENCE_MISSING("GNE-SUP-4221", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Cần ít nhất 1 ảnh và 1 video bằng chứng."),
+    REFUND_QUANTITY_EXCEEDED("GNE-SUP-4222", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn."),
+
     // ===== Đơn hàng / tồn kho (giữ từ khung ban đầu) =====
     OUT_OF_STOCK("GNE-INV-4090", HttpStatus.CONFLICT, "Sản phẩm đã hết hàng."),
     FLASH_SALE_SOLD_OUT("GNE-INV-4091", HttpStatus.CONFLICT, "Suất Flash Sale đã hết."),

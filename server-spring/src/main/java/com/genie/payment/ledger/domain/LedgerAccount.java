@@ -24,5 +24,7 @@ public enum LedgerAccount {
     /** Phí cổng thanh toán sàn chịu. */
     GATEWAY_FEE_EXPENSE,
     /** Tiền phải hoàn cho khách (C8). */
-    CUSTOMER_REFUND_PAYABLE
+    CUSTOMER_REFUND_PAYABLE,
+    /** Sàn ứng hoàn cho khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 {@code CARRIER_FAULT}). */
+    CARRIER_CLAIM_RECEIVABLE
 }
