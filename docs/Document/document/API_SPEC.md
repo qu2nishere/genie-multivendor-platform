@@ -2471,7 +2471,7 @@ Multipart với trường file, CSV UTF-8: tracking_code,cod_amount,fee. Tổng 
 `result` ∈ `MATCHED, AMOUNT_MISMATCH, NOT_FOUND, ALREADY_RECONCILED`. "Xác nhận đối soát" chỉ bật khi `is_balanced` và mọi dòng đều khớp.
 
 #### `POST /admin/cod-remittances/{id}/confirm` 🔁
-JSON gồm statement_file_name và lines[{tracking_code, amount, fee}]. `200` `{ "status": "DONE", "funded_order_count": 2 }` — các đơn COD khớp: ký quỹ `PENDING_FUNDING → HELD`, đơn `DELIVERED → PAID`, ghi `financial_ledger`. `422 GNE-LOG-4221` nếu không cân.
+JSON gồm statement_file_name và lines[{tracking_code, amount, fee}]. `200` `{ "status": "DONE", "funded_order_count": 2 }` — mọi dòng phải `MATCHED`: ký quỹ `PENDING_FUNDING → HELD`, đơn `DELIVERED → PAID`, ghi `financial_ledger`. `422 GNE-LOG-4221` (kèm `lines`, `totals`) nếu không cân **hoặc còn dòng chưa khớp** (tiền vào là một khoản gộp — không ghi nhận một phần). Phiên đã `DONE` gửi lại → `200` kết quả cũ.
 
 ### 11.8 Cấu hình hoa hồng
 UC-CAT-14 · `UPDATE_COMMISSION` · **Màn hình:** Phí hoa hồng mặc định (Lưu mặc định), Hoa hồng theo ngành hàng (tỷ lệ + công tắc, Lưu cấu hình). Thứ tự áp dụng: riêng của shop → ngành của sản phẩm → ngành cha gần nhất → mặc định toàn sàn. API dùng **phần trăm** (2 chữ số thập phân), CSDL lưu phân số (`categories.commission_rate`, `platform_settings` khóa `commission.default_rate`, scale 4). *(hiện thực plan B2, 2026-11-22)*

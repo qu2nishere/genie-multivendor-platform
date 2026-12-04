@@ -3830,7 +3830,7 @@ public class Order {
                                               // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
-    private String ghnOrderCode;              // NULLABLE — Mã vận đơn bên GHN, để tra cứu hành trình
+    private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi để tra cứu hành trình (tên cột giữ từ bản GHN; từ C4 chứa mã của mọi hãng — hãng thật ở shipment_trackings.carrier_type)
 
     private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
 

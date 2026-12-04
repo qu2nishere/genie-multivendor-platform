@@ -173,11 +173,11 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 
 | Mã | Use case | Sprint | Màn hình (web) | GD | BE | Test | Nối | Chạy | Trạng thái | Phụ trách |
 |---|---|---|---|:---:|:---:|:---:|:---:|:---:|---|---|
-| `UC-LOG-01` | Tiếp nhận đơn hàng & Đóng gói tại kho shop (Fulfillment) | S4 | `/seller/orders` | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
-| `UC-LOG-02` | Đẩy vận đơn sang GHN & In phiếu gửi hàng PDF (Waybill Label) | S4 | `/seller/orders` (đẩy vận đơn, in phiếu) | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
-| `UC-LOG-03` | Đồng bộ hành trình giao nhận qua Webhook GHN | S4 | (nền) webhook 3PL — hành trình ở `/orders/{id}` | — | ☑ | ◐ | — | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
-| `UC-LOG-15` | Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) | S7 | (nền) chọn hãng ở `/seller/orders` | — | ☑ | ◐ | — | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
-| `UC-LOG-16` | Người bán xác nhận / từ chối đơn hàng mới | S4 | `/seller/orders` (xác nhận / từ chối) | ☑ | ☑ | ◐ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API và kiểm thử C4; chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-01` | Tiếp nhận đơn hàng & Đóng gói tại kho shop (Fulfillment) | S4 | `/seller/orders` | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API + test đủ ca (rà soát 2026-12-03); chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-02` | Đẩy vận đơn sang GHN & In phiếu gửi hàng PDF (Waybill Label) | S4 | `/seller/orders` (đẩy vận đơn, in phiếu) | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API + test đủ ca (rà soát 2026-12-03); chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-03` | Đồng bộ hành trình giao nhận qua Webhook GHN | S4 | (nền) webhook 3PL — hành trình ở `/orders/{id}` | — | ☑ | ☑ | — | ☐ | 🟡 Đang triển khai<br><sub>API + test đủ ca (rà soát 2026-12-03); chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-15` | Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) | S7 | (nền) chọn hãng ở `/seller/orders` | — | ☑ | ☑ | — | ☐ | 🟡 Đang triển khai<br><sub>API + test đủ ca (rà soát 2026-12-03); chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
+| `UC-LOG-16` | Người bán xác nhận / từ chối đơn hàng mới | S4 | `/seller/orders` (xác nhận / từ chối) | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>API + test đủ ca (rà soát 2026-12-03); chờ nghiệm thu giao diện và GHN sandbox</sub> | qu2nishere |
 
 ### Phân hệ 07 — KHUYẾN MÃI, VOUCHER, FLASH SALE & ĐIỂM (PROMOTIONS, VOUCHERS, FLASH SALE & COINS)
 
@@ -406,3 +406,4 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 2026-11-30 | PAY-01, 03, 05, 06, 07 | Chuỗi C3 (Thien211105): sổ cái kép chỉ ghi thêm + đối soát đêm, ký quỹ online / COD, ví shop hash, VNPay (URL ký, IPN, Return, thanh toán lại), webhook SePay + sổ ngân hàng, giải ngân 15 phút, web cờ `payment`. Chạy thật Chromium (`PAYMENT_MODE=stub`, kịch bản `docs/kiem-thu/kich-ban-2026-11-28-c3.md`) 14 ca đạt → PAY-05, 06, 07 **✅**; PAY-01, 03 **Chạy ◐** (chưa có khóa VNPay sandbox / SePay thật) | a80309d…c8adbe1, 4 PR xếp chồng |
 
 | 2026-11-30 | C4 · LOG-01/02/03/15/16 | Shop xử lý đơn, vận đơn PDF, webhook và đối soát COD; chờ nghiệm thu giao diện. | feature/c4-seller-orders |
+| 2026-12-03 | C4 · LOG-01/02/03/15/16 | Rà soát + sửa (ký quỹ COD khi shop từ chối, chống vận đơn GHN trùng, job tự xác nhận, LOST báo Staff); lớp **Test ◐ → ☑** (`SellerOrderFlowIT`, `CarrierRouterTest`, `GhnCarrierGatewayTest`…; `./mvnw verify` 405 + 548 xanh). Plan `plan/2026-12-03/server-spring/plan_sua_c4.md` | feature/c4-seller-orders (chưa commit) |
