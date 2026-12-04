@@ -19,7 +19,13 @@ import { Providers } from '@/shared/providers/Providers';
 import { Button, Icon, Skeleton, toast } from '@/shared/ui';
 import { loadCheckoutDraft, saveCheckoutDraft } from '../application/draft';
 import { HOLD_TIMER_BEFORE_ORDER, usePlaceOrder } from '../application/useCheckout';
-import { hasStaleCartItems, holdDeadline, outOfStockIds } from '../domain/checkout.rules';
+import {
+  droppedVoucherId,
+  hasStaleCartItems,
+  holdDeadline,
+  outOfStockIds,
+  withoutVoucher,
+} from '../domain/checkout.rules';
 import type {
   CheckoutQuote,
   CheckoutSession,
@@ -89,10 +95,12 @@ function CheckoutScreen() {
   const { price } = pricing;
   const saving = useMemo(
     () =>
-      pricing.ready && pricing.lines.length
-        ? extraSaving(pricing.lines, pricing.selection, pricing.ctx).saving
-        : 0,
-    [pricing.ready, pricing.lines, pricing.selection, pricing.ctx],
+      pricing.best
+        ? pricing.best.saving
+        : pricing.ready && pricing.lines.length
+          ? extraSaving(pricing.lines, pricing.selection, pricing.ctx).saving
+          : 0,
+    [pricing.best, pricing.ready, pricing.lines, pricing.selection, pricing.ctx],
   );
   const notes = draft?.notes ?? {};
   const setNote = (shopId: number, v: string) => {
@@ -126,6 +134,7 @@ function CheckoutScreen() {
           fee,
           price.shopByShop[g.shop.id] ?? 0,
           price.shipCutByShop[g.shop.id] ?? 0,
+          pricing.lineTotals,
         );
         return {
           shop: { id: g.shop.id, name: g.shop.name },
@@ -187,6 +196,15 @@ function CheckoutScreen() {
             const ids = outOfStockIds(e.details);
             setDead(new Set(lines.filter((l) => ids.includes(l.id)).map((l) => l.key)));
           }
+          // Mã vừa hết lượt / hết hạn giữa xem trước và đặt → bỏ mã đó, server tính lại (plan C6 D11)
+          if (isApiError(e) && e.code === 'GNE-VCH-4221') {
+            const vid = droppedVoucherId(e.details);
+            if (vid) pricing.setSelection(withoutVoucher(pricing.selection, vid));
+          }
+          // Điểm đang bị khóa kiểm tra / vừa thiếu → tắt Điểm để khách đặt tiếp
+          if (isApiError(e) && (e.code === 'GNE-PRO-4225' || e.code === 'GNE-PRO-4222')) {
+            pricing.setUsePoints(false);
+          }
           toast.error(errorMessage(e, t));
         },
       },
@@ -235,6 +253,8 @@ function CheckoutScreen() {
               freeByShop={pricing.freeByShop(g.shop.id)}
               estimatedShip={pricing.estimatedShip(g.shop.id)}
               vouchersOn={pricing.discountsOn}
+              lineTotals={pricing.lineTotals}
+              flashPrices={pricing.flashPrices}
               note={notes[g.shop.id] ?? ''}
               onNote={(v) => setNote(g.shop.id, v)}
               onShopVoucher={() => setPicker({ mode: 'shop', shopId: g.shop.id })}
@@ -247,7 +267,13 @@ function CheckoutScreen() {
                 price={price}
                 extraSaving={saving}
                 onOpen={() => setPicker({ mode: 'platform' })}
-                onBest={() => pricing.setSelection(bestVouchers(pricing.lines, pricing.ctx))}
+                onBest={() =>
+                  pricing.setSelection(
+                    pricing.best
+                      ? pricing.best.selection
+                      : bestVouchers(pricing.lines, pricing.ctx),
+                  )
+                }
               />
               <PointsCard
                 balance={pricing.pointsBalance}
@@ -306,6 +332,7 @@ function CheckoutScreen() {
         ctx={pricing.ctx}
         onFound={pricing.addVoucher}
         onConfirm={pricing.setSelection}
+        serverScope={pricing.pickerScope}
       />
     </div>
   );
