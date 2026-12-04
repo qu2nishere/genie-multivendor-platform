@@ -23,3 +23,27 @@ export interface ApiVoucherDto {
   is_saved: boolean | null;
   used_order_code: string | null;
 }
+
+/** Một dòng Voucher Picker (API 6.9 — plan C6 D7). */
+export interface ApplicableVoucherDto {
+  voucher: ApiVoucherDto;
+  is_eligible: boolean;
+  ineligible_reason: string | null;
+  ineligible_message: string | null;
+  estimated_discount: number;
+  is_best: boolean;
+  is_selected: boolean;
+}
+
+export interface ApplicableVouchersRequestDto {
+  cart_item_ids: number[];
+  address_id: number | null;
+  scope: 'PLATFORM' | 'SHOP';
+  shop_id: number | null;
+  current_selection: {
+    platform_voucher_id: number | null;
+    freeship_voucher_id: number | null;
+    shop_vouchers: { shop_id: number; voucher_id: number }[];
+  } | null;
+  code: string | null;
+}
