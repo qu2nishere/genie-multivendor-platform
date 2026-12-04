@@ -11,7 +11,7 @@ import {
   type MockAdminWithdrawal,
 } from '@/shared/api/mock/admin';
 import type { CursorPage } from '@/shared/api/types';
-import { reconcile } from '../domain/cod.rules';
+import { canConfirm, reconcile } from '../domain/cod.rules';
 import {
   payoutTransferContent,
   withdrawalSummary,
@@ -365,7 +365,7 @@ export async function confirmReconciliation(
     const s = rows.find((x) => x.id === id);
     if (!s) mockFail('GNE-SYS-4040', { status: 404 });
     const r = reconcile(lines, s.received_amount, codLookup);
-    if (!r.totals.balanced || r.totals.matchedCount === 0) mockFail('GNE-LOG-4221');
+    if (!canConfirm(r)) mockFail('GNE-LOG-4221');
     adminCodStore.set(
       rows.map((x) =>
         x.id === id

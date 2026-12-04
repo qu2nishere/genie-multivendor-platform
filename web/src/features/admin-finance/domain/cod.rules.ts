@@ -52,7 +52,7 @@ export function matchLine(
   };
 }
 
-/** Tổng bảng kê (tiền − phí) phải bằng số tiền SePay báo đã nhận; xác nhận khi cân và có ≥ 1 dòng khớp. */
+/** Tổng bảng kê (tiền − phí) phải bằng số tiền SePay báo đã nhận; chỉ xác nhận khi cân và MỌI dòng khớp (plan sửa C4 Q1). */
 export function reconcile(
   lines: StatementLine[],
   receivedAmount: number,
