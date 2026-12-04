@@ -95,6 +95,8 @@ describe('cod.rules', () => {
     );
     expect(r.lines.map((l) => l.result)).toEqual(['MATCH', 'AMOUNT_MISMATCH', 'NOT_FOUND']);
     expect(r.totals.balanced).toBe(true);
+    // cân nhưng còn dòng lệch / không thấy → không cho xác nhận (BE trả 422 GNE-LOG-4221)
+    expect(canConfirm(r)).toBe(false);
     expect(canConfirm(reconcile([], 0, lookup))).toBe(false);
   });
 });

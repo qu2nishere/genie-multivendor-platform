@@ -24,7 +24,9 @@ public enum AuditAction {                                                       
     PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED,
     VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED,
     // ===== Flash Sale (UC-PRO-05 — plan C6 D12, V30) =====
-    FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED;
+    FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED,
+    // ===== Đối soát COD (UC-LOG-03 — plan C4 D16, V31) =====
+    COD_RECONCILED;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -36,7 +38,7 @@ public enum AuditAction {                                                       
                  OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED -> AuditCategory.AUTH;
             case KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED,
                  KYC_DOCUMENT_VIEWED -> AuditCategory.KYC;
-            case ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
+            case COD_RECONCILED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;
             case REVIEW_HIDDEN, PRODUCT_MODERATED -> AuditCategory.MODERATION;

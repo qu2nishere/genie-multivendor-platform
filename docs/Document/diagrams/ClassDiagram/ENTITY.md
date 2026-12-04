@@ -3869,7 +3869,7 @@ public class Order {
                                               // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
-    private String ghnOrderCode;              // NULLABLE — Mã vận đơn bên GHN, để tra cứu hành trình
+    private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi để tra cứu hành trình (tên cột giữ từ bản GHN; từ C4 chứa mã của mọi hãng — hãng thật ở shipment_trackings.carrier_type)
 
     private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
 
@@ -8313,3 +8313,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ### MVP v1.0 — 2026-10-28
 - Tạo bản MVP từ bản đầy đủ v2.15: giữ 38/162 entity trong 12 nhóm, rút enum (chỉ cắt giá trị, không đổi tên).
+
+### Bổ sung C4 — Flyway V31 (2026-11-30; đổi số 2026-12-04 vì C5 đã dùng V29, C6 dùng V30)
+- **5.2 orders** thêm `auto_confirmed`, `shipment_claim_until` (giữ quyền bàn giao trong khi gọi hãng bên ngoài transaction). Các mốc `confirmed_at`, `cancel_reason`, `cancel_note`, `cancelled_by`, `cancelled_at`, `ready_for_pickup_at` dùng chung cột của C5 (V29).
+- **7.1 shipment_trackings** lưu `shipping_fee_actual` và `label_object_key` dự phòng. Cặp hãng và mã tra cứu là duy nhất.
+- **7.2 shipment_events** chống lặp bằng UNIQUE trên `shipment_id, carrier_event_id`. Lưu cả sự kiện đến muộn, chỉ áp dụng sự kiện tiến trạng thái.
+- **6.8 cod_remittances** đi từ WAITING sang DONE khi mọi dòng hợp lệ và tổng thu trừ phí bằng tiền ngân hàng nhận. Ghi audit tài chính `COD_RECONCILED` trong cùng transaction với sổ cái và ký quỹ.

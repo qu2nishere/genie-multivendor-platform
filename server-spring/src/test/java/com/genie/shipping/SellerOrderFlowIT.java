@@ -1,0 +1,224 @@
+package com.genie.shipping;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.genie.common.domain.UserRole;
+import com.genie.common.error.BusinessException;
+import com.genie.common.error.ErrorCode;
+import com.genie.common.security.ClientInfo;
+import com.genie.order.order.application.AutoConfirmOrdersJob;
+import com.genie.payment.PaymentTestSupport;
+import com.genie.payment.cod.application.CodReconciliationService;
+import com.genie.payment.cod.application.CodRemittanceMatcher;
+import com.genie.payment.cod.application.CodStatementParser;
+import com.genie.payment.sepay.application.BankTransferMatcher;
+import com.genie.support.OrderTestData.Sku;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.TestPropertySource;
+
+/**
+ * Các ca C4 còn nợ (plan C4 H03.04, H05.04, H06.06, H07.04; plan sửa C4 S05.01, S05.02, S05.05, S05.06): từ chối đơn COD /
+ * online (hoàn tồn, ký quỹ), tự xác nhận 24 giờ, hành trình webhook (giao lại, giao xong, hoàn hàng), đối soát chặt.
+ * Cùng thuộc tính với {@link FulfillmentFlowIT} để dùng chung ngữ cảnh Spring.
+ */
+@TestPropertySource(properties = {"GHN_WEBHOOK_SECRET=c4-test", "CARRIER_MODE=stub"})
+class SellerOrderFlowIT extends PaymentTestSupport {
+
+    @Autowired AutoConfirmOrdersJob autoConfirm;
+    @Autowired CodRemittanceMatcher matcher;
+    @Autowired CodReconciliationService reconciliation;
+
+    private record Placed(long shop, long orderId, Sku sku, long total) {
+    }
+
+    private Placed placeCod(int stock) throws Exception {
+        long buyer = buyer();
+        long address = data.address(buyer, 79, "26740", true);
+        long shop = data.shop();
+        data.pickup(shop, 79, "26740");
+        Sku sku = data.sku(shop, 100_000, stock);
+        long session = Long.parseLong(json(place(buyer, address, "COD", addLine(buyer, sku.variantId(), 1))
+                .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+        long order = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ?", Long.class, session);
+        return new Placed(shop, order, sku, grandTotal(order));
+    }
+
+    private Placed placePaidOnline() throws Exception {
+        var p = placeOneShop("VNPAY", 200_000);
+        ipn(vnpayCallback(latestCode(p.sessionId()), p.amount(), true));
+        long order = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ?", Long.class,
+                p.sessionId());
+        assertThat(orderStatus(order)).isEqualTo("PAID");
+        return new Placed(p.a().vendorUserId(), order, p.a(), grandTotal(order));
+    }
+
+    private String seller(long shop) {
+        return "Bearer " + jwtService.issue(shop, UserRole.VENDOR, 1L).token();
+    }
+
+    private void step(Placed p, String action) throws Exception {
+        mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + action).header("Authorization", seller(p.shop())))
+                .andExpect(status().isOk());
+    }
+
+    private String handOver(Placed p) throws Exception {
+        step(p, "/confirm");
+        step(p, "/prepare");
+        return json(mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/shipments")
+                .header("Authorization", seller(p.shop())).header("Idempotency-Key", "k-" + p.orderId())
+                .contentType("application/json").content("{\"carrier\":\"GHN\"}"))   // mặc định hãng đề xuất là GHTK
+                .andExpect(status().isCreated()).andReturn(), "$.data.tracking_code");
+    }
+
+    private void webhook(String tracking, String status, Instant at) throws Exception {
+        mvc.perform(post("/api/v1/shipping/GHN/webhook/c4-test").contentType("application/json")
+                .content("{\"OrderCode\":\"" + tracking + "\",\"Status\":\"" + status + "\",\"Time\":\"" + at + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private String orderStatus(long order) {
+        return jdbc.queryForObject("SELECT status FROM orders WHERE id = ?", String.class, order);
+    }
+
+    private String escrowStatus(long order) {
+        return jdbc.queryForObject("SELECT status FROM escrow_ledgers WHERE order_id = ?", String.class, order);
+    }
+
+    private long grandTotal(long order) {
+        return jdbc.queryForObject("SELECT grand_total FROM orders WHERE id = ?", Long.class, order);
+    }
+
+    // ===== UC-LOG-16 3a — từ chối =====
+
+    @Test
+    void rejectingCodOrderRestocksAndClosesUncollectedEscrow() throws Exception {
+        Placed p = placeCod(8);
+        assertThat(data.stock(p.sku().variantId())).isEqualTo(7);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("PENDING_FUNDING");
+        mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/reject").header("Authorization", seller(p.shop()))
+                .contentType("application/json").content("{\"reason_code\":\"OUT_OF_STOCK\"}"))
+                .andExpect(status().isOk());
+        assertThat(orderStatus(p.orderId())).isEqualTo("CANCELLED_BY_VENDOR");
+        assertThat(data.stock(p.sku().variantId())).isEqualTo(8);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForObject("SELECT cancel_reason FROM orders WHERE id = ?", String.class, p.orderId()))
+                .isEqualTo("OUT_OF_STOCK");
+    }
+
+    @Test
+    void rejectingPaidOnlineOrderRestocksAndAsksStaffToRefund() throws Exception {
+        Placed p = placePaidOnline();
+        int stock = data.stock(p.sku().variantId());
+        mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/reject").header("Authorization", seller(p.shop()))
+                .contentType("application/json").content("{\"reason_code\":\"WRONG_PRICE\",\"note\":\"Sai giá\"}"))
+                .andExpect(status().isOk());
+        assertThat(data.stock(p.sku().variantId())).isEqualTo(stock + 1);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("HELD");   // C8 hoàn tiền
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_notifications WHERE title = ?", Integer.class,
+                "Đơn " + jdbc.queryForObject("SELECT order_code FROM orders WHERE id = ?", String.class, p.orderId())
+                        + " cần hoàn tiền")).isOne();
+    }
+
+    @Test
+    void cannotRejectAfterHandover() throws Exception {
+        Placed p = placeCod(5);
+        handOver(p);
+        mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/reject").header("Authorization", seller(p.shop()))
+                .contentType("application/json").content("{\"reason_code\":\"OUT_OF_STOCK\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GNE-ORD-4092"));
+    }
+
+    // ===== UC-LOG-16 3b — tự xác nhận =====
+
+    @Test
+    void autoConfirmsOnlyOrdersWaitingOver24Hours() throws Exception {
+        Placed old = placeCod(5);
+        Placed fresh = placeCod(5);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        jdbc.update("UPDATE orders SET created_at = ? WHERE id = ?", Timestamp.from(now.minusHours(25).toInstant()),
+                old.orderId());
+        jdbc.update("UPDATE orders SET created_at = ? WHERE id = ?", Timestamp.from(now.minusHours(23).toInstant()),
+                fresh.orderId());
+        for (int i = 0; i < 50 && "PENDING_PAYMENT".equals(orderStatus(old.orderId())); i++) {
+            autoConfirm.run();   // CSDL test dùng chung — có thể có đơn cũ của test khác xếp trước
+        }
+        assertThat(orderStatus(old.orderId())).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT auto_confirmed FROM orders WHERE id = ?", Boolean.class, old.orderId()))
+                .isTrue();
+        assertThat(orderStatus(fresh.orderId())).isEqualTo("PENDING_PAYMENT");
+    }
+
+    // ===== UC-LOG-03 — hành trình =====
+
+    @Test
+    void failedDeliveryIsRetriedThenDeliveredAndEscrowReleaseIsScheduled() throws Exception {
+        Placed p = placeCod(5);
+        String tracking = handOver(p);
+        Instant t = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        webhook(tracking, "picked", t);
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERING");
+        webhook(tracking, "delivery_fail", t.plusSeconds(60));
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERY_FAILED");
+        webhook(tracking, "picking", t.plusSeconds(30));                    // sự kiện cũ tới muộn — không kéo lùi
+        webhook(tracking, "delivering", t.plusSeconds(120));
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERING");
+        Instant delivered = t.plusSeconds(180);
+        webhook(tracking, "delivered", delivered);
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERED");
+        assertThat(jdbc.queryForObject("SELECT release_eligible_at FROM escrow_ledgers WHERE order_id = ?",
+                Timestamp.class, p.orderId()).toInstant()).isEqualTo(delivered.plus(Duration.ofDays(7)));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM shipment_events e JOIN shipment_trackings s "
+                + "ON s.id = e.shipment_id WHERE s.order_id = ?", Integer.class, p.orderId())).isEqualTo(5);
+    }
+
+    @Test
+    void returnedCodOrderRestocksAndClosesEscrow() throws Exception {
+        Placed p = placeCod(5);
+        String tracking = handOver(p);
+        Instant t = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        webhook(tracking, "picked", t);
+        webhook(tracking, "delivery_fail", t.plusSeconds(60));
+        webhook(tracking, "returned", t.plusSeconds(120));
+        assertThat(orderStatus(p.orderId())).isEqualTo("RETURNED_TO_VENDOR");
+        assertThat(data.stock(p.sku().variantId())).isEqualTo(5);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void unknownCarrierIsNotFound() throws Exception {
+        mvc.perform(post("/api/v1/shipping/DHL/webhook/c4-test").contentType("application/json")
+                .content("{\"OrderCode\":\"X\",\"Status\":\"picked\",\"Time\":\"2026-12-03T00:00:00Z\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    // ===== UC-LOG-03 luồng phụ — đối soát COD (Q1) =====
+
+    @Test
+    void reconciliationNeedsEveryLineMatchedEvenWhenBalanced() throws Exception {
+        Placed p = placeCod(5);
+        String tracking = handOver(p);
+        webhook(tracking, "delivered", clock.instant().truncatedTo(ChronoUnit.SECONDS));
+        long id = matcher.match(new BankTransferMatcher.Incoming(9_000_000 + p.orderId(), p.orderId(), "IN",
+                p.total() - 1_000 + 5_000, "GHN COD", "BANK-C4-" + p.orderId(), null, OffsetDateTime.now(clock),
+                null, null, null)).matchedId();
+        var lines = List.of(new CodStatementParser.Line(tracking, p.total(), 1_000),
+                new CodStatementParser.Line("GHN-KHONG-CO", 5_000, 0));
+        assertThat(reconciliation.preview(id, lines).totals().isBalanced()).isTrue();
+        var error = assertThrows(BusinessException.class,
+                () -> reconciliation.confirm(id, "cod.csv", lines, p.shop(), ClientInfo.system()));
+        assertThat(error.getErrorCode()).isEqualTo(ErrorCode.COD_UNBALANCED);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("PENDING_FUNDING");
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERED");
+    }
+}

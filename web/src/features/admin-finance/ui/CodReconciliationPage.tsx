@@ -21,7 +21,12 @@ import type { CodRemittanceDetail, Reconciliation, StatementLine } from '../doma
 
 const th = 'px-4 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-4 py-[11px] whitespace-nowrap';
-const RESULT_TONE = { MATCH: 'success', AMOUNT_MISMATCH: 'danger', NOT_FOUND: 'danger' } as const;
+const RESULT_TONE = {
+  ALREADY_RECONCILED: 'danger',
+  MATCH: 'success',
+  AMOUNT_MISMATCH: 'danger',
+  NOT_FOUND: 'danger',
+} as const;
 const MAX_CSV = 1024 * 1024;
 
 function Detail({ s }: { s: CodRemittanceDetail }) {

@@ -4,6 +4,8 @@
 // mục nav cuộn ngang (prototype responsive.css). Bỏ bảng "Mô phỏng KYC" (D5).
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useSellerOrders } from '@/features/seller-orders';
+import { isMocked } from '@/shared/config/env';
 import { signOut } from '@/features/auth';
 import { useSellerChatBadgeSync } from '@/features/chat';
 import {
@@ -38,6 +40,10 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
   const { t } = useT();
   const g = kycGroup(ctx.kycStatus);
   const chip = KYC_CHIP[g];
+  const newOrders = useSellerOrders(
+    { tab: 'NEW', size: 1 },
+    g === 'VERIFIED' && !isMocked('seller-orders'),
+  );
   return (
     <aside className="bg-[var(--side-bg,var(--ink-900))] flex flex-col sticky top-0 h-screen max-md:static max-md:h-auto">
       <div className="px-[18px] pt-4 pb-3.5">
@@ -64,7 +70,10 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
         {NAV.map((n) => {
           const on = n.section === active;
           const ok = sectionAllowed(n.section, ctx.kycStatus);
-          const badge = navBadge(n.section, ctx);
+          const badge =
+            n.section === 'orders' && !isMocked('seller-orders')
+              ? (newOrders.data?.counts.NEW ?? 0)
+              : navBadge(n.section, ctx);
           const label = t(`seller.shell.nav.${n.section}`);
           if (!ok)
             return (

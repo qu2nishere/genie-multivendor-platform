@@ -169,6 +169,8 @@
     "GNE-VND-4222": "Bật tự trả lời thì cần có nội dung.",
     "GNE-VND-4223": "Hồ sơ KYC còn thiếu giấy tờ.",
     "GNE-VND-4224": "Ngày mở lại phải trong 30 ngày tới.",
+    "GNE-LOG-4091": "Đơn đã có vận đơn.",
+    "GNE-LOG-4092": "Không có hãng phục vụ tuyến này.",
     "GNE-LOG-4221": "Bảng kê COD không cân.",
     "GNE-LOG-5021": "Hãng vận chuyển đang lỗi khi tạo vận đơn. Vui lòng thử lại.",
     "GNE-LOG-5022": "GHN đang lỗi khi đồng bộ kho lấy hàng. Vui lòng thử lại.",
@@ -2134,6 +2136,7 @@
   },
   "seller-orders": {
     "status": {
+      "RETURNS": "Hoàn hàng",
       "NEW": "Chờ xác nhận",
       "CONFIRMED": "Đã xác nhận",
       "PREPARING": "Đang chuẩn bị",
@@ -2142,6 +2145,11 @@
       "CANCELLED": "Đã hủy"
     },
     "shipment": {
+      "PICKED_UP": "Đã lấy hàng",
+      "FAILED": "Giao thất bại",
+      "RETURNING": "Đang hoàn hàng",
+      "RETURNED": "Đã hoàn hàng",
+      "LOST": "Thất lạc",
       "AWAITING_PICKUP": "Chờ lấy hàng",
       "IN_TRANSIT": "Đang trung chuyển",
       "OUT_FOR_DELIVERY": "Đang giao hàng",
@@ -2157,6 +2165,7 @@
     "tabs": {
       "label": "Lọc đơn theo trạng thái",
       "ALL": "Tất cả",
+      "RETURNS": "Hoàn hàng",
       "NEW": "Mới",
       "TO_PREPARE": "Chờ chuẩn bị",
       "DELIVERING": "Đang giao",
@@ -2207,6 +2216,7 @@
       }
     },
     "detail": {
+      "auto_confirmed": "Sàn tự xác nhận",
       "title": "Đơn {code}",
       "loading": "Chi tiết đơn",
       "placed": "Đặt",
@@ -4077,6 +4087,7 @@
       },
       "result": {
         "MATCH": "Khớp",
+        "ALREADY_RECONCILED": "Đã đối soát",
         "AMOUNT_MISMATCH": "Lệch số tiền",
         "NOT_FOUND": "Không tìm thấy vận đơn"
       },

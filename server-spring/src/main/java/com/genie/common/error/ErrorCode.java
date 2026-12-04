@@ -104,6 +104,11 @@ public enum ErrorCode {
     KYC_DOCUMENTS_MISSING("GNE-VND-4223", HttpStatus.UNPROCESSABLE_ENTITY, "Hồ sơ KYC còn thiếu giấy tờ."),
     PAYOUT_PENDING_WITHDRAWAL("GNE-WAL-4091", HttpStatus.CONFLICT, "Còn lệnh rút đang chờ, chưa thể xóa tài khoản nhận tiền."),
     PAYOUT_HOLDER_MISMATCH("GNE-WAL-4222", HttpStatus.UNPROCESSABLE_ENTITY, "Tên chủ tài khoản không khớp với CCCD."),
+    SELLER_ORDER_NOT_FOUND("GNE-ORD-4041", HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."),
+    SHIPMENT_EXISTS("GNE-LOG-4091", HttpStatus.CONFLICT, "Đơn hàng đã có vận đơn."),
+    NO_CARRIER("GNE-LOG-4092", HttpStatus.CONFLICT, "Không có hãng vận chuyển phù hợp."),
+    COD_UNBALANCED("GNE-LOG-4221", HttpStatus.UNPROCESSABLE_ENTITY, "Bảng kê COD chưa cân."),
+    CARRIER_FAILED("GNE-LOG-5021", HttpStatus.BAD_GATEWAY, "Hãng vận chuyển chưa phản hồi thành công."),
     GHN_SYNC_FAILED("GNE-LOG-5022", HttpStatus.BAD_GATEWAY, "GHN đang lỗi khi đồng bộ kho lấy hàng. Vui lòng thử lại."),
 
     // ===== Banner trang chủ (API_SPEC 11.16, 15 — UC-ADM-12) =====

@@ -159,6 +159,7 @@ genie:
     ai-timeout: 30s                # AI Worker không gọi lại sau 30 giây → chuyển duyệt tay (LLD 9.6)
     supplement-days: 7             # hạn bổ sung hồ sơ (UC-VND-04)
   shipping:
+    carrier-mode: ${CARRIER_MODE:stub}   # hãng vận chuyển (plan C4 D5): stub | http (chỉ GHN gọi thật; hãng khác luôn giả lập)
     ghn:
       token: ${GHN_TOKEN:}
       shop-id: ${GHN_SHOP_ID:}

@@ -1,5 +1,6 @@
 // Tài chính sàn (API_SPEC 11.6–11.9). Mock: lệnh rút / phiên COD ghi kho dùng chung (huy hiệu nav,
 // Tổng quan đổi theo); duyệt chi xong ghi bút toán PAYOUT_SETTLE, đối soát xong ghi ESCROW_IN vào sổ cái.
+import { ApiError } from '@/shared/api/errors';
 import { api, getPage, request } from '@/shared/api/http';
 import { mockDelay, mockFail, paginateCursor, USE_MOCK } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
@@ -10,7 +11,7 @@ import {
   type MockAdminWithdrawal,
 } from '@/shared/api/mock/admin';
 import type { CursorPage } from '@/shared/api/types';
-import { reconcile } from '../domain/cod.rules';
+import { canConfirm, reconcile } from '../domain/cod.rules';
 import {
   payoutTransferContent,
   withdrawalSummary,
@@ -267,7 +268,7 @@ export async function listAllLedger(f: LedgerQuery): Promise<LedgerEntry[]> {
 
 // ---------- 11.7 Đối soát COD ----------
 export async function listCodRemittances(): Promise<CodRemittance[]> {
-  if (USE_MOCK) {
+  if (isMocked('cod-remittances')) {
     await mockDelay(180);
     return adminCodStore.get().map(toCodRemittance);
   }
@@ -287,7 +288,7 @@ const codLookup = (code: string) => {
 };
 
 export async function getCodRemittance(id: number): Promise<CodRemittanceDetail> {
-  if (USE_MOCK) {
+  if (isMocked('cod-remittances')) {
     await mockDelay(150);
     const s = adminCodStore.get().find((x) => x.id === id);
     if (!s) mockFail('GNE-SYS-4040', { status: 404 });
@@ -321,18 +322,35 @@ export async function previewReconciliation(
   fileName: string,
   lines: StatementLine[],
 ): Promise<Reconciliation> {
-  if (USE_MOCK) {
+  if (isMocked('cod-remittances')) {
     await mockDelay(250);
     const s = adminCodStore.get().find((x) => x.id === id);
     if (!s) mockFail('GNE-SYS-4040', { status: 404 });
     return reconcile(lines, s.received_amount, codLookup);
   }
-  return toReconciliation(
-    await api.post<ReconciliationDto>(`/admin/cod-remittances/${id}/reconciliation-preview`, {
-      statement_file_name: fileName,
-      lines: lines.map(toLineDto),
-    }),
-  );
+  const form = new FormData();
+  const csv = [
+    'tracking_code,cod_amount,fee',
+    ...lines.map((l) => [l.trackingCode, l.amount, l.fee].join(',')),
+  ].join('\n');
+  form.append('file', new Blob([csv], { type: 'text/csv' }), fileName);
+  try {
+    return toReconciliation(
+      await api.post<ReconciliationDto>(
+        `/admin/cod-remittances/${id}/reconciliation-preview`,
+        form,
+      ),
+    );
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.code === 'GNE-LOG-4221' &&
+      Array.isArray(error.details.lines)
+    ) {
+      return toReconciliation(error.details as unknown as ReconciliationDto);
+    }
+    throw error;
+  }
 }
 
 export async function confirmReconciliation(
@@ -341,13 +359,13 @@ export async function confirmReconciliation(
   lines: StatementLine[],
   idempotencyKey: string,
 ): Promise<number> {
-  if (USE_MOCK) {
+  if (isMocked('cod-remittances')) {
     await mockDelay(300);
     const rows = adminCodStore.get();
     const s = rows.find((x) => x.id === id);
     if (!s) mockFail('GNE-SYS-4040', { status: 404 });
     const r = reconcile(lines, s.received_amount, codLookup);
-    if (!r.totals.balanced || r.totals.matchedCount === 0) mockFail('GNE-LOG-4221');
+    if (!canConfirm(r)) mockFail('GNE-LOG-4221');
     adminCodStore.set(
       rows.map((x) =>
         x.id === id
