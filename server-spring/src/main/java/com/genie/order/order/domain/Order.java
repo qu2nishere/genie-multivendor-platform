@@ -308,6 +308,30 @@ public class Order {
         this.paymentStatus = full ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;   // UI: "Đã hoàn một phần {refundedAmount}"
     }
 
+    /**
+     * Hoàn tiền cho đơn đã hủy (trạng thái cuối — không đổi {@code status}): chỉ cộng {@code refundedAmount} và cập nhật
+     * {@code paymentStatus} — UC-ORD-10 b4, UC-SUP-04 (plan C8 D17)
+     */
+    public void recordRefundAfterCancel(BigDecimal amount) {
+        if (this.status != OrderStatus.CANCELLED && this.status != OrderStatus.CANCELLED_BY_VENDOR && this.status != OrderStatus.AUTO_CANCELLED)
+            throw new IllegalStateException("Chỉ ghi hoàn sau hủy cho đơn đã hủy");
+        if (amount.signum() <= 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
+            throw new IllegalArgumentException("Số hoàn phải > 0 và tổng hoàn không vượt grandTotal");
+        this.refundedAmount = this.refundedAmount.add(amount);
+        this.paymentStatus = this.refundedAmount.compareTo(this.grandTotal) >= 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;
+    }
+
+    /**
+     * Tiền COD đã về sàn khi đơn đang trả hàng (không phải {@code DELIVERED} nên không {@link #markPaid}): ghi nhận tiền vào
+     * quỹ, giữ nguyên trạng thái trả hàng — UC-LOG-03, UC-SUP-01 (plan C8 D23)
+     */
+    public void recordCodCollected(OffsetDateTime now) {
+        if (!isCod() || this.deliveredAt == null) throw new IllegalStateException("Chỉ ghi nhận tiền COD của đơn đã giao");
+        this.paymentStatus = PaymentStatus.SUCCESS;
+        this.fundingStatus = FundingStatus.FUNDED;
+        this.fundedAt = now;
+    }
+
     /** Số tiền khách đã trả còn nằm lại ở đơn (sau các lần hoàn) — UC-SUP-04 */
     public BigDecimal netPaidAmount() {
         return this.grandTotal.subtract(this.refundedAmount);
