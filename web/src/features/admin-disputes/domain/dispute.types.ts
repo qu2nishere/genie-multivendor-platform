@@ -17,9 +17,17 @@ export interface GatewayRefund {
   gatewayRefundId: string | null;
   amount: number;
   status: RefundStatus;
-  createdAt: string;
+  /** Lệnh hoàn chưa tạo (đơn COD chờ đối soát tiền thu hộ — plan C8 D11) → null. */
+  createdAt: string | null;
   /** Đơn VietQR / COD: chuyển khoản tay tới tài khoản khách, nội dung TRRF… */
-  manualTransfer: { toAccount: string; transferContent: string } | null;
+  manualTransfer: {
+    toAccount: string;
+    transferContent: string;
+    /** COD chưa đối soát: chưa chuyển được (sàn chưa nhận tiền của khách). */
+    awaitingCodRemittance?: boolean;
+  } | null;
+  /** Mã / lời nhắn lỗi gần nhất của cổng (VNPay từ chối). */
+  failureReason?: string | null;
 }
 
 export interface Dispute {
@@ -36,6 +44,8 @@ export interface Dispute {
   shopEvidence: Media[];
   escrow: { id: number; status: EscrowStatus };
   refund: GatewayRefund | null;
+  /** Phán quyết gần nhất (null khi chưa lên sàn / đã mở lại) — quyết định nút "Mở lại" (plan C8 D14). */
+  outcome?: DisputeOutcome | null;
 }
 
 export type DisputeCounts = Record<DisputeStatus, number>;

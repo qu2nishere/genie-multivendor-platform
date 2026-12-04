@@ -1,9 +1,13 @@
 // Trả hàng phía shop (API_SPEC 10.4). Mock ghi kho dùng chung (Tổng quan đếm yêu cầu đang chờ).
 import { api } from '@/shared/api/http';
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import { sellerRefundsStore, type MockSellerRefund } from '@/shared/api/mock/seller';
 import { NEXT_STATUS, refundActions } from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
+
+/** Cờ PUBLIC_REAL_API `seller-refunds` (plan C8 D21). */
+const USE_MOCK = isMocked('seller-refunds');
 
 type RefundDto = MockSellerRefund;
 

@@ -2,10 +2,14 @@
 // dùng chung để trang đơn đọc lại trạng thái yêu cầu.
 import { api } from '@/shared/api/http';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import { activityStore, type MockRefund } from '@/shared/api/mock/activity';
 import { evidenceMissing, maskBank } from '../domain/refund.rules';
 import type { Bank, EvidenceRef, RefundInput, RefundRequest } from '../domain/refund.types';
+
+/** Cờ PUBLIC_REAL_API `refunds` (plan C8 D21). */
+const USE_MOCK = isMocked('refunds');
 
 /** Khối refund_request (7.2) — snake_case. */
 export interface RefundDto {
