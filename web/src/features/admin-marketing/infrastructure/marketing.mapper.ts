@@ -92,17 +92,18 @@ export const toCampaign = (d: FlashCampaignDto): FlashCampaign => ({
   startsAt: d.starts_at,
   endsAt: d.ends_at,
   status: d.status,
-  itemCount: d.item_count,
+  itemCount: d.item_count ?? 0,
 });
 
 export const toCampaignDetail = (d: FlashCampaignDetailDto): FlashCampaignDetail => ({
   ...toCampaign(d),
+  itemCount: d.item_count ?? d.items.length,
   maxItemsPerShop: d.max_items_per_shop,
   registrationDeadline: d.registration_deadline,
   items: d.items.map((i) => ({
     id: i.id,
     productId: i.product_id,
-    productName: i.product_name,
+    productName: i.variant_name ? `${i.product_name} — ${i.variant_name}` : i.product_name,
     shopName: i.shop_name,
     referencePrice: i.reference_price,
     flashPrice: i.flash_price,

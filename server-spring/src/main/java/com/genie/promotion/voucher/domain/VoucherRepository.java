@@ -1,10 +1,12 @@
 package com.genie.promotion.voucher.domain;
 
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,4 +26,12 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
             + "AND valid_from <= :now AND valid_to > :now AND used_count < usage_limit "
             + "AND (budget IS NULL OR total_discount_used < budget) ORDER BY vendor_id", nativeQuery = true)
     List<Long> findVendorIdsWithActiveShopVoucher(@Param("now") OffsetDateTime now);
+
+    /**
+     * Khóa các voucher của một lần đặt hàng ({@code SELECT … FOR UPDATE}) theo id TĂNG DẦN — hai phiên cùng dùng nhiều mã
+     * không deadlock (plan C6 D8, TS 10).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM Voucher v WHERE v.id IN :ids ORDER BY v.id")
+    List<Voucher> lockAllByIdOrdered(@Param("ids") Collection<Long> ids);
 }

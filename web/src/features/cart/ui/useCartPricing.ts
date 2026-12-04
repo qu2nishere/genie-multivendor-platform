@@ -8,7 +8,12 @@ import {
   loadCheckoutDraft,
   makeShipFn,
   saveCheckoutDraft,
+  SERVER_DISCOUNTS,
+  useServerPricing,
   useShipPolicies,
+  type AppliedVoucherRef,
+  type DiscountWarning,
+  type ServerPricing,
   type ShipQuoteScope,
 } from '@/features/checkout';
 import { useCoins } from '@/features/coins';
@@ -55,6 +60,71 @@ export interface CartPricing {
   /** Có hiện ô Voucher / Điểm (false khi nối checkout thật mà chưa có voucher — plan C2 D2). */
   discountsOn: boolean;
   addVoucher: (v: Voucher) => void;
+  /** Server tính giảm giá (API 6.8 — plan C6): Voucher Picker gọi 6.9 với phạm vi này. */
+  server: boolean;
+  pickerScope: ShipQuoteScope | null;
+  /** Bộ mã tốt nhất (server) — `null` khi bộ tính chạy ở client. */
+  best: { saving: number; selection: VoucherSelection } | null;
+  /** Mã khách chọn mà server không áp được. */
+  warnings: DiscountWarning[];
+  /** Thành tiền dòng theo `line.key` (đã tính giá Flash Sale) — chỉ khi server tính. */
+  lineTotals: Record<string, number> | null;
+  /** Giá Flash Sale của 1 đơn vị theo `line.key`. */
+  flashPrices: Record<string, number>;
+}
+
+/** Voucher tối thiểu dựng từ mã server báo đã áp (khi chưa có trong Kho / danh sách đã tải). */
+function stubVoucher(
+  ref: AppliedVoucherRef,
+  kind: Voucher['kind'],
+  shopId: number | null,
+): Voucher {
+  return {
+    id: ref.id,
+    code: ref.code,
+    kind,
+    shopId,
+    amountLabel: '',
+    label: ref.code,
+    conditionLabel: '',
+    type: kind === 'freeship' ? 'FREESHIP' : 'FIXED',
+    value: ref.discount,
+    cap: null,
+    minOrder: 0,
+    categories: null,
+    excluded: null,
+    validFrom: '',
+    expiresAt: '',
+    scopeLabel: '',
+    sponsorLabel: '',
+    content: '',
+    saved: false,
+    status: 'active',
+    usedCount: 0,
+    usageLimit: 0,
+  };
+}
+
+/** 6.8 (server) → bảng giá cùng hình dạng với bộ tính phía client. */
+function fromServer(s: ServerPricing, picked: CartLine[], vouchers: Voucher[]): PriceBreakdown {
+  const find = (ref: AppliedVoucherRef | null, kind: Voucher['kind']) =>
+    ref ? (vouchers.find((v) => v.id === ref.id) ?? stubVoucher(ref, kind, null)) : null;
+  return {
+    subtotal: s.subtotal,
+    shipping: s.shipping,
+    platformDiscount: s.platformDiscount,
+    freeshipDiscount: s.freeshipDiscount,
+    shopDiscount: s.shopDiscount,
+    shopByShop: s.shopByShop,
+    shipCutByShop: s.shipCutByShop,
+    perLine: Object.fromEntries(picked.map((l) => [l.key, s.platformByItem[l.id] ?? 0])),
+    pointsCap: s.coins.maxUsable,
+    pointsDiscount: s.coinDiscount,
+    discountTotal: s.shopDiscount + s.platformDiscount + s.freeshipDiscount + s.coinDiscount,
+    total: s.total,
+    platformVoucher: find(s.platformVoucher, 'platform'),
+    freeshipVoucher: find(s.freeshipVoucher, 'freeship'),
+  };
 }
 
 /**
@@ -70,6 +140,8 @@ export function useCartPricing(
   const session = useStore($session);
   const authed = session.status === 'authenticated';
   const discountsOn = DISCOUNTS_ENABLED;
+  /** Server tính giảm giá: cần đăng nhập + phạm vi dòng giỏ (plan C6 X08). */
+  const server = SERVER_DISCOUNTS && authed && !!scope;
   const vouchersQ = useMyVouchers(authed && discountsOn);
   const coinsQ = useCoins(authed && discountsOn);
   const policiesQ = useShipPolicies(allShopIds, authed ? scope : undefined);
@@ -91,23 +163,54 @@ export function useCartPricing(
     [vouchersQ.data, extra, policies, discountsOn],
   );
   const lines = useMemo(() => picked.map(toPricingLine), [picked]);
-  const ready = !authed || ((!discountsOn || vouchersQ.isSuccess) && policiesQ.isSuccess);
 
-  // Lựa chọn ban đầu: mã trong nháp (người dùng đã chọn) hoặc bộ mã giảm nhiều nhất
+  // Server tính trên đúng các dòng đang chọn (scope của phí ship có thể gồm dòng shop khác ở trang Giỏ).
+  // Lựa chọn `null` = để server tự chọn bộ tốt nhất (6.8 không gửi `vouchers`).
+  const pickedScope = useMemo<ShipQuoteScope | null>(
+    () =>
+      server && picked.length
+        ? {
+            cartItemIds: picked.map((l) => l.id).sort((a, b) => a - b),
+            addressId: scope?.addressId ?? null,
+          }
+        : null,
+    [server, picked, scope?.addressId],
+  );
+  const serverReq = useMemo(
+    () => (pickedScope ? { ...pickedScope, selection, useCoins: usePoints } : null),
+    [pickedScope, selection, usePoints],
+  );
+  const serverQ = useServerPricing(serverReq);
+  const serverData = server ? serverQ.data : undefined;
+
+  const ready = !authed
+    ? true
+    : server
+      ? !!serverData || !pickedScope
+      : (!discountsOn || vouchersQ.isSuccess) && policiesQ.isSuccess;
+
+  // Lựa chọn ban đầu: mã trong nháp (người dùng đã chọn) hoặc bộ mã giảm nhiều nhất (bộ tính phía client)
   useEffect(() => {
-    if (selection || !ready || lines.length === 0) return;
+    if (server || selection || !ready || lines.length === 0) return;
     const codes = loadCheckoutDraft().voucherCodes;
     setSel(codes ? selectionFromCodes(codes, ctx.vouchers) : bestVouchers(lines, ctx));
-  }, [ready, lines, ctx, selection]);
+  }, [server, ready, lines, ctx, selection]);
 
   const sel = useMemo<VoucherSelection>(
-    () => selection ?? { platform: null, freeship: null, shop: {} },
-    [selection],
+    () => selection ?? serverData?.applied ?? { platform: null, freeship: null, shop: {} },
+    [selection, serverData],
   );
-  const balance = discountsOn ? (coinsQ.data?.balance ?? 0) : 0;
+  const balance = discountsOn
+    ? serverData
+      ? serverData.coins.balance
+      : (coinsQ.data?.balance ?? 0)
+    : 0;
   const price = useMemo(
-    () => priceCart(lines, sel, ctx, { use: usePoints && discountsOn, balance }),
-    [lines, sel, ctx, usePoints, balance, discountsOn],
+    () =>
+      serverData
+        ? fromServer(serverData, picked, ctx.vouchers)
+        : priceCart(lines, sel, ctx, { use: usePoints && discountsOn, balance }),
+    [serverData, picked, lines, sel, ctx, usePoints, balance, discountsOn],
   );
 
   const setSelection = useCallback(
@@ -141,5 +244,23 @@ export function useCartPricing(
     estimatedShip: (shopId) => !!policies[shopId]?.estimated,
     discountsOn,
     addVoucher: (v) => setExtra((x) => [...x.filter((y) => y.id !== v.id), v]),
+    server,
+    pickerScope: pickedScope,
+    best: serverData?.best
+      ? { saving: serverData.best.extraSaving, selection: serverData.best.selection }
+      : null,
+    warnings: serverData?.warnings ?? [],
+    lineTotals: serverData
+      ? Object.fromEntries(
+          picked.map((l) => [l.key, serverData.lineTotalByItem[l.id] ?? l.price * l.qty]),
+        )
+      : null,
+    flashPrices: serverData
+      ? Object.fromEntries(
+          picked
+            .filter((l) => serverData.flashByItem[l.id])
+            .map((l) => [l.key, serverData.flashByItem[l.id].price]),
+        )
+      : {},
   };
 }

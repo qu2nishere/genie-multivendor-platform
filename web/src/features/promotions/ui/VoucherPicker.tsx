@@ -1,13 +1,18 @@
 // Chọn voucher (prototype VoucherPicker.jsx) — plan G10.13: danh sách cuộn mọi voucher đã lưu theo
 // nhóm; nhập mã để áp dụng; voucher chưa đủ điều kiện vẫn hiện, mờ, kèm lý do; chân hộp báo số tiền
 // tiết kiệm. mode "platform": một voucher sàn + một freeship; mode "shop": một voucher của shop.
+// Có `serverScope` (cờ `checkout-vouchers` — plan C6 D7): danh sách, điều kiện, lý do và số giảm lấy từ API 6.9.
 import { useEffect, useMemo, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatVND } from '@/shared/lib/format';
 import { Button, Icon, Modal, toast } from '@/shared/ui';
-import { useFindVoucher } from '../application/useVouchers';
+import {
+  useApplicableVouchers,
+  useFindVoucher,
+  useLookupVoucherCode,
+} from '../application/useVouchers';
 import { usableVouchers, voucherCheck, voucherDiscount } from '../domain/pricing.rules';
 import type {
   IneligibleReason,
@@ -15,7 +20,7 @@ import type {
   PricingLine,
   VoucherSelection,
 } from '../domain/pricing.types';
-import type { Voucher } from '../domain/voucher.types';
+import type { ApplicableVoucher, PickerScope, Voucher } from '../domain/voucher.types';
 
 export interface VoucherPickerProps {
   open: boolean;
@@ -30,6 +35,8 @@ export interface VoucherPickerProps {
   onConfirm: (next: VoucherSelection) => void;
   /** Voucher tìm được qua ô nhập mã (chưa có trong kho) — thêm vào bộ tính giá. */
   onFound?: (v: Voucher) => void;
+  /** Server tính giảm giá: dòng giỏ + địa chỉ để gọi 6.9 (`null` = bộ tính phía client). */
+  serverScope?: PickerScope | null;
 }
 
 const STUB: Record<Voucher['kind'], string> = {
@@ -50,16 +57,28 @@ export function VoucherPicker({
   ctx,
   onConfirm,
   onFound,
+  serverScope = null,
 }: VoucherPickerProps) {
   const { t, locale } = useT();
   const [draft, setDraft] = useState<VoucherSelection>(selection);
   const [code, setCode] = useState('');
   const find = useFindVoucher();
+  const lookup = useLookupVoucherCode();
+  const server = !!serverScope;
+  const serverQ = useApplicableVouchers(serverScope, mode, shopId, selection, open && server);
+  /** Mã nhập tay tìm được qua 6.9 (chưa có trong danh sách). */
+  const [found, setFound] = useState<ApplicableVoucher[]>([]);
+  const serverList = useMemo(() => {
+    const list = serverQ.data ?? [];
+    return [...list, ...found.filter((f) => !list.some((x) => x.voucher.id === f.voucher.id))];
+  }, [serverQ.data, found]);
+  const serverById = useMemo(() => new Map(serverList.map((a) => [a.voucher.id, a])), [serverList]);
 
   useEffect(() => {
     if (open) {
       setDraft(selection);
       setCode('');
+      setFound([]);
     }
     // chỉ chụp lựa chọn lúc mở hộp
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,11 +86,31 @@ export function VoucherPicker({
 
   const pool = useMemo(
     () =>
-      usableVouchers(ctx.vouchers).filter((v) =>
-        mode === 'shop' ? v.kind === 'shop' && v.shopId === shopId : v.kind !== 'shop',
-      ),
-    [ctx.vouchers, mode, shopId],
+      server
+        ? serverList.map((a) => a.voucher)
+        : usableVouchers(ctx.vouchers).filter((v) =>
+            mode === 'shop' ? v.kind === 'shop' && v.shopId === shopId : v.kind !== 'shop',
+          ),
+    [server, serverList, ctx.vouchers, mode, shopId],
   );
+  /** Kiểm một voucher: server (6.9) hoặc bộ tính phía client. */
+  const check = (v: Voucher): { ok: boolean; text: string; best: boolean } => {
+    if (server) {
+      const a = serverById.get(v.id);
+      if (!a) return { ok: false, text: '', best: false };
+      return {
+        ok: a.eligible,
+        text: a.eligible
+          ? ''
+          : locale === 'vi' && a.message
+            ? a.message
+            : t(`checkout.voucher.reason.${a.reason ?? 'NO_MATCHING_ITEMS'}`),
+        best: a.best,
+      };
+    }
+    const c = voucherCheck(v, lines, ctx, draft);
+    return { ok: c.ok, text: c.ok ? '' : reasonText(c.reason, c.minOrder), best: false };
+  };
   const q = code.trim().toLowerCase();
   const shown = q ? pool.filter((v) => `${v.code} ${v.label}`.toLowerCase().includes(q)) : pool;
 
@@ -97,6 +136,42 @@ export function VoucherPicker({
 
   const apply = async () => {
     if (!code.trim()) return;
+    if (server && serverScope) {
+      try {
+        const [a] = await lookup.mutateAsync({
+          scope: serverScope,
+          mode,
+          shopId,
+          selection: draft,
+          code,
+        });
+        const fits =
+          !!a &&
+          (mode === 'shop'
+            ? a.voucher.kind === 'shop' && a.voucher.shopId === shopId
+            : a.voucher.kind !== 'shop');
+        if (!a || !fits) {
+          toast.error(t('errors.GNE-VCH-4041'));
+          return;
+        }
+        if (!a.eligible) {
+          toast.error(
+            locale === 'vi' && a.message
+              ? a.message
+              : t(`checkout.voucher.reason.${a.reason ?? 'NO_MATCHING_ITEMS'}`),
+          );
+          return;
+        }
+        setFound((f) => [...f.filter((x) => x.voucher.id !== a.voucher.id), a]);
+        onFound?.(a.voucher);
+        if (!isOn(a.voucher)) toggle(a.voucher);
+        setCode('');
+        toast.success(t('promotions.picker.applied'));
+      } catch (e) {
+        toast.error(errorMessage(e, t));
+      }
+      return;
+    }
     try {
       const v = await find.mutateAsync(code);
       const fits = mode === 'shop' ? v.kind === 'shop' && v.shopId === shopId : v.kind !== 'shop';
@@ -119,11 +194,18 @@ export function VoucherPicker({
   };
 
   const chosen = [draft.platform, draft.freeship, ...Object.values(draft.shop)]
-    .map((id) => ctx.vouchers.find((v) => v.id === id))
+    .map((id) =>
+      server ? serverById.get(id ?? '')?.voucher : ctx.vouchers.find((v) => v.id === id),
+    )
     .filter((v): v is Voucher => !!v && (mode === 'shop' ? v.kind === 'shop' : v.kind !== 'shop'));
   const saving = chosen
     .filter((v) => v.kind !== 'freeship')
-    .reduce((n, v) => n + voucherDiscount(v, lines, ctx, draft), 0);
+    .reduce(
+      (n, v) =>
+        n +
+        (server ? (serverById.get(v.id)?.estimated ?? 0) : voucherDiscount(v, lines, ctx, draft)),
+      0,
+    );
   const hasFreeship = chosen.some((v) => v.kind === 'freeship');
 
   const section = (head: string, list: Voucher[]) =>
@@ -132,7 +214,7 @@ export function VoucherPicker({
         <h3 className="m-0 mb-2.5 font-bold text-sm text-strong">{head}</h3>
         <ul className="list-none m-0 p-0 flex flex-col gap-2.5">
           {list.map((v) => {
-            const c = voucherCheck(v, lines, ctx, draft);
+            const c = check(v);
             const on = isOn(v);
             return (
               <li key={v.id}>
@@ -161,7 +243,14 @@ export function VoucherPicker({
                       <span className="font-extrabold text-[17px]">{v.amountLabel}</span>
                     </span>
                     <span className="flex-1 min-w-0 px-3.5 py-2.5">
-                      <span className="block font-bold text-sm text-strong">{v.label}</span>
+                      <span className="flex items-center gap-1.5 font-bold text-sm text-strong">
+                        {v.label}
+                        {c.best && (
+                          <span className="px-1.5 py-px rounded-sm bg-primary-tint text-primary text-[11px] font-semibold">
+                            {t('promotions.picker.best')}
+                          </span>
+                        )}
+                      </span>
                       <span className="block text-xs text-muted mt-0.5">
                         {v.conditionLabel} · {v.scopeLabel}
                       </span>
@@ -202,10 +291,10 @@ export function VoucherPicker({
                       </span>
                     </span>
                   </span>
-                  {!c.ok && (
+                  {!c.ok && c.text && (
                     <span className="flex items-center gap-1.5 bg-amber-50 text-amber-600 px-3 py-1.5 text-xs">
                       <Icon name="info" size={13} />
-                      {reasonText(c.reason, c.minOrder)}
+                      {c.text}
                     </span>
                   )}
                 </button>
@@ -241,13 +330,17 @@ export function VoucherPicker({
             type="submit"
             variant="secondary"
             disabled={!code.trim()}
-            loading={find.isPending}
+            loading={find.isPending || lookup.isPending}
           >
             {t('common.action.apply')}
           </Button>
         </form>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {shown.length === 0 ? (
+          {server && serverQ.isPending ? (
+            <div className="grid place-items-center gap-2.5 py-12 text-subtle" aria-busy="true">
+              <Icon name="ticket" size={40} />
+            </div>
+          ) : shown.length === 0 ? (
             <div className="grid place-items-center gap-2.5 py-12 text-subtle">
               <Icon name="ticket" size={40} />
               <span>{t('promotions.picker.empty')}</span>

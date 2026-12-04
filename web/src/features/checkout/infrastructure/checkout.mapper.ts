@@ -4,6 +4,7 @@ import type {
   PlaceOrderInput,
 } from '../domain/checkout.types';
 import type { CheckoutSessionDto, PaymentDto, PlaceOrderDto } from './checkout.dto';
+import { toSelectionDto } from './pricing.mapper';
 
 /**
  * Khối payment → hướng dẫn thanh toán. Cổng chưa trả liên kết / mã QR (cổng giả lập trước chuỗi C3) → null: giao diện
@@ -54,17 +55,33 @@ export const toCheckoutSession = (d: CheckoutSessionDto): CheckoutSession => ({
   paymentStatus: d.payment?.status ?? null,
 });
 
-/** @param withDiscounts false khi backend chưa áp voucher / Điểm (plan C2 D2) → không gửi mã voucher của mock. */
-export const toPlaceOrderDto = (i: PlaceOrderInput, withDiscounts = true): PlaceOrderDto => ({
+/**
+ * @param withDiscounts false khi backend chưa áp voucher / Điểm (plan C2 D2) → không gửi mã voucher của mock.
+ * @param numericIds true khi server tính giảm giá (C6) → id voucher dạng số (bỏ mã không phải số).
+ */
+export const toPlaceOrderDto = (
+  i: PlaceOrderInput,
+  withDiscounts = true,
+  numericIds = false,
+): PlaceOrderDto => ({
   cart_item_ids: i.cartItemIds,
   address_id: i.addressId,
-  vouchers: withDiscounts
-    ? {
-        platform_voucher_id: i.vouchers.platformId,
-        freeship_voucher_id: i.vouchers.freeshipId,
-        shop_vouchers: i.vouchers.shop.map((s) => ({ shop_id: s.shopId, voucher_id: s.voucherId })),
-      }
-    : null,
+  vouchers: !withDiscounts
+    ? null
+    : numericIds
+      ? toSelectionDto({
+          platform: i.vouchers.platformId,
+          freeship: i.vouchers.freeshipId,
+          shop: Object.fromEntries(i.vouchers.shop.map((s) => [s.shopId, s.voucherId])),
+        })
+      : {
+          platform_voucher_id: i.vouchers.platformId,
+          freeship_voucher_id: i.vouchers.freeshipId,
+          shop_vouchers: i.vouchers.shop.map((s) => ({
+            shop_id: s.shopId,
+            voucher_id: s.voucherId,
+          })),
+        },
   use_coins: withDiscounts && i.useCoins,
   notes: i.notes.map((n) => ({ shop_id: n.shopId, note: n.note })),
   payment_method: i.paymentMethod,

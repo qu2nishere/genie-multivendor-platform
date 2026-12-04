@@ -121,6 +121,25 @@ public enum ErrorCode {
     ALREADY_CHECKED_IN("GNE-PRO-4091", HttpStatus.CONFLICT, "Hôm nay bạn đã điểm danh rồi."),
     REWARD_ALREADY_HELD("GNE-PRO-4092", HttpStatus.CONFLICT, "Bạn đang có voucher này trong Kho Voucher."),
     INSUFFICIENT_COINS("GNE-PRO-4222", HttpStatus.UNPROCESSABLE_ENTITY, "Bạn không đủ Điểm để thực hiện."),
+    /** Số dư Điểm lệch băm — tạm khóa dùng Điểm, đã báo đội vận hành (UC-PRO-10; plan C6 D9). */
+    COINS_LOCKED("GNE-PRO-4225", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Vui lòng bỏ chọn Điểm để đặt hàng."),
+
+    // ===== Flash Sale (API_SPEC 5.16, 10.7, 11.15, 15 — UC-PRO-05, UC-PRO-06; plan C6 D12–D17) =====
+    /** Giá Flash không thấp hơn ≥ 15% giá bán / số suất ngoài 1..tồn khả dụng. */
+    FLASH_SALE_PRICE_INVALID("GNE-PRO-4221", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Giá Flash phải thấp hơn ít nhất 15% giá bán và số suất từ 1 tới tồn kho."),
+    FLASH_SALE_REGISTRATION_CLOSED("GNE-PRO-4223", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Đã hết hạn đăng ký hoặc vượt số sản phẩm tối đa của chiến dịch."),
+    FLASH_SALE_NO_APPROVED_ITEMS("GNE-PRO-4224", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Chiến dịch chưa có sản phẩm nào được duyệt."),
+    /** Người mua đã giữ / mua suất của sản phẩm này trong chiến dịch (1 suất / người). */
+    FLASH_SALE_ALREADY_CLAIMED("GNE-PRO-4093", HttpStatus.CONFLICT,
+            "Bạn đã mua suất Flash Sale của sản phẩm này rồi."),
+    /** Khung giờ chiến dịch sàn chồng với chiến dịch khác chưa kết thúc. */
+    FLASH_SALE_OVERLAP("GNE-PRO-4094", HttpStatus.CONFLICT, "Khung giờ trùng với chiến dịch Flash Sale khác."),
+    /** Thao tác chỉ làm được ở trạng thái khác ({@code details.status}). */
+    FLASH_SALE_STATE("GNE-PRO-4095", HttpStatus.CONFLICT, "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này."),
 
     // ===== Voucher (API_SPEC 3.14, 5.13, 10.7, 11.14, 15 — UC-PRO-01/02/03; plan 2026-11-26 voucher V02.01) =====
     VOUCHER_NOT_FOUND("GNE-VCH-4041", HttpStatus.NOT_FOUND, "Mã voucher không tồn tại hoặc đã hết hạn."),

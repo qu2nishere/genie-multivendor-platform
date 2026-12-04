@@ -30,10 +30,11 @@ public class CheckoutController {
         this.responses = responses;
     }
 
-    @Operation(summary = "UC-ORD-04 — Tính giá giỏ hàng & thanh toán (tách đơn theo shop)",
+    @Operation(summary = "UC-ORD-04, UC-PRO-04, UC-PRO-10 — Tính giá giỏ hàng & thanh toán (voucher, Điểm, tách đơn)",
             description = "address_id trống → địa chỉ mặc định; không có địa chỉ → address = null, shipping_fee = null. "
                     + "Dòng của người khác bị bỏ qua. Phí ship UC-ORD-06 (is_estimated_fee khi dùng bảng dự phòng). "
-                    + "Chưa áp voucher / Điểm (C6): các khoản giảm = 0.")
+                    + "Voucher Shop → Sàn → Freeship + Điểm (UC-PRO-04, PRO-10): vouchers trống → tự chọn bộ tốt nhất; "
+                    + "giá Flash Sale cho 1 đơn vị (UC-PRO-06).")
     @PostMapping("/preview")
     public ResponseEntity<ApiResponse<PreviewResponse>> preview(@CurrentUser AuthUser me,
                                                                 @Valid @RequestBody PreviewRequest req) {

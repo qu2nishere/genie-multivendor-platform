@@ -1,19 +1,25 @@
 package com.genie.order.checkout.api;
 
 import com.genie.auth.address.application.AddressSnapshot;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.AppliedVoucher;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.Discounts;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.LineAllocation;
 import com.genie.order.checkout.application.CheckoutPricer;
 import com.genie.order.checkout.application.CheckoutPricer.Priced;
 import com.genie.order.checkout.application.CheckoutPricer.PricedItem;
 import com.genie.order.checkout.application.CheckoutPricer.PricedShop;
 import com.genie.vendor.shop.application.ShopFacade.ShopMiniView;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Phản hồi {@code POST /me/checkout/preview} (API_SPEC 6.8; plan C2 O06.04). Trước chuỗi C6: các khoản giảm = 0,
- * {@code vouchers_applied} / {@code best_selection} / {@code coins} = {@code null} (D2).
+ * Phản hồi {@code POST /me/checkout/preview} (API_SPEC 6.8; plan C2 O06.04, plan C6 D2–D9, D16). Không có cổng giảm
+ * giá thật → {@code vouchers_applied} / {@code best_selection} / {@code coins} = {@code null}.
  */
-public record PreviewResponse(Address address, List<Shop> shops, Object vouchersApplied, Object bestSelection,
-                              Object coins, Summary summary) {
+public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied vouchersApplied,
+                              BestSelection bestSelection, Coins coins, List<Warning> warnings, boolean capped,
+                              Summary summary) {
 
     /** {@code $Address} rút gọn từ ảnh chụp sổ địa chỉ (địa giới 2 cấp). */
     public record Address(long id, String recipientName, String phoneNumber, Region province, Ward ward,
@@ -26,14 +32,40 @@ public record PreviewResponse(Address address, List<Shop> shops, Object vouchers
     public record Ward(String code, String name) {
     }
 
+    /** Ưu đãi Flash Sale của dòng: 1 đơn vị giá {@code flash_price}. */
+    public record FlashSale(long flashPrice, int quantity, int remaining, OffsetDateTime endsAt) {
+    }
+
     public record Item(long cartItemId, long variantId, String productName, String imageUrl, String variantName,
-                       long unitPrice, int quantity, long platformDiscount, boolean isAvailable,
-                       String unavailableReason) {
+                       long unitPrice, int quantity, long lineTotal, long shopDiscount, long platformDiscount,
+                       long coinDiscount, FlashSale flashSale, boolean isAvailable, String unavailableReason) {
+    }
+
+    public record VoucherRef(long id, String code, long discount) {
     }
 
     public record Shop(ShopMiniView shop, List<Item> items, long subtotal, Long shippingFee, Long baseShippingFee,
                        Long freeShipThreshold, boolean isFreeShippingByShop, boolean isEstimatedFee,
-                       Object shopVoucher, long freeshipDiscount, long platformDiscount, long total) {
+                       VoucherRef shopVoucher, long shopDiscount, long freeshipDiscount, long platformDiscount,
+                       long coinDiscount, long total) {
+    }
+
+    public record VouchersApplied(VoucherRef platform, VoucherRef freeship) {
+    }
+
+    public record ShopVoucherChoice(long shopId, long voucherId) {
+    }
+
+    public record Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucherChoice> shopVouchers) {
+    }
+
+    public record BestSelection(boolean isCurrentBest, long extraSaving, Selection vouchers) {
+    }
+
+    public record Coins(int balance, long maxUsable, long applied) {
+    }
+
+    public record Warning(long voucherId, String code, String reason, String message) {
     }
 
     public record Summary(long subtotal, long shippingTotal, long platformDiscount, long freeshipDiscount,
@@ -41,9 +73,18 @@ public record PreviewResponse(Address address, List<Shop> shops, Object vouchers
     }
 
     static PreviewResponse of(Priced p) {
-        List<Shop> shops = p.shops().stream().map(PreviewResponse::shop).toList();
+        Discounts d = p.discounts();
+        List<Shop> shops = p.shops().stream().map(s -> shop(s, d)).toList();
         CheckoutPricer.Summary s = p.summary();
-        return new PreviewResponse(address(p.address()), shops, null, null, null,
+        VouchersApplied applied = d.platform() == null && d.freeship() == null ? null
+                : new VouchersApplied(ref(d.platform()), ref(d.freeship()));
+        BestSelection best = d.best() == null ? null
+                : new BestSelection(d.best().isCurrentBest(), d.best().extraSaving(), selection(d.best().vouchers()));
+        Coins coins = d.coins() == null ? null
+                : new Coins(d.coins().balance(), d.coins().maxUsable(), d.coins().applied());
+        List<Warning> warnings = d.warnings().stream()
+                .map(w -> new Warning(w.voucherId(), w.code(), w.reason(), w.message())).toList();
+        return new PreviewResponse(address(p.address()), shops, applied, best, coins, warnings, d.capped(),
                 new Summary(s.subtotal(), s.shippingTotal(), s.platformDiscount(), s.freeshipDiscount(),
                         s.shopDiscount(), s.coinDiscount(), s.grandTotal(), s.orderCount(), s.itemCount()));
     }
@@ -56,15 +97,27 @@ public record PreviewResponse(Address address, List<Shop> shops, Object vouchers
                 new Ward(a.wardCode(), a.ward()), a.addressLine(), a.deliveryNote(), a.fullAddress());
     }
 
-    private static Shop shop(PricedShop s) {
-        List<Item> items = s.items().stream().map(PreviewResponse::item).toList();
-        return new Shop(CheckoutPricer.mini(s), items, s.subtotal(), s.shippingFee(), s.baseShippingFee(),
-                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), null, s.freeshipDiscount(),
-                s.platformDiscount(), s.total());
+    private static VoucherRef ref(AppliedVoucher v) {
+        return v == null ? null : new VoucherRef(v.id(), v.code(), v.discount());
     }
 
-    private static Item item(PricedItem i) {
+    private static Selection selection(CheckoutDiscountPolicy.Selection s) {
+        return s == null ? null : new Selection(s.platformVoucherId(), s.freeshipVoucherId(),
+                s.shopVouchers().stream().map(v -> new ShopVoucherChoice(v.shopId(), v.voucherId())).toList());
+    }
+
+    private static Shop shop(PricedShop s, Discounts d) {
+        List<Item> items = s.items().stream().map(i -> item(i, d.forLine(i.cartItemId()))).toList();
+        return new Shop(CheckoutPricer.mini(s), items, s.subtotal(), s.shippingFee(), s.baseShippingFee(),
+                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), ref(s.shopVoucher()), s.shopDiscount(),
+                s.freeshipDiscount(), s.platformDiscount(), s.coinDiscount(), s.total());
+    }
+
+    private static Item item(PricedItem i, LineAllocation a) {
+        FlashSale flash = i.flashUnits() == 0 ? null
+                : new FlashSale(i.flash().price(), i.flashUnits(), i.flash().remaining(), i.flash().endsAt());
         return new Item(i.cartItemId(), i.variantId(), i.productName(), i.imageUrl(), i.variantName(), i.unitPrice(),
-                i.quantity(), 0, i.isAvailable(), i.unavailableReason());
+                i.quantity(), i.lineTotal(), a.shopDiscount(), a.platformDiscount(), a.coinDiscount(), flash,
+                i.isAvailable(), i.unavailableReason());
     }
 }

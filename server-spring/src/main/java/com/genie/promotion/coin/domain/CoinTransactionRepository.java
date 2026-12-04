@@ -42,4 +42,14 @@ public interface CoinTransactionRepository extends JpaRepository<CoinTransaction
 
     /** Lô đã có dòng hết hạn tham chiếu tới chưa (job chạy lại không trừ thêm). */
     boolean existsByUserIdAndTypeAndReferenceId(Long userId, CoinTransactionType type, String referenceId);
+
+    /** Mọi dòng trừ của người dùng, theo id tăng dần (dựng lại lô đã tiêu khi hoàn — plan C6 X05.02). */
+    @Query("SELECT t FROM CoinTransaction t WHERE t.userId = :userId AND t.amount < 0 ORDER BY t.id")
+    List<CoinTransaction> findDebits(@Param("userId") Long userId);
+
+    /** Tổng đã hoàn cho một lần trừ (các dòng {@code ORDER_REFUND} có reference bắt đầu bằng {@code prefix}). */
+    @Query("""
+            SELECT coalesce(sum(t.amount), 0) FROM CoinTransaction t WHERE t.userId = :userId
+              AND t.type = com.genie.promotion.coin.domain.CoinTransactionType.ORDER_REFUND AND t.referenceId LIKE concat(:prefix, '%')""")
+    long sumRefunded(@Param("userId") Long userId, @Param("prefix") String prefix);
 }

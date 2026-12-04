@@ -3259,6 +3259,8 @@ Dự án chọn 4 bảng tường minh: mỗi bảng có FK đúng đắn, DB t�
 ## 4.5. `FlashSaleCampaign` — Chiến dịch Flash Sale
 Bảng: `flash_sale_campaigns`
 
+> **Bổ sung C6 (V30 — plan C6 D12, D14; 2026-12-03):** `LocalDate registrationDeadline` (`registration_deadline DATE`, NULLABLE cho bản ghi cũ — shop đăng ký được khi chiến dịch `DRAFT` và chưa qua hết ngày này theo giờ VN), `Integer maxItemsPerShop` (`max_items_per_shop INT NOT NULL DEFAULT 20`, CHECK 1–100). Phương thức mới `isRegistrationOpen(LocalDate today)`; `schedule()` không còn đếm `items` (service kiểm ≥ 1 item `APPROVED` → `GNE-PRO-4224`). Index `idx_flash_sale_campaigns_status_starts (status, starts_at)`.
+
 ```java
 @Entity
 @Table(name = "flash_sale_campaigns")
@@ -3326,6 +3328,8 @@ public class FlashSaleCampaign {
 
 ## 4.6. `FlashSaleItem` — Sản phẩm trong Flash Sale
 Bảng: `flash_sale_items`
+
+> **Bổ sung C6 (V30 — plan C6 D13, D14, D17; 2026-12-03):** Flash Sale theo **biến thể** — `Long productVariantId` (`product_variant_id`, FK `product_variants`, NULLABLE cho bản ghi cũ; UNIQUE `uk_flash_sale_items_campaign_variant (campaign_id, product_variant_id)`), `Long vendorId` (`vendor_id`, FK `users` — chủ shop đăng ký), `String reviewNote` (`review_note VARCHAR(500)`). CHECK `ck_flash_sale_items_counts`: `reserved_count + sold_count ≤ flash_stock`, không âm. `validateAgainst(int)` so với tồn khả dụng của **biến thể**; thêm `static meetsDiscountRule(flashPrice, referencePrice)` (giá Flash ≤ 85% giá tham chiếu = giá bán hiện tại), `static maxFlashPrice(referencePrice)`, `capStockTo(int available)` (hạ suất khi mở bán). Giữ / chốt / nhả suất làm bằng `UPDATE … WHERE flash_stock − sold_count − reserved_count ≥ 1` trong `FlashSaleSlots` (không nạp entity).
 
 ```java
 @Entity
@@ -3486,6 +3490,8 @@ public class UserCoin {
 ## 4.8. `CoinTransaction` — Lịch sử biến động Điểm
 Bảng: `coin_transactions`
 
+> **Dùng ở C6 (UC-PRO-10; plan C6 D9, D10):** đặt hàng ghi **một** dòng `USED_AT_CHECKOUT` âm cho cả phiên, `reference_id = "checkout:{sessionId}"`. Hủy đơn / phiên hết hạn ghi `ORDER_REFUND` dương, `reference_id = "checkout:{sessionId}:order:{orderId}"` (idempotent theo đơn) và **giữ hạn lô gốc**: dựng lại theo FEFO các lô mà dòng trừ đã tiêu (`CoinLots.slicesOfDebit`), mỗi phần thành một lô có `expires_at` cũ (lô đã quá hạn sẽ bị job hết hạn trừ như thường).
+
 ```java
 @Entity
 @Table(name = "coin_transactions")
@@ -3632,6 +3638,33 @@ nếu lastCheckinAt cũ hơn hôm qua       → streakCount = 1  (đứt chuỗi
 
 **f) `ORDER_REFUND` — hoàn Điểm khi huỷ đơn**
 Khách tiêu 500 Điểm cho đơn hàng, sau đó đơn bị huỷ → phải **trả lại 500 Điểm**. Nếu không có loại giao dịch này, khách mất Điểm oan và sẽ khiếu nại. Đây là ví dụ điển hình cho thấy mọi luồng "tiêu" đều phải có luồng "hoàn" tương ứng.
+
+---
+
+## 4.10. `FlashSalePurchase` — Suất Flash Sale của người mua *(mới — C6, V30)*
+Bảng: `flash_sale_purchases`
+
+```java
+@Entity
+@Table(name = "flash_sale_purchases")
+public class FlashSalePurchase {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;                          // Khoá chính
+    @Column(nullable = false) private Long campaignId;         // FK → flash_sale_campaigns.id
+    @Column(nullable = false) private Long flashSaleItemId;    // FK → flash_sale_items.id
+    @Column(nullable = false) private Long productVariantId;   // FK → product_variants.id
+    @Column(nullable = false) private Long userId;             // FK → users.id — người mua
+    @Column(nullable = false) private Long checkoutSessionId;  // FK → checkout_sessions.id — phiên giữ suất
+    @Column(nullable = false) private Long orderId;            // FK → orders.id — đơn con chứa dòng giá Flash
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
+    private FlashSalePurchaseStatus status;   // RESERVED (chờ thanh toán) / SOLD (đã trả / COD) / RELEASED (hết hạn / hủy)
+    @CreationTimestamp private OffsetDateTime createdAt;
+    @UpdateTimestamp   private OffsetDateTime updatedAt;
+}
+```
+- UNIQUE một phần `uk_flash_sale_purchases_item_user (flash_sale_item_id, user_id) WHERE status <> 'RELEASED'` — **1 suất / người / sản phẩm / chiến dịch** (UC-PRO-06); giữ bằng `INSERT … ON CONFLICT DO NOTHING` (trùng → `409 GNE-PRO-4093`).
+- Index `(checkout_session_id)`, `(order_id)` — chốt suất theo phiên khi thanh toán, nhả theo phiên / đơn khi hết hạn / hủy.
+- Enum mới `FlashSalePurchaseStatus { RESERVED, SOLD, RELEASED }` (Phụ lục A).
 
 ---
 
@@ -4135,6 +4168,8 @@ Trong JPA: `@JoinColumn(name = "vendor_id", referencedColumnName = "id")`. Chọ
 ## 5.3. `OrderItem` — Dòng sản phẩm trong đơn
 Bảng: `order_items`
 
+> **Phân bổ giảm giá (C6 — plan C6 D3, N5; 2026-12-03):** `shopDiscount` / `platformDiscount` / `coinDiscount` = phần của dòng, chia theo tỷ lệ thành tiền trong tập dòng **thuộc phạm vi** của mã (Điểm: theo tiền còn lại sau voucher), làm tròn xuống, phần dư dồn dòng lớn nhất — tổng các dòng đúng bằng số giảm của đơn. `proratedDiscount = shop + platform + coin`; `grossAmount = lineTotal − shopDiscount` (cơ sở hoa hồng); `vendorReceivable = grossAmount − commissionAmount` (giảm do sàn / Điểm không trừ tiền shop). Dòng giỏ được giá Flash Sale tách **2 dòng đơn** cùng biến thể: 1 × giá Flash + (số lượng − 1) × giá thường.
+
 ```java
 @Entity
 @Table(name = "order_items")
@@ -4258,6 +4293,8 @@ Lưu ý tinh tế: hoa hồng **không** tính trên `platformDiscount`. Nghĩa 
 
 ## 5.4. `OrderDiscount` — Chi tiết các mã đã áp cho đơn
 Bảng: `order_discounts`
+
+> **Ghi ở C6 (plan C6 D8; 2026-12-03):** mỗi đơn con một dòng / mã có phần giảm > 0 (`discountAmount` = phần đã phân bổ cho đơn đó) + một dòng Điểm (`voucherType = NULL`, `voucherId = NULL`, `fundedBy = PLATFORM`). Voucher đồng tài trợ ghi **một** dòng `fundedBy = CO_SPONSOR` — chuỗi C3 tách theo `platform_share_percent` khi ghi sổ. Hoàn lượt khi hủy đọc tổng `discountAmount` theo mã của các đơn con.
 
 ```java
 @Entity

@@ -1,5 +1,6 @@
 // Quy tắc trang thanh toán — TS thuần (plan G10.16, G10.19).
 import { HOLD_MINUTES, type CheckoutSession, type PaymentMethod } from './checkout.types';
+import type { DiscountSelection } from './discount.types';
 
 /** Hạn giữ chỗ tính từ lúc bắt đầu (ms epoch). */
 export const holdDeadline = (startedAt: number): number => startedAt + HOLD_MINUTES * 60_000;
@@ -32,6 +33,24 @@ export function outOfStockIds(details: unknown): number[] {
  */
 export const hasStaleCartItems = (fieldErrors: readonly { field: string }[]): boolean =>
   fieldErrors.some((f) => f.field === 'cart_item_ids');
+
+/** Lỗi 422 GNE-VCH-4221 khi đặt hàng → id voucher vừa hết hiệu lực (`details.voucher_id`; plan C6 D11). */
+export function droppedVoucherId(details: unknown): string | null {
+  if (!details || typeof details !== 'object') return null;
+  const id = (details as { voucher_id?: unknown }).voucher_id;
+  return typeof id === 'number' || (typeof id === 'string' && id) ? String(id) : null;
+}
+
+/** Bỏ một voucher khỏi lựa chọn (mọi tầng). */
+export function withoutVoucher(s: DiscountSelection, voucherId: string): DiscountSelection {
+  const shop: Record<number, string> = {};
+  for (const [k, v] of Object.entries(s.shop)) if (v !== voucherId) shop[Number(k)] = v;
+  return {
+    platform: s.platform === voucherId ? null : s.platform,
+    freeship: s.freeship === voucherId ? null : s.freeship,
+    shop,
+  };
+}
 
 /** Kết quả hiển thị ở /checkout/result (chỉ đọc trạng thái, không đổi đơn — TS 10.3). */
 export type ResultView = 'success' | 'pending' | 'failed';
