@@ -36,6 +36,12 @@ public class FlashSaleCampaign {
     @Column(nullable = false)
     private Integer maxProducts = 20;         // Số sản phẩm tối đa được tham gia (mặc định 20)
 
+    private LocalDate registrationDeadline;   // NULLABLE (bản ghi cũ) — hạn shop đăng ký, hết ngày đó (giờ VN) là đóng — V30, plan C6 D12
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer maxItemsPerShop = 20;     // Số sản phẩm tối đa MỖI SHOP được đăng ký (API 11.15) — V30, plan C6 D12
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private FlashSaleStatus status;           // DRAFT / SCHEDULED / ACTIVE / ENDED
@@ -51,11 +57,15 @@ public class FlashSaleCampaign {
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
-    /** Lên lịch (sau khi duyệt) — UC-PRO-05 */
+    /** Lên lịch (sau khi duyệt; service đã kiểm ≥ 1 sản phẩm được duyệt) — UC-PRO-05 */
     public void schedule() {
         if (this.status != FlashSaleStatus.DRAFT) throw new IllegalStateException("Chỉ lên lịch bản nháp");
-        if (this.items.size() > this.maxProducts) throw new IllegalStateException("Vượt số sản phẩm tối đa");
         this.status = FlashSaleStatus.SCHEDULED;
+    }
+
+    /** Còn nhận shop đăng ký: bản nháp và chưa qua hết ngày hạn đăng ký ({@code today} theo giờ VN) — UC-PRO-05 b2 */
+    public boolean isRegistrationOpen(LocalDate today) {
+        return this.status == FlashSaleStatus.DRAFT && (this.registrationDeadline == null || !today.isAfter(this.registrationDeadline));
     }
 
     /** Cron mở bán khi now ≥ startsAt — UC-PRO-05 */
