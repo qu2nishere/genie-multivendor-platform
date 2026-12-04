@@ -126,7 +126,8 @@ class SellerOrderFlowIT extends PaymentTestSupport {
         assertThat(data.stock(p.sku().variantId())).isEqualTo(stock + 1);
         assertThat(escrowStatus(p.orderId())).isEqualTo("HELD");   // C8 hoàn tiền
         assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_notifications WHERE title = ?", Integer.class,
-                "Đơn " + p.orderId() + " cần hoàn tiền")).isOne();
+                "Đơn " + jdbc.queryForObject("SELECT order_code FROM orders WHERE id = ?", String.class, p.orderId())
+                        + " cần hoàn tiền")).isOne();
     }
 
     @Test

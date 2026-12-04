@@ -66,19 +66,6 @@ public class ReservationService {
         return reservations.saveAll(out);
     }
 
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void restoreOrder(long orderId, OffsetDateTime now) {
-        for (var row : reservations.findByOrderIdInOrderByProductVariantIdAsc(List.of(orderId))) {
-            if (row.getStatus() == StockReservationStatus.CONFIRMED) {
-                variants.restoreSale(row.getProductVariantId(), row.getReservedQuantity());
-                row.setStatus(StockReservationStatus.RELEASED);
-                row.setReleasedAt(now);
-            } else if (row.getStatus() == StockReservationStatus.ACTIVE) {
-                releaseIfActive(row, StockReservationStatus.RELEASED, now);
-            }
-        }
-    }
-
     /** Chốt bán (COD đặt xong / thanh toán thành công): trừ tồn thật, giữ chỗ → {@code CONFIRMED}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void confirmAll(List<StockReservation> list) {
@@ -107,5 +94,29 @@ public class ReservationService {
             throw new IllegalStateException("reserved_count của biến thể " + r.getProductVariantId() + " nhỏ hơn lượt giữ");
         }
         return true;
+    }
+
+    /**
+     * Trả toàn bộ hàng của một đơn bị hủy về kho (UC-ORD-10 b3; plan C5 Q9): lượt còn {@code ACTIVE} → nhả giữ chỗ
+     * ({@code reserved_count −}); lượt đã {@code CONFIRMED} (đã chốt bán) → cộng lại {@code stock_count}. Cả hai → {@code RELEASED}.
+     * Mỗi lượt đóng có điều kiện nên gọi lại không trả hàng hai lần. Trả số lượt đã xử lý.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int returnAll(long orderId, OffsetDateTime now) {
+        int done = 0;
+        for (StockReservation r : reservations.findByOrderIdInOrderByProductVariantIdAsc(List.of(orderId))) {
+            if (r.getStatus() == StockReservationStatus.ACTIVE) {
+                if (releaseIfActive(r, StockReservationStatus.RELEASED, now)) {
+                    done++;
+                }
+            } else if (r.getStatus() == StockReservationStatus.CONFIRMED
+                    && reservations.closeIfConfirmed(r.getId(), now) == 1) {
+                if (!variants.restock(r.getProductVariantId(), r.getReservedQuantity())) {
+                    throw new IllegalStateException("Không trả được hàng về biến thể " + r.getProductVariantId());
+                }
+                done++;
+            }
+        }
+        return done;
     }
 }

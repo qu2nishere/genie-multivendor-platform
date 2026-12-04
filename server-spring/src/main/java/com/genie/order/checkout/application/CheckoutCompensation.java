@@ -9,9 +9,21 @@ import java.util.List;
  */
 public interface CheckoutCompensation {
 
-    default void onOrderCancelled(long orderId) {
-        // C6 restores order-scoped discounts when present.
+    void onExpired(long sessionId, long userId, List<Long> orderIds);
+
+    /**
+     * Khách hủy cả nhóm đơn chưa thanh toán (API 6.13 — UC-ORD-10; plan C5 Q8): hoàn như khi phiên hết hạn. Gọi TRONG
+     * transaction hủy phiên.
+     */
+    default void onSessionCancelled(long sessionId, long userId, List<Long> orderIds) {
+        onExpired(sessionId, userId, orderIds);
     }
 
-    void onExpired(long sessionId, long userId, List<Long> orderIds);
+    /**
+     * Một đơn con đã chốt (đã trả tiền / COD) bị hủy (UC-ORD-10; plan C5 Q10): hoàn voucher shop / Điểm theo phần phân bổ của
+     * đơn; voucher sàn chỉ khi mọi đơn con của phiên đã hủy (luật C6). C2 chưa trừ gì nên mặc định không làm gì. Gọi TRONG
+     * transaction hủy đơn. {@code sessionId} NULLABLE.
+     */
+    default void onOrderCancelled(Long sessionId, long userId, long orderId) {
+    }
 }

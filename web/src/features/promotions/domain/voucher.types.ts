@@ -29,3 +29,22 @@ export interface Voucher {
   /** Mã đơn lần dùng gần nhất (Kho — "Đã sử dụng"). */
   usedOrderCode?: string | null;
 }
+
+/** Một voucher trong Voucher Picker khi server tính (API 6.9 — plan C6 D7). */
+export interface ApplicableVoucher {
+  voucher: Voucher;
+  eligible: boolean;
+  /** Mã lý do (`NO_MATCHING_ITEMS`, `MIN_ORDER_NOT_MET`, …) — dịch qua `checkout.voucher.reason.*`. */
+  reason: string | null;
+  /** Câu tiếng Việt server ghép sẵn (có số tiền còn thiếu). */
+  message: string | null;
+  /** Số giảm ước tính nếu chọn mã này thay vào bộ đang chọn. */
+  estimated: number;
+  best: boolean;
+}
+
+/** Phạm vi gọi Picker phía server: dòng giỏ + địa chỉ đang chọn. */
+export interface PickerScope {
+  cartItemIds: number[];
+  addressId: number | null;
+}

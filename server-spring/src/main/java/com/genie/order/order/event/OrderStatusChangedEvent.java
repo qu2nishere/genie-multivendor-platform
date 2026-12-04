@@ -1,21 +1,17 @@
-// Đơn đổi trạng thái (ENTITY 5.2; plan C4 N1) — chỉ OrderLifecycleService phát; payment / C5 / C8 / C10 / C11 nghe
 package com.genie.order.order.event;
 
 import java.time.OffsetDateTime;
 
 /**
- * Phát <b>đồng bộ</b> trong transaction đổi trạng thái (người nghe tiền — ký quỹ — chạy cùng transaction; email / thống kê
- * dùng {@code @TransactionalEventListener(AFTER_COMMIT)}).
+ * Đơn con vừa đổi trạng thái qua {@code OrderLifecycleService} (UC-ORD-10, 11, 12; C4 dùng chung — UC-LOG-*). Phát trong
+ * transaction đổi trạng thái; người nghe đồng bộ ({@code @EventListener}) chạy trong cùng transaction, người nghe sau commit
+ * dùng {@code @TransactionalEventListener}. Chỉ chứa id và giá trị (không chứa entity).
  *
- * @param previousStatus / status {@code OrderStatus.name()}
- * @param paymentMethod  {@code COD / VNPAY / VIETQR}
- * @param occurredAt     mốc nghiệp vụ (giao thành công = giờ hãng báo, không phải giờ nhận webhook)
+ * @param from    trạng thái cũ ({@code OrderStatus} dạng chữ)
+ * @param to      trạng thái mới
+ * @param actor   {@code CUSTOMER / VENDOR / SYSTEM}
+ * @param reason  mã lý do (vd {@code CHANGE_OF_MIND}, {@code BUYER_CONFIRMED}, {@code AUTO_COMPLETE_7D}) — NULLABLE
  */
-public record OrderStatusChangedEvent(long orderId, String orderCode, long customerId, long vendorId,
-                                      String previousStatus, String status, String paymentMethod,
-                                      OffsetDateTime occurredAt) {
-
-    public boolean cod() {
-        return "COD".equals(paymentMethod);
-    }
+public record OrderStatusChangedEvent(long orderId, String orderCode, long customerId, long vendorUserId, String from,
+                                      String to, String actor, String reason, OffsetDateTime at) {
 }

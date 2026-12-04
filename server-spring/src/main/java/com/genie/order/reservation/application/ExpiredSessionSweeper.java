@@ -9,6 +9,7 @@ import com.genie.common.security.ClientInfo;
 import com.genie.order.checkout.application.CheckoutCompensation;
 import com.genie.order.checkout.domain.CheckoutSession;
 import com.genie.order.checkout.domain.CheckoutSessionRepository;
+import com.genie.order.order.domain.CancelledBy;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderRepository;
 import com.genie.order.order.domain.OrderStatus;
@@ -132,7 +133,7 @@ public class ExpiredSessionSweeper {
             if (o.getStatus() != OrderStatus.PENDING_PAYMENT) {
                 continue;
             }
-            o.cancel(OrderStatus.AUTO_CANCELLED);
+            o.cancel(OrderStatus.AUTO_CANCELLED, CancelledBy.SYSTEM, REASON, null, now);
             o.setPaymentStatus(PaymentStatus.EXPIRED);
             orders.save(o);
             Map<String, Object> details = new LinkedHashMap<>();

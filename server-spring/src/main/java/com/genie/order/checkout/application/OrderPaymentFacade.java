@@ -68,6 +68,7 @@ public class OrderPaymentFacade {
     private final CheckoutSessionRepository sessions;
     private final StockReservationRepository reservations;
     private final ReservationService reservationService;
+    private final FlashSaleReservations flashSales;
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
@@ -75,13 +76,14 @@ public class OrderPaymentFacade {
 
     public OrderPaymentFacade(OrderRepository orders, OrderItemRepository items, CheckoutSessionRepository sessions,
                               StockReservationRepository reservations, ReservationService reservationService,
-                              AuditLogger audit, ApplicationEventPublisher events, ObjectMapper json,
-                              OrderLifecycleService lifecycle) {
+                              FlashSaleReservations flashSales, AuditLogger audit, ApplicationEventPublisher events,
+                              ObjectMapper json, OrderLifecycleService lifecycle) {
         this.orders = orders;
         this.items = items;
         this.sessions = sessions;
         this.reservations = reservations;
         this.reservationService = reservationService;
+        this.flashSales = flashSales;
         this.audit = audit;
         this.events = events;
         this.json = json;
@@ -122,6 +124,7 @@ public class OrderPaymentFacade {
             return new SessionPaid(PaidResult.LATE, s.getUserId(), moneyOf(ids));
         }
         reservationService.confirmAll(held);
+        flashSales.confirm(sessionId);   // suất Flash Sale đang giữ → đã bán (plan C6 D17)
         for (Order o : list) {
             o.markPaid(now);
             orders.save(o);

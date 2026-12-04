@@ -187,7 +187,11 @@
     "GNE-DB-5002": "The system is busy. Please try again in a few seconds.",
     "GNE-MINIO-5003": "The upload link expired. Please upload again.",
     "GNE-CMP-4041": "This campaign doesn't exist or has ended.",
-    "GNE-ORD-4031": "Staff / admin accounts cannot place orders — please use a personal customer account."
+    "GNE-ORD-4031": "Staff / admin accounts cannot place orders — please use a personal customer account.",
+    "GNE-PRO-4093": "You have already bought the Flash Sale slot for this product.",
+    "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
+    "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
+    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order."
   },
   "ui": {
     "close": "Close",
@@ -790,7 +794,10 @@
     "flash": {
       "title": "Flash Sale",
       "see_all": "See all",
-      "list": "Flash Sale products"
+      "list": "Flash Sale products",
+      "starts_in": "Starts in",
+      "ends_in": "Ends in",
+      "none": "No Flash Sale right now — check back soon!"
     },
     "vouchers": {
       "title": "Save vouchers, use them at checkout",
@@ -860,7 +867,8 @@
         "no_items": "No matching items in your cart",
         "min_order": "Minimum order of {amount} not reached",
         "not_active": "This voucher is not active yet"
-      }
+      },
+      "best": "Best"
     },
     "wallet": {
       "sub": "You have {count} usable voucher(s)",
@@ -1050,7 +1058,8 @@
       "hold_c": "while you pay.",
       "hold_note_a": "When you prepay with VNPay or VietQR, Genie holds your money and only pays",
       "hold_note_b": "after you receive your order.",
-      "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop."
+      "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop.",
+      "flash_price_note": "Flash price for 1 item per customer"
     },
     "gallery": {
       "zoom": "Enlarge image of {title}",
@@ -1257,7 +1266,8 @@
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
       "freeship": "Free shipping −{amount}",
-      "total": "Order total ({count} items):"
+      "total": "Order total ({count} items):",
+      "flash": "Flash Sale · 1 item at {price}"
     },
     "voucher": {
       "one_each": "Max 1 of each type",
@@ -1268,7 +1278,21 @@
       "ship_off": "{amount} off shipping",
       "extra": "A better combination saves {amount} more",
       "apply_best": "Use best combination",
-      "is_best": "You are using the best combination"
+      "is_best": "You are using the best combination",
+      "reason": {
+        "NO_MATCHING_ITEMS": "No item in this order qualifies for this voucher",
+        "MIN_ORDER_NOT_MET": "Minimum order value not reached",
+        "NOT_STARTED": "This voucher is not active yet",
+        "EXPIRED": "This voucher has expired",
+        "DISABLED": "This voucher is no longer available",
+        "OUT_OF_QUOTA": "This voucher has been fully redeemed",
+        "USER_LIMIT_REACHED": "You have used up this voucher",
+        "BUDGET_EXHAUSTED": "This voucher has run out of budget",
+        "NOT_IN_WALLET": "Coin reward voucher — must be in your Voucher Wallet",
+        "SHOP_MISMATCH": "This voucher belongs to another shop",
+        "NO_SHIPPING_FEE": "Shipping is already free for this order",
+        "STACKING_LIMIT": "Maximum discount of 85% of the item value reached"
+      }
     },
     "points": {
       "title": "Use Genie Points",
@@ -1624,13 +1648,20 @@
         "CHANGE_VARIANT": "Want a different product / variant",
         "FOUND_BETTER_PRICE": "Found a better price",
         "OTHER": "Other reason"
+      },
+      "hint": {
+        "RETURN_AFTER_DELIVERY": "The order has been handed to the carrier and can no longer be cancelled. Receive it, then request a return / refund if needed.",
+        "CANCEL_SESSION": "This order belongs to an unpaid order group — please cancel the whole group.",
+        "ALREADY_CANCELLED": "This order was already cancelled."
       }
     },
     "receipt": {
       "title": "Confirm you received the order?",
       "text": "Genie will pay {amount} to {shop}. After confirming you can no longer request a return for this order.",
       "confirm": "Received — pay the shop",
-      "done": "Thank you! The order is completed."
+      "done": "Thank you! The order is completed.",
+      "done_cod": "Noted! The order completes once Genie receives the cash collected by the carrier.",
+      "done_hold": "Your confirmation has been recorded."
     },
     "step": {
       "label": "Order progress",
@@ -1649,7 +1680,8 @@
       "cod": "You pay the courier in cash. The carrier transfers it to Genie before Genie pays the shop.",
       "delivered": "Genie is holding your money. Tap \"Order received\" to pay the shop, or it is paid automatically after 7 days ({date}) if there is no return request.",
       "after_7": "after 7 days",
-      "holding": "Genie is holding your money and only pays the shop after you confirm receipt."
+      "holding": "Genie is holding your money and only pays the shop after you confirm receipt.",
+      "cod_confirmed": "You confirmed receipt. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
     },
     "carrier": {
       "label": "Carrier",
@@ -1672,7 +1704,18 @@
       "preparing": "The seller is preparing your order",
       "request_return": "Request return / refund",
       "review": "Review products"
-    }
+    },
+    "timeline": {
+      "PLACED": "Order placed",
+      "PAID": "Paid — Genie holds the money until you receive the order",
+      "CONFIRMED": "Shop confirmed the order",
+      "READY_FOR_PICKUP": "Packed, waiting for the carrier to pick up",
+      "DELIVERED": "Delivered",
+      "CUSTOMER_CONFIRMED": "You confirmed receipt",
+      "COMPLETED": "Order completed",
+      "CANCELLED": "Order cancelled"
+    },
+    "load_more": "Load more orders"
   },
   "refunds": {
     "form": {

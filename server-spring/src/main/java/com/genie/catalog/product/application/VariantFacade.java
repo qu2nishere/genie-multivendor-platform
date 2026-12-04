@@ -102,17 +102,22 @@ public class VariantFacade {
                 WHERE id = ? AND reserved_count >= ?""", qty, variantId, qty) == 1;
     }
 
-    public void restoreSale(long variantId, int quantity) {
-        if (jdbc.update("UPDATE product_variants SET stock_count = stock_count + ?, version = version + 1 WHERE id = ?",
-                quantity, variantId) != 1) throw new IllegalStateException("Missing variant " + variantId);
-    }
-
     /** Chốt bán (COD / thanh toán xong): trừ tồn thật và bỏ giữ chỗ trong cùng một câu. */
     public boolean commitSale(long variantId, int qty) {
         return jdbc.update("""
                 UPDATE product_variants SET stock_count = stock_count - ?, reserved_count = reserved_count - ?,
                     version = version + 1
                 WHERE id = ? AND reserved_count >= ? AND stock_count >= ?""", qty, qty, variantId, qty, qty) == 1;
+    }
+
+    /**
+     * Trả hàng về kho (đơn đã chốt bán bị hủy — UC-ORD-10): cộng lại {@code stock_count}. Không lọc trạng thái sản phẩm /
+     * biến thể — hàng vẫn thuộc shop kể cả khi đã ẩn / bỏ biến thể. {@code false} = không có biến thể.
+     */
+    public boolean restock(long variantId, int qty) {
+        return jdbc.update("""
+                UPDATE product_variants SET stock_count = stock_count + ?, version = version + 1
+                WHERE id = ?""", qty, variantId) == 1;
     }
 
     /** Mảng PostgreSQL dạng chữ {@code {1,2,3}} — dùng với {@code CAST(? AS bigint[])}. */

@@ -9,7 +9,9 @@ export const HOLD_MINUTES = 15;
 /** Lời nhắn cho shop tối đa 500 ký tự. */
 export const NOTE_MAX = 500;
 
-export type CheckoutStatus = 'INITIATED' | 'PAYMENT_PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+/** `CANCELLED`: khách hủy cả nhóm đơn chưa thanh toán (API 6.13 — plan 2026-11-30 C5 Q8). */
+export type CheckoutStatus =
+  'INITIATED' | 'PAYMENT_PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED' | 'CANCELLED';
 
 /**
  * Trạng thái giao dịch thanh toán mới nhất của phiên (API 6.11 `payment.status`, plan C3). Thanh toán thất bại giữ

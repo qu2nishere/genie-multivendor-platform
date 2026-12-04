@@ -12,6 +12,8 @@
 | **Phụ thuộc** | **C3** (đơn `PAID`, `EscrowFacade`, `LedgerPoster`, sổ ngân hàng `bank_transactions` + `BankTransferMatcher`). UC-VND-05 (kho lấy hàng GHN — đã có), UC-VND-21 (`vendor_shipping_config` — đã có), `shipping/fee` (C2: `ShippingFeeQuoter`, `HttpGhnFeeClient`) |
 | **Mục tiêu** | 5 use case ⬜ → ✅. Shop xác nhận / từ chối / chuẩn bị / bàn giao đơn, có vận đơn GHN (sandbox) + phiếu PDF A6; webhook đưa đơn tới `DELIVERED` (đặt hạn giải ngân 7 ngày); Staff đối soát COD đưa ký quỹ COD về `HELD` |
 
+> **Cập nhật 2026-11-30 — C5 làm trước C4** (`plan/2026-11-30/c5.md`): đã có trên nhánh C5 — migration `V29__c5_order_cancellation.sql` (cột `cancel_reason`, `cancel_note`, `cancelled_by`, `cancelled_at`, `confirmed_at`, `ready_for_pickup_at` → **migration C4 bỏ các cột này, lấy số kế tiếp**), `OrderLifecycleService` (+ `recordTransition` dùng chung), cổng `CancellationRefunds` + bản mặc định, `OrderEscrowGateway` (payment cài), `CheckoutCompensation.onOrderCancelled`, nội dung `OrderStatusChangedEvent` / `OrderCompletedEvent`, `ErrorCode.ORDER_NOT_FOUND (GNE-ORD-4041)`, `VariantFacade.restock`, `EscrowFacade.closeUnfunded`. C4 dùng lại, ghi `confirmed_at` khi shop xác nhận và `ready_for_pickup_at` khi tạo vận đơn (dòng thời gian của khách đọc hai cột này). Hợp đồng D17: nạp ký quỹ COD (`fundCod` → `HELD`) **trước** khi `markPaid` phát `OrderPaidEvent` — `CodRemittedCompletionListener` của C5 hoàn tất đơn ngay trong cùng transaction.
+
 ---
 
 ## 0. Hiện trạng đã khảo sát (`develop` @ `1b66eae`, 2026-11-28)

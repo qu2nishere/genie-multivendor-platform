@@ -21,4 +21,14 @@ public interface StockReservationRepository extends JpaRepository<StockReservati
             UPDATE stock_reservations SET status = :status, released_at = :now, version = version + 1
             WHERE id = :id AND status = 'ACTIVE'""", nativeQuery = true)
     int closeIfActive(@Param("id") long id, @Param("status") String status, @Param("now") OffsetDateTime now);
+
+    /**
+     * Đóng một lượt giữ chỗ ĐÃ chốt bán ({@code CONFIRMED}) khi đơn bị hủy (UC-ORD-10; plan C5 Q9) — 0 dòng = đã đóng ở nơi
+     * khác, KHÔNG được cộng lại tồn lần nữa.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE stock_reservations SET status = 'RELEASED', released_at = :now, version = version + 1
+            WHERE id = :id AND status = 'CONFIRMED'""", nativeQuery = true)
+    int closeIfConfirmed(@Param("id") long id, @Param("now") OffsetDateTime now);
 }

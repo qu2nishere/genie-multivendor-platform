@@ -45,6 +45,54 @@ public final class CoinLots {
         return out;
     }
 
+    /** Một dòng trừ (số dương), theo thứ tự id. */
+    public record Debit(long id, int amount, String referenceId) {
+    }
+
+    /** Một phần của lô: {@code amount} Điểm có hạn {@code expiresAt}. */
+    public record Slice(OffsetDateTime expiresAt, int amount) {
+    }
+
+    /**
+     * Các phần lô mà dòng trừ có {@code referenceId = debitReference} đã tiêu (theo FEFO — cùng mô hình với
+     * {@link #remainingLots}: tổng các lần trừ có id nhỏ hơn được tiêu trước), bỏ {@code alreadyRefunded} Điểm đầu đã hoàn,
+     * lấy {@code amount} Điểm kế tiếp. Không tìm được dòng trừ / thiếu lô → phần thiếu trả với hạn {@code null} (người gọi
+     * cấp hạn mới).
+     */
+    public static List<Slice> slicesOfDebit(List<Lot> creditLots, List<Debit> debits, String debitReference,
+                                            long alreadyRefunded, int amount) {
+        List<Slice> out = new ArrayList<>();
+        Debit target = debits.stream().filter(d -> debitReference.equals(d.referenceId())).findFirst().orElse(null);
+        if (target == null) {
+            out.add(new Slice(null, amount));
+            return out;
+        }
+        long before = debits.stream().filter(d -> d.id() < target.id()).mapToLong(Debit::amount).sum();
+        List<Lot> sorted = new ArrayList<>(creditLots.stream().filter(l -> l.id() < target.id()).toList());
+        sorted.sort(FEFO);
+        long skip = before + Math.max(0, alreadyRefunded);
+        long need = amount;
+        for (Lot lot : sorted) {
+            if (need <= 0) {
+                break;
+            }
+            long avail = lot.amount();
+            long used = Math.min(avail, skip);
+            skip -= used;
+            avail -= used;
+            if (avail <= 0) {
+                continue;
+            }
+            long take = Math.min(avail, need);
+            out.add(new Slice(lot.expiresAt(), (int) take));
+            need -= take;
+        }
+        if (need > 0) {
+            out.add(new Slice(null, (int) need));
+        }
+        return out;
+    }
+
     /** Tổng Điểm còn lại sẽ hết hạn trước {@code until} (bỏ qua lô đã quá {@code now} — job hết hạn sẽ xử lý). */
     public static int expiringBetween(List<Remaining> lots, OffsetDateTime now, OffsetDateTime until) {
         return lots.stream()

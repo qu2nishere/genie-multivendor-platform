@@ -11,7 +11,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** {@code POST /me/checkout-sessions} (API_SPEC 6.10). {@code vouchers}, {@code use_coins} C2 nhận nhưng bỏ qua (D2). */
+/**
+ * {@code POST /me/checkout-sessions} (API_SPEC 6.10). {@code vouchers} như 6.8 — mã khách chọn không còn áp được lúc đặt
+ * → {@code 422 GNE-VCH-4221} (plan C6 D11). Không gửi {@code vouchers} = không dùng mã (web luôn gửi bộ mã khách đang thấy).
+ */
 public record CreateCheckoutRequest(@NotEmpty List<@NotNull @Positive Long> cartItemIds, @NotNull @Positive Long addressId,
                                     @Valid PreviewRequest.Vouchers vouchers, Boolean useCoins,
                                     List<@Valid Note> notes, @NotNull PaymentMethod paymentMethod,
@@ -25,7 +28,7 @@ public record CreateCheckoutRequest(@NotEmpty List<@NotNull @Positive Long> cart
         if (notes != null) {
             notes.forEach(n -> byShop.put(n.shopId(), n.note()));
         }
-        return new CheckoutService.PlaceCommand(cartItemIds, addressId, PreviewRequest.selection(vouchers, useCoins),
+        return new CheckoutService.PlaceCommand(cartItemIds, addressId, PreviewRequest.selection(vouchers, useCoins, false),
                 byShop, paymentMethod, returnUrl);
     }
 }

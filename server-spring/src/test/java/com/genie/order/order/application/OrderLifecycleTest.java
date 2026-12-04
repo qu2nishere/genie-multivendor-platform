@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -22,13 +23,17 @@ import com.genie.notification.admin.application.AdminInboxFacade;
 import com.genie.notification.admin.application.StaffAlertKind;
 import com.genie.notification.inbox.application.NotificationFacade;
 import com.genie.order.checkout.application.CheckoutCompensation;
+import com.genie.order.checkout.domain.CheckoutSessionRepository;
+import com.genie.order.order.domain.CancelledBy;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderRepository;
 import com.genie.order.order.domain.OrderStatus;
 import com.genie.order.order.event.OrderStatusChangedEvent;
 import com.genie.order.reservation.application.ReservationService;
+import com.genie.order.reservation.domain.StockReservationRepository;
 import com.genie.shipping.shipment.event.ShipmentStatusChangedEvent;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -37,7 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
-/** Bảng chuyển của OrderLifecycleService (plan C4 H02.05; plan sửa C4 S05). */
+/** Phần shop / hãng của OrderLifecycleService (plan C4 H02.05; plan sửa C4 S05) — phần người mua do test của C5 phủ. */
 class OrderLifecycleTest {
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-28T12:00:00Z"), ZoneOffset.UTC);
@@ -45,16 +50,23 @@ class OrderLifecycleTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final CancellationRefunds refunds = mock(CancellationRefunds.class);
     private final ReservationService reservations = mock(ReservationService.class);
+    private final OrderEscrowGateway escrow = mock(OrderEscrowGateway.class);
+    private final OrderReadFacts facts = mock(OrderReadFacts.class);
     private final AdminInboxFacade staffInbox = mock(AdminInboxFacade.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final CheckoutCompensation compensation = mock(CheckoutCompensation.class);
-    private final OrderLifecycleService lifecycle = new OrderLifecycleService(refunds, compensation, reservations,
-            mock(NotificationFacade.class), staffInbox, orders, mock(AuditLogger.class), clock, events);
+    private final OrderLifecycleService lifecycle = new OrderLifecycleService(orders,
+            mock(CheckoutSessionRepository.class), mock(StockReservationRepository.class), reservations, escrow, refunds,
+            compensation, facts, mock(AuditLogger.class), events, clock, Duration.ofDays(7),
+            mock(NotificationFacade.class), staffInbox);
     private final ClientInfo client = ClientInfo.system();
 
     private Order order(PaymentMethod method, OrderStatus status) {
-        var order = Order.builder().id(1L).vendorId(2L).customerId(3L).orderCode("TR-test").paymentMethod(method)
-                .status(status).createdAt(now.minusHours(30)).build();
+        var order = Order.builder().id(1L).vendorId(2L).customerId(3L).checkoutSessionId(5L).orderCode("TR-test")
+                .paymentMethod(method).status(status).createdAt(now.minusHours(30)).build();
+        if (status == OrderStatus.PAID) {
+            order.setPaymentConfirmedAt(now.minusHours(30));
+        }
         when(orders.lockForVendor(1L, 2L)).thenReturn(Optional.of(order));
         when(orders.lockById(1L)).thenReturn(Optional.of(order));
         return order;
@@ -70,42 +82,51 @@ class OrderLifecycleTest {
         lifecycle.confirm(2, 1, client);
         lifecycle.confirm(2, 1, client);
         verify(events, times(1)).publishEvent(any(Object.class));
+        assertEquals(now, order.getConfirmedAt());
         lifecycle.prepare(2, 1, client);
         assertEquals(OrderStatus.PREPARING, order.getStatus());
         assertEquals(now.plusHours(24), order.getShippingExpectedAt());
     }
 
     @Test
-    void rejectPaidOnlineRequestsRefundAndRestocksOnce() {
+    void rejectPaidOnlineRequestsRefundAndReturnsStockOnce() {
         var order = order(PaymentMethod.VNPAY, OrderStatus.PAID);
         lifecycle.reject(2, 1, OrderLifecycleService.Reason.OUT_OF_STOCK, null, client);
         assertEquals(OrderStatus.CANCELLED_BY_VENDOR, order.getStatus());
-        assertEquals("VENDOR", order.getCancelledBy());
+        assertEquals(CancelledBy.VENDOR, order.getCancelledBy());
+        assertEquals("OUT_OF_STOCK", order.getCancelReason());
         assertThrows(BusinessException.class,
                 () -> lifecycle.reject(2, 1, OrderLifecycleService.Reason.WRONG_PRICE, null, client));
-        verify(refunds).refund(1, "OUT_OF_STOCK");
-        verify(reservations).restoreOrder(1, now);
-        verify(compensation).onOrderCancelled(1);
+        verify(refunds).refund(1, "TR-test", "ORDER_CANCELLED");
+        verify(reservations).returnAll(1, now);
+        verify(compensation).onOrderCancelled(5L, 3, 1);
+        verify(escrow, never()).closeUnfunded(anyLong());
     }
 
     @Test
-    void rejectCodPublishesCodCancellationForEscrowAndSkipsRefund() {
-        order(PaymentMethod.COD, OrderStatus.PENDING_PAYMENT);
+    void rejectCodClosesUnfundedEscrowAndSkipsRefund() {
+        var order = order(PaymentMethod.COD, OrderStatus.PENDING_PAYMENT);
         lifecycle.reject(2, 1, OrderLifecycleService.Reason.OTHER, "Hết màu", client);
+        assertEquals("Hết màu", order.getCancelNote());
+        verify(escrow).closeUnfunded(1);
+        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
         var event = ArgumentCaptor.forClass(Object.class);
         verify(events).publishEvent(event.capture());
         var changed = (OrderStatusChangedEvent) event.getValue();
-        assertEquals("CANCELLED_BY_VENDOR", changed.status());
-        assertTrue(changed.cod());
-        verify(refunds, never()).refund(any(Long.class), anyString());
+        assertEquals("CANCELLED_BY_VENDOR", changed.to());
+        assertEquals("VENDOR", changed.actor());
     }
 
     @Test
-    void rejectNeedsNoteForOtherAndIsBlockedWhileHandingOver() {
+    void rejectNeedsNoteForOtherAndIsBlockedWhileHandingOverOrShipped() {
         var order = order(PaymentMethod.COD, OrderStatus.PREPARING);
         assertThrows(BusinessException.class,
                 () -> lifecycle.reject(2, 1, OrderLifecycleService.Reason.OTHER, " ", client));
         order.setShipmentClaimUntil(now.plusMinutes(1));
+        assertThrows(BusinessException.class,
+                () -> lifecycle.reject(2, 1, OrderLifecycleService.Reason.OUT_OF_STOCK, null, client));
+        order.setShipmentClaimUntil(null);
+        when(facts.hasOutboundShipment(1)).thenReturn(true);
         assertThrows(BusinessException.class,
                 () -> lifecycle.reject(2, 1, OrderLifecycleService.Reason.OUT_OF_STOCK, null, client));
         assertEquals(OrderStatus.PREPARING, order.getStatus());
@@ -160,8 +181,8 @@ class OrderLifecycleTest {
         assertEquals(OrderStatus.DELIVERING, order.getStatus());
         lifecycle.applyShipmentStatus(shipment("RETURNED"));   // hãng nhảy thẳng tới "đã hoàn"
         assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
-        verify(refunds).refund(1, "DELIVERY_FAILED_RETURNED");
-        verify(reservations).restoreOrder(1, now);
+        verify(refunds).refund(1, "TR-test", "DELIVERY_FAILED_RETURNED");
+        verify(reservations).returnAll(1, now);
     }
 
     @Test

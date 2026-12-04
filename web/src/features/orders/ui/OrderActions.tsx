@@ -8,7 +8,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
 import { Button, ConfirmDialog, Select, Textarea, toast } from '@/shared/ui';
-import { useCancelOrders, useConfirmReceipt } from '../application/useOrders';
+import { cancelHintOf, useCancelOrders, useConfirmReceipt } from '../application/useOrders';
 import { CANCEL_REASONS } from '../domain/order.rules';
 import type { CancelReason, OrderItem, OrderSummary } from '../domain/order.types';
 
@@ -79,16 +79,21 @@ export function useOrderHandlers(): { handlers: OrderHandlers; dialogs: ReactNod
             return;
           }
           cancel.mutate(
-            { ids: cancelling.map((o) => o.id), reason, note: note.trim() || null },
+            { orders: cancelling, reason, note: note.trim() || null },
             {
               onSuccess: (r) => {
                 toast.success(
-                  t(cancelling.length > 1 ? 'orders.cancel.done_group' : 'orders.cancel.done') +
+                  t(r.count > 1 ? 'orders.cancel.done_group' : 'orders.cancel.done') +
                     (r.refund ? t('orders.cancel.refund') : ''),
                 );
                 setCancelling(null);
               },
-              onError: (e) => toast.error(errorMessage(e, t)),
+              onError: (e) => {
+                // 4092 kèm hint (plan C5 Q7): hướng dẫn thay vì chỉ báo lỗi chung
+                const hint = cancelHintOf(e);
+                toast.error(hint ? t(`orders.cancel.hint.${hint}`) : errorMessage(e, t));
+                if (hint) setCancelling(null);
+              },
             },
           );
         }}
@@ -133,8 +138,12 @@ export function useOrderHandlers(): { handlers: OrderHandlers; dialogs: ReactNod
         onConfirm={() =>
           confirming &&
           confirm.mutate(confirming.id, {
-            onSuccess: () => {
-              toast.success(t('orders.receipt.done'));
+            onSuccess: (r) => {
+              // COD sàn chưa đối soát: chỉ ghi nhận, đơn hoàn tất khi tiền thu hộ về (plan C5 Q12)
+              if (r.message === 'COD_AWAITING_REMITTANCE')
+                toast.success(t('orders.receipt.done_cod'));
+              else if (r.escrowReleased) toast.success(t('orders.receipt.done'));
+              else toast.success(t('orders.receipt.done_hold'));
               setConfirming(null);
             },
             onError: (e) => toast.error(errorMessage(e, t)),

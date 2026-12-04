@@ -145,7 +145,7 @@ public class EscrowFacade {
     @Transactional(propagation = Propagation.MANDATORY)
     public void closeUncollected(long orderId) {
         escrows.lockByOrderId(orderId).filter(EscrowFacade::uncollectedCod).ifPresent(e -> {
-            e.closeUncollectedCod();
+            e.closeUnfunded();
             long fee = e.getPlatformShippingFee().longValueExact() * 2;
             if (fee > 0) {
                 ledger.post(LedgerGroup.of(escrows.orderCodeOf(orderId).orElseThrow()).order(orderId)
@@ -153,15 +153,6 @@ public class EscrowFacade {
                         .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.SHIPPING_PAYABLE, fee).build());
             }
         });
-    }
-
-    /**
-     * Đơn COD bị hủy trước khi giao (shop từ chối — C4 D2; khách hủy — C5 D9): đóng ký quỹ chưa thu, không bút toán (chưa
-     * từng ghi sổ ở {@link #openCod}). Không phải COD chờ nạp → bỏ qua. Idempotent.
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void closeCancelledCod(long orderId) {
-        escrows.lockByOrderId(orderId).filter(EscrowFacade::uncollectedCod).ifPresent(EscrowLedger::closeUncollectedCod);
     }
 
     private static boolean uncollectedCod(EscrowLedger e) {
@@ -195,6 +186,22 @@ public class EscrowFacade {
             e.setReleaseEligibleAt(now);
         }
         releaser.release(e, now, "BUYER_CONFIRMED");
+        return true;
+    }
+
+    /**
+     * Đơn COD bị hủy trước khi thu tiền (UC-ORD-10; plan C5 Q10): ký quỹ {@code PENDING_FUNDING} chưa nhận đồng nào →
+     * {@code REFUNDED}, không bút toán. Không có ký quỹ / đã đóng / đã có tiền → không làm gì ({@code false}).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean closeUnfunded(long orderId) {
+        EscrowLedger e = escrows.lockByOrderId(orderId).orElse(null);
+        if (e == null || e.getStatus() != EscrowStatus.PENDING_FUNDING || e.getGatewayFundedAmount().signum() > 0
+                || e.getCodFundedAmount().signum() > 0) {
+            return false;
+        }
+        e.closeUnfunded();
+        escrows.save(e);
         return true;
     }
 

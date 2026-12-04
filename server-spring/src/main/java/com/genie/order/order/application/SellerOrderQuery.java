@@ -57,7 +57,8 @@ public class SellerOrderQuery {
                 'order_status', o.status, 'created_at', o.created_at, 'confirmed_at', o.confirmed_at,
                 'auto_confirmed', o.auto_confirmed, 'ready_for_pickup_at', o.ready_for_pickup_at,
                 'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
-                'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', o.cancel_reason,
+                'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', CASE WHEN o.cancel_reason IS NULL THEN NULL
+                                      ELSE concat_ws(' — ', o.cancel_reason, o.cancel_note) END,
                 'grand_total', o.grand_total, 'payment_method', o.payment_method,
                 'shipping_address', o.shipping_address_snapshot_json,
                 'ship_to', o.shipping_address_snapshot_json ->> 'full_address',

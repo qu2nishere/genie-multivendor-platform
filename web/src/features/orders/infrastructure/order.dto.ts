@@ -41,8 +41,18 @@ export interface OrderSummaryDto {
   grand_total: number;
   payment_expires_at: string | null;
   delivered_at: string | null;
+  customer_confirmed_at?: string | null;
   is_reviewed: boolean;
   allowed_actions: OrderAction[];
+}
+
+/** Dòng hành trình (7.2): `source` = ORDER (mốc của đơn, description null) | CARRIER. */
+export interface TimelineEventDto {
+  status: string;
+  source?: 'ORDER' | 'CARRIER';
+  description: string | null;
+  location: string | null;
+  occurred_at: string;
 }
 
 export interface ShipmentDto {
@@ -50,7 +60,7 @@ export interface ShipmentDto {
   tracking_code: string;
   estimated_delivery_at: string | null;
   delivered_at: string | null;
-  events: { status: string; description: string; location: string | null; occurred_at: string }[];
+  events: TimelineEventDto[];
 }
 
 export interface RefundSummaryDto {
@@ -82,4 +92,28 @@ export interface OrderDetailDto extends OrderSummaryDto {
   refund_request: RefundSummaryDto | null;
   cancel_reason: CancelReason | string | null;
   note: string | null;
+  milestones?: TimelineEventDto[];
+  cancelled_by?: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancelled_at?: string | null;
+  completed_at?: string | null;
+}
+
+/** 7.3 */
+export interface CancelResultDto {
+  status: string;
+  refund_initiated: boolean;
+  cancelled_order_ids?: number[];
+}
+
+/** 6.13 */
+export interface CancelSessionResultDto {
+  cancelled_order_ids: number[];
+}
+
+/** 7.4 */
+export interface ConfirmReceiptDto {
+  status: OrderStatus;
+  completed_at: string | null;
+  escrow_released?: boolean;
+  message?: 'COD_AWAITING_REMITTANCE' | 'ESCROW_ON_HOLD' | null;
 }

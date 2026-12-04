@@ -12,7 +12,7 @@
 | # | Vấn đề | Đã chốt | Kết quả |
 |---|---|:---:|---|
 | Q1 | Đối soát khi có dòng không khớp | ☑ | Giữ chặt: mọi dòng phải `MATCHED` (BE đã chặt từ trước; web `canConfirm` cũng đã chặt — chỉ mock + API_SPEC 11.7 còn lệch, đã sửa). Plan C4 D16 vẫn ghi "chỉ dòng `MATCHED`" — khác code, xem mục Đồng bộ |
-| Q2 | Ký quỹ COD khi shop từ chối | ☑ | `EscrowFacade.closeCancelledCod` (không bút toán), `EscrowOrderStatusListener` bắt `CANCELLED / CANCELLED_BY_VENDOR / AUTO_CANCELLED` của đơn COD — C5 khách hủy dùng luôn |
+| Q2 | Ký quỹ COD khi shop từ chối | ☑ | Sau khi gộp `develop` (2026-12-04): `reject` gọi `OrderEscrowGateway.closeUnfunded` của C5 — cùng đường với khách hủy; bỏ `closeCancelledCod` + nhánh hủy trong `EscrowOrderStatusListener` của bản C4 |
 | Q3 | Chống tạo vận đơn GHN lần hai | ☑ | GHN tạo lỗi / quá hạn → hỏi `detail-by-client-code` theo mã đơn, có thì dùng lại; timeout tạo 10 giây, báo giá 3 giây |
 | Q4 | Tách PR | ☐ | Để người dùng quyết khi commit / đẩy nhánh |
 
@@ -41,6 +41,7 @@
 | S06.01 | Danh sách / chi tiết đơn và phiên COD vẫn trả JSON read-model (`JsonNode` / `Map`) — dựng bằng SQL, đổi sang record là viết lại cả read-model; báo giá / vận đơn / xác nhận COD đã có kiểu (`Quote`, `Waybill`, `Confirmed`, `Preview`). |
 | S06.04 | **Bỏ đổi tên ràng buộc trong V29**: V29 đã chạy ở CSDL máy dev (H10.04) — sửa file sẽ lệch checksum Flyway, phải `repair` / dựng lại CSDL. Ghi chú `ghn_order_code` chứa mã mọi hãng đã thêm vào ENTITY 5.2 + entity. |
 | S07.03 | Đã cập nhật `CHECKLIST_TIEN_DO_UC.md` (lớp Test 5 UC ◐ → ☑ + nhật ký), API_SPEC 11.7, ENTITY 5.2. **Không** sửa `plan/2026-11-28/` (plan + progress C4, plan C5, C8) theo yêu cầu — progress C4 vẫn để H02.05, H03.04, H04.01, H04.05, H05.04, H06.06, H07.04 `[ ]` dù test đã đủ (xem S05). |
+| Gộp develop (2026-12-04) | C5, C6 merge trước C4. Giữ bản C5 của `OrderLifecycleService` (thêm phương thức shop / hãng của C4, dùng `recordTransition`), `OrderStatusChangedEvent(from, to, actor, reason, at)`, `CancellationRefunds.refund(orderId, orderCode, reasonCode)`, `OrderPorts`, `Order.cancel(…, CancelledBy, reason, note, now)`, `ReservationService.returnAll`, `VariantFacade.restock`, `EscrowLedger.closeUnfunded`; bỏ bản trùng của C4. Migration C4 đổi `V29 → V31`, bỏ các cột C5 đã thêm (`confirmed_at`, `cancel_*`, `ready_for_pickup_at`); `reject_reason` của API 10.3 = `cancel_reason — cancel_note`. **CSDL máy dev đã chạy V29 của C4 cần dựng lại** (lệch lịch sử Flyway). Excel UC: lấy bản develop, sửa XML 10 ô C4 (S / AA dòng 56–60). |
 
 ## Đồng bộ với các chuỗi C khác (plan ngày 2026-11-28 giữ nguyên — đọc ở đây)
 
@@ -48,11 +49,11 @@
 |---|---|
 | C4 D16 | Code + API_SPEC 11.7: xác nhận đối soát chỉ khi **mọi dòng** `MATCHED` (plan D16 cũ ghi "chỉ dòng `MATCHED`"). |
 | C3 | `EscrowReleaseJob` chưa đọc `shipment_trackings.shipping_fee_actual` (C4 D7) — đã ghi ở `docs/web-backend-handoff.md` mục C4 2026-11-30, là việc của C3. |
-| C5 | D03.01: ký quỹ COD chưa thu **tự đóng** khi đơn sang `CANCELLED / CANCELLED_BY_VENDOR / AUTO_CANCELLED` — `cancelByCustomer` chỉ cần đi qua `changed(...)` của `OrderLifecycleService` (phát `OrderStatusChangedEvent`, đã có `paymentMethod`), không gọi escrow lần nữa. D7: đơn COD đối soát xong đi qua `OrderLifecycleService.codRemitted` rồi `OrderPaidEvent(paymentMethod = COD)`. |
+| C5 | Đã merge trước C4 — C4 dùng chung `OrderLifecycleService`, `recordTransition`, `OrderEscrowGateway.closeUnfunded`, `CancellationRefunds` của C5. Đối soát COD đi qua `OrderLifecycleService.codRemitted` rồi `OrderPaidEvent(paymentMethod = COD)` → `CodRemittedCompletionListener.completeAfterRemittance` (C5 Q14). |
 | C6 | `CheckoutCompensation.onOrderCancelled` được gọi khi shop từ chối — khớp D10. |
 | C8 | U04.02 / D7: chữ ký thật `ShipmentFacade.createReturn(refundRequestId, Parcel parcel, String carrier)` — C8 dựng `Parcel` (người gửi = khách, người nhận = kho shop, `cod = 0`); hãng của đơn gốc lấy từ `shipment_trackings.carrier_type` chiều `OUTBOUND`. Webhook chiều về phát `ShipmentStatusChangedEvent` `direction = RETURN` + `refundRequestId` (order bỏ qua) — `ReturnShipmentListener` nghe sự kiện đó. D17: `SupportCancellationRefunds` thay bản mặc định qua `@ConditionalOnMissingBean`. |
 | C10 | `orders.auto_confirmed`, `confirmed_at`, `cancelled_at` có sẵn. |
-| C11 | `OrderStatusChangedEvent` có thêm `paymentMethod` — `OrderMailListener` (J06.01) dùng cho email hủy / từ chối. |
+| C11 | `OrderStatusChangedEvent` (khuôn C5) có `to`, `actor`, `reason` — shop từ chối: `to = CANCELLED_BY_VENDOR`, `actor = VENDOR`, `reason` = mã lý do; ghi chú ở `orders.cancel_note`. |
 
 ## Nhật ký
 

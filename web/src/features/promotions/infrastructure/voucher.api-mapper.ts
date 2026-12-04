@@ -1,7 +1,13 @@
 // `$Voucher` (API) → `Voucher` (UI) — dựng các nhãn hiển thị mà bản mock có sẵn (plan 2026-11-26 voucher V08.01).
 import { formatVND, isoDateVN } from '@/shared/lib/format';
-import type { Voucher, VoucherKind, VoucherStatus, VoucherType } from '../domain/voucher.types';
-import type { ApiVoucherDto } from './voucher.api-dto';
+import type {
+  ApplicableVoucher,
+  Voucher,
+  VoucherKind,
+  VoucherStatus,
+  VoucherType,
+} from '../domain/voucher.types';
+import type { ApiVoucherDto, ApplicableVoucherDto } from './voucher.api-dto';
 
 const STATE: Record<ApiVoucherDto['state'], VoucherStatus> = {
   AVAILABLE: 'active',
@@ -71,3 +77,13 @@ export function fromApiVoucher(d: ApiVoucherDto): Voucher {
     usedOrderCode: d.used_order_code,
   };
 }
+
+/** Dòng Voucher Picker (6.9) → UI. */
+export const toApplicable = (d: ApplicableVoucherDto): ApplicableVoucher => ({
+  voucher: fromApiVoucher(d.voucher),
+  eligible: d.is_eligible,
+  reason: d.ineligible_reason,
+  message: d.ineligible_message,
+  estimated: d.estimated_discount,
+  best: d.is_best,
+});
