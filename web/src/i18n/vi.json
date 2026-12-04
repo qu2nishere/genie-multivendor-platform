@@ -185,7 +185,11 @@
     "GNE-DB-5002": "Hệ thống đang bận. Vui lòng thử lại sau vài giây.",
     "GNE-MINIO-5003": "Liên kết tải tệp đã hết hạn. Vui lòng tải lại.",
     "GNE-CMP-4041": "Chiến dịch không tồn tại hoặc đã kết thúc.",
-    "GNE-ORD-4031": "Tài khoản nhân viên / quản trị không thể mua hàng — vui lòng dùng tài khoản khách hàng cá nhân."
+    "GNE-ORD-4031": "Tài khoản nhân viên / quản trị không thể mua hàng — vui lòng dùng tài khoản khách hàng cá nhân.",
+    "GNE-PRO-4093": "Bạn đã mua suất Flash Sale của sản phẩm này rồi.",
+    "GNE-PRO-4094": "Khung giờ trùng với chiến dịch Flash Sale khác.",
+    "GNE-PRO-4095": "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này.",
+    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng."
   },
   "ui": {
     "close": "Đóng",
@@ -788,7 +792,10 @@
     "flash": {
       "title": "Flash Sale",
       "see_all": "Xem tất cả",
-      "list": "Sản phẩm Flash Sale"
+      "list": "Sản phẩm Flash Sale",
+      "starts_in": "Bắt đầu sau",
+      "ends_in": "Kết thúc sau",
+      "none": "Hiện chưa có chiến dịch Flash Sale — quay lại sau nhé!"
     },
     "vouchers": {
       "title": "Lưu voucher, dùng khi thanh toán",
@@ -858,7 +865,8 @@
         "no_items": "Giỏ hàng chưa có sản phẩm phù hợp",
         "min_order": "Chưa đạt giá trị tối thiểu {amount}",
         "not_active": "Voucher chưa đến thời gian sử dụng"
-      }
+      },
+      "best": "Tốt nhất"
     },
     "wallet": {
       "sub": "Bạn đang có {count} voucher khả dụng",
@@ -1048,7 +1056,8 @@
       "hold_c": "để bạn thanh toán.",
       "hold_note_a": "Khi trả trước qua VNPay hoặc VietQR, Genie giữ tiền của bạn và chỉ chuyển cho",
       "hold_note_b": "sau khi bạn nhận hàng.",
-      "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua."
+      "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua.",
+      "flash_price_note": "giá Flash cho 1 sản phẩm / người"
     },
     "gallery": {
       "zoom": "Phóng to ảnh {title}",
@@ -1255,7 +1264,8 @@
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
       "freeship": "Freeship −{amount}",
-      "total": "Tổng đơn ({count} SP):"
+      "total": "Tổng đơn ({count} SP):",
+      "flash": "Flash Sale · 1 sản phẩm giá {price}"
     },
     "voucher": {
       "one_each": "Tối đa 1 mỗi loại",
@@ -1266,7 +1276,21 @@
       "ship_off": "giảm {amount} phí ship",
       "extra": "Có bộ mã tiết kiệm thêm {amount}",
       "apply_best": "Áp bộ mã tốt nhất",
-      "is_best": "Đang dùng bộ mã giảm nhiều nhất"
+      "is_best": "Đang dùng bộ mã giảm nhiều nhất",
+      "reason": {
+        "NO_MATCHING_ITEMS": "Đơn chưa có sản phẩm áp dụng được mã này",
+        "MIN_ORDER_NOT_MET": "Chưa đạt giá trị đơn tối thiểu",
+        "NOT_STARTED": "Mã chưa tới thời gian sử dụng",
+        "EXPIRED": "Mã đã hết hạn",
+        "DISABLED": "Mã đã ngừng áp dụng",
+        "OUT_OF_QUOTA": "Mã đã hết lượt sử dụng",
+        "USER_LIMIT_REACHED": "Bạn đã dùng hết lượt của mã này",
+        "BUDGET_EXHAUSTED": "Mã đã hết ngân sách khuyến mãi",
+        "NOT_IN_WALLET": "Mã quà đổi Điểm — cần có trong Kho Voucher",
+        "SHOP_MISMATCH": "Mã không thuộc shop này",
+        "NO_SHIPPING_FEE": "Đơn đã được miễn phí vận chuyển",
+        "STACKING_LIMIT": "Đã đạt mức giảm tối đa 85% giá trị sản phẩm"
+      }
     },
     "points": {
       "title": "Sử dụng Điểm Genie",
