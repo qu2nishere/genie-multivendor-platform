@@ -8,7 +8,8 @@
 #
 # PhoBERT cảm xúc (plan cảm xúc đánh giá D2): mô hình công khai mr4/phobert-base-vi-sentiment-analysis, ghim commit
 # PHOBERT_REVISION. Tokenizer tải thẳng từ Hugging Face; nhãn (labels.json) ghi cố định theo thứ tự đầu ra của mô hình;
-# tệp phobert-sentiment-v1.onnx (FP32 — INT8 lệch nhãn > 1 %, D3) lấy từ MODELS_BASE_URL — chưa có bản phát hành thì tự xuất:
+# tệp phobert-sentiment-v1.onnx (FP32 — INT8 lệch nhãn > 1 %, D3) lấy từ GitHub Release của repo (PHOBERT_BASE_URL, mặc định
+# tag models-phobert-sentiment-v1) hoặc MODELS_BASE_URL nếu đặt; không tải được thì tự xuất:
 #   python server-python/scripts/export_sentiment_onnx.py --out server-python/models   (venv có torch, xem README)
 set -euo pipefail
 
@@ -17,6 +18,8 @@ DEST=${MODELS_DIR:-$ROOT/server-python/models}
 MODEL_VERSION=${MODEL_VERSION:-v1}
 SUMS="$ROOT/scripts/models.sha256"
 HF_REPO=${PHOBERT_REPO:-mr4/phobert-base-vi-sentiment-analysis}
+# Bản phát hành ONNX của nhóm (GitHub Release, tag models-phobert-sentiment-v1 — plan cảm xúc đánh giá Z01.02)
+PHOBERT_BASE_URL=${PHOBERT_BASE_URL:-https://github.com/qu2nishere/genie-multivendor-platform/releases/download/models-phobert-sentiment-$MODEL_VERSION}
 PHOBERT_REVISION=${PHOBERT_REVISION:-e53adac646492302a44657399d2be59136327f40}
 TOK_DIR="phobert-sentiment-$MODEL_VERSION-tokenizer"
 TOK_FILES=("vocab.txt" "bpe.codes" "added_tokens.json" "special_tokens_map.json" "tokenizer_config.json")
@@ -30,6 +33,13 @@ FILES=("face_detection_yunet_2023mar.onnx" "face_recognition_sface_2021dec.onnx"
 if [ "${SKIP_PHOBERT:-0}" != "1" ]; then
   FILES+=("phobert-sentiment-$MODEL_VERSION.onnx")
 fi
+
+# Tải vào <tệp>.part rồi mới đổi tên: mạng đứt giữa chừng thì lần sau tải TIẾP (-C -), không phải tải lại 540 MB
+download() {
+  local url=$1 out=$2
+  curl -fL --retry 5 --retry-all-errors --retry-delay 3 -C - -o "$out.part" "$url"
+  mv "$out.part" "$out"
+}
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
@@ -53,6 +63,8 @@ for f in "${FILES[@]}"; do
   if [ ! -f "$DEST/$f" ]; then
     if [ -n "${MODELS_BASE_URL:-}" ]; then
       url="$MODELS_BASE_URL/$f"
+    elif [[ "$f" == phobert-sentiment-* ]]; then
+      url="$PHOBERT_BASE_URL/$f"
     elif [ -n "${ZOO_PATH[$f]:-}" ]; then
       url="$ZOO/${ZOO_PATH[$f]}/$f"
     else
@@ -61,7 +73,7 @@ for f in "${FILES[@]}"; do
       exit 1
     fi
     echo "Tải $f ..."
-    curl -fL --retry 3 -o "$DEST/$f" "$url"
+    download "$url" "$DEST/$f"
   fi
   verify "$f"
 done
@@ -70,7 +82,7 @@ if [ "${SKIP_PHOBERT:-0}" != "1" ]; then
   for t in "${TOK_FILES[@]}"; do
     if [ ! -f "$DEST/$TOK_DIR/$t" ]; then
       echo "Tải $TOK_DIR/$t ..."
-      curl -fL --retry 3 -o "$DEST/$TOK_DIR/$t" "https://huggingface.co/$HF_REPO/resolve/$PHOBERT_REVISION/$t"
+      download "https://huggingface.co/$HF_REPO/resolve/$PHOBERT_REVISION/$t" "$DEST/$TOK_DIR/$t"
     fi
     verify "$TOK_DIR/$t"
   done

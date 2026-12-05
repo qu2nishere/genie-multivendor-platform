@@ -13,7 +13,7 @@ MRZ, khớp mặt) và **phân tích cảm xúc đánh giá PhoBERT** (UC-AI-07 
 #   Windows:       bộ cài UB Mannheim (github.com/UB-Mannheim/tesseract) — thêm thư mục cài vào PATH
 pip install -e ".[dev]"
 ../scripts/fetch-models.sh                    # YuNet + SFace (opencv_zoo) + PhoBERT cảm xúc, kiểm SHA-256
-#   chưa có MODELS_BASE_URL cho PhoBERT → SKIP_PHOBERT=1 (worker vẫn chạy KYC, /sentiment trả 503) — xem mục Cảm xúc
+#   chỉ cần KYC → SKIP_PHOBERT=1 (worker vẫn chạy KYC, /sentiment trả 503) — xem mục Cảm xúc
 cp .env.example .env                          # INTERNAL_TOKEN TRÙNG backend; BACKEND_URL; STORAGE_ALLOWED_HOSTS
 uvicorn app.main:app --reload --port 8000
 ```
@@ -87,8 +87,8 @@ còn chữ sau tiền xử lý → không gọi lại (backend giữ NULL). Log 
 | `GET /health` (không cần token) | `sentiment: ready / missing`, `sentiment_model` |
 
 ```bash
-../scripts/fetch-models.sh        # cần MODELS_BASE_URL chứa phobert-sentiment-v1.onnx; tokenizer tải từ Hugging Face
-# Chưa có bản phát hành → tự xuất (venv riêng có torch, không phải venv của worker):
+../scripts/fetch-models.sh        # ONNX từ GitHub Release models-phobert-sentiment-v1, tokenizer từ Hugging Face; kiểm SHA-256
+# Không tải được từ release → tự xuất (venv riêng có torch, không phải venv của worker):
 #   uv venv --python 3.12 ../.venv-export && uv pip install --python ../.venv-export torch transformers onnx onnxruntime #     onnxscript huggingface_hub safetensors underthesea --index-url https://download.pytorch.org/whl/cpu #     --extra-index-url https://pypi.org/simple
 #   PYTHONPATH=. ../.venv-export/bin/python scripts/export_sentiment_onnx.py --out models
 pip install -e ".[dev,eval]"
