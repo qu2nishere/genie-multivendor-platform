@@ -98,7 +98,7 @@ export const toReconciliation = (d: ReconciliationDto): Reconciliation => ({
     fee: l.fee,
     orderCode: l.order_code,
     orderAmount: l.order_amount,
-    result: l.result,
+    result: l.result === 'MATCHED' ? 'MATCH' : l.result,
   })),
   totals: {
     statementNet: d.totals.statement_net,

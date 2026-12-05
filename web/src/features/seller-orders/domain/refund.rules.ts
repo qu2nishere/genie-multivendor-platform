@@ -28,6 +28,9 @@ export const REFUND_TONE: Record<
   REFUNDED: 'success',
   SHOP_REJECTED: 'danger',
   DISPUTED: 'danger',
+  APPROVED: 'primary',
+  REJECTED: 'neutral',
+  RETURN_FAILED: 'neutral',
 };
 
 /** Trạng thái sau mỗi thao tác (mock; API trả bản ghi đã cập nhật). */

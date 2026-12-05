@@ -81,7 +81,7 @@ public abstract class IntegrationTestBase {
         try {
             MinioClient client = siloClient();
             for (String bucket : new String[] {"avatar-assets", "content-assets", "kyc-dossiers", "product-media",
-                    "product-docs", "chat-media", "review-media"}) {
+                    "product-docs", "chat-media", "refund-evidence", "review-media"}) {
                 if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
                     client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
                 }
@@ -279,6 +279,13 @@ public abstract class IntegrationTestBase {
         @Primary
         FakeKycVerificationClient fakeKycVerificationClient() {
             return new FakeKycVerificationClient();
+        }
+
+        /** Cổng hoàn tiền VNPay giả (plan C8 U05.05) — mặc định thành công; test đặt lỗi / đang xử lý. */
+        @Bean
+        @Primary
+        FakeVnpayRefundGateway fakeVnpayRefundGateway() {
+            return new FakeVnpayRefundGateway();
         }
 
         /** Lấy mẫu hậu kiểm KYC cố định (mặc định không lấy mẫu). */

@@ -1,13 +1,33 @@
 package com.genie.order.order.domain;
 
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
+
+    /** Khóa đơn của đúng shop — đơn shop khác coi như không tồn tại (IDOR — plan C4 N3). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.id = :id and o.vendorId = :vendorId")
+    Optional<Order> lockForVendor(long id, long vendorId);
+
+    /**
+     * Đơn chờ shop xác nhận quá hạn (plan C4 D3): COD {@code PENDING_PAYMENT} tính từ lúc đặt, online {@code PAID} tính từ
+     * lúc trả tiền. Chỉ lấy id — {@code AutoConfirmOrdersJob} khóa từng đơn trong transaction riêng.
+     */
+    @Query(value = """
+            SELECT id FROM orders
+            WHERE (payment_method = 'COD' AND status = 'PENDING_PAYMENT' AND created_at <= :cutoff)
+               OR (payment_method <> 'COD' AND status = 'PAID' AND delivered_at IS NULL AND payment_confirmed_at <= :cutoff)
+            ORDER BY id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Long> findIdsAwaitingConfirmation(OffsetDateTime cutoff, int limit);
 
     List<Order> findByCheckoutSessionIdOrderByIdAsc(Long checkoutSessionId);
 
@@ -28,7 +48,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             SELECT o.id FROM orders o
             JOIN escrow_ledgers e ON e.order_id = o.id AND e.status = 'HELD'
             WHERE o.delivered_at IS NOT NULL AND o.delivered_at <= :cutoff
-              AND ((o.status = 'DELIVERED' AND o.payment_method <> 'COD') OR (o.status = 'PAID' AND o.payment_method = 'COD'))
+              AND ((o.status = 'DELIVERED' AND o.payment_method <> 'COD') OR (o.status = 'PAID' AND o.payment_method = 'COD')
+                   OR o.status = 'PARTIALLY_REFUNDED')
               AND NOT EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id AND r.status IN
                   ('REQUESTED', 'AWAITING_EVIDENCE', 'SHOP_REJECTED', 'DISPUTED', 'AWAITING_RETURN_SHIPMENT', 'APPROVED'))
             ORDER BY o.delivered_at, o.id LIMIT :limit""", nativeQuery = true)

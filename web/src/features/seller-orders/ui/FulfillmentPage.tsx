@@ -26,7 +26,15 @@ import type { OrderTab, SellerOrder } from '../domain/order.types';
 import { DetailModal, RejectModal, RouteModal, WaybillModal } from './OrderModals';
 import { OrderTabs } from './OrderParts';
 
-const TAB_IDS: OrderTab[] = ['ALL', 'NEW', 'TO_PREPARE', 'DELIVERING', 'DELIVERED', 'CANCELLED'];
+const TAB_IDS: OrderTab[] = [
+  'ALL',
+  'NEW',
+  'TO_PREPARE',
+  'DELIVERING',
+  'DELIVERED',
+  'RETURNS',
+  'CANCELLED',
+];
 const isTab = (v: string | null): v is OrderTab => !!v && (TAB_IDS as string[]).includes(v);
 const PAGE_SIZE = 10;
 

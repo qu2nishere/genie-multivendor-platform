@@ -146,9 +146,12 @@
     "GNE-PRO-4222": "Bạn không đủ Điểm.",
     "GNE-PRO-4223": "Vượt số sản phẩm tối đa hoặc đã quá hạn đăng ký Flash Sale.",
     "GNE-PRO-4224": "Chưa có sản phẩm được duyệt để lên lịch Flash Sale.",
+    "GNE-SUP-4041": "Không tìm thấy yêu cầu trả hàng.",
     "GNE-SUP-4091": "Đã yêu cầu bổ sung bằng chứng một lần.",
     "GNE-SUP-4092": "Đã quá hạn 7 ngày hoặc đơn đã có yêu cầu trả hàng đang mở.",
+    "GNE-SUP-4093": "Yêu cầu trả hàng không ở bước cho phép thao tác này.",
     "GNE-SUP-4221": "Cần ảnh hoặc video làm bằng chứng.",
+    "GNE-SUP-4222": "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn.",
     "GNE-SOC-4031": "Thẻ đơn hàng hoặc sản phẩm không thuộc cuộc trò chuyện này.",
     "GNE-SOC-4091": "Bạn đã đánh giá sản phẩm này.",
     "GNE-SOC-4092": "Đơn chưa hoàn thành, chưa thể đánh giá.",
@@ -169,6 +172,8 @@
     "GNE-VND-4222": "Bật tự trả lời thì cần có nội dung.",
     "GNE-VND-4223": "Hồ sơ KYC còn thiếu giấy tờ.",
     "GNE-VND-4224": "Ngày mở lại phải trong 30 ngày tới.",
+    "GNE-LOG-4091": "Đơn đã có vận đơn.",
+    "GNE-LOG-4092": "Không có hãng phục vụ tuyến này.",
     "GNE-LOG-4221": "Bảng kê COD không cân.",
     "GNE-LOG-5021": "Hãng vận chuyển đang lỗi khi tạo vận đơn. Vui lòng thử lại.",
     "GNE-LOG-5022": "GHN đang lỗi khi đồng bộ kho lấy hàng. Vui lòng thử lại.",
@@ -185,7 +190,11 @@
     "GNE-DB-5002": "Hệ thống đang bận. Vui lòng thử lại sau vài giây.",
     "GNE-MINIO-5003": "Liên kết tải tệp đã hết hạn. Vui lòng tải lại.",
     "GNE-CMP-4041": "Chiến dịch không tồn tại hoặc đã kết thúc.",
-    "GNE-ORD-4031": "Tài khoản nhân viên / quản trị không thể mua hàng — vui lòng dùng tài khoản khách hàng cá nhân."
+    "GNE-ORD-4031": "Tài khoản nhân viên / quản trị không thể mua hàng — vui lòng dùng tài khoản khách hàng cá nhân.",
+    "GNE-PRO-4093": "Bạn đã mua suất Flash Sale của sản phẩm này rồi.",
+    "GNE-PRO-4094": "Khung giờ trùng với chiến dịch Flash Sale khác.",
+    "GNE-PRO-4095": "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này.",
+    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng."
   },
   "ui": {
     "close": "Đóng",
@@ -788,7 +797,10 @@
     "flash": {
       "title": "Flash Sale",
       "see_all": "Xem tất cả",
-      "list": "Sản phẩm Flash Sale"
+      "list": "Sản phẩm Flash Sale",
+      "starts_in": "Bắt đầu sau",
+      "ends_in": "Kết thúc sau",
+      "none": "Hiện chưa có chiến dịch Flash Sale — quay lại sau nhé!"
     },
     "vouchers": {
       "title": "Lưu voucher, dùng khi thanh toán",
@@ -858,7 +870,8 @@
         "no_items": "Giỏ hàng chưa có sản phẩm phù hợp",
         "min_order": "Chưa đạt giá trị tối thiểu {amount}",
         "not_active": "Voucher chưa đến thời gian sử dụng"
-      }
+      },
+      "best": "Tốt nhất"
     },
     "wallet": {
       "sub": "Bạn đang có {count} voucher khả dụng",
@@ -1048,7 +1061,8 @@
       "hold_c": "để bạn thanh toán.",
       "hold_note_a": "Khi trả trước qua VNPay hoặc VietQR, Genie giữ tiền của bạn và chỉ chuyển cho",
       "hold_note_b": "sau khi bạn nhận hàng.",
-      "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua."
+      "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua.",
+      "flash_price_note": "giá Flash cho 1 sản phẩm / người"
     },
     "gallery": {
       "zoom": "Phóng to ảnh {title}",
@@ -1255,7 +1269,8 @@
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
       "freeship": "Freeship −{amount}",
-      "total": "Tổng đơn ({count} SP):"
+      "total": "Tổng đơn ({count} SP):",
+      "flash": "Flash Sale · 1 sản phẩm giá {price}"
     },
     "voucher": {
       "one_each": "Tối đa 1 mỗi loại",
@@ -1266,7 +1281,21 @@
       "ship_off": "giảm {amount} phí ship",
       "extra": "Có bộ mã tiết kiệm thêm {amount}",
       "apply_best": "Áp bộ mã tốt nhất",
-      "is_best": "Đang dùng bộ mã giảm nhiều nhất"
+      "is_best": "Đang dùng bộ mã giảm nhiều nhất",
+      "reason": {
+        "NO_MATCHING_ITEMS": "Đơn chưa có sản phẩm áp dụng được mã này",
+        "MIN_ORDER_NOT_MET": "Chưa đạt giá trị đơn tối thiểu",
+        "NOT_STARTED": "Mã chưa tới thời gian sử dụng",
+        "EXPIRED": "Mã đã hết hạn",
+        "DISABLED": "Mã đã ngừng áp dụng",
+        "OUT_OF_QUOTA": "Mã đã hết lượt sử dụng",
+        "USER_LIMIT_REACHED": "Bạn đã dùng hết lượt của mã này",
+        "BUDGET_EXHAUSTED": "Mã đã hết ngân sách khuyến mãi",
+        "NOT_IN_WALLET": "Mã quà đổi Điểm — cần có trong Kho Voucher",
+        "SHOP_MISMATCH": "Mã không thuộc shop này",
+        "NO_SHIPPING_FEE": "Đơn đã được miễn phí vận chuyển",
+        "STACKING_LIMIT": "Đã đạt mức giảm tối đa 85% giá trị sản phẩm"
+      }
     },
     "points": {
       "title": "Sử dụng Điểm Genie",
@@ -2110,6 +2139,7 @@
   },
   "seller-orders": {
     "status": {
+      "RETURNS": "Hoàn hàng",
       "NEW": "Chờ xác nhận",
       "CONFIRMED": "Đã xác nhận",
       "PREPARING": "Đang chuẩn bị",
@@ -2118,6 +2148,11 @@
       "CANCELLED": "Đã hủy"
     },
     "shipment": {
+      "PICKED_UP": "Đã lấy hàng",
+      "FAILED": "Giao thất bại",
+      "RETURNING": "Đang hoàn hàng",
+      "RETURNED": "Đã hoàn hàng",
+      "LOST": "Thất lạc",
       "AWAITING_PICKUP": "Chờ lấy hàng",
       "IN_TRANSIT": "Đang trung chuyển",
       "OUT_FOR_DELIVERY": "Đang giao hàng",
@@ -2133,6 +2168,7 @@
     "tabs": {
       "label": "Lọc đơn theo trạng thái",
       "ALL": "Tất cả",
+      "RETURNS": "Hoàn hàng",
       "NEW": "Mới",
       "TO_PREPARE": "Chờ chuẩn bị",
       "DELIVERING": "Đang giao",
@@ -2183,6 +2219,7 @@
       }
     },
     "detail": {
+      "auto_confirmed": "Sàn tự xác nhận",
       "title": "Đơn {code}",
       "loading": "Chi tiết đơn",
       "placed": "Đặt",
@@ -2225,7 +2262,10 @@
         "AWAITING_RETURN_SHIPMENT": "Chờ hàng hoàn về",
         "REFUNDED": "Đã hoàn tiền",
         "SHOP_REJECTED": "Shop đã từ chối",
-        "DISPUTED": "Sàn đang phân xử"
+        "DISPUTED": "Sàn đang phân xử",
+        "APPROVED": "Đang hoàn tiền",
+        "REJECTED": "Đã đóng",
+        "RETURN_FAILED": "Khách không gửi hàng"
       },
       "type": {
         "RETURN_AND_REFUND": "Trả hàng và hoàn tiền",
@@ -3536,6 +3576,7 @@
         "FAILED": "Thất bại"
       },
       "manual_pending": "Chờ chuyển khoản thủ công",
+      "awaiting_cod": "Chờ đối soát tiền COD",
       "gateway": "Cổng thanh toán",
       "bank_transfer": "Chuyển khoản",
       "txn": "Mã GD gốc",
@@ -4053,6 +4094,7 @@
       },
       "result": {
         "MATCH": "Khớp",
+        "ALREADY_RECONCILED": "Đã đối soát",
         "AMOUNT_MISMATCH": "Lệch số tiền",
         "NOT_FOUND": "Không tìm thấy vận đơn"
       },

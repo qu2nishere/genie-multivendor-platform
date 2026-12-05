@@ -84,6 +84,54 @@ public class CoinLedgerService {
         return new Entry(tx, coin.getBalance());
     }
 
+    /**
+     * Hoàn Điểm đã tiêu cho một lần thanh toán (UC-PRO-10, UC-ORD-10; plan C6 D10, X05.02) — <b>giữ hạn lô gốc</b>: dựng
+     * lại theo FEFO các lô mà dòng trừ {@code debitReference} đã tiêu, bỏ phần đã hoàn trước đó cho cùng lần trừ (các
+     * dòng {@code ORDER_REFUND} có {@code reference_id} bắt đầu bằng {@code debitReference + ":"}), rồi cộng lại
+     * {@code amount} Điểm thành các lô có đúng hạn cũ (lô đã quá hạn sẽ bị job hết hạn trừ như thường).
+     * <p>Không ném lỗi khi số dư lệch băm: báo động + bỏ qua (trả {@code false}) để không làm hỏng việc hủy đơn — Staff
+     * hoàn tay. Gọi lại với cùng {@code refundReference} không hoàn hai lần.
+     *
+     * @param refundReference duy nhất cho mỗi lần hoàn, dạng {@code debitReference + ":order:" + orderId}
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean creditBack(long userId, int amount, String debitReference, String refundReference, String label,
+                              OffsetDateTime now) {
+        if (amount <= 0 || transactions.existsByUserIdAndTypeAndReferenceId(userId, CoinTransactionType.ORDER_REFUND,
+                refundReference)) {
+            return false;
+        }
+        UserCoin coin = coins.findByIdForUpdate(userId).orElse(null);
+        if (coin == null || !hasher.matches(coin)) {
+            if (coin != null) {
+                report(coin);
+            }
+            return false;
+        }
+        List<CoinLots.Slice> slices = CoinLots.slicesOfDebit(
+                transactions.findCreditLots(userId).stream()
+                        .map(t -> new CoinLots.Lot(t.getId(), t.getExpiresAt(), t.getAmount())).toList(),
+                transactions.findDebits(userId).stream()
+                        .map(t -> new CoinLots.Debit(t.getId(), -t.getAmount(), t.getReferenceId())).toList(),
+                debitReference,
+                transactions.sumRefunded(userId, debitReference + ":"), amount);
+        coin.earn(amount, now);
+        hasher.seal(coin);
+        for (CoinLots.Slice sl : slices) {
+            transactions.save(CoinTransaction.builder().userId(userId).amount(sl.amount())
+                    .type(CoinTransactionType.ORDER_REFUND).referenceId(refundReference).label(label)
+                    .expiresAt(sl.expiresAt() != null ? sl.expiresAt() : now.plusMonths(properties.expiryMonths()))
+                    .build());
+        }
+        return true;
+    }
+
+    /** Số dư còn khớp băm (không khóa, không ném lỗi) — báo động nếu lệch. Chạy trong transaction của người gọi. */
+    public boolean intact(long userId) {
+        UserCoin coin = coins.findById(userId).orElse(null);
+        return coin == null || checkIntegrity(coin);
+    }
+
     /** Các lô còn Điểm của người dùng (FEFO). */
     @Transactional(readOnly = true)
     public List<CoinLots.Remaining> remainingLots(long userId) {

@@ -1,13 +1,18 @@
 // Voucher của người dùng: kho voucher, lưu voucher, vé "Lưu" ở trang chủ / shop / chiến dịch. Nối thật theo cờ `vouchers`
-// (plan 2026-11-26 voucher V08, D21 — API_SPEC 3.14, 5.13). Tra mã trong Voucher Picker (6.9) vẫn mock tới chuỗi C6.
+// (plan 2026-11-26 voucher V08, D21 — API_SPEC 3.14, 5.13). Voucher Picker (6.9) nối thật theo cờ `checkout-vouchers`
+// (plan C6 D7, X08.01).
 import { api, request } from '@/shared/api/http';
 import { env, isMocked } from '@/shared/config/env';
 import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
 import { activityStore } from '@/shared/api/mock/activity';
 import { formatNumber, formatVND } from '@/shared/lib/format';
-import type { Voucher } from '../domain/voucher.types';
-import type { ApiVoucherDto } from './voucher.api-dto';
-import { fromApiVoucher } from './voucher.api-mapper';
+import type { ApplicableVoucher, PickerScope, Voucher } from '../domain/voucher.types';
+import type {
+  ApiVoucherDto,
+  ApplicableVoucherDto,
+  ApplicableVouchersRequestDto,
+} from './voucher.api-dto';
+import { fromApiVoucher, toApplicable } from './voucher.api-mapper';
 import type { VoucherDto } from './voucher.dto';
 import { toVoucher } from './voucher.mapper';
 
@@ -143,7 +148,10 @@ export async function listFeaturedVouchers(limit = 4): Promise<Voucher[] | null>
  * Tra voucher theo mã để "Áp dụng" trong Voucher Picker (POST /me/checkout/applicable-vouchers với
  * `code`, API_SPEC 6.9) — trả cả voucher chưa lưu. Không tồn tại → GNE-VCH-4041.
  */
-export async function findVoucherByCode(code: string): Promise<Voucher> {
+export async function findVoucherByCode(
+  code: string,
+  cartItemIds: number[] = [],
+): Promise<Voucher> {
   const c = code.trim().toUpperCase();
   if (USE_MOCK) {
     await mockDelay(150);
@@ -151,13 +159,57 @@ export async function findVoucherByCode(code: string): Promise<Voucher> {
     if (!d || d.status === 'expired' || d.status === 'used') mockFail('GNE-VCH-4041');
     return toVoucher(withSaved(d));
   }
-  const list = await api.post<{ voucher: VoucherDto }[]>('/me/checkout/applicable-vouchers', {
+  const list = await api.post<ApplicableVoucherDto[]>('/me/checkout/applicable-vouchers', {
     code: c,
     scope: 'PLATFORM',
-    cart_item_ids: [],
+    cart_item_ids: cartItemIds,
   });
-  if (!list[0]) throw new Error('GNE-VCH-4041');
-  return toVoucher(list[0].voucher);
+  if (!list[0]) mockFail('GNE-VCH-4041');
+  return fromApiVoucher(list[0].voucher);
+}
+
+/** Lựa chọn hiện tại cho 6.9 (id số; mã không phải số bị bỏ). */
+export interface PickerSelection {
+  platform: string | null;
+  freeship: string | null;
+  shop: Record<number, string>;
+}
+
+const idOf = (v: string | null | undefined): number | null => {
+  const n = Number(v);
+  return v != null && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * POST /me/checkout/applicable-vouchers (6.9) — danh sách mã cho Voucher Picker: dùng được không, lý do, số giảm ước
+ * tính, có thuộc bộ tốt nhất. `code` → chỉ mã đó (kể cả chưa lưu); không có → 404 GNE-VCH-4041.
+ */
+export async function listApplicableVouchers(
+  scope: PickerScope,
+  mode: 'platform' | 'shop',
+  shopId: number | null,
+  selection: PickerSelection | null,
+  code: string | null = null,
+): Promise<ApplicableVoucher[]> {
+  const body: ApplicableVouchersRequestDto = {
+    cart_item_ids: scope.cartItemIds,
+    address_id: scope.addressId,
+    scope: mode === 'shop' ? 'SHOP' : 'PLATFORM',
+    shop_id: mode === 'shop' ? shopId : null,
+    current_selection: selection
+      ? {
+          platform_voucher_id: idOf(selection.platform),
+          freeship_voucher_id: idOf(selection.freeship),
+          shop_vouchers: Object.entries(selection.shop)
+            .map(([sid, v]) => ({ shop_id: Number(sid), voucher_id: idOf(v) }))
+            .filter((x): x is { shop_id: number; voucher_id: number } => x.voucher_id != null),
+        }
+      : null,
+    code: code ? code.trim().toUpperCase() : null,
+  };
+  return (await api.post<ApplicableVoucherDto[]>('/me/checkout/applicable-vouchers', body)).map(
+    toApplicable,
+  );
 }
 
 /** DELETE /me/vouchers/{id} — xóa khỏi Kho Voucher. */

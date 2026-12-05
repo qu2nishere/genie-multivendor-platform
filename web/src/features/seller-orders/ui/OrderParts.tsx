@@ -16,6 +16,7 @@ const TABS: TabId[] = [
   'TO_PREPARE',
   'DELIVERING',
   'DELIVERED',
+  'RETURNS',
   'RETURN',
   'CANCELLED',
 ];

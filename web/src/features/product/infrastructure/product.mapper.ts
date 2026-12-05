@@ -127,7 +127,14 @@ export function fromDetailDto(d: ProductDetailApiDto): Product {
     categoryId: path.length ? path[path.length - 1].id : 0,
     freeship: false,
     authentic: d.shop.is_mall,
-    flash: d.flash_sale ? { sold: d.flash_sale.sold_count, total: d.flash_sale.total_count } : null,
+    flash: d.flash_sale
+      ? {
+          sold: d.flash_sale.sold_count,
+          total: d.flash_sale.total_count,
+          price: d.flash_sale.flash_price,
+          ...(d.flash_sale.ends_at ? { endsAt: d.flash_sale.ends_at } : {}),
+        }
+      : null,
     preorderDays: d.is_pre_order ? (d.pre_order_days ?? 1) : null,
     brand: d.brand?.name ?? '',
     brandVerified: d.brand?.is_verified ?? false,

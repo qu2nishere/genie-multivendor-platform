@@ -311,7 +311,10 @@ export interface MockSellerRefund {
     | 'AWAITING_RETURN_SHIPMENT'
     | 'SHOP_REJECTED'
     | 'DISPUTED'
-    | 'REFUNDED';
+    | 'APPROVED'
+    | 'REFUNDED'
+    | 'REJECTED'
+    | 'RETURN_FAILED';
   deadline_at: string | null;
   evidence_requested: boolean;
 }

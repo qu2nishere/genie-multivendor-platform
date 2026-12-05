@@ -166,6 +166,17 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
 
       {p.flash && (
         <div className="mb-[18px]">
+          {p.flash.price != null && !flashOut && (
+            <div className="mb-2 flex items-center gap-2 text-sm">
+              <Badge variant="flash" icon="zap">
+                {t('product.badge.flash')}
+              </Badge>
+              <span className="text-flash-600 font-bold tabular-nums">
+                {formatVND(p.flash.price, { locale })}
+              </span>
+              <span className="text-muted text-xs">{t('product.buy.flash_price_note')}</span>
+            </div>
+          )}
           <FlashProgress sold={p.flash.sold} total={p.flash.total} />
           <div className={cn('mt-[5px] text-xs', flashOut ? 'text-red-600' : 'text-muted')}>
             {flashOut ? t('product.buy.flash_out') : t('product.buy.flash_limit')}

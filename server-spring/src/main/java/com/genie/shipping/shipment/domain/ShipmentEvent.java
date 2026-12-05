@@ -28,6 +28,9 @@ public class ShipmentEvent {
     private String eventStatus;               // Mã trạng thái THÔ do hãng vận chuyển gửi về
 
     @Column(length = 255)
+    private String carrierEventId;            // NULLABLE — khóa chống trùng sự kiện hãng = mã vận đơn|trạng thái|thời điểm (UNIQUE cùng shipment_id — plan C4 D11)
+
+    @Column(length = 255)
     private String location;                  // NULLABLE — Địa điểm xảy ra sự kiện: "Kho Sóc Sơn - Hà Nội"
 
     @Column(nullable = false)

@@ -1,8 +1,9 @@
 // Xử lý đơn phía shop (API_SPEC 10.3): chi tiết, xác nhận, từ chối, chuẩn bị, báo giá hãng, bàn giao ĐVVC,
 // phiếu gửi hàng. Mock ghi vào kho dùng chung để Tổng quan, huy hiệu nav, tìm nhanh đổi theo.
-import { api } from '@/shared/api/http';
+import { isMocked } from '@/shared/config/env';
+import { api, requestBlob } from '@/shared/api/http';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
 import { sellerOrdersStore, type MockSellerOrder } from '@/shared/api/mock/seller';
 import type { RejectReason, ShippingQuote } from '../domain/fulfillment.rules';
 import type { Carrier, SellerOrder } from '../domain/order.types';
@@ -53,7 +54,7 @@ function need(id: number, status: MockSellerOrder['status']): MockSellerOrder {
 }
 
 export async function getSellerOrder(id: number): Promise<SellerOrderDetail> {
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(150);
     const o = sellerOrdersStore.get().find((x) => x.id === id);
     if (!o) mockFail('GNE-ORD-4041');
@@ -70,7 +71,7 @@ export async function getSellerOrder(id: number): Promise<SellerOrderDetail> {
 }
 
 export async function confirmOrder(id: number): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(250);
     need(id, 'NEW');
     patch(id, (o) => ({ ...o, status: 'CONFIRMED' }));
@@ -83,9 +84,11 @@ export async function rejectOrder(
   id: number,
   body: { reason: RejectReason; note: string | null; label: string },
 ): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(300);
-    need(id, 'NEW');
+    const current = sellerOrdersStore.get().find((o) => o.id === id);
+    if (!current || !['NEW', 'CONFIRMED', 'PREPARING'].includes(current.status))
+      mockFail('GNE-ORD-4092');
     patch(id, (o) => ({
       ...o,
       status: 'CANCELLED',
@@ -94,11 +97,14 @@ export async function rejectOrder(
     }));
     return;
   }
-  await api.post(`/seller/orders/${id}/reject`, { reason_code: body.reason, note: body.note });
+  await api.post(`/seller/orders/${id}/reject`, {
+    reason_code: body.reason === 'UNSERVICEABLE_AREA' ? 'CANNOT_DELIVER_AREA' : body.reason,
+    note: body.note,
+  });
 }
 
 export async function prepareOrder(id: number): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(250);
     need(id, 'CONFIRMED');
     patch(id, (o) => ({ ...o, status: 'PREPARING' }));
@@ -121,7 +127,7 @@ export async function getShippingQuotes(id: number): Promise<ShippingQuote[]> {
     estimatedDays: q.estimated_days,
     selected: q.is_selected,
   });
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(300);
     // Hãng shop đã bật (Cài đặt → Vận chuyển: GHN, GHTK); hệ thống chọn phí thấp nhất
     return [
@@ -133,10 +139,14 @@ export async function getShippingQuotes(id: number): Promise<ShippingQuote[]> {
 }
 
 /** 🔁 Bàn giao ĐVVC — một khóa idempotency cho mỗi lần bấm. */
-export async function createShipment(
-  id: number,
-): Promise<{ carrier: Carrier; trackingCode: string }> {
-  if (USE_MOCK) {
+export async function createShipment({
+  id,
+  carrier,
+}: {
+  id: number;
+  carrier: Carrier;
+}): Promise<{ carrier: Carrier; trackingCode: string }> {
+  if (isMocked('seller-orders')) {
     await mockDelay(500);
     need(id, 'PREPARING');
     const trackingCode = `VN${931042800 + id}`;
@@ -144,17 +154,17 @@ export async function createShipment(
       ...o,
       status: 'DELIVERING',
       shipment: {
-        carrier: 'GHTK',
+        carrier,
         tracking_code: trackingCode,
         status: 'AWAITING_PICKUP',
         carrier_status_text: 'Chờ lấy hàng',
       },
     }));
-    return { carrier: 'GHTK', trackingCode };
+    return { carrier, trackingCode };
   }
   const d = await api.post<{ carrier: Carrier; tracking_code: string }>(
     `/seller/orders/${id}/shipments`,
-    undefined,
+    { carrier },
     { idempotencyKey: newIdempotencyKey() },
   );
   return { carrier: d.carrier, trackingCode: d.tracking_code };
@@ -170,7 +180,7 @@ interface LabelDto {
   is_prepaid: boolean;
 }
 
-export async function getShippingLabel(id: number): Promise<ShippingLabel> {
+export async function getShippingLabel(id: number): Promise<ShippingLabel | Blob> {
   const map = (d: LabelDto): ShippingLabel => ({
     carrier: d.carrier,
     trackingCode: d.tracking_code,
@@ -180,7 +190,7 @@ export async function getShippingLabel(id: number): Promise<ShippingLabel> {
     codAmount: d.cod_amount,
     prepaid: d.is_prepaid,
   });
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(150);
     const o = sellerOrdersStore.get().find((x) => x.id === id);
     if (!o?.shipment?.tracking_code) mockFail('GNE-ORD-4041');
@@ -194,5 +204,5 @@ export async function getShippingLabel(id: number): Promise<ShippingLabel> {
       is_prepaid: o.payment_method !== 'COD',
     });
   }
-  return map(await api.get<LabelDto>(`/seller/orders/${id}/shipping-label`));
+  return (await requestBlob(`/seller/orders/${id}/shipping-label`)).blob;
 }

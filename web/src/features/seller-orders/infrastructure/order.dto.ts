@@ -2,19 +2,28 @@
 export interface SellerOrderDto {
   id: number;
   code: string;
-  status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED';
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   customer: { id: number; name: string; avatar_url: string | null };
   ship_to: string;
   items: { product_name: string; variant_name: string; quantity: number; unit_price: number }[];
   grand_total: number;
   buyer_note: string | null;
+  auto_confirmed?: boolean;
+  confirmed_at?: string | null;
+  ready_for_pickup_at?: string | null;
+  delivered_at?: string | null;
   reject_reason: string | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
     tracking_code: string | null;
     status:
       | 'AWAITING_PICKUP'
+      | 'PICKED_UP'
+      | 'FAILED'
+      | 'RETURNING'
+      | 'RETURNED'
+      | 'LOST'
       | 'IN_TRANSIT'
       | 'OUT_FOR_DELIVERY'
       | 'DELIVERY_FAILED'
@@ -27,6 +36,6 @@ export interface SellerOrderDto {
 
 /** summary.counts theo tab (badge "Mới", "Chờ chuẩn bị"…). */
 export type OrderCountsDto = Record<
-  'ALL' | 'NEW' | 'TO_PREPARE' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED',
+  'ALL' | 'NEW' | 'TO_PREPARE' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED',
   number
 >;

@@ -43,9 +43,33 @@ describe('dispute.rules', () => {
     expect(disputeActions({ status: 'REFUNDED', escrow: { id: 1, status: 'REFUNDED' } })).toEqual(
       [],
     );
-    expect(disputeActions({ status: 'DENIED', escrow: { id: 1, status: 'HELD' } })).toEqual([
-      'reopen',
-    ]);
+    // DENY là phán quyết cuối; chỉ mở lại phán quyết có lợi cho khách chưa hoàn tiền (plan C8 D14)
+    expect(
+      disputeActions({ status: 'DENIED', escrow: { id: 1, status: 'HELD' }, outcome: 'DENY' }),
+    ).toEqual([]);
+    expect(
+      disputeActions({
+        status: 'AWAITING_RETURN',
+        escrow: { id: 1, status: 'DISPUTED' },
+        outcome: 'RETURN_THEN_REFUND',
+      }),
+    ).toEqual(['confirm_return', 'reopen']);
+    expect(
+      disputeActions({
+        status: 'REFUNDED',
+        escrow: { id: 1, status: 'DISPUTED' },
+        outcome: 'REFUND_NOW',
+        refund: refund({ status: 'FAILED' }),
+      }),
+    ).toEqual(['reopen']);
+    expect(
+      disputeActions({
+        status: 'REFUNDED',
+        escrow: { id: 1, status: 'REFUNDED' },
+        outcome: 'REFUND_NOW',
+        refund: refund({ status: 'SUCCESS' }),
+      }),
+    ).toEqual([]);
   });
   it('khối hoàn tiền: VNPay đồng bộ / thử lại, chuyển khoản tay', () => {
     expect(refundActions(refund({}))).toEqual(['sync']);
@@ -57,6 +81,15 @@ describe('dispute.rules', () => {
       manualTransfer: { toAccount: 'BIDV ••0932', transferContent: 'TRRF0230' },
     });
     expect(refundActions(manual)).toEqual(['mark_transferred']);
+    const awaiting = refund({
+      gateway: null,
+      manualTransfer: {
+        toAccount: 'MB ••1',
+        transferContent: 'TRRF9',
+        awaitingCodRemittance: true,
+      },
+    });
+    expect(refundActions(awaiting)).toEqual([]);
     expect(refundActions({ ...manual, status: 'SUCCESS' })).toEqual([]);
     expect(refundTransferContent('RFN-0231')).toBe('TRRF0231');
   });

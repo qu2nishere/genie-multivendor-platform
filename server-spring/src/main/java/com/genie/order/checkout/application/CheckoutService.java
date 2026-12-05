@@ -11,7 +11,12 @@ import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
 import com.genie.common.idempotency.IdempotencyStore;
 import com.genie.order.cart.domain.CartItemRepository;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.AppliedVoucher;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.Discounts;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.LineAllocation;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.PlacedOrder;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.Selection;
+import com.genie.order.checkout.application.CheckoutDiscountPolicy.ShopDiscount;
 import com.genie.order.checkout.application.CheckoutPricer.Priced;
 import com.genie.order.checkout.application.CheckoutPricer.PricedItem;
 import com.genie.order.checkout.application.CheckoutPricer.PricedShop;
@@ -20,7 +25,11 @@ import com.genie.order.checkout.domain.CheckoutSessionRepository;
 import com.genie.order.checkout.domain.SessionStatus;
 import com.genie.order.checkout.event.CheckoutCreatedEvent;
 import com.genie.order.order.domain.FundingStatus;
+import com.genie.common.domain.FundingParty;
+import com.genie.common.domain.VoucherType;
 import com.genie.order.order.domain.Order;
+import com.genie.order.order.domain.OrderDiscount;
+import com.genie.order.order.domain.OrderDiscountRepository;
 import com.genie.order.order.domain.OrderItem;
 import com.genie.order.order.domain.OrderItemRepository;
 import com.genie.order.order.domain.OrderRepository;
@@ -74,6 +83,9 @@ public class CheckoutService {
     private final ShopFacade shops;
     private final CategoryFacade categories;
     private final PaymentInitiator payments;
+    private final CheckoutDiscountPolicy discountPolicy;
+    private final FlashSaleReservations flashSales;
+    private final OrderDiscountRepository orderDiscounts;
     private final IdempotencyStore idempotency;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
@@ -84,7 +96,9 @@ public class CheckoutService {
     public CheckoutService(CheckoutPricer pricer, CheckoutSessionRepository sessions, OrderRepository orders,
                            OrderItemRepository orderItems, CartItemRepository cartItems, ReservationService reservations,
                            OrderCodeGenerator codes, ShopFacade shops, CategoryFacade categories,
-                           PaymentInitiator payments, IdempotencyStore idempotency, ApplicationEventPublisher events,
+                           PaymentInitiator payments, CheckoutDiscountPolicy discountPolicy,
+                           FlashSaleReservations flashSales, OrderDiscountRepository orderDiscounts,
+                           IdempotencyStore idempotency, ApplicationEventPublisher events,
                            ObjectMapper json, Clock clock, PlatformTransactionManager txManager,
                            @Value("${genie.checkout.reservation-ttl:PT15M}") Duration ttl) {
         this.pricer = pricer;
@@ -97,6 +111,9 @@ public class CheckoutService {
         this.shops = shops;
         this.categories = categories;
         this.payments = payments;
+        this.discountPolicy = discountPolicy;
+        this.flashSales = flashSales;
+        this.orderDiscounts = orderDiscounts;
         this.idempotency = idempotency;
         this.events = events;
         this.json = json;
@@ -168,6 +185,7 @@ public class CheckoutService {
                     "Một số sản phẩm không còn trong giỏ hàng — vui lòng tải lại giỏ.");
         }
         rejectUnavailable(userId, priced);
+        rejectDroppedVouchers(cmd.selection(), priced.discounts());
 
         OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime expiresAt = now.plus(ttl);
@@ -176,11 +194,15 @@ public class CheckoutService {
                 .cartSnapshotJson(snapshot(priced)).expiresAt(expiresAt).build());
 
         String address = addressJson(priced.address());
+        Discounts disc = priced.discounts();
         Map<Long, BigDecimal> categoryRates = new HashMap<>();
         List<Order> created = new ArrayList<>();
         List<Hold> holds = new ArrayList<>();
+        List<FlashSaleReservations.Claim> claims = new ArrayList<>();
+        List<OrderDiscount> discountRows = new ArrayList<>();
         Map<Long, List<Long>> cartItemsByVariant = new HashMap<>();
         for (PricedShop s : priced.shops()) {
+            ShopDiscount d = disc.forShop(s.vendorUserId());
             Order o = orders.save(Order.builder().orderCode(codes.nextOrderCode()).customerId(userId)
                     .vendorId(s.vendorUserId()).checkoutSessionId(session.getId()).shippingAddressSnapshotJson(address)
                     .subTotal(BigDecimal.valueOf(s.subtotal()))
@@ -188,25 +210,51 @@ public class CheckoutService {
                     .discountAmount(BigDecimal.valueOf(s.shopDiscount()))
                     .platformDiscountAmount(BigDecimal.valueOf(s.platformDiscount()))
                     .shippingDiscountAmount(BigDecimal.valueOf(s.freeshipDiscount()))
+                    .coinUsedCount((int) s.coinDiscount()).coinDiscountAmount(BigDecimal.valueOf(s.coinDiscount()))
                     .grandTotal(BigDecimal.valueOf(s.total())).paymentMethod(cmd.paymentMethod())
                     .paymentStatus(PaymentStatus.PENDING).fundingStatus(FundingStatus.UNFUNDED)
                     .status(OrderStatus.PENDING_PAYMENT).buyerNote(note(cmd.notes(), s)).build());
             created.add(o);
+            discountRows.addAll(discountRows(o.getId(), d, disc));
             List<OrderItem> items = new ArrayList<>();
             for (PricedItem i : s.items()) {
                 BigDecimal rate = commissionRate(s.vendorUserId(), i.line().categoryId(), categoryRates);
-                BigDecimal gross = BigDecimal.valueOf(i.lineTotal());
-                BigDecimal commission = gross.multiply(rate).setScale(0, RoundingMode.HALF_UP);
-                items.add(OrderItem.builder().orderId(o.getId()).productVariantId(i.variantId())
-                        .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku()).quantity(i.quantity())
-                        .unitPrice(BigDecimal.valueOf(i.unitPrice())).lineTotal(gross).grossAmount(gross)
-                        .commissionRate(rate).commissionAmount(commission).vendorReceivable(gross.subtract(commission))
-                        .build());
-                holds.add(new Hold(o.getId(), i.variantId(), i.quantity()));
+                LineAllocation a = disc.forLine(i.cartItemId());
+                // Dòng có suất Flash Sale tách 2 dòng đơn: 1 đơn vị giá Flash + phần còn lại giá thường (plan C6 D16)
+                List<long[]> parts = new ArrayList<>();   // {unitPrice, quantity, lineTotal}
+                if (i.flashUnits() > 0) {
+                    parts.add(new long[] {i.flash().price(), i.flashUnits(), i.flash().price() * i.flashUnits()});
+                    claims.add(new FlashSaleReservations.Claim(i.flash().itemId(), i.variantId(), o.getId()));
+                }
+                int normalQty = i.quantity() - i.flashUnits();
+                if (normalQty > 0) {
+                    parts.add(new long[] {i.unitPrice(), normalQty, i.unitPrice() * normalQty});
+                }
+                long[] weights = parts.stream().mapToLong(x -> x[2]).toArray();
+                long[] shopPart = split(a.shopDiscount(), weights);
+                long[] platformPart = split(a.platformDiscount(), weights);
+                long[] coinPart = split(a.coinDiscount(), weights);
+                for (int k = 0; k < parts.size(); k++) {
+                    long[] part = parts.get(k);
+                    BigDecimal lineTotal = BigDecimal.valueOf(part[2]);
+                    BigDecimal gross = BigDecimal.valueOf(part[2] - shopPart[k]);   // tiền hàng sau voucher shop
+                    BigDecimal commission = gross.multiply(rate).setScale(0, RoundingMode.HALF_UP);
+                    items.add(OrderItem.builder().orderId(o.getId()).productVariantId(i.variantId())
+                            .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku()).quantity((int) part[1])
+                            .unitPrice(BigDecimal.valueOf(part[0])).lineTotal(lineTotal)
+                            .shopDiscount(BigDecimal.valueOf(shopPart[k]))
+                            .platformDiscount(BigDecimal.valueOf(platformPart[k]))
+                            .coinDiscount(BigDecimal.valueOf(coinPart[k]))
+                            .proratedDiscount(BigDecimal.valueOf(shopPart[k] + platformPart[k] + coinPart[k]))
+                            .grossAmount(gross).commissionRate(rate).commissionAmount(commission)
+                            .vendorReceivable(gross.subtract(commission)).build());
+                    holds.add(new Hold(o.getId(), i.variantId(), (int) part[1]));
+                }
                 cartItemsByVariant.computeIfAbsent(i.variantId(), k -> new ArrayList<>()).add(i.cartItemId());
             }
             orderItems.saveAll(items);
         }
+        orderDiscounts.saveAll(discountRows);
 
         List<StockReservation> held;
         try {
@@ -217,9 +265,18 @@ public class CheckoutService {
                     cartItemsByVariant.getOrDefault(e.variantId(), List.of())));
         }
         cartItems.deleteAllByIdInBatch(found);
+        if (!claims.isEmpty()) {
+            flashSales.reserve(session.getId(), userId, claims);   // 409 GNE-INV-4091 / GNE-PRO-4093 → rollback cả phiên
+        }
+        if (disc.applied()) {
+            // Trừ lượt voucher / ngân sách / Điểm trong cùng transaction (plan C6 D1, D8, D9) — lỗi → rollback cả phiên
+            discountPolicy.commit(new CheckoutDiscountPolicy.CommitRequest(session.getId(), userId, disc,
+                    created.stream().map(o -> new PlacedOrder(o.getId(), o.getVendorId())).toList()));
+        }
 
         if (cmd.paymentMethod() == PaymentMethod.COD) {
             reservations.confirmAll(held);
+            flashSales.confirm(session.getId());   // COD chốt suất Flash Sale ngay khi đặt (plan C6 D17)
             session.complete(now);
         } else {
             session.markPaymentPending();
@@ -262,6 +319,74 @@ public class CheckoutService {
         if (!outOfStock.isEmpty()) {
             throw new BusinessException(ErrorCode.OUT_OF_STOCK, Map.of("out_of_stock_cart_item_ids", outOfStock));
         }
+    }
+
+    /**
+     * Đặt hàng với lựa chọn tay mà một mã không còn áp được (hết lượt / hết hạn giữa xem trước và đặt) → {@code 422
+     * GNE-VCH-4221 details{voucher_id, reason}}; web tính lại không có mã đó (plan C6 D11). Chế độ tự chọn không lỗi.
+     */
+    private static void rejectDroppedVouchers(Selection selection, Discounts disc) {
+        if (selection == null || selection.auto() || disc.warnings().isEmpty()) {
+            return;
+        }
+        CheckoutDiscountPolicy.Warning w = disc.warnings().get(0);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("voucher_id", w.voucherId());
+        details.put("reason", w.reason());
+        throw new BusinessException(ErrorCode.VOUCHER_NOT_APPLICABLE, w.message(), details);
+    }
+
+    /** Dòng {@code order_discounts} của một đơn con: một dòng / mã có phần giảm > 0 (plan C6 D8). */
+    private static List<OrderDiscount> discountRows(long orderId, ShopDiscount d, Discounts disc) {
+        List<OrderDiscount> rows = new ArrayList<>();
+        if (d.shopVoucher() != null && d.shopDiscount() > 0) {
+            rows.add(discountRow(orderId, d.shopVoucher(), d.shopDiscount()));
+        }
+        if (disc.platform() != null && d.platformDiscount() > 0) {
+            rows.add(discountRow(orderId, disc.platform(), d.platformDiscount()));
+        }
+        if (disc.freeship() != null && d.freeshipDiscount() > 0) {
+            rows.add(discountRow(orderId, disc.freeship(), d.freeshipDiscount()));
+        }
+        if (d.coinDiscount() > 0) {
+            rows.add(OrderDiscount.builder().orderId(orderId).discountAmount(BigDecimal.valueOf(d.coinDiscount()))
+                    .fundedBy(FundingParty.PLATFORM).build());   // voucher_type NULL = dòng Điểm
+        }
+        return rows;
+    }
+
+    private static OrderDiscount discountRow(long orderId, AppliedVoucher v, long amount) {
+        return OrderDiscount.builder().orderId(orderId).voucherId(v.id()).voucherCodeSnapshot(v.code())
+                .discountAmount(BigDecimal.valueOf(amount)).voucherType(VoucherType.valueOf(v.type()))
+                .fundedBy(v.fundedBy() == null ? null : FundingParty.valueOf(v.fundedBy())).build();
+    }
+
+    /** Chia {@code total} theo trọng số (làm tròn xuống, phần dư dồn phần lớn nhất — tổng đúng bằng {@code total}). */
+    static long[] split(long total, long[] weights) {
+        long[] out = new long[weights.length];
+        if (weights.length == 0 || total <= 0) {
+            return out;
+        }
+        long sum = 0;
+        int biggest = 0;
+        for (int k = 0; k < weights.length; k++) {
+            sum += weights[k];
+            if (weights[k] > weights[biggest]) {
+                biggest = k;
+            }
+        }
+        if (sum <= 0) {
+            out[biggest] = total;
+            return out;
+        }
+        long given = 0;
+        for (int k = 0; k < weights.length; k++) {
+            out[k] = BigDecimal.valueOf(total).multiply(BigDecimal.valueOf(weights[k]))
+                    .divide(BigDecimal.valueOf(sum), 0, RoundingMode.DOWN).longValue();
+            given += out[k];
+        }
+        out[biggest] += total - given;
+        return out;
     }
 
     /** Hoa hồng chụp vào dòng đơn (D12): thỏa thuận riêng của shop → ngành → 5%. */
@@ -314,6 +439,10 @@ public class CheckoutService {
             m.put("vendor_id", s.vendorUserId());
             m.put("quantity", i.quantity());
             m.put("unit_price", i.unitPrice());
+            if (i.flashUnits() > 0) {
+                m.put("flash_sale_item_id", i.flash().itemId());
+                m.put("flash_price", i.flash().price());
+            }
             lines.add(m);
         }));
         // Phí ship shop tự chịu khi đạt ngưỡng freeship của shop — ký quỹ trừ vào tiền shop (UC-PAY-05; plan C3 D12)

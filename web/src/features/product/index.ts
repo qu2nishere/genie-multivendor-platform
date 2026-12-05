@@ -57,3 +57,6 @@ export { default as ProductGallery, type ProductGalleryProps } from './ui/Produc
 export { default as WishShare, type WishShareProps } from './ui/WishShare';
 export { default as BuyBox, type BuyBoxProps } from './ui/BuyBox';
 export { default as WishlistPanel } from './ui/WishlistPanel';
+/** `$ProductCard` của API → thẻ (dùng lại cho lưới Flash Sale 5.16 — plan C6 X09.01). */
+export { fromCardDto } from './infrastructure/product.mapper';
+export type { ProductCardDto } from './infrastructure/product.dto';

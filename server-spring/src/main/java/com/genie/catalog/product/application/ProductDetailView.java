@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * {@code GET /public/products/{id}} — chi tiết sản phẩm (UC-CAT-06; API_SPEC 5.6).
  * {@code variants[].stock} = tồn khả dụng ({@code stock_count − reserved_count}) đọc thẳng DB mỗi request.
- * {@code videoUrl}, {@code flashSale} = {@code null} tới khi có tính năng tương ứng.
+ * {@code videoUrl} = {@code null} tới khi có tính năng; {@code flashSale} = {@link FlashSaleInfo} khi đang trong Flash Sale.
  */
 public record ProductDetailView(
         long id,

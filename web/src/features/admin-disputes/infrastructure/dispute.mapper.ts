@@ -13,8 +13,10 @@ export const toRefund = (r: RefundDto): GatewayRefund => ({
     ? {
         toAccount: r.manual_transfer.to_account,
         transferContent: r.manual_transfer.transfer_content,
+        awaitingCodRemittance: r.manual_transfer.awaiting_cod_remittance === true,
       }
     : null,
+  failureReason: r.failure_reason ?? null,
 });
 
 export const toDispute = (d: DisputeDto): Dispute => ({
@@ -31,4 +33,5 @@ export const toDispute = (d: DisputeDto): Dispute => ({
   shopEvidence: d.shop_evidence,
   escrow: d.escrow,
   refund: d.refund ? toRefund(d.refund) : null,
+  outcome: d.outcome ?? null,
 });

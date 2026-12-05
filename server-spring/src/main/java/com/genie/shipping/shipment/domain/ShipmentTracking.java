@@ -49,6 +49,12 @@ public class ShipmentTracking {
 
     private OffsetDateTime actualDeliveredAt;  // NULLABLE — Ngày giao THỰC TẾ
 
+    @Column(length = 500)
+    private String labelObjectKey;            // NULLABLE — phiếu PDF lưu Silo (DATN; TLCN sinh mỗi lần in — plan C4 D9)
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal shippingFeeActual;     // NULLABLE — phí thật hãng tính khi tạo vận đơn (plan C4 D7 — C3 đọc khi giải ngân)
+
     // ===== QUAN HỆ =====
     @OneToMany
     @JoinColumn(name = "shipment_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua ShipmentEvent.shipmentId

@@ -1,8 +1,9 @@
 // Khuyến mãi của shop (API_SPEC 10.7): voucher shop (danh sách + summary, xem, tạo, sửa, tắt) và đăng ký
-// Flash Sale. Voucher nối thật theo cờ `seller-vouchers` (plan 2026-11-26 voucher V06, D21); Flash Sale vẫn mock
-// tới chuỗi C6. Mock: dữ liệu prototype VendorPages.jsx VOUCHERS, FLASH_PRODUCTS; giữ trong phiên tab.
+// Flash Sale. Voucher nối thật theo cờ `seller-vouchers` (plan 2026-11-26 voucher V06, D21); Flash Sale nối thật theo cờ
+// `seller-flash-sales` (plan C6 D13, X09.02 — đăng ký theo BIẾN THỂ: ở chế độ thật `productId` của UI là id biến thể).
+// Mock: dữ liệu prototype VendorPages.jsx VOUCHERS, FLASH_PRODUCTS; giữ trong phiên tab.
 import { api, request } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import { isoDateVN } from '@/shared/lib/format';
 import { keepOriginalIso, maxFlashPrice, voucherStartIso } from '../domain/promo.rules';
@@ -19,6 +20,8 @@ import type {
 
 /** Voucher shop còn chạy mock không (cờ `PUBLIC_REAL_API=…,seller-vouchers`). */
 export const SELLER_VOUCHERS_MOCKED = isMocked('seller-vouchers');
+/** Đăng ký Flash Sale còn chạy mock không (cờ `PUBLIC_REAL_API=…,seller-flash-sales`). */
+export const SELLER_FLASH_MOCKED = isMocked('seller-flash-sales');
 
 /** API dùng `FIXED_AMOUNT`, form dùng `FIXED`. */
 type ApiDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FIXED' | 'FREESHIP';
@@ -354,7 +357,7 @@ export async function listFlashCampaigns(): Promise<FlashCampaign[]> {
     maxItemsPerShop: d.max_items_per_shop,
     registeredCount: d.registered_count,
   });
-  if (USE_MOCK) {
+  if (SELLER_FLASH_MOCKED) {
     await mockDelay(120);
     return [map({ ...CAMPAIGN, registered_count: db.get().flash.length })];
   }
@@ -364,22 +367,25 @@ export async function listFlashCampaigns(): Promise<FlashCampaign[]> {
 }
 
 export async function listEligible(campaignId: number): Promise<EligibleProduct[]> {
-  if (USE_MOCK) {
+  if (SELLER_FLASH_MOCKED) {
     await mockDelay(120);
     return ELIGIBLE;
   }
   const d = await api.get<
     {
       product_id: number;
+      variant_id?: number;
       name: string;
+      variant_name?: string | null;
       reference_price: number;
       max_flash_price: number;
       stock: number;
     }[]
   >(`/seller/flash-sales/${campaignId}/eligible-products`);
+  // Mỗi biến thể một lựa chọn: khóa của UI = id biến thể (server đăng ký theo biến thể)
   return d.map((x) => ({
-    productId: x.product_id,
-    name: x.name,
+    productId: x.variant_id ?? x.product_id,
+    name: x.variant_name ? `${x.name} — ${x.variant_name}` : x.name,
     referencePrice: x.reference_price,
     maxFlashPrice: x.max_flash_price,
     stock: x.stock,
@@ -389,22 +395,24 @@ export async function listEligible(campaignId: number): Promise<EligibleProduct[
 interface FlashItemDto {
   id: number;
   product_id: number;
+  variant_id?: number | null;
   name: string;
+  variant_name?: string | null;
   flash_price: number;
   flash_stock: number;
   status: FlashItem['status'];
 }
 const toItem = (d: FlashItemDto): FlashItem => ({
   id: d.id,
-  productId: d.product_id,
-  name: d.name,
+  productId: d.variant_id ?? d.product_id,
+  name: d.variant_name ? `${d.name} — ${d.variant_name}` : d.name,
   flashPrice: d.flash_price,
   flashStock: d.flash_stock,
   status: d.status,
 });
 
 export async function listFlashItems(campaignId: number): Promise<FlashItem[]> {
-  if (USE_MOCK) {
+  if (SELLER_FLASH_MOCKED) {
     await mockDelay(100);
     return db.get().flash;
   }
@@ -416,7 +424,7 @@ export async function registerFlashItem(
   campaignId: number,
   v: { productId: number; flashPrice: number; flashStock: number },
 ): Promise<FlashItem> {
-  if (USE_MOCK) {
+  if (SELLER_FLASH_MOCKED) {
     await mockDelay(250);
     const p = ELIGIBLE.find((x) => x.productId === v.productId);
     if (!p || v.flashPrice > p.maxFlashPrice || v.flashStock < 1 || v.flashStock > p.stock)
@@ -437,7 +445,7 @@ export async function registerFlashItem(
   }
   return toItem(
     await api.post<FlashItemDto>(`/seller/flash-sales/${campaignId}/items`, {
-      product_id: v.productId,
+      variant_id: v.productId,
       flash_price: v.flashPrice,
       flash_stock: v.flashStock,
     }),
