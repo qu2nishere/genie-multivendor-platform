@@ -74,6 +74,11 @@ services:
       KYC_FACE_LOW_THRESHOLD: ${KYC_FACE_LOW_THRESHOLD:-0.25}
       KYC_LIVENESS_THRESHOLD: ${KYC_LIVENESS_THRESHOLD:-0.5}
       KYC_MAX_CONCURRENCY: ${KYC_MAX_CONCURRENCY:-1}
+      # Cảm xúc đánh giá PhoBERT (plan cảm xúc đánh giá D10): tệp trong volume models (scripts/fetch-models.sh)
+      SENTIMENT_MODEL_NAME: ${SENTIMENT_MODEL_NAME:-phobert-sentiment-v1}
+      SENTIMENT_BATCH_SIZE: ${SENTIMENT_BATCH_SIZE:-16}
+      SENTIMENT_QUEUE_SIZE: ${SENTIMENT_QUEUE_SIZE:-1000}
+      SENTIMENT_THREADS: ${SENTIMENT_THREADS:-0}
     volumes: [models:/app/models]
     deploy: { resources: { limits: { memory: 2g } } }
     healthcheck:

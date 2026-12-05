@@ -1,7 +1,7 @@
 # Genie AI Worker (`server-python`)
 
 FastAPI chạy nội bộ (chỉ backend gọi tới, header `X-Internal-Token`). Hiện có **pipeline thẩm định KYC** (UC-VND-03 — QR,
-MRZ, khớp mặt); phân tích cảm xúc đánh giá (`app/sentiment`) làm ở plan khác. Hợp đồng với backend: ADR 0011 mục 5 + tệp mẫu
+MRZ, khớp mặt) và **phân tích cảm xúc đánh giá PhoBERT** (UC-AI-07 — `app/sentiment`, mục cuối). Hợp đồng với backend: ADR 0011 mục 5 + tệp mẫu
 `docs/api-tests/kyc-contract/`.
 
 ## Chạy
@@ -12,7 +12,8 @@ MRZ, khớp mặt); phân tích cảm xúc đánh giá (`app/sentiment`) làm �
 #   macOS:         brew install tesseract
 #   Windows:       bộ cài UB Mannheim (github.com/UB-Mannheim/tesseract) — thêm thư mục cài vào PATH
 pip install -e ".[dev]"
-SKIP_PHOBERT=1 ../scripts/fetch-models.sh     # YuNet + SFace từ opencv_zoo, kiểm SHA-256 (scripts/models.sha256)
+../scripts/fetch-models.sh                    # YuNet + SFace (opencv_zoo) + PhoBERT cảm xúc, kiểm SHA-256
+#   chưa có MODELS_BASE_URL cho PhoBERT → SKIP_PHOBERT=1 (worker vẫn chạy KYC, /sentiment trả 503) — xem mục Cảm xúc
 cp .env.example .env                          # INTERNAL_TOKEN TRÙNG backend; BACKEND_URL; STORAGE_ALLOWED_HOSTS
 uvicorn app.main:app --reload --port 8000
 ```
@@ -70,3 +71,63 @@ các biến thể xoay / thu nhỏ / tối / mờ. Không đưa giấy tờ th�
 - Liveness chỉ thụ động trên 1 ảnh selfie (Y-D7) — chớp mắt / quay đầu làm ở trình duyệt.
 - Tỷ lệ đọc QR / MRZ 100% đo trên **thẻ mẫu tự dựng** (MRZ vẽ bằng DejaVu Sans Mono, không phải OCR-B); ảnh chụp điện thoại
   thật cần đo lại. Ngưỡng mặt SFace chưa hiệu chỉnh vì chưa có bộ ảnh mặt được phép dùng — chỉnh qua `KYC_FACE_*`.
+
+## Cảm xúc đánh giá (`app/sentiment`, UC-AI-07)
+
+Luồng: backend (plan C7) gửi `POST /sentiment {review_id, text, callback_url}` sau khi lưu đánh giá → worker trả `202`,
+xếp vào hàng đợi trong tiến trình → gom lô 16 câu, tiền xử lý (NFC, bỏ URL / email, tách từ underthesea) → PhoBERT ONNX
+→ `PATCH {BACKEND_URL}/api/v1/internal/reviews/{id}/sentiment {label, score, model}` (thử lại 1 / 4 / 16 giây). Câu không
+còn chữ sau tiền xử lý → không gọi lại (backend giữ NULL). Log không chứa nội dung đánh giá.
+
+| Endpoint (header `X-Internal-Token`) | Trả |
+|---|---|
+| `POST /sentiment` | `202 {accepted: 1}` · thiếu mô hình `503` · hàng đợi đầy `429` |
+| `POST /sentiment/batch {items: [...] ≤ 64}` | `202 {accepted: n}` |
+| `POST /sentiment/sync` (chỉ để thử / đo) | `200 {label, score, model}` · câu rỗng `422` |
+| `GET /health` (không cần token) | `sentiment: ready / missing`, `sentiment_model` |
+
+```bash
+../scripts/fetch-models.sh        # cần MODELS_BASE_URL chứa phobert-sentiment-v1.onnx; tokenizer tải từ Hugging Face
+# Chưa có bản phát hành → tự xuất (venv riêng có torch, không phải venv của worker):
+#   uv venv --python 3.12 ../.venv-export && uv pip install --python ../.venv-export torch transformers onnx onnxruntime #     onnxscript huggingface_hub safetensors underthesea --index-url https://download.pytorch.org/whl/cpu #     --extra-index-url https://pypi.org/simple
+#   PYTHONPATH=. ../.venv-export/bin/python scripts/export_sentiment_onnx.py --out models
+pip install -e ".[dev,eval]"
+python scripts/eval_sentiment.py --dataset tgdd   # đo lại chất lượng (bảng dưới)
+```
+
+Biến môi trường `SENTIMENT_*`: `.env.example` và `docs/cau-hinh-moi-truong.md` mục 6.8. Chạy cùng backend: đặt
+`AI_WORKER_MODE=http`, `AI_WORKER_URL=http://localhost:8000` ở `.env` gốc; `INTERNAL_TOKEN` hai bên phải trùng.
+
+## Cảm xúc đánh giá — chất lượng mô hình (UC-AI-07; plan cảm xúc đánh giá D8, Z05)
+
+**Mô hình:** [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis)
+(commit `e53adac`) — PhoBERT-base (VinAI) fine-tune 3 nhãn trên 31.436 đánh giá sản phẩm tiếng Việt (bộ Kaggle linhlpv).
+Mô hình công khai, nhóm không tự huấn luyện; model card cho dùng mọi mục đích và đề nghị ghi nguồn — ghi nguồn ở đây và
+trong báo cáo. Xuất ONNX FP32 (`scripts/export_sentiment_onnx.py`): bản INT8 lệch nhãn 5,86 % so với FP32 (> 1 %) nên
+không dùng (D3).
+
+**Cách đo:** `python scripts/eval_sentiment.py --dataset tgdd|vsfc` — đúng đường ống của worker (NFC, bỏ URL / email, tách
+từ underthesea, ONNX Runtime CPU), trên 2 tập **công khai, khác nguồn huấn luyện**, tải thẳng từ Hugging Face:
+
+| Tập kiểm thử | Câu | Accuracy | Macro-F1 | F1 Tiêu cực | F1 Trung tính | F1 Tích cực | p50 / p95 một câu |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bình luận điện thoại (`anotherpolarbear/vietnamese-sentiment-analysis`, sao 1–2 = Tiêu cực, 3 = Trung tính, 4–5 = Tích cực) | 2.224 | 0,757 | 0,617 | 0,736 | 0,253 | 0,863 | 28 / 64 ms |
+| UIT-VSFC (`uitnlp/vietnamese_students_feedback`, phản hồi sinh viên) | 3.166 | 0,766 | 0,638 | 0,735 | 0,272 | 0,908 | 15 / 27 ms |
+
+Máy đo: Intel Core thế hệ 12 (Family 6 Model 154), Windows 11, ONNX Runtime CPU, nửa số lõi; thời gian gồm tiền xử lý.
+Container `genie-ai-worker` dùng khoảng 1,0 GB RAM khi đã nạp cả mô hình KYC và cảm xúc (giới hạn Compose 2 GB).
+
+**Lựa chọn tiền xử lý (D1, D9)** — macro-F1 cùng mô hình:
+
+| Tiền xử lý | Bình luận điện thoại | UIT-VSFC |
+|---|---:|---:|
+| Câu thô (như model card) | 0,597 | 0,583 |
+| **Tách từ underthesea (đang dùng)** | **0,617** | **0,638** |
+| Tách từ + thay teencode | 0,613 | 0,638 |
+| Tách từ + teencode + viết thường | 0,617 | — |
+
+**Tóm tắt cho báo cáo TLCN:** mô hình phân loại tốt hai cực Tích cực / Tiêu cực (F1 0,74–0,91) nhưng yếu ở Trung tính
+(F1 ≈ 0,25–0,27) — một phần do nhãn tham chiếu suy từ số sao (đánh giá 3★ thường lẫn khen chê). Vì vậy hệ thống chỉ
+dùng kết quả làm **tham khảo**: thống kê của shop chỉ tính `score ≥ 0,6`, hàng chờ kiểm duyệt chỉ ưu tiên `NEGATIVE` với
+`score ≥ 0,85`, không tự ẩn đánh giá (UC-AI-07 ràng buộc). Tự fine-tune trên dữ liệu của sàn (cảm xúc theo khía cạnh) để
+DATN.

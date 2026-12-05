@@ -103,6 +103,7 @@ playwright/.cache/
 # 5. AI Worker — Python (server-python)
 # ---------------------------------------------------------------------
 .venv/
+.venv-*/
 venv/
 env/
 __pycache__/
