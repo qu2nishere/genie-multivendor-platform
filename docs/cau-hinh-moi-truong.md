@@ -272,7 +272,7 @@ docker compose up -d                                     # nginx, frontend, back
 |---|---|---|
 | `INTERNAL_TOKEN` | trống (dev: `local-internal-token`) | **Trùng** `INTERNAL_TOKEN` của backend — header `X-Internal-Token` hai chiều |
 | `BACKEND_URL` | `http://localhost:8080` (prod `http://backend:8080`) | Worker chỉ gọi lại đúng địa chỉ này (bỏ qua host trong `callback_url` — chống SSRF) |
-| `MODELS_DIR` | `models` | Chứa `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` (`scripts/fetch-models.sh`) |
+| `MODELS_DIR` | `models` | Chứa `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` (KYC) và `phobert-sentiment-v1.onnx`, `phobert-sentiment-v1-tokenizer/`, `phobert-sentiment-v1-labels.json` (cảm xúc) — `scripts/fetch-models.sh` |
 | `STORAGE_ALLOWED_HOSTS` | `localhost:9000` (prod `*.s3.ap-southeast-1.amazonaws.com`) | Host được tải ảnh KYC, cách nhau dấu phẩy |
 | `KYC_FACE_MATCH_THRESHOLD` / `KYC_FACE_LOW_THRESHOLD` | `0.363` / `0.25` | Ngưỡng cosine SFace: khớp / dưới mức này `FACE_SCORE_LOW`, ở giữa `FACE_SCORE_BORDERLINE` |
 | `KYC_LIVENESS_THRESHOLD` | `0.5` | `liveness_score` dưới ngưỡng → `LIVENESS_SUSPECT` |
@@ -280,6 +280,13 @@ docker compose up -d                                     # nginx, frontend, back
 | `KYC_DOWNLOAD_MAX_BYTES` / `KYC_DOWNLOAD_TIMEOUT_S` | `12582912` / `5` | Giới hạn tải một ảnh |
 | `KYC_MAX_CONCURRENCY` / `KYC_PIPELINE_TIMEOUT_S` | `1` / `20` | Số hồ sơ xử lý cùng lúc; quá thời gian → gửi phần đã có + `PIPELINE_TIMEOUT` |
 | `CALLBACK_RETRIES` | `3` | Số lần thử lại callback (1 s / 2 s / 4 s) khi lỗi mạng / 5xx |
+| `SENTIMENT_MODEL_FILE` / `SENTIMENT_TOKENIZER_DIR` / `SENTIMENT_LABELS_FILE` | `phobert-sentiment-v1.onnx` / `phobert-sentiment-v1-tokenizer` / `phobert-sentiment-v1-labels.json` | Tệp mô hình cảm xúc trong `MODELS_DIR` (UC-AI-07; mô hình công khai `mr4/phobert-base-vi-sentiment-analysis`, ONNX FP32). Thiếu → `/sentiment` trả `503`, `/health` báo `sentiment: missing`, KYC vẫn chạy |
+| `SENTIMENT_MODEL_NAME` | `phobert-sentiment-v1` | Tên mô hình gửi về backend (`aspect_sentiment_json.model`) |
+| `SENTIMENT_MAX_TOKENS` / `SENTIMENT_BATCH_SIZE` | `256` / `16` | Cắt token mỗi câu / số câu mỗi lần chạy mô hình |
+| `SENTIMENT_QUEUE_SIZE` | `1000` | Việc chờ tối đa — đầy → `429` (backend thử lại + quét lại 15 phút) |
+| `SENTIMENT_THREADS` | `0` | Luồng ONNX Runtime; `0` = nửa số lõi CPU |
+| `SENTIMENT_CALLBACK_RETRIES` | `3` | Thử lại gọi `PATCH /internal/reviews/{id}/sentiment` sau 1 / 4 / 16 giây khi lỗi mạng / 5xx |
+| `MODELS_BASE_URL` / `PHOBERT_REVISION` | — / `e53adac…` | Dùng bởi `scripts/fetch-models.sh`: nơi tải tệp `.onnx` (bản phát hành của nhóm) / commit Hugging Face ghim cho tokenizer |
 
 ### Vận chuyển C4
 `CARRIER_MODE=stub` dùng vận đơn nội bộ. Với `http`, GHN dùng `GHN_TOKEN`, `GHN_API_URL` và mã kho của từng shop. Khai báo `GHN_WEBHOOK_SECRET` rồi đăng ký URL `/api/v1/shipping/ghn/webhook/{secret}` tại hãng. Hãng giả lập dùng biến cùng mẫu. Thiếu secret thì webhook trả 401. Cấu hình `genie.cod.carrier-patterns` nhận regex đối soát với nhóm đầu là mã hãng. Bật `seller-orders,cod-remittances` trong `PUBLIC_REAL_API`.

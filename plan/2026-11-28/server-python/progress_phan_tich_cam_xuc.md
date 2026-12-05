@@ -92,12 +92,12 @@
 
 - [x] **Z05.01** `scripts/eval_sentiment.py` (D8)
 - [x] **Z05.02** Ghi kết quả vào `server-python/README.md` (bảng: mô hình, F1, p95, CPU máy đo) + đoạn tóm tắt cho báo cáo TLCN.
-- [ ] **Z05.C1** 🔖 COMMIT `docs(ai-worker): record sentiment model accuracy and latency` · hash: `…`
+- [x] **Z05.C1** 🔖 COMMIT `docs(ai-worker): record sentiment model accuracy and latency` · hash: `37e69bae`
 
 ## Z06 — Triển khai
 
-- [ ] **Z06.01** `Dockerfile` (Java nếu D1), `deploy/docker-compose.yml` (volume `models`, biến D10), `server-python/.env.example`, `deploy/.env.example`, `docs/cau-hinh-moi-truong.md`.
-- [ ] **Z06.02** Thử `docker compose up ai-worker` máy dev: `/health` `sentiment: ready`.
+- [x] **Z06.01** `Dockerfile` (Java nếu D1), `deploy/docker-compose.yml` (volume `models`, biến D10), `server-python/.env.example`, `deploy/.env.example`, `docs/cau-hinh-moi-truong.md`.
+- [x] **Z06.02** Thử `docker compose up ai-worker` máy dev: `/health` `sentiment: ready`.
 - [ ] **Z06.C1** 🔖 COMMIT `build(deploy): configure the ai worker sentiment model volume and settings` · hash: `…`
 
 ## Z07 — Chạy thật cùng backend
