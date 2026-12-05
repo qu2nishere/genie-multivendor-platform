@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c8-refund-requests` (U00–U04, U07–U08) → `feature/c8-refund-execution` (U05) → `feature/c8-disputes` (U06, U09–U11) — thực tế: 11 commit trên **một** nhánh `feature/c8-refund-requests` (code của 3 phần phụ thuộc nhau, mỗi commit đều build được); tách PR theo nhóm commit nếu cần |
 | **Phụ trách** | qu2nishere (`git config user.name` — U00.01) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-04 — đã commit (11 commit trên `feature/c8-refund-requests`); chờ chạy thật (U10.03) và PR (59 / 61) |
+| **Cập nhật gần nhất** | 2026-12-04 — đã commit (11 commit trên `feature/c8-refund-requests`); PR #137 đã mở; chờ chạy thật (U10.03) (60 / 61) |
 
 **Cách dùng**
 
@@ -65,8 +65,8 @@
 | U08 | Nối web Seller › Trả hàng (cờ `seller-refunds`) | 1 | 1 | 2 / 2 |
 | U09 | Nối web Admin › Trả hàng & Hoàn tiền (cờ `admin-disputes`) | 2 | 1 | 3 / 3 |
 | U10 | Kiểm thử & chạy thật | 3 | 1 | 3 / 4 |
-| U11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
-| **Tổng** | | **47** | **14** | **59 / 61** |
+| U11 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 9 / 9 |
+| **Tổng** | | **47** | **14** | **60 / 61** |
 
 ## U00 — Chuẩn bị
 
@@ -163,7 +163,7 @@
 - [x] **U11.06** `Quản Lý UseCase.xlsx`
 - [x] **U11.07** README 2026-11-28 (mục 5, mục 7)
 - [x] **U11.C1** 🔖 COMMIT `docs(support): record returns, disputes and refunds as implemented` · hash: `commit ghi nhận tiến độ này`
-- [ ] **U11.08** Mở 3 PR xếp chồng vào `develop` (`c8-refund-requests` → `c8-refund-execution` → `c8-disputes`).
+- [x] **U11.08** Mở 3 PR xếp chồng vào `develop` (`c8-refund-requests` → `c8-refund-execution` → `c8-disputes`).
 
 ## Ghi chú
 
@@ -190,3 +190,4 @@
 | 2026-12-04 | Rà soát đồng bộ với C3 / C4 / C5 / C6, chuyển plan + progress sang `plan/2026-12-04/server-spring/`; thêm D23–D25, U00.07, U02.05, U02.C3 (47 task, 14 commit, 25 quyết định) | chưa commit |
 | 2026-12-04 | Thực hiện U00–U11 (trừ chạy thật, commit, PR): `V32`, support (refund + dispute), payment/refund, cầu nối order / payment (D23, D24), web 3 cờ, tài liệu (ENTITY, API_SPEC 1.14, Usecase, checklist, báo cáo, Excel, handoff, `.http`, kịch bản). `./mvnw verify` + `npm run verify` xanh | `feature/c8-refund-requests` (chưa commit) |
 | 2026-12-04 | Commit 11 commit: `37f16db` plan · `4a79a8a` tài liệu chuẩn · `8c882ff` V32 · `5864730` ký quỹ · `b7c8244` order · `2624461` VNPay refund · `d9be874` support/refund · `fdb64e6` support/dispute · `a8c6b44` web · `ad05317` `.http` + kịch bản · commit ghi nhận này. Chưa push | `feature/c8-refund-requests` |
+| 2026-12-05 | Đồng bộ checklist / báo cáo UC (`93efdcf`), push nhánh, mở PR #137 vào `develop` (U11.08 — một PR, 12 commit; PR > 400 dòng đã ghi rõ trong mô tả) | PR #137 |
