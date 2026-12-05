@@ -475,19 +475,21 @@ docker build -t genie-ai-worker:local server-python
 | Tệp | Dùng cho | Máy bạn |
 |---|---|---|
 | `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` | KYC | Đã có |
-| `phobert-sentiment-v1.onnx` (540 MB), thư mục `phobert-sentiment-v1-tokenizer\`, `phobert-sentiment-v1-labels.json` | Cảm xúc đánh giá | Đã có (xuất 2026-12-05) |
+| `phobert-sentiment-v1.onnx` (540 MB — [release](https://github.com/qu2nishere/genie-multivendor-platform/releases/tag/models-phobert-sentiment-v1)), thư mục `phobert-sentiment-v1-tokenizer\`, `phobert-sentiment-v1-labels.json` | Cảm xúc đánh giá | Đã có (xuất 2026-12-05) |
 
 Chỉ khi thiếu (clone repo mới, lỡ xóa) mới tải lại bằng script `scripts/fetch-models.sh`. Đây là script **bash**, nên:
 
-| Gõ ở đâu | Lệnh (đứng ở **gốc repo**) |
-|---|---|
-| **Git Bash** (chuột phải trong thư mục repo → *Open Git Bash here*) | `SKIP_PHOBERT=1 bash scripts/fetch-models.sh` |
-| **PowerShell** | `$env:SKIP_PHOBERT="1"; bash scripts/fetch-models.sh` |
+| Gõ ở đâu | Đủ KYC + cảm xúc (đứng ở **gốc repo**) | Chỉ KYC |
+|---|---|---|
+| **Git Bash** (chuột phải trong thư mục repo → *Open Git Bash here*) | `bash scripts/fetch-models.sh` | `SKIP_PHOBERT=1 bash scripts/fetch-models.sh` |
+| **PowerShell** | `bash scripts/fetch-models.sh` | `$env:SKIP_PHOBERT="1"; bash scripts/fetch-models.sh` (xong gõ `Remove-Item Env:SKIP_PHOBERT`) |
 
+- **Đủ cả KYC + cảm xúc (khuyên dùng):** tải thêm PhoBERT:
+  `phobert-sentiment-v1.onnx` (540 MB) từ [GitHub Release `models-phobert-sentiment-v1`](https://github.com/qu2nishere/genie-multivendor-platform/releases/tag/models-phobert-sentiment-v1) của repo, tokenizer + nhãn từ Hugging Face
+  (mô hình công khai `mr4/phobert-base-vi-sentiment-analysis`, ghim commit `e53adac`). Mọi tệp kiểm SHA-256; mạng đứt giữa chừng → chạy lại lệnh,
+  script **tải tiếp** từ chỗ đứt (tệp tạm `.part`).
 - `SKIP_PHOBERT=1` = chỉ tải 2 mô hình KYC (opencv_zoo). Worker vẫn chạy KYC; `/sentiment` trả `503`, `/health` báo `"sentiment": "missing"`.
-- **Bỏ `SKIP_PHOBERT`** = tải thêm PhoBERT cảm xúc: tokenizer + nhãn tải thẳng từ Hugging Face (mô hình công khai
-  `mr4/phobert-base-vi-sentiment-analysis`, ghim commit `e53adac`); tệp `phobert-sentiment-v1.onnx` lấy từ `MODELS_BASE_URL` (bản phát hành của
-  nhóm — đặt biến này trước khi chạy). **Chưa có bản phát hành** thì tự xuất (cần mạng, ~10 phút, ~2 GB tải torch — làm một lần):
+- **Không tải được từ release** (mạng chặn GitHub…) thì tự xuất từ mô hình gốc (cần mạng, ~10 phút, ~2 GB tải torch — làm một lần):
 
 ```powershell
 cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform\server-python
@@ -498,7 +500,8 @@ $env:PYTHONPATH="."; ..\.venv-export\Scripts\python.exe scripts\export_sentiment
 ```
 
   Script ghi `phobert-sentiment-v1.onnx` (FP32 — bản dùng), bản `-int8` (không dùng, có thể xóa), tokenizer, nhãn vào `server-python\models\`. Kiểm:
-  `bash scripts/fetch-models.sh` (đứng ở gốc repo) in `✓` cho mọi tệp (SHA-256 khớp `scripts/models.sha256`).
+  `bash scripts/fetch-models.sh` (đứng ở gốc repo) in `✓` cho mọi tệp (SHA-256 khớp `scripts/models.sha256` — bản tự xuất trùng bản trên release khi
+  cùng phiên bản thư viện; lệch thì xóa tệp và tải từ release).
 
 Xong thì build lại image worker (6.2). Kiểm: `dir server-python\models` thấy đủ tệp ở bảng trên; http://localhost:8000/health báo
 `"models_loaded": true` và `"sentiment": "ready"`.

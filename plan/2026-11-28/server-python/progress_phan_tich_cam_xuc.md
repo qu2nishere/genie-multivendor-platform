@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/ai-worker-sentiment` |
 | **Phụ trách** | **Thien211105** (`git config user.name`) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-05 — xong 34 / 35; PR #142 vào `develop`; còn Z01.02 (tải tệp `.onnx` lên GitHub Release — lệnh `gh release create` cần người làm tự chạy / cấp quyền) |
+| **Cập nhật gần nhất** | 2026-12-05 — **xong 35 / 35**; PR #142 đã merge vào `develop`; mô hình phát hành ở GitHub Release `models-phobert-sentiment-v1` |
 
 **Cách dùng**
 
@@ -41,7 +41,7 @@
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
 | Z00 | Chuẩn bị | 5 | 0 | 5 / 5 |
-| Z01 | Mô hình & phát hành | 3 | 1 | 3 / 4 |
+| Z01 | Mô hình & phát hành | 3 | 1 | 4 / 4 |
 | Z02 | Tiền xử lý | 3 | 1 | 4 / 4 |
 | Z03 | Mô hình & suy luận | 3 | 1 | 4 / 4 |
 | Z04 | API & gọi lại backend | 4 | 1 | 5 / 5 |
@@ -49,7 +49,7 @@
 | Z06 | Triển khai | 2 | 1 | 3 / 3 |
 | Z07 | Chạy thật cùng backend | 2 | 1 | 3 / 3 |
 | Z08 | Hoàn thiện | 3 | 1 | 4 / 4 |
-| **Tổng** | | **27** | **8** | **34 / 35** |
+| **Tổng** | | **27** | **8** | **35 / 35** |
 
 ## Z00 — Chuẩn bị
 
@@ -62,7 +62,7 @@
 ## Z01 — Mô hình & phát hành
 
 - [x] **Z01.01** `scripts/export_sentiment_onnx.py` (D3)
-- [ ] **Z01.02** Đóng gói bản phát hành (D2): `.onnx`, tokenizer `.tar.gz`, `labels.json`; tải lên `MODELS_BASE_URL`; thêm SHA-256 vào `scripts/models.sha256`.
+- [x] **Z01.02** Đóng gói bản phát hành (D2): `.onnx`, tokenizer `.tar.gz`, `labels.json`; tải lên `MODELS_BASE_URL`; thêm SHA-256 vào `scripts/models.sha256`.
 - [x] **Z01.03** `scripts/fetch-models.sh`
 - [x] **Z01.C1** 🔖 COMMIT `build(ai-worker): add phobert sentiment export script and model fetching` · hash: `0bc165c8`
 
@@ -124,6 +124,7 @@
 | Z07.01 | Chạy thật 2026-12-05 (Playwright + backend `AI_WORKER_MODE=http` + worker thật + web): TC-C7-20 đạt 6 / 6 ý — kết quả PhoBERT về backend 0,7 giây sau khi gửi đánh giá; tắt worker → `NULL`, bật lại → `SentimentRescanJob` gửi lại sau 16 phút. Chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6 |
 | Z01.02 | Đã đóng gói + có SHA-256 (`phobert-sentiment-v1.onnx`, tokenizer, labels) — tokenizer / labels tải thẳng Hugging Face; **còn tải tệp `.onnx` 540 MB lên nơi phát hành** (GitHub Release của repo hoặc bucket `ml-models`) để đặt `MODELS_BASE_URL` — chờ người phụ trách chốt nơi đặt. Trước đó dùng `scripts/export_sentiment_onnx.py` (cùng SHA nếu cùng phiên bản thư viện) |
 | Z01.02 (2026-12-05) | Đề xuất: GitHub Release tag `models-phobert-sentiment-v1` (không khớp `v*` → không kích hoạt release / deploy), đính `phobert-sentiment-v1.onnx`, rồi `MODELS_BASE_URL=https://github.com/qu2nishere/genie-multivendor-platform/releases/download/models-phobert-sentiment-v1`. Lệnh `gh release create` bị công cụ chặn quyền khi Claude chạy → người làm tự chạy; trong lúc chờ: tự xuất theo `docs/huong-dan-chay-local.md` mục 6.3 |
+| Z01.02 (xong 2026-12-05) | Người làm tự chạy `gh release create models-phobert-sentiment-v1 … --prerelease` → https://github.com/qu2nishere/genie-multivendor-platform/releases/tag/models-phobert-sentiment-v1 (tệp `phobert-sentiment-v1.onnx` 540.223.203 byte). `fetch-models.sh` mặc định tải từ release này (`PHOBERT_BASE_URL`), tải vào `.part` + `curl -C -` để tải tiếp khi mạng đứt (lần thử đầu bị `Connection was reset` giữa chừng); tải lại + kiểm SHA-256 khớp |
 | Z00.05 | Máy dev chỉ có Python 3.13 → venv 3.12 bằng `uv venv --python 3.12`. Test hiện có: 84 đạt, 2 test KYC MRZ lỗi vì Windows không có binary `tesseract` (có sẵn trong Docker image) — không liên quan plan này |
 | Z00.03 | **Hợp đồng đã chốt phía backend (plan C7 R00.05 / D15, 2026-12-03):** backend gửi `POST {AI_WORKER_URL}/sentiment {review_id, text, callback_url}` kèm `X-Internal-Token`, chờ `202` (timeout đọc 10 giây; lỗi → backend thử lại 2 / 8 / 30 giây, rồi `SentimentRescanJob` 15 phút); worker gọi lại `PATCH {callback_url} = /api/v1/internal/reviews/{id}/sentiment {label: POSITIVE\|NEUTRAL\|NEGATIVE, score: 0–1, model: ≤ 100 ký tự}` cùng token → `200 {review_id, overall}`; gọi lại trùng ghi đè; nhãn / điểm sai → `422 GNE-VAL-4220`; đánh giá không có → `404`. Backend chỉ gửi `review_id` + chữ (không tên / email / SĐT). Task Z00.03 vẫn do người làm plan [6] tick |
 | | |
@@ -137,3 +138,4 @@
 | 2026-12-05 | Z05–Z07: đo macro-F1 0,617 / 0,638 trên 2 tập công khai, p95 ≤ 64 ms; Dockerfile bỏ JRE, compose / env; image chạy `sentiment: ready`; chạy thật với backend `AI_WORKER_MODE=http` — TC-C7-20 đạt 6 / 6 ý | `37e69bae`, `ef04ead7`, `3e566cc9` |
 | 2026-12-05 | Z08: README worker, UC-AI-07 → ✅ (Usecase.md, CHECKLIST 43 → 44, BAO_CAO, Excel, README ngày), câu "mô hình nhóm tự fine-tune" → mô hình công khai có ghi nguồn | commit Z08.C1 |
 | 2026-12-05 | Z08.03: mở PR #142 (CI `ai-worker` xanh); cập nhật `docs/huong-dan-chay-local.md` (cờ web C1–C8 + C7, AI Worker cảm xúc: tải / tự xuất mô hình, thử nhanh, lỗi hay gặp, migration `V33`), `.gitignore` thêm `.venv-*/` | PR #142 |
+| 2026-12-05 | Z01.02: mô hình lên GitHub Release `models-phobert-sentiment-v1`; `fetch-models.sh` mặc định tải từ release, tải tiếp khi đứt mạng; cập nhật `docs/huong-dan-chay-local.md` mục 6.3, `docs/cau-hinh-moi-truong.md`, README worker | PR tài liệu sau #142 |

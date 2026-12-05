@@ -286,7 +286,7 @@ docker compose up -d                                     # nginx, frontend, back
 | `SENTIMENT_QUEUE_SIZE` | `1000` | Việc chờ tối đa — đầy → `429` (backend thử lại + quét lại 15 phút) |
 | `SENTIMENT_THREADS` | `0` | Luồng ONNX Runtime; `0` = nửa số lõi CPU |
 | `SENTIMENT_CALLBACK_RETRIES` | `3` | Thử lại gọi `PATCH /internal/reviews/{id}/sentiment` sau 1 / 4 / 16 giây khi lỗi mạng / 5xx |
-| `MODELS_BASE_URL` / `PHOBERT_REVISION` | — / `e53adac…` | Dùng bởi `scripts/fetch-models.sh`: nơi tải tệp `.onnx` (bản phát hành của nhóm) / commit Hugging Face ghim cho tokenizer |
+| `PHOBERT_BASE_URL` / `MODELS_BASE_URL` / `PHOBERT_REVISION` | GitHub Release `models-phobert-sentiment-v1` của repo / — / `e53adac…` | Dùng bởi `scripts/fetch-models.sh`: nơi tải `phobert-sentiment-v1.onnx` (mặc định release của repo) / nơi tải MỌI tệp `.onnx` nếu đặt (bản phát hành nội bộ khác) / commit Hugging Face ghim cho tokenizer |
 
 ### Vận chuyển C4
 `CARRIER_MODE=stub` dùng vận đơn nội bộ. Với `http`, GHN dùng `GHN_TOKEN`, `GHN_API_URL` và mã kho của từng shop. Khai báo `GHN_WEBHOOK_SECRET` rồi đăng ký URL `/api/v1/shipping/ghn/webhook/{secret}` tại hãng. Hãng giả lập dùng biến cùng mẫu. Thiếu secret thì webhook trả 401. Cấu hình `genie.cod.carrier-patterns` nhận regex đối soát với nhóm đầu là mã hãng. Bật `seller-orders,cod-remittances` trong `PUBLIC_REAL_API`.
