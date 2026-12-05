@@ -1,8 +1,8 @@
 # Hướng dẫn chạy Genie trên máy local (Windows + PowerShell)
 
-> Bản cho máy dev Windows: Postgres ở **cổng 5433** (5432 đã bị chiếm), email OTP qua **Mailpit**, AI KYC chạy **thật** (worker trong Docker) hoặc **stub**.
+> Bản cho máy dev Windows: Postgres ở **cổng 5433** (5432 đã bị chiếm), email OTP qua **Mailpit**, AI Worker (KYC + **cảm xúc đánh giá PhoBERT**) chạy **thật** (worker trong Docker) hoặc **stub**.
 > Cấu hình chi tiết từng biến: [cau-hinh-moi-truong.md](cau-hinh-moi-truong.md) · kịch bản kiểm thử: [kiem-thu/](kiem-thu/README.md) · Redis: [redis-local.md](redis-local.md).
-> Cập nhật: 2026-11-23 (sau B1, B2, seed Excel, KYC ảnh thật, migration tới `V24`).
+> Cập nhật: 2026-12-05 (sau chuỗi C1 → C8, đánh giá C7 + AI Worker cảm xúc PhoBERT, migration tới `V33`). Bản trước: 2026-11-23 (B1, B2, seed Excel, KYC ảnh thật).
 
 ## 0. Tóm tắt nhanh — bảng cổng & đường link
 
@@ -13,7 +13,7 @@
 | Trang quản trị | 4321 | http://localhost:4321/admin | |
 | **Backend** | 8080 | http://localhost:8080/actuator/health | `{"status":"UP"}` |
 | Swagger (thử API) | 8080 | http://localhost:8080/swagger-ui.html | |
-| **AI Worker** | 8000 | http://localhost:8000/health | `"models_loaded": true` |
+| **AI Worker** | 8000 | http://localhost:8000/health | `"models_loaded": true` (KYC), `"sentiment": "ready"` (PhoBERT) |
 | **Postgres** | **5433** | `localhost:5433`, db `genie` | `genie` / `genie` (theo `.env`) — DataGrip / DBeaver |
 | Redis | 6379 | `localhost:6379` | mật khẩu `changeme` |
 | Silo API (ảnh) | 9000 | http://localhost:9000 | thử: http://localhost:9000/product-media/seed/product/headphones.jpg |
@@ -27,7 +27,7 @@
 # 1. Docker (Postgres, Redis, Silo, Mailpit)
 docker compose --env-file .env -f deploy/docker-compose.local.yml up -d
 
-# 2. AI Worker (để nguyên cửa sổ cho hiện log) — bỏ qua nếu dùng stub
+# 2. AI Worker KYC + cảm xúc (để nguyên cửa sổ cho hiện log) — bỏ qua nếu dùng stub. Cần các tệp mô hình ở mục 6.3
 docker run --rm --name genie-ai-worker -p 8000:8000 -e INTERNAL_TOKEN=local-internal-token -e BACKEND_URL=http://host.docker.internal:8080 -e STORAGE_ALLOWED_HOSTS=host.docker.internal:9000 -v "${PWD}\server-python\models:/app/models:ro" genie-ai-worker:local
 
 # 3. Backend
@@ -47,7 +47,7 @@ npm run dev
 | JDK | **21** (`C:\Users\MSII\.jdks\ms-21.0.10`) | Máy mặc định JDK 24 → Lombok lỗi `TypeTag :: UNKNOWN`, nên phải trỏ `JAVA_HOME` về 21 |
 | Docker Desktop | bản mới | Postgres, Redis, Silo, Mailpit, AI Worker |
 | Node.js | 22 (kèm npm) | Web Astro |
-| Python | 3.12 (không bắt buộc) | Chỉ cần khi **sửa dữ liệu** bằng tool seed Excel (mục 4.3). AI Worker chạy bằng Docker |
+| Python | 3.12 (không bắt buộc) | Khi **sửa dữ liệu** bằng tool seed Excel (mục 4.3) hoặc **tự xuất mô hình PhoBERT** / chạy test worker (mục 6.3). Máy chỉ có 3.13 → `uv venv --python 3.12` (uv tự tải 3.12). AI Worker chạy bằng Docker |
 
 **Dòng `$env:JAVA_HOME = ...`** gán JDK 21 **chỉ cho cửa sổ PowerShell hiện tại** (đóng là mất). Muốn cố định: *Start → "Edit the system environment
 variables" → Environment Variables* → `JAVA_HOME = C:\Users\MSII\.jdks\ms-21.0.10` và đưa `%JAVA_HOME%\bin` lên đầu `Path`.
@@ -115,11 +115,11 @@ PUBLIC_API_URL=http://localhost:8080/api/v1
 INTERNAL_API_URL=http://localhost:8080/api/v1
 PUBLIC_S3_URL=http://localhost:9000
 PUBLIC_USE_MOCK=true
-PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission
+PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission,catalog-proposals,seller-products,catalog-products,product-moderation,notifications,platform-notifications,chat,vouchers,admin-vouchers,seller-vouchers,cart,checkout,checkout-vouchers,payment,orders,seller-orders,cod-remittances,flash-sales,seller-flash-sales,admin-flash-sales,refunds,seller-refunds,admin-disputes,reviews,seller-reviews,review-moderation,sentiment
 ```
 
 **Mock hay dữ liệu thật?** Một chức năng gọi backend khi tên cờ của nó có trong `PUBLIC_REAL_API`; không có thì dùng dữ liệu giả.
-Chức năng **chưa có cờ** (giỏ hàng, thanh toán, đơn hàng, chat, đánh giá, ví shop, flash sale, voucher…) luôn chạy mock vì chưa có backend.
+Chức năng **chưa có backend** (ví shop & rút tiền C9, báo cáo / tạm nghỉ C10, email giao dịch C11, tìm trong Seller Center…) luôn chạy mock.
 `PUBLIC_USE_MOCK=false` = mọi thứ gọi backend (màn chưa có API sẽ lỗi 404). Không cần xóa code mock.
 
 | Cờ | Chức năng | Backend |
@@ -131,8 +131,15 @@ Chức năng **chưa có cờ** (giỏ hàng, thanh toán, đơn hàng, chat, đ
 | `vendor` | Mở shop, KYC, duyệt KYC, tài khoản nhận tiền, cài đặt shop | ✅ |
 | `catalog` `product` `search` `shop` | Cây danh mục, sản phẩm, tìm kiếm, trang shop | ✅ |
 | `admin-catalog` `commission` | Quản lý danh mục, thuộc tính, hoa hồng (Admin) | ✅ |
+| `catalog-proposals` `seller-products` `catalog-products` `product-moderation` | Đề xuất danh mục, đăng bán / sửa sản phẩm (C1), kiểm duyệt sản phẩm (Admin) | ✅ |
+| `notifications` `platform-notifications` `chat` | Hộp thư thông báo, thông báo toàn sàn (Admin), chat khách ↔ shop | ✅ |
+| `vouchers` `admin-vouchers` `seller-vouchers` | Ví voucher, voucher sàn (Admin), voucher shop | ✅ |
+| `cart` `checkout` `checkout-vouchers` `payment` | Giỏ hàng, checkout (C2), áp voucher + Điểm khi checkout (C6), thanh toán VNPay / VietQR (C3 — `PAYMENT_MODE=stub` dùng cổng giả lập) | ✅ |
+| `orders` `seller-orders` `cod-remittances` | Đơn mua của khách (C5), đơn của shop + vận chuyển (C4), đối soát COD (Admin) | ✅ |
+| `flash-sales` `seller-flash-sales` `admin-flash-sales` | Flash Sale (C6) | ✅ |
+| `refunds` `seller-refunds` `admin-disputes` | Trả hàng / hoàn tiền, shop xử lý, Admin phân xử (C8) | ✅ |
+| `reviews` `seller-reviews` `review-moderation` `sentiment` | Đánh giá sản phẩm + Hữu ích + báo cáo, Seller › Đánh giá (phản hồi), Admin › Kiểm duyệt đánh giá, khối Cảm xúc ở Seller › Phân tích (C7) | ✅ |
 | `pickup` `vacation` `seller-search` | Kho lấy hàng GHN, chế độ nghỉ, tìm trong Seller Center | ❌ chưa có — **đừng thêm** |
-| `catalog-proposals` `catalog-products` | Duyệt đề xuất danh mục, kiểm duyệt sản phẩm (bộ lọc thuộc tính ngành đã chạy thật qua nhóm `product` — không còn nhóm `attribute-filters`) | ❌ chưa có — **đừng thêm** |
 
 Đổi `web/.env` xong phải **tắt và chạy lại** `npm run dev`. Kiểm tra một màn đang dùng gì: DevTools → Network, thấy request `localhost:8080/api/v1/...` là dữ liệu thật.
 
@@ -164,7 +171,7 @@ $env:JAVA_HOME = "C:\Users\MSII\.jdks\ms-21.0.10"
 .\mvnw.cmd spring-boot:run
 ```
 
-- Lần đầu trên DB trống: Flyway chạy mọi migration (`V1` → `V24`) rồi các file seed `R__seed_*` — log `Successfully applied … migrations`, `Started GenieApplication`.
+- Lần đầu trên DB trống: Flyway chạy mọi migration (`V1` → `V33`) rồi các file seed `R__seed_*` — log `Successfully applied … migrations`, `Started GenieApplication`.
 - Vừa đổi nhánh / đổi số migration / lỗi lạ kiểu `Found more than one migration with version …`, `ClassNotFoundException` → chạy `.\mvnw.cmd clean spring-boot:run`.
 - Lỗi Flyway *checksum / description mismatch* trên DB đang có dữ liệu → DB từng chạy migration của nhánh khác; dễ nhất là làm sạch (mục 8).
 
@@ -441,22 +448,35 @@ npm run dev
 
 Nhân viên / Admin đăng nhập xong vào thẳng `/admin`; **Đăng xuất** ở menu tài khoản góc phải thanh trên.
 
-## 6. AI KYC
+## 6. AI Worker — KYC & cảm xúc đánh giá
+
+### 6.1. Chế độ
 
 | Chế độ | `.env` gốc | Cần chạy worker? | Kết quả |
 |---|---|---|---|
 | **http** (đang dùng) | `AI_WORKER_MODE=http` + khối AI ở mục 2.1 | Có (bước 2 mục 0) | AI thật đọc QR, MRZ, so khuôn mặt |
 | **stub** | thêm `#` đầu dòng `AI_WORKER_MODE=http` | Không | Theo **2 số cuối CCCD**: `00–29` tự duyệt · `30–69` nhân viên duyệt · `70–99` từ chối |
 
+Cùng biến `AI_WORKER_MODE` điều khiển cả KYC và **cảm xúc đánh giá** (UC-AI-07): `stub` → backend chấm cảm xúc theo từ khóa
+(`model = stub-keyword-v1`); `http` → gửi AI Worker, PhoBERT thật chấm (`model = phobert-sentiment-v1`) và gọi lại backend.
+
 Đổi chế độ → **khởi động lại backend**.
 
-**Build image worker** (lần đầu ~5–10 phút, ~1,7 GB; làm lại khi code `server-python/` đổi):
+### 6.2. Build image worker
+
+Lần đầu ~5–10 phút, ~1,5 GB (từ 2026-12-05 không còn JRE); làm lại khi code `server-python/` đổi:
 
 ```powershell
 docker build -t genie-ai-worker:local server-python
 ```
 
-**Model AI** nằm ở `server-python\models\` (`face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx`) — **máy bạn đã có, không cần làm bước này**.
+### 6.3. Tệp mô hình (`server-python\models\`, không commit)
+
+| Tệp | Dùng cho | Máy bạn |
+|---|---|---|
+| `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` | KYC | Đã có |
+| `phobert-sentiment-v1.onnx` (540 MB), thư mục `phobert-sentiment-v1-tokenizer\`, `phobert-sentiment-v1-labels.json` | Cảm xúc đánh giá | Đã có (xuất 2026-12-05) |
+
 Chỉ khi thiếu (clone repo mới, lỡ xóa) mới tải lại bằng script `scripts/fetch-models.sh`. Đây là script **bash**, nên:
 
 | Gõ ở đâu | Lệnh (đứng ở **gốc repo**) |
@@ -464,12 +484,43 @@ Chỉ khi thiếu (clone repo mới, lỡ xóa) mới tải lại bằng script 
 | **Git Bash** (chuột phải trong thư mục repo → *Open Git Bash here*) | `SKIP_PHOBERT=1 bash scripts/fetch-models.sh` |
 | **PowerShell** | `$env:SKIP_PHOBERT="1"; bash scripts/fetch-models.sh` |
 
-`SKIP_PHOBERT=1` = bỏ qua model PhoBERT (phân tích cảm xúc, chưa phát hành) — thiếu biến này script sẽ báo lỗi tải.
-Script tải 2 file `.onnx` từ opencv_zoo và kiểm SHA-256; xong thì build lại image worker. Kiểm: `dir server-python\models` thấy 2 file `.onnx`.
+- `SKIP_PHOBERT=1` = chỉ tải 2 mô hình KYC (opencv_zoo). Worker vẫn chạy KYC; `/sentiment` trả `503`, `/health` báo `"sentiment": "missing"`.
+- **Bỏ `SKIP_PHOBERT`** = tải thêm PhoBERT cảm xúc: tokenizer + nhãn tải thẳng từ Hugging Face (mô hình công khai
+  `mr4/phobert-base-vi-sentiment-analysis`, ghim commit `e53adac`); tệp `phobert-sentiment-v1.onnx` lấy từ `MODELS_BASE_URL` (bản phát hành của
+  nhóm — đặt biến này trước khi chạy). **Chưa có bản phát hành** thì tự xuất (cần mạng, ~10 phút, ~2 GB tải torch — làm một lần):
+
+```powershell
+cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform\server-python
+uv venv --python 3.12 ..\.venv-export
+uv pip install --python ..\.venv-export\Scripts\python.exe torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python ..\.venv-export\Scripts\python.exe "transformers>=4.45,<5" onnx onnxruntime onnxscript huggingface_hub safetensors underthesea
+$env:PYTHONPATH="."; ..\.venv-export\Scripts\python.exe scripts\export_sentiment_onnx.py --out models
+```
+
+  Script ghi `phobert-sentiment-v1.onnx` (FP32 — bản dùng), bản `-int8` (không dùng, có thể xóa), tokenizer, nhãn vào `server-python\models\`. Kiểm:
+  `bash scripts/fetch-models.sh` (đứng ở gốc repo) in `✓` cho mọi tệp (SHA-256 khớp `scripts/models.sha256`).
+
+Xong thì build lại image worker (6.2). Kiểm: `dir server-python\models` thấy đủ tệp ở bảng trên; http://localhost:8000/health báo
+`"models_loaded": true` và `"sentiment": "ready"`.
+
+### 6.4. Thử nhanh cảm xúc (PowerShell)
+
+```powershell
+$h = @{ "X-Internal-Token" = "local-internal-token" }
+$body = '{"review_id":1,"text":"Hàng tệ quá, giao chậm"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/sentiment/sync -Headers $h -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($body))
+# → label NEGATIVE, score ~0,99, model phobert-sentiment-v1
+```
+
+Trên web: đặt đơn → giao (`scripts/dev/c5-order-states.sql`) → "Đã nhận hàng" → **Đánh giá** có chữ → vài giây sau Seller › Đánh giá hiện nhãn
+"AI: Tích cực / Tiêu cực"; Seller › Phân tích có khối **Cảm xúc đánh giá**. Worker tắt lúc gửi đánh giá → đánh giá vẫn lưu, backend quét lại sau ≤ 15
+phút. Kịch bản đầy đủ: [kiem-thu/kich-ban-2026-11-28-c7.md](kiem-thu/kich-ban-2026-11-28-c7.md). Chất lượng mô hình: `server-python/README.md`.
 
 Worker chạy trong Docker nên `localhost` trong container là chính nó → backend ký link ảnh bằng `host.docker.internal:9000` và worker gọi lại
 `host.docker.internal:8080` (`ping host.docker.internal` phải ra IP máy). Ảnh nên chụp rõ, cạnh ngắn ≥ 600 px; ảnh **nhòe** bị báo `UNREADABLE_IMAGE` →
 nhân viên duyệt hoặc từ chối. Giải thích đầy đủ: [kyc-giai-thich-cho-nguoi-moi.md](kyc-giai-thich-cho-nguoi-moi.md).
+
+### 6.5. Lỗi AI Worker hay gặp
 
 | Triệu chứng | Cách xử lý |
 |---|---|
@@ -478,6 +529,9 @@ nhân viên duyệt hoặc từ chối. Giải thích đầy đủ: [kyc-giai-th
 | Hồ sơ đứng ở "Đang xác minh", worker không có log | Backend vẫn `stub` hoặc `AI_WORKER_URL` sai → sửa `.env`, restart backend |
 | Backend lỗi `invalid hostname http://…  # …` | Có chú thích cuối dòng trong `.env` → chuyển lên dòng riêng |
 | 401 / lỗi tải ảnh / lỗi gọi lại | `INTERNAL_TOKEN` lệch · `PUBLIC_S3_URL` còn `localhost:9000` · Firewall chặn Java cổng 8080 |
+| `/health` → `"sentiment": "missing"`, đánh giá không có nhãn AI | Thiếu tệp PhoBERT (6.3) hoặc chạy `docker run` không đứng ở gốc repo |
+| Đánh giá có chữ mà `aspect_sentiment_json` mãi `NULL` (backend `http`) | Worker tắt / lỗi lúc gửi → bật worker, chờ job quét lại ≤ 15 phút · log worker có `sentiment callback bị từ chối` = `INTERNAL_TOKEN` lệch · `/health` báo `missing` = thiếu mô hình. (Backend `stub` luôn có kết quả, `model = stub-keyword-v1`) |
+| Worker chiếm ~1 GB RAM | Bình thường (KYC + PhoBERT FP32); Docker Desktop cần ≥ 3 GB RAM |
 
 ## 7. Tài khoản seed (mật khẩu chung `Genie@123`)
 
@@ -578,3 +632,5 @@ DataGrip / DBeaver: host `localhost`, port `5433`, db `genie`, user `genie`. Kh�
 | Lỗi Flyway checksum / trùng version | `.\mvnw.cmd clean spring-boot:run`; vẫn lỗi → làm sạch dữ liệu (mục 8.1) |
 | Web báo 401 liên tục | Token cũ sau khi reset DB → đăng xuất / xóa cookie `localhost:4321` |
 | Máy hết RAM, Docker tự tắt | Đóng bớt cửa sổ VS Code / tab; mở lại Docker Desktop rồi `up -d` |
+| Tải ảnh (đánh giá, sản phẩm…) trên web không lên, DevTools báo lỗi tới `host.docker.internal:9000` | Trình duyệt không phân giải được `host.docker.internal` → máy không chạy AI Worker trong Docker thì đặt `PUBLIC_S3_URL=http://localhost:9000` ở `.env` gốc rồi restart backend |
+| Backend lỗi `Found more than one migration with version 30` | Đổi nhánh sau khi C7 đổi số migration (`V30` → `V33`) → `.\mvnw.cmd clean spring-boot:run`; DB cũ từng chạy `V30__c7…` → làm sạch dữ liệu (8.1) |
