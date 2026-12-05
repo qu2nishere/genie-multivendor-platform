@@ -1,3 +1,12 @@
 # SHA-256 mô hình ONNX (plan AI Worker Y08.01) — <sha256>  <tệp>. Đổi phiên bản mô hình phải cập nhật dòng tương ứng.
 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  face_detection_yunet_2023mar.onnx
 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  face_recognition_sface_2021dec.onnx
+# PhoBERT cảm xúc (plan cảm xúc đánh giá D2, D3): ONNX FP32 do scripts/export_sentiment_onnx.py xuất từ
+# mr4/phobert-base-vi-sentiment-analysis@e53adac (INT8 lệch nhãn 5,86 % > 1 % → không dùng); tokenizer tải nguyên
+# từ Hugging Face cùng commit
+02de0b77e6ff7bb4a1bb8dcab848c554abfb0ae04e0c5284561cba467eba7484  phobert-sentiment-v1.onnx
+dffd7543c401fb6567253ae7c3313004532c33d062525250049c616544bad777  phobert-sentiment-v1-tokenizer/vocab.txt
+9dfe53fb8abbddd3387da99641c36e00bee757a3679aad9cf0a7cdc4b30f6ef8  phobert-sentiment-v1-tokenizer/bpe.codes
+956163bbe8b0625fcc779207447308285eab218ffe0551d3e0deeae5538da326  phobert-sentiment-v1-tokenizer/added_tokens.json
+d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7  phobert-sentiment-v1-tokenizer/special_tokens_map.json
+e675f5d6e275aa1ba25ee038e7a1a8246ca8a37f04673d0734c4e0b2a8deb833  phobert-sentiment-v1-tokenizer/tokenizer_config.json
