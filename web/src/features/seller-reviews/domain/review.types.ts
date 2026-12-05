@@ -12,6 +12,10 @@ export interface ShopReview {
   createdAt: string;
   reply: { content: string; repliedAt: string } | null;
   reportedByMe: boolean;
+  /** false = đã bị kiểm duyệt viên ẩn (vẫn hiện ở Seller, không hiện trên trang sản phẩm). */
+  isVisible: boolean;
+  /** Cảm xúc PhoBERT (UC-AI-07) — chỉ shop / kiểm duyệt thấy; null = chưa phân tích. */
+  sentiment: { label: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'; score: number } | null;
 }
 
 export interface ReviewStats {

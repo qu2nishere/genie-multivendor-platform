@@ -1151,7 +1151,7 @@
       "reasons": {
         "SPAM": "Spam / moving the deal off-platform",
         "OFFENSIVE": "Vulgar or abusive language",
-        "FAKE_BUYER": "Fake purchase, not a real buyer"
+        "FAKE_PURCHASE": "Fake purchase, not a real buyer"
       }
     },
     "form": {
@@ -2496,7 +2496,10 @@
       "negative": "Negative",
       "rate": "Positive rate",
       "worst": "Most criticised product",
-      "worst_value": "{name} · {count} negative reviews"
+      "worst_value": "{name} · {count} negative reviews",
+      "weekly": "Weekly trend",
+      "week_value": "Week of {week}: {positive} positive · {neutral} neutral · {negative} negative",
+      "top_negative": "Top 5 products by negative reviews"
     },
     "top": {
       "title": "Best sellers, last 30 days",
@@ -3009,7 +3012,7 @@
     "tab": {
       "ALL": "All ({count})",
       "UNREPLIED": "Not replied ({count})",
-      "LOW_RATING": "Needs attention (≤3★)"
+      "LOW_RATING": "Needs attention ≤3★ ({count})"
     },
     "empty": "No reviews here.",
     "variant": "Variant: {name}",
@@ -3027,7 +3030,14 @@
     "report_note": "Additional note (optional)",
     "report_hint": "A report is only a priority signal. Genie moderators decide whether to hide the review.",
     "report_send": "Send report",
-    "report_sent": "Report sent"
+    "report_sent": "Report sent",
+    "hidden": "Hidden",
+    "ai": {
+      "POSITIVE": "AI: Positive",
+      "NEUTRAL": "AI: Neutral",
+      "NEGATIVE": "AI: Negative"
+    },
+    "ai_score": "Confidence {score}%"
   },
   "seller-settings": {
     "title": "Shop settings",
@@ -4610,6 +4620,7 @@
         "PAYOUT_REJECTED": "Payout rejected",
         "REFUND_PROCESSED": "Refund processed",
         "REVIEW_HIDDEN": "Review hidden",
+        "REVIEW_RESTORED": "Review restored",
         "COMMISSION_UPDATED": "Commission updated",
         "PERMISSION_GRANTED": "Permission granted",
         "PERMISSION_REVOKED": "Permission revoked",

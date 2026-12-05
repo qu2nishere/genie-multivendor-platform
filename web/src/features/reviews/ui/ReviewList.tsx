@@ -5,7 +5,7 @@ import { useStore } from '@nanostores/react';
 import { useState } from 'react';
 import { requireLogin } from '@/features/auth';
 import { $session } from '@/shared/auth/session';
-import { errorMessage } from '@/shared/api/errors';
+import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatCompact, formatDate, formatNumber } from '@/shared/lib/format';
@@ -121,7 +121,14 @@ function ReviewItem({
           type="button"
           aria-pressed={r.helpfulByMe}
           disabled={helpful.isPending}
-          onClick={() => (authed ? helpful.mutate(r.id) : requireLogin())}
+          onClick={() =>
+            authed
+              ? helpful.mutate(
+                  { reviewId: r.id, on: !r.helpfulByMe },
+                  { onError: (e) => toast.error(errorMessage(e, t)) },
+                )
+              : requireLogin()
+          }
           className={cn(
             'inline-flex min-h-[32px] cursor-pointer items-center gap-[5px] border-0 bg-transparent text-xs',
             r.helpfulByMe ? 'text-primary' : 'text-muted hover:text-body',
@@ -167,7 +174,11 @@ function ReportDialog({
           setNote('');
           toast.success(t('reviews.report.sent'));
         },
-        onError: (e) => toast.error(errorMessage(e, t)),
+        onError: (e) => {
+          // đã báo cáo trước đó (lần tải trang trước) → coi như xong
+          if (isApiError(e) && e.code === 'GNE-SOC-4093') onDone(reviewId);
+          toast.error(errorMessage(e, t));
+        },
       },
     );
   };
@@ -199,7 +210,7 @@ function ReportDialog({
         placeholder={t('reviews.report.note_ph')}
         rows={2}
         value={note}
-        maxLength={500}
+        maxLength={300}
         onChange={(e) => setNote(e.target.value)}
         className="mt-2.5"
       />

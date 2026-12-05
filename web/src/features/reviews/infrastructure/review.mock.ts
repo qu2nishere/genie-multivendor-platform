@@ -78,8 +78,8 @@ export function reviewDtos(productId: number): ReviewDto[] {
   });
 }
 
-export function toggleMockHelpful(id: string): boolean {
-  const next = !(helpful.get(id) ?? false);
-  helpful.set(id, next);
-  return next;
+/** Đặt trạng thái "Hữu ích" của người xem mock — idempotent như PUT / DELETE thật. */
+export function setMockHelpful(id: string, on: boolean): boolean {
+  helpful.set(id, on);
+  return on;
 }

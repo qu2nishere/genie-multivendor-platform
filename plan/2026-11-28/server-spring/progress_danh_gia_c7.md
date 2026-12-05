@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c7-reviews` (R00–R04) → `feature/c7-review-moderation` (R05) → `feature/c7-sentiment-backend` (R06–R09) |
 | **Phụ trách** | **Thien211105** (`git config user.name`) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-11-28 — lập plan, chưa bắt đầu (0 / 56) |
+| **Cập nhật gần nhất** | 2026-12-05 — xong 55 / 56; còn R09.08 (mở 3 PR xếp chồng — chờ người làm xác nhận đẩy nhánh) |
 
 **Cách dùng**
 
@@ -49,17 +49,17 @@
 
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
-| R00 | Chuẩn bị | 6 | 0 | 0 / 6 |
-| R01 | Tài liệu trước | 3 | 1 | 0 / 4 |
-| R02 | Migration & cổng | 4 | 2 | 0 / 6 |
-| R03 | Đánh giá đã mua (UC-SOC-03) | 4 | 1 | 0 / 5 |
-| R04 | Phản hồi của shop (UC-SOC-04) | 3 | 1 | 0 / 4 |
-| R05 | Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation` | 3 | 1 | 0 / 4 |
-| R06 | Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend` | 5 | 2 | 0 / 7 |
-| R07 | Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`) | 5 | 1 | 0 / 6 |
-| R08 | Kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
-| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **45** | **11** | **0 / 56** |
+| R00 | Chuẩn bị | 6 | 0 | 6 / 6 |
+| R01 | Tài liệu trước | 3 | 1 | 4 / 4 |
+| R02 | Migration & cổng | 4 | 2 | 6 / 6 |
+| R03 | Đánh giá đã mua (UC-SOC-03) | 4 | 1 | 5 / 5 |
+| R04 | Phản hồi của shop (UC-SOC-04) | 3 | 1 | 4 / 4 |
+| R05 | Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation` | 3 | 1 | 4 / 4 |
+| R06 | Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend` | 5 | 2 | 7 / 7 |
+| R07 | Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`) | 5 | 1 | 6 / 6 |
+| R08 | Kiểm thử & chạy thật | 4 | 1 | 5 / 5 |
+| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
+| **Tổng** | | **45** | **11** | **55 / 56** |
 
 ## R00 — Chuẩn bị
 
@@ -106,55 +106,67 @@
 - [x] **R05.01** `ReviewReportService` + `POST /reviews/{id}/reports` (D10).
 - [x] **R05.02** `ReviewModerationService` + `AdminReviewModerationController` (D14)
 - [x] **R05.03** Test
-- [ ] **R05.C1** 🔖 COMMIT `feat(social): add review reports and a prioritized moderation queue` · hash: `…`
+- [x] **R05.C1** 🔖 COMMIT `feat(social): add review reports and a prioritized moderation queue` · hash: `cc257ae`
 
 ## R06 — Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend`
 
-- [ ] **R06.01** `SentimentDispatcher` (AFTER_COMMIT + `@Async`, bỏ qua đánh giá chỉ có sao) + `SentimentClient` (`HttpSentimentClient` / `StubSentimentClient`, D15) + thử lại (D16).
-- [ ] **R06.02** `InternalSentimentController` `PATCH /internal/reviews/{id}/sentiment` + `SentimentResultService` (`attachSentiment`, nhãn hợp lệ, `score` 0–1, xóa cache).
-- [ ] **R06.03** `SentimentRescanJob` (D16).
-- [ ] **R06.04** `SellerSentimentStats` + `SellerSentimentController` `GET /seller/analytics/sentiment` (D17) + cache.
-- [ ] **R06.05** Test
-- [ ] **R06.C1** 🔖 COMMIT `feat(social): send reviews to the sentiment worker and store callback results` · hash: `…`
-- [ ] **R06.C2** 🔖 COMMIT `feat(social): serve seller sentiment statistics with a rescan job` · hash: `…`
+- [x] **R06.01** `SentimentDispatcher` (AFTER_COMMIT + `@Async`, bỏ qua đánh giá chỉ có sao) + `SentimentClient` (`HttpSentimentClient` / `StubSentimentClient`, D15) + thử lại (D16).
+- [x] **R06.02** `InternalSentimentController` `PATCH /internal/reviews/{id}/sentiment` + `SentimentResultService` (`attachSentiment`, nhãn hợp lệ, `score` 0–1, xóa cache).
+- [x] **R06.03** `SentimentRescanJob` (D16).
+- [x] **R06.04** `SellerSentimentStats` + `SellerSentimentController` `GET /seller/analytics/sentiment` (D17) + cache.
+- [x] **R06.05** Test
+- [x] **R06.C1** 🔖 COMMIT `feat(social): send reviews to the sentiment worker and store callback results` · hash: `7f536b3`
+- [x] **R06.C2** 🔖 COMMIT `feat(social): serve seller sentiment statistics with a rescan job` · hash: `7645546`
 
 ## R07 — Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`)
 
-- [ ] **R07.01** `reviews/review.api.ts` (4 hàm)
-- [ ] **R07.02** `seller-reviews/review.api.ts`
-- [ ] **R07.03** `admin-moderation/review.api.ts`
-- [ ] **R07.04** `seller-analytics` `getSentiment`
-- [ ] **R07.05** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
-- [ ] **R07.C1** 🔖 COMMIT `feat(web): connect reviews, seller replies, review moderation and sentiment stats to the real api` · hash: `…`
+- [x] **R07.01** `reviews/review.api.ts` (4 hàm)
+- [x] **R07.02** `seller-reviews/review.api.ts`
+- [x] **R07.03** `admin-moderation/review.api.ts`
+- [x] **R07.04** `seller-analytics` `getSentiment`
+- [x] **R07.05** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
+- [x] **R07.C1** 🔖 COMMIT `feat(web): connect reviews, seller replies, review moderation and sentiment stats to the real api` · hash: `f0c969c`
 
 ## R08 — Kiểm thử & chạy thật
 
-- [ ] **R08.01** Seed
-- [ ] **R08.02** `docs/api-tests/reviews.http`
-- [ ] **R08.03** `docs/kiem-thu/kich-ban-2026-11-28-c7.md`
-- [ ] **R08.04** Chạy thật
-- [ ] **R08.C1** 🔖 COMMIT `docs(social): add review api tests and real-run scenarios` · hash: `…`
+- [x] **R08.01** Seed
+- [x] **R08.02** `docs/api-tests/reviews.http`
+- [x] **R08.03** `docs/kiem-thu/kich-ban-2026-11-28-c7.md`
+- [x] **R08.04** Chạy thật
+- [x] **R08.C1** 🔖 COMMIT `docs(social): add review api tests and real-run scenarios` · hash: `acdb106`
 
 ## R09 — Hoàn thiện use case & tick tiến độ
 
-- [ ] **R09.01** OpenAPI
-- [ ] **R09.02** `docs/web-backend-handoff.md`
-- [ ] **R09.03** Usecase.md
-- [ ] **R09.04** `CHECKLIST_TIEN_DO_UC.md`
-- [ ] **R09.05** `BAO_CAO_UC_DOC_LAP.md`
-- [ ] **R09.06** `Quản Lý UseCase.xlsx`
-- [ ] **R09.07** README ngày (mục 7)
-- [ ] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `…`
+- [x] **R09.01** OpenAPI
+- [x] **R09.02** `docs/web-backend-handoff.md`
+- [x] **R09.03** Usecase.md
+- [x] **R09.04** `CHECKLIST_TIEN_DO_UC.md`
+- [x] **R09.05** `BAO_CAO_UC_DOC_LAP.md`
+- [x] **R09.06** `Quản Lý UseCase.xlsx`
+- [x] **R09.07** README ngày (mục 7)
+- [x] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `commit này`
 - [ ] **R09.08** Mở 3 PR xếp chồng vào `develop` (`c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend`).
 
 ## Ghi chú
 
 | Task | Ghi chú |
 |---|---|
-| | |
+| D9 / R02.01 | Migration lấy **`V30`** (không phải `V31` tạm): `V29` đã do C5 chiếm; C6 đổi sang số kế tiếp khi mở PR (README mục 5 đã ghi) |
+| R03.04 – R06.05 | IT dựng đơn `COMPLETED` bằng SQL (`ReviewTestSupport.order`) — luồng đặt / giao / hoàn tất đã có test ở C2 – C5. PhoBERT trong IT là `FakeSentimentClient` (`@Primary`, như `FakeKycVerificationClient`); thử lại 10 ms trong profile test |
+| R06 | Cổng `./mvnw verify` toàn bộ 2026-12-03: 373 unit + 590 IT xanh (gồm `ModuleBoundaryTest` với cạnh mới `promotion → social`, `SchemaValidationIT`, `SeedDataIT`) |
+| R07 | `npm run verify` xanh. Thêm khối "Xu hướng theo tuần" + "5 sản phẩm nhiều đánh giá tiêu cực" ở Phân tích; nhãn "AI: …" + "Đã bị ẩn" ở Seller › Đánh giá; mã lý do báo cáo web `FAKE_BUYER` → `FAKE_PURCHASE` (theo API); luật chặn SĐT của web chép đúng backend |
+| R08.01 | **Không** seed đánh giá (N2) — dữ liệu chạy thật tạo bằng luồng thật |
+| R08.04 | Chạy thật 2026-12-03 (Playwright + hệ thống thật, CSDL riêng `genie_c7`): 21 / 22 ca Đạt, chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6. TC-C7-20 (AI Worker PhoBERT thật) chờ plan [6] → UC-AI-07 ô *Chạy* `◐` |
 
 ## Nhật ký
 
 | Ngày | Việc đã làm | Commit / PR |
 |---|---|---|
 | 2026-11-28 | Lập plan + progress (45 task, 11 commit, 20 quyết định chờ chốt) | nhánh `feature/plan-c3-c11` |
+| 2026-12-03 | R00–R02: chốt D1–D20 (theo API_SPEC khi lệch plan; migration lấy `V30`, khi merge `develop` đổi sang `V33`), tài liệu ENTITY / API_SPEC 1.13 / Usecase / LUU_TRU; `V30`, 4 cổng social do order / catalog / vendor / promotion cài | `2fcffd4`, `3c8ec99`, `eb6b84b` (`feature/c7-reviews`) |
+| 2026-12-03 | R03–R04: đánh giá đã mua + Hữu ích, Seller › Đánh giá + phản hồi chặn SĐT + thông báo | `b5d9b95`, `1a80df0` (`feature/c7-reviews`) |
+| 2026-12-03 | R05: báo cáo + hàng chờ kiểm duyệt ưu tiên | `cc257ae` (`feature/c7-review-moderation`) |
+| 2026-12-03 | R06: gửi PhoBERT + callback + quét lại + thống kê; cổng `./mvnw verify` 373 unit + 590 IT xanh | `7f536b3`, `7645546` (`feature/c7-sentiment-backend`) |
+| 2026-12-03 | R07: nối web 4 cờ; `npm run verify` xanh | `f0c969c` |
+| 2026-12-03 | R08: reviews.http, kịch bản C7, chạy thật Playwright 21 / 22 ca đạt; sửa số đếm tab "Cần chú ý" | `139f51c`, `acdb106` |
+| 2026-12-05 | R09: tick 4 UC ở CHECKLIST (40 → 43 ✅), BAO_CAO, Excel (cột S / U / AA + sheet Thành viên), Usecase.md, handoff, README ngày | commit R09.C1 (`feature/c7-sentiment-backend`) |

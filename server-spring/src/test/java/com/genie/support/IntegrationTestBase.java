@@ -148,6 +148,9 @@ public abstract class IntegrationTestBase {
     protected FakeKycSampler kycSampler;
 
     @Autowired
+    protected FakeSentimentClient sentimentWorker;
+
+    @Autowired
     protected FakeReverseGeocoder geocoder;
 
     @Autowired
@@ -222,6 +225,7 @@ public abstract class IntegrationTestBase {
         accountContext.clear();
         aiWorker.clear();
         kycSampler.set(false);
+        sentimentWorker.clear();
         geocoder.clear();
         aiScreening.clear();
         var connectionFactory = redis.getConnectionFactory();
@@ -286,6 +290,13 @@ public abstract class IntegrationTestBase {
         @Primary
         FakeVnpayRefundGateway fakeVnpayRefundGateway() {
             return new FakeVnpayRefundGateway();
+        }
+
+        /** PhoBERT giả (plan 2026-11-28 C7 R06.05) — thay HttpSentimentClient / StubSentimentClient. */
+        @Bean
+        @Primary
+        FakeSentimentClient fakeSentimentClient() {
+            return new FakeSentimentClient();
         }
 
         /** Lấy mẫu hậu kiểm KYC cố định (mặc định không lấy mẫu). */

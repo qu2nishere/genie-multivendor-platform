@@ -261,6 +261,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập 2026-11-28):* [`plan_danh_gia_c7.md`](../../plan/2026-11-28/server-spring/plan_danh_gia_c7.md) + [progress](../../plan/2026-11-28/server-spring/progress_danh_gia_c7.md) — mã task `Rxx.yy`, 45 task + 11 task commit; nhánh xếp chồng `feature/c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend` (+ AI Worker `feature/ai-worker-sentiment`). Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). Phần AI Worker (PhoBERT ONNX) tách plan riêng [`server-python/plan_phan_tich_cam_xuc.md`](../../plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md) (mã `Zxx.yy`, 27 task + 8 commit), hợp đồng HTTP chốt ở R00.05 ↔ Z00.03. *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
 
+*Tiến độ (2026-12-03, Phụ trách **Thien211105**, nhánh xếp chồng `feature/c7-reviews` → `feature/c7-review-moderation` → `feature/c7-sentiment-backend`):* **3 / 4 ✅ Đã triển khai** (UC-SOC-03, 04, 05 — đủ 5 lớp, chạy thật Playwright 2026-12-03 đạt) · **UC-AI-07 🟡** — backend xong (gửi PhoBERT sau commit + thử lại, callback nội bộ, quét lại 15 phút, thống kê `GET /seller/analytics/sentiment`), chạy thật với `AI_WORKER_MODE=stub`; còn AI Worker PhoBERT ([plan [6]](../../plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md)). Migration `V33` (số tạm `V31` — `V29` … `V32` đã do C5 / C6 / C4 / C8 chiếm). Cổng của social do module khác cài: `ReviewEligibility` (order), `ReviewProductStats` (catalog), `ReviewShopStats` (vendor), `ReviewCoinBonus` (promotion — cạnh mới `promotion → social`).
+
 ### C8. Trả hàng & hoàn tiền (4 use case)
 - Tạo yêu cầu Trả hàng / Hoàn tiền (UC-SUP-01)
 - Người bán tiếp nhận và xử lý yêu cầu trả hàng (UC-SUP-02)

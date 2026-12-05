@@ -16,7 +16,7 @@ export {
 } from './domain/review.rules';
 export {
   listReviews,
-  toggleHelpful,
+  setHelpful,
   reportReview,
   REVIEW_PAGE_SIZE,
 } from './infrastructure/review.api';

@@ -124,7 +124,7 @@ Các plan **chỉ được thêm các cạnh sau** (đã kiểm không tạo vò
 | 2 | C4 Vận chuyển | `UC-LOG-16`, `UC-LOG-01`, `UC-LOG-02`, `UC-LOG-15`, `UC-LOG-03` | 06 (+5) | qu2nishere | ◐ |
 | 3 | C5 Sau giao hàng (làm theo `plan/2026-11-30/c5.md`, trước C4) | `UC-ORD-09`, `UC-ORD-10`, `UC-ORD-11`, `UC-ORD-12` | 03 (+4) — 2026-11-30: 4 🟡 (code xong, chờ verify / chạy thật) | Khoa18062005 | ◐ |
 | 4 | C6 Khuyến mãi khi mua | `UC-PRO-04`, `UC-PRO-10`, `UC-PRO-05`, `UC-PRO-06` | 07 (+4) — 2026-12-03: 4 🟡 (code + tài liệu xong, verify xanh; chờ chạy thật) | Khoa18062005 | ◐ |
-| 5 | C7 Đánh giá + [6] AI Worker | `UC-SOC-03`, `UC-SOC-04`, `UC-SOC-05`, `UC-AI-07` | 08 (+4) | | ☐ |
+| 5 | C7 Đánh giá + [6] AI Worker | `UC-SOC-03`, `UC-SOC-04`, `UC-SOC-05`, `UC-AI-07` | 08 (+4) — 2026-12-05: +3 ✅ (SOC-03, 04, 05), UC-AI-07 🟡 (backend xong, chờ AI Worker [6]) | Thien211105 (C7); [6] chưa nhận | ◐ |
 | 6 | C8 Trả hàng & hoàn tiền (plan `plan/2026-12-04/`) | `UC-SUP-01`, `UC-SUP-02`, `UC-SUP-03`, `UC-SUP-04` | 09 (+4) — 2026-12-04: 4 🟡 (backend + test + web nối xong, verify xanh; chờ chạy thật) | qu2nishere | ◐ |
 | 7 | C9 Ví & rút tiền | `UC-VND-20`, `UC-ADM-04`, `UC-ADM-05` | 05 (+1), 11 (+2) | | ☐ |
 | 8 | C10 Báo cáo | `UC-VND-08`, `UC-ADM-06`, `UC-VND-19` | 05 (+2), 11 (+1) | | ☐ |

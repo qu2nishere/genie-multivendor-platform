@@ -6,6 +6,11 @@ describe('seller review rules', () => {
     expect(hasPhone('Gọi shop 0901 234 567 nhé')).toBe(true);
     expect(hasPhone('Liên hệ +84.901.234.567')).toBe(true);
     expect(hasPhone('Cảm ơn bạn đã ủng hộ shop 🧡')).toBe(false);
+    expect(hasPhone('zalo:0912.345.678')).toBe(true);
+    expect(hasPhone('Hotline 028 3822 1234')).toBe(true);
+    expect(hasPhone('Đơn TR-20260608-000141 đã đổi')).toBe(false);
+    expect(hasPhone('Giá chỉ 1.500.000đ')).toBe(false);
+    expect(hasPhone('Mã vận đơn 1234567890123')).toBe(false);
     expect(replyIssue('   ')).toBe('empty');
     expect(replyIssue('x'.repeat(501))).toBe('long');
     expect(replyIssue('zalo 0912345678')).toBe('phone');

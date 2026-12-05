@@ -31,8 +31,8 @@ export type ReviewFilter = 'all' | '5' | '4' | '3' | 'img' | 'buy';
 export const REVIEW_FILTERS: readonly ReviewFilter[] = ['all', '5', '4', '3', 'img', 'buy'];
 
 /** Lý do báo cáo đánh giá (prototype REPORT_REASONS) — mã gửi backend, nhãn ở i18n. */
-export type ReportReason = 'SPAM' | 'OFFENSIVE' | 'FAKE_BUYER';
-export const REPORT_REASONS: readonly ReportReason[] = ['SPAM', 'OFFENSIVE', 'FAKE_BUYER'];
+export type ReportReason = 'SPAM' | 'OFFENSIVE' | 'FAKE_PURCHASE';
+export const REPORT_REASONS: readonly ReportReason[] = ['SPAM', 'OFFENSIVE', 'FAKE_PURCHASE'];
 
 /** Số đánh giá theo từng bộ lọc + điểm trung bình (GET …/reviews trả kèm `summary`). */
 export interface ReviewSummary {

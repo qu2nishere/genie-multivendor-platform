@@ -169,4 +169,12 @@ export const SENTIMENT: SentimentDto = {
   negative: 8,
   previous_positive: 41,
   most_negative_product: { product_id: 6, name: 'Bàn phím cơ RGB', negative: 4 },
+  weekly: [
+    { week_start: '2026-05-25', positive: 21, neutral: 5, negative: 4 },
+    { week_start: '2026-06-01', positive: 26, neutral: 4, negative: 4 },
+  ],
+  top_negative_products: [
+    { product_id: 6, name: 'Bàn phím cơ RGB', negative: 4 },
+    { product_id: 3, name: 'Tai nghe ANC Pro 5', negative: 2 },
+  ],
 };

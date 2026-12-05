@@ -1,6 +1,10 @@
 // Kiểm duyệt đánh giá (API_SPEC 11.5): GET /admin/review-reports, PATCH /admin/reviews/{id}.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
+
+/** Cờ `review-moderation` (plan 2026-11-28 C7 R07.03). */
+const MOCK = isMocked('review-moderation');
 import { REPORT_STATES, sortReports } from '../domain/review.rules';
 import type { ReportCounts, ReportState, ReviewReport } from '../domain/review.types';
 import type { ReviewReportDto } from './review.dto';
@@ -26,7 +30,7 @@ export interface ReportList {
 }
 
 export async function listReviewReports(state: ReportState): Promise<ReportList> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(180);
     const all = reviewReportsStore.get().map(toReviewReport);
     const counts = Object.fromEntries(
@@ -54,7 +58,7 @@ export async function setReviewVisibility(
   visible: boolean,
   reason?: string,
 ): Promise<void> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(220);
     const rows = reviewReportsStore.get();
     if (!rows.some((r) => r.review_id === reviewId)) mockFail('GNE-SYS-4040', { status: 404 });

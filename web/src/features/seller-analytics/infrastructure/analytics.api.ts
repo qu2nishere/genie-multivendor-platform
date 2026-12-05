@@ -1,6 +1,7 @@
 // Phân tích bán hàng (API_SPEC 10.2 revenue, 10.9). Mock: khoảng "Tùy chọn ngày" trả số 30 ngày.
 import { api, request } from '@/shared/api/http';
 import { mockDelay, USE_MOCK } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import type {
   AnalyticsOverview,
   AnalyticsRange,
@@ -81,8 +82,11 @@ export async function getTopProducts(
   };
 }
 
+/** Cờ riêng `sentiment` (plan 2026-11-28 C7 R07.04) — các khối khác của Phân tích thuộc C10. */
+const SENTIMENT_MOCK = isMocked('sentiment');
+
 export async function getSentiment(r: RangeQuery): Promise<Sentiment> {
-  if (USE_MOCK) {
+  if (SENTIMENT_MOCK) {
     await mockDelay(160);
     return toSentiment(SENTIMENT);
   }

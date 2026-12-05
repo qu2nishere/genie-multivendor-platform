@@ -5,7 +5,7 @@ import {
   createReview,
   listReviews,
   reportReview,
-  toggleHelpful,
+  setHelpful,
   type ReviewInput,
 } from '../infrastructure/review.api';
 
@@ -23,6 +23,8 @@ export function useReviews(
     queryKey: reviewsKey(productId, filter, page),
     queryFn: () => listReviews(productId, { filter, page }),
     initialData: isInitial ? initial.data : undefined,
+    // trang SSR tải không token → tải lại ngay trên trình duyệt để có is_helpful_by_me của người xem
+    initialDataUpdatedAt: 0,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
@@ -31,7 +33,7 @@ export function useReviews(
 export function useToggleHelpful(productId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: toggleHelpful,
+    mutationFn: (v: { reviewId: string; on: boolean }) => setHelpful(v.reviewId, v.on),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['reviews', productId] }),
   });
 }

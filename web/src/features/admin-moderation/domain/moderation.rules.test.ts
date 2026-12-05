@@ -58,13 +58,14 @@ describe('moderation.rules', () => {
 });
 
 describe('review.rules', () => {
-  it('tiêu cực mạnh lên đầu rồi theo số báo cáo', () => {
+  it('≥ 3 báo cáo lên đầu, kế đến tiêu cực mạnh, rồi theo số báo cáo', () => {
     const rows = [
       { code: 'a', sentiment: null, reportCount: 5 },
-      { code: 'b', sentiment: { label: 'NEGATIVE' as const, score: 0.71 }, reportCount: 1 },
+      { code: 'b', sentiment: { label: 'NEGATIVE' as const, score: 0.71 }, reportCount: 2 },
       { code: 'c', sentiment: { label: 'NEGATIVE' as const, score: 0.96 }, reportCount: 3 },
+      { code: 'd', sentiment: { label: 'NEGATIVE' as const, score: 0.9 }, reportCount: 1 },
     ];
-    expect(sortReports(rows).map((r) => r.code)).toEqual(['c', 'a', 'b']);
+    expect(sortReports(rows).map((r) => r.code)).toEqual(['c', 'a', 'd', 'b']);
   });
   it('thao tác theo trạng thái báo cáo', () => {
     expect(reportActions('PENDING')).toEqual(['keep', 'hide']);
