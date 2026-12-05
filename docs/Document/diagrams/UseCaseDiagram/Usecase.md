@@ -2224,7 +2224,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Đánh giá được **bất cứ lúc nào** sau khi đơn `COMPLETED` (không có hạn), **không sửa / xóa** sau khi gửi (plan C7 D3).
   - **+50 Điểm** khi có ≥ 1 ảnh hoặc video (`REVIEW_BONUS`), cộng trong cùng transaction với đánh giá; đánh giá bị ẩn sau đó **không thu hồi** Điểm (plan C7 D7). Điểm sản phẩm / shop chỉ tính đánh giá đang hiển thị; `orders.is_reviewed` bật khi mọi dòng của đơn đã đánh giá.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7 `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`, phụ trách Thien211105) — `POST /api/v1/me/reviews` (dòng hàng đơn `COMPLETED` của chính mình qua cổng `ReviewEligibility` do `order` cài; ≤ 5 ảnh + 1 video bucket `review-media`; ẩn tên; +50 Điểm `REVIEW_BONUS` khi có ảnh / video; tính lại `products.rating` + điểm shop; bật `orders.is_reviewed`), `GET /api/v1/public/products/{id}/reviews` (lọc sao / có ảnh, sắp Hữu ích / mới nhất, `summary`), Hữu ích `PUT / DELETE /api/v1/reviews/{id}/helpful-vote`; test xanh; web nối API thật (cờ `PUBLIC_REAL_API=reviews`); chạy thật trên giao diện đạt (Playwright, `docs/kiem-thu/kich-ban-2026-11-28-c7.md`).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [ProductReview](../ClassDiagram/ENTITY.md#91-productreview--đánh-giá-sản-phẩm), [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu), [ReviewHelpfulVote](../ClassDiagram/ENTITY.md#94-reviewhelpfulvote--lượt-bấm-hữu-ích-cho-đánh-giá), [CoinTransaction](../ClassDiagram/ENTITY.md#48-cointransaction--lịch-sử-biến-động-điểm).
 
@@ -2248,7 +2248,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   8. Lọc Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★); hiển thị phân loại đã mua; báo cáo đánh giá vi phạm (UC-SOC-05).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7, phụ trách Thien211105) — `GET /api/v1/seller/reviews` (Tất cả / Chưa phản hồi / Cần chú ý ≤ 3★, phân loại đã mua, nhãn cảm xúc AI), `PUT /api/v1/seller/reviews/{id}/reply` (một lần, ≤ 500 ký tự, chặn số điện thoại `GNE-SOC-4221`), thông báo `REVIEW_REPLIED` cho khách sau commit; test xanh; web nối API thật (cờ `seller-reviews`); chạy thật đạt.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [ProductReview](../ClassDiagram/ENTITY.md#91-productreview--đánh-giá-sản-phẩm).
 
@@ -2274,7 +2274,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Mỗi báo cáo có trạng thái `PENDING` → `RESOLVED_HIDDEN` (đã ẩn đánh giá) / `RESOLVED_KEPT` (giữ hiển thị), lưu nhân viên + thời điểm đóng (`ReviewReportStatus`, V30 — plan C7 D9). Hàng chờ Admin gộp theo đánh giá với 3 tab: Chờ duyệt / Đã ẩn / Đã giữ; "Hiện lại" ghi `system_logs` `REVIEW_RESTORED`.
 - **Quan hệ Use Case:** `<<include>>` Ghi nhật ký kiểm toán.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7, phụ trách Thien211105) — `POST /api/v1/reviews/{id}/reports` (khách / chủ shop, mỗi người một lần), hàng chờ `GET /api/v1/admin/review-reports` gộp theo đánh giá (≥ 3 báo cáo → PhoBERT `NEGATIVE ≥ 0,85` → báo cáo mới nhất), `PATCH /api/v1/admin/reviews/{id}` Ẩn / Giữ hiển thị / Hiện lại (quyền `MODERATE_REVIEW`, nhật ký `REVIEW_HIDDEN` / `REVIEW_RESTORED`, tính lại điểm sản phẩm / shop); migration `V30`; test xanh; web nối API thật (cờ `review-moderation`); chạy thật đạt.
   - *Kế hoạch:* Sprint 8 (tuần 15–16) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [ReviewReport](../ClassDiagram/ENTITY.md#93-reviewreport--báo-cáo-đánh-giá-vi-phạm), [ProductReview](../ClassDiagram/ENTITY.md#91-productreview--đánh-giá-sản-phẩm), [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
@@ -2332,7 +2332,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Phân tích theo khía cạnh (chất lượng, giao hàng, đóng gói, phục vụ) thuộc DATN — dùng chung cột `aspectSentimentJson`, chỉ thêm khóa, không đổi cấu trúc khóa `overall`.
   - Máy dev / test không có AI Worker: `AI_WORKER_MODE=stub` — backend chấm theo từ khóa rồi đi đúng đường lưu kết quả như callback (plan C7 D15). Endpoint thống kê `GET /seller/analytics/sentiment` (bước 5) thuộc use case này (plan C7 D17); màn Phân tích của UC-VND-08 chỉ hiển thị.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — AI Worker mới có khung (`server-python/app/sentiment` còn TODO); nhóm đã có mô hình PhoBERT phân loại cảm xúc; cần đóng gói ONNX vào AI Worker và xây API.
+  - *Hiện trạng:* Đang triển khai — **phía backend xong** (2026-12-03, plan C7, phụ trách Thien211105): `SentimentDispatcher` gửi `POST {AI_WORKER_URL}/sentiment` sau commit (thử lại 2 / 8 / 30 giây), callback `PATCH /api/v1/internal/reviews/{id}/sentiment`, `SentimentRescanJob` 15 phút, thống kê `GET /api/v1/seller/analytics/sentiment` (cache 10 phút), nhãn AI ở Seller › Đánh giá và hàng chờ kiểm duyệt; chạy thật với `AI_WORKER_MODE=stub` (chấm theo từ khóa). Còn: AI Worker PhoBERT ONNX (`server-python/app/sentiment`, plan `plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md`) và chạy thật với mô hình.
   - *Kế hoạch:* Sprint 6 (tuần 11–12) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Đối chiếu DATN:* cùng mã `UC-AI-07` ("Phân tích cảm xúc đánh giá theo khía cạnh bằng PhoBERT", phân hệ 13 của DATN); TLCN làm phần cảm xúc tổng thể, xếp vào phân hệ 08.
   - *Thực thể CSDL:* [ProductReview](../ClassDiagram/ENTITY.md#91-productreview--đánh-giá-sản-phẩm) (`aspectSentimentJson`, `attachSentiment()`).

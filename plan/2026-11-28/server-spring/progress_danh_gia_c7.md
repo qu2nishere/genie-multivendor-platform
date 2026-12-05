@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c7-reviews` (R00–R04) → `feature/c7-review-moderation` (R05) → `feature/c7-sentiment-backend` (R06–R09) |
 | **Phụ trách** | **Thien211105** (`git config user.name`) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-11-28 — lập plan, chưa bắt đầu (0 / 56) |
+| **Cập nhật gần nhất** | 2026-12-05 — xong 55 / 56; còn R09.08 (mở 3 PR xếp chồng — chờ người làm xác nhận đẩy nhánh) |
 
 **Cách dùng**
 
@@ -49,17 +49,17 @@
 
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
-| R00 | Chuẩn bị | 6 | 0 | 0 / 6 |
-| R01 | Tài liệu trước | 3 | 1 | 0 / 4 |
-| R02 | Migration & cổng | 4 | 2 | 0 / 6 |
-| R03 | Đánh giá đã mua (UC-SOC-03) | 4 | 1 | 0 / 5 |
-| R04 | Phản hồi của shop (UC-SOC-04) | 3 | 1 | 0 / 4 |
-| R05 | Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation` | 3 | 1 | 0 / 4 |
-| R06 | Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend` | 5 | 2 | 0 / 7 |
-| R07 | Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`) | 5 | 1 | 0 / 6 |
-| R08 | Kiểm thử & chạy thật | 4 | 1 | 0 / 5 |
-| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **45** | **11** | **0 / 56** |
+| R00 | Chuẩn bị | 6 | 0 | 6 / 6 |
+| R01 | Tài liệu trước | 3 | 1 | 4 / 4 |
+| R02 | Migration & cổng | 4 | 2 | 6 / 6 |
+| R03 | Đánh giá đã mua (UC-SOC-03) | 4 | 1 | 5 / 5 |
+| R04 | Phản hồi của shop (UC-SOC-04) | 3 | 1 | 4 / 4 |
+| R05 | Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation` | 3 | 1 | 4 / 4 |
+| R06 | Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend` | 5 | 2 | 7 / 7 |
+| R07 | Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`) | 5 | 1 | 6 / 6 |
+| R08 | Kiểm thử & chạy thật | 4 | 1 | 5 / 5 |
+| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
+| **Tổng** | | **45** | **11** | **55 / 56** |
 
 ## R00 — Chuẩn bị
 
@@ -133,18 +133,18 @@
 - [x] **R08.02** `docs/api-tests/reviews.http`
 - [x] **R08.03** `docs/kiem-thu/kich-ban-2026-11-28-c7.md`
 - [x] **R08.04** Chạy thật
-- [ ] **R08.C1** 🔖 COMMIT `docs(social): add review api tests and real-run scenarios` · hash: `…`
+- [x] **R08.C1** 🔖 COMMIT `docs(social): add review api tests and real-run scenarios` · hash: `acdb106`
 
 ## R09 — Hoàn thiện use case & tick tiến độ
 
-- [ ] **R09.01** OpenAPI
-- [ ] **R09.02** `docs/web-backend-handoff.md`
-- [ ] **R09.03** Usecase.md
-- [ ] **R09.04** `CHECKLIST_TIEN_DO_UC.md`
-- [ ] **R09.05** `BAO_CAO_UC_DOC_LAP.md`
-- [ ] **R09.06** `Quản Lý UseCase.xlsx`
-- [ ] **R09.07** README ngày (mục 7)
-- [ ] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `…`
+- [x] **R09.01** OpenAPI
+- [x] **R09.02** `docs/web-backend-handoff.md`
+- [x] **R09.03** Usecase.md
+- [x] **R09.04** `CHECKLIST_TIEN_DO_UC.md`
+- [x] **R09.05** `BAO_CAO_UC_DOC_LAP.md`
+- [x] **R09.06** `Quản Lý UseCase.xlsx`
+- [x] **R09.07** README ngày (mục 7)
+- [x] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `commit này`
 - [ ] **R09.08** Mở 3 PR xếp chồng vào `develop` (`c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend`).
 
 ## Ghi chú
@@ -163,3 +163,10 @@
 | Ngày | Việc đã làm | Commit / PR |
 |---|---|---|
 | 2026-11-28 | Lập plan + progress (45 task, 11 commit, 20 quyết định chờ chốt) | nhánh `feature/plan-c3-c11` |
+| 2026-12-03 | R00–R02: chốt D1–D20 (theo API_SPEC khi lệch plan; migration lấy `V30`), tài liệu ENTITY / API_SPEC 1.13 / Usecase / LUU_TRU; `V30`, 4 cổng social do order / catalog / vendor / promotion cài | `2fcffd4`, `3c8ec99`, `eb6b84b` (`feature/c7-reviews`) |
+| 2026-12-03 | R03–R04: đánh giá đã mua + Hữu ích, Seller › Đánh giá + phản hồi chặn SĐT + thông báo | `b5d9b95`, `1a80df0` (`feature/c7-reviews`) |
+| 2026-12-03 | R05: báo cáo + hàng chờ kiểm duyệt ưu tiên | `cc257ae` (`feature/c7-review-moderation`) |
+| 2026-12-03 | R06: gửi PhoBERT + callback + quét lại + thống kê; cổng `./mvnw verify` 373 unit + 590 IT xanh | `7f536b3`, `7645546` (`feature/c7-sentiment-backend`) |
+| 2026-12-03 | R07: nối web 4 cờ; `npm run verify` xanh | `f0c969c` |
+| 2026-12-03 | R08: reviews.http, kịch bản C7, chạy thật Playwright 21 / 22 ca đạt; sửa số đếm tab "Cần chú ý" | `139f51c`, `acdb106` |
+| 2026-12-05 | R09: tick 4 UC ở CHECKLIST (40 → 43 ✅), BAO_CAO, Excel (cột S / U / AA + sheet Thành viên), Usecase.md, handoff, README ngày | commit R09.C1 (`feature/c7-sentiment-backend`) |

@@ -221,8 +221,8 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `listModerators` | moderation.api.ts | `GET /admin/moderators` |
 | `saveModeratorAvailability` | moderation.api.ts | `PUT /admin/moderators/availability` |
 | `redistributeQueue` | moderation.api.ts | `POST /admin/moderators/redistribute` |
-| `listReviewReports` | review.api.ts | `GET /admin/review-reports` |
-| `setReviewVisibility` | review.api.ts | `PATCH /admin/reviews/{reviewId}` |
+| `listReviewReports` | review.api.ts | `GET /admin/review-reports` — **đã nối** (cờ `review-moderation`, plan C7) |
+| `setReviewVisibility` | review.api.ts | `PATCH /admin/reviews/{reviewId}` — **đã nối** (cờ `review-moderation`) |
 
 ### `admin-system`
 
@@ -379,9 +379,14 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listReviews` | review.api.ts | `GET /public/products/{productId}/reviews` |
-| `toggleHelpful` | review.api.ts | `POST /reviews/{reviewId}/helpful` |
-| `reportReview` | review.api.ts | `POST /reviews/{reviewId}/reports` |
+Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`). SSR gọi không token; trình duyệt tải lại ngay có token để có `is_helpful_by_me`.
+
+| Hàm | Tệp | Endpoint (nhánh thật) |
+|---|---|---|
+| `listReviews` | review.api.ts | `GET /public/products/{productId}/reviews?rating&has_media&page&size` — **đã nối** (chip lọc → `rating` / `has_media`; `summary` → số trên chip) |
+| `setHelpful` (thay `toggleHelpful`) | review.api.ts | `PUT` / `DELETE /reviews/{reviewId}/helpful-vote` — **đã nối** (đường cũ `POST …/helpful` không có trong API_SPEC 7.10) |
+| `reportReview` | review.api.ts | `POST /reviews/{reviewId}/reports` — **đã nối** (lý do `FAKE_BUYER` → `FAKE_PURCHASE`; `409 GNE-SOC-4093` coi như đã báo cáo) |
+| `createReview` | review.api.ts | `POST /me/reviews` — **đã nối** (`409 GNE-SOC-4091` → modal chuyển sản phẩm kế) |
 
 ### `search`
 
@@ -397,7 +402,7 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 | `getRevenue` | analytics.api.ts | `GET /seller/analytics/revenue` |
 | `getAnalyticsOverview` | analytics.api.ts | `GET /seller/analytics/overview` |
 | `getTrafficSources` | analytics.api.ts | `GET /seller/analytics/traffic-sources` |
-| `getSentiment` | analytics.api.ts | `GET /seller/analytics/sentiment` |
+| `getSentiment` | analytics.api.ts | `GET /seller/analytics/sentiment` — **đã nối** (cờ riêng `sentiment`, plan C7; thêm `weekly`, `top_negative_products`) |
 
 ### `seller-dashboard`
 
@@ -462,7 +467,8 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `replyReview` | review.api.ts | `PUT /seller/reviews/{id}/reply` |
+| `listShopReviews` | review.api.ts | `GET /seller/reviews?filter&size` — **đã nối** (cờ `seller-reviews`, plan C7; `media[].type`, `is_visible`, `sentiment`) |
+| `replyReview` | review.api.ts | `PUT /seller/reviews/{id}/reply` — **đã nối** (cờ `seller-reviews`) |
 | `markReported` | review.api.ts | — |
 
 ### `seller-settings`
