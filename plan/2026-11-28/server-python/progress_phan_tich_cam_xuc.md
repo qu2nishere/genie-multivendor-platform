@@ -98,12 +98,12 @@
 
 - [x] **Z06.01** `Dockerfile` (Java nếu D1), `deploy/docker-compose.yml` (volume `models`, biến D10), `server-python/.env.example`, `deploy/.env.example`, `docs/cau-hinh-moi-truong.md`.
 - [x] **Z06.02** Thử `docker compose up ai-worker` máy dev: `/health` `sentiment: ready`.
-- [ ] **Z06.C1** 🔖 COMMIT `build(deploy): configure the ai worker sentiment model volume and settings` · hash: `…`
+- [x] **Z06.C1** 🔖 COMMIT `build(deploy): configure the ai worker sentiment model volume and settings` · hash: `ef04ead7`
 
 ## Z07 — Chạy thật cùng backend
 
-- [ ] **Z07.01** Backend (`AI_WORKER_MODE=http`) + AI Worker + web
-- [ ] **Z07.02** Ghi kết quả vào kịch bản `docs/kiem-thu/kich-ban-2026-11-28-c7.md` (mục AI Worker) + *Ghi chú* progress.
+- [x] **Z07.01** Backend (`AI_WORKER_MODE=http`) + AI Worker + web
+- [x] **Z07.02** Ghi kết quả vào kịch bản `docs/kiem-thu/kich-ban-2026-11-28-c7.md` (mục AI Worker) + *Ghi chú* progress.
 - [ ] **Z07.C1** 🔖 COMMIT `docs(ai-worker): add sentiment real-run results` · hash: `…`
 
 ## Z08 — Hoàn thiện
@@ -120,6 +120,8 @@
 | Z00.04 | **Không có mô hình / notebook riêng của nhóm** → người dùng chọn 2026-12-05 mô hình công khai [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis) (ghim `e53adac646492302a44657399d2be59136327f40`): `RobertaForSequenceClassification` (PhoBERT-base, ~135 triệu tham số), `PhobertTokenizer`, tối đa 256 token, `id2label` 0 Tiêu cực / 1 Tích cực / 2 Trung tính; huấn luyện trên 31.436 đánh giá sản phẩm (Kaggle linhlpv) bằng câu thô (model card — tái hiện đúng số mẫu 0,9596 / 0,9917 / 0,9149); không khai license, model card cho dùng mọi mục đích, cảm ơn nếu ghi nguồn → ghi nguồn README + tài liệu. Teencode lúc huấn luyện: không có → bảng `teencode.tsv` tự lập, giữ / bỏ theo số đo (D9) |
 | Z02.02 | `[-]` bỏ — D9 chốt không thay teencode (không có từ điển lúc huấn luyện, đo không có lợi) |
 | Z02.03 | Ca kiểm không lấy được "từ đầu ra mã huấn luyện" (mô hình công khai, huấn luyện trên câu thô) → kiểm các bước của worker: NFC, bỏ URL / email, giữ hoa thường / teencode / emoji, tách từ underthesea, câu không chữ → `None` |
+| Z06.02 | Image `genie-ai-worker` build được (1,5 GB — bỏ JRE), chạy với `models` gắn vào: `/health` `sentiment: ready`, RAM 1,0 GB / 2 GB; `/sentiment/sync` → `NEGATIVE 0,9883` / `POSITIVE 0,9927`; thiếu token → `401` |
+| Z07.01 | Chạy thật 2026-12-05 (Playwright + backend `AI_WORKER_MODE=http` + worker thật + web): TC-C7-20 đạt 6 / 6 ý — kết quả PhoBERT về backend 0,7 giây sau khi gửi đánh giá; tắt worker → `NULL`, bật lại → `SentimentRescanJob` gửi lại sau 16 phút. Chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6 |
 | Z00.05 | Máy dev chỉ có Python 3.13 → venv 3.12 bằng `uv venv --python 3.12`. Test hiện có: 84 đạt, 2 test KYC MRZ lỗi vì Windows không có binary `tesseract` (có sẵn trong Docker image) — không liên quan plan này |
 | Z00.03 | **Hợp đồng đã chốt phía backend (plan C7 R00.05 / D15, 2026-12-03):** backend gửi `POST {AI_WORKER_URL}/sentiment {review_id, text, callback_url}` kèm `X-Internal-Token`, chờ `202` (timeout đọc 10 giây; lỗi → backend thử lại 2 / 8 / 30 giây, rồi `SentimentRescanJob` 15 phút); worker gọi lại `PATCH {callback_url} = /api/v1/internal/reviews/{id}/sentiment {label: POSITIVE\|NEUTRAL\|NEGATIVE, score: 0–1, model: ≤ 100 ký tự}` cùng token → `200 {review_id, overall}`; gọi lại trùng ghi đè; nhãn / điểm sai → `422 GNE-VAL-4220`; đánh giá không có → `404`. Backend chỉ gửi `review_id` + chữ (không tên / email / SĐT). Task Z00.03 vẫn do người làm plan [6] tick |
 | | |
