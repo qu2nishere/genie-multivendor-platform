@@ -263,6 +263,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Tiến độ (2026-12-03, Phụ trách **Thien211105**, nhánh xếp chồng `feature/c7-reviews` → `feature/c7-review-moderation` → `feature/c7-sentiment-backend`):* **3 / 4 ✅ Đã triển khai** (UC-SOC-03, 04, 05 — đủ 5 lớp, chạy thật Playwright 2026-12-03 đạt) · **UC-AI-07 🟡** — backend xong (gửi PhoBERT sau commit + thử lại, callback nội bộ, quét lại 15 phút, thống kê `GET /seller/analytics/sentiment`), chạy thật với `AI_WORKER_MODE=stub`; còn AI Worker PhoBERT ([plan [6]](../../plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md)). Migration `V33` (số tạm `V31` — `V29` … `V32` đã do C5 / C6 / C4 / C8 chiếm). Cổng của social do module khác cài: `ReviewEligibility` (order), `ReviewProductStats` (catalog), `ReviewShopStats` (vendor), `ReviewCoinBonus` (promotion — cạnh mới `promotion → social`).
 
+*Cập nhật 2026-12-05:* plan AI Worker cảm xúc xong (nhánh `feature/ai-worker-sentiment`, Thien211105) → **UC-AI-07 ✅**, chuỗi C7 xong **4 / 4**. Mô hình công khai `mr4/phobert-base-vi-sentiment-analysis` (ONNX FP32, ghi nguồn), macro-F1 0,617 / 0,638 trên 2 tập kiểm thử công khai; chạy thật cùng backend `AI_WORKER_MODE=http` đạt.
+
 ### C8. Trả hàng & hoàn tiền (4 use case)
 - Tạo yêu cầu Trả hàng / Hoàn tiền (UC-SUP-01)
 - Người bán tiếp nhận và xử lý yêu cầu trả hàng (UC-SUP-02)

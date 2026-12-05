@@ -93,7 +93,7 @@ Trong đó 7 entity **mới cho cả hai bản** (thêm vào DATN v2.16): `Brand
 
 ### 0.7 Cập nhật v1.2 (2026-11-06) — đưa lại UC-AI-07 (PhoBERT)
 
-- **`UC-AI-07` Phân tích cảm xúc đánh giá bằng PhoBERT** đưa lại từ DATN, bản rút gọn: chỉ **cảm xúc tổng thể** 3 nhãn bằng mô hình PhoBERT nhóm đã fine-tune, chạy trong AI Worker có sẵn; xếp vào phân hệ 08 (Chat, Đánh giá & Theo dõi shop), Sprint 6. Phân tích theo khía cạnh vẫn thuộc DATN.
+- **`UC-AI-07` Phân tích cảm xúc đánh giá bằng PhoBERT** đưa lại từ DATN, bản rút gọn: chỉ **cảm xúc tổng thể** 3 nhãn bằng mô hình PhoBERT công khai `mr4/phobert-base-vi-sentiment-analysis` (fine-tune trên đánh giá sản phẩm, có ghi nguồn — chốt 2026-12-05), chạy trong AI Worker có sẵn; xếp vào phân hệ 08 (Chat, Đánh giá & Theo dõi shop), Sprint 6. Phân tích theo khía cạnh vẫn thuộc DATN.
 - PhoBERT không còn trong danh sách "công nghệ bị bỏ" (mục 1 là ảnh chụp v1.0); dòng `UC-AI-07` ở mục 4 và dòng `ProductReview.aspectSentimentJson` / `attachSentiment()` ở mục 6.3 nay đã có trong TLCN.
 - Con số: 87 / 206 use case, 724 thuộc tính (thêm `aspectSentimentJson`), không thêm bảng / enum; Excel DATN đánh "Đã triển khai" cho 87 mã.
 

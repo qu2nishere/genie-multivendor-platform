@@ -12,7 +12,8 @@ MRZ, khớp mặt) và **phân tích cảm xúc đánh giá PhoBERT** (UC-AI-07 
 #   macOS:         brew install tesseract
 #   Windows:       bộ cài UB Mannheim (github.com/UB-Mannheim/tesseract) — thêm thư mục cài vào PATH
 pip install -e ".[dev]"
-SKIP_PHOBERT=1 ../scripts/fetch-models.sh     # YuNet + SFace từ opencv_zoo, kiểm SHA-256 (scripts/models.sha256)
+../scripts/fetch-models.sh                    # YuNet + SFace (opencv_zoo) + PhoBERT cảm xúc, kiểm SHA-256
+#   chưa có MODELS_BASE_URL cho PhoBERT → SKIP_PHOBERT=1 (worker vẫn chạy KYC, /sentiment trả 503) — xem mục Cảm xúc
 cp .env.example .env                          # INTERNAL_TOKEN TRÙNG backend; BACKEND_URL; STORAGE_ALLOWED_HOSTS
 uvicorn app.main:app --reload --port 8000
 ```
@@ -70,6 +71,32 @@ các biến thể xoay / thu nhỏ / tối / mờ. Không đưa giấy tờ th�
 - Liveness chỉ thụ động trên 1 ảnh selfie (Y-D7) — chớp mắt / quay đầu làm ở trình duyệt.
 - Tỷ lệ đọc QR / MRZ 100% đo trên **thẻ mẫu tự dựng** (MRZ vẽ bằng DejaVu Sans Mono, không phải OCR-B); ảnh chụp điện thoại
   thật cần đo lại. Ngưỡng mặt SFace chưa hiệu chỉnh vì chưa có bộ ảnh mặt được phép dùng — chỉnh qua `KYC_FACE_*`.
+
+## Cảm xúc đánh giá (`app/sentiment`, UC-AI-07)
+
+Luồng: backend (plan C7) gửi `POST /sentiment {review_id, text, callback_url}` sau khi lưu đánh giá → worker trả `202`,
+xếp vào hàng đợi trong tiến trình → gom lô 16 câu, tiền xử lý (NFC, bỏ URL / email, tách từ underthesea) → PhoBERT ONNX
+→ `PATCH {BACKEND_URL}/api/v1/internal/reviews/{id}/sentiment {label, score, model}` (thử lại 1 / 4 / 16 giây). Câu không
+còn chữ sau tiền xử lý → không gọi lại (backend giữ NULL). Log không chứa nội dung đánh giá.
+
+| Endpoint (header `X-Internal-Token`) | Trả |
+|---|---|
+| `POST /sentiment` | `202 {accepted: 1}` · thiếu mô hình `503` · hàng đợi đầy `429` |
+| `POST /sentiment/batch {items: [...] ≤ 64}` | `202 {accepted: n}` |
+| `POST /sentiment/sync` (chỉ để thử / đo) | `200 {label, score, model}` · câu rỗng `422` |
+| `GET /health` (không cần token) | `sentiment: ready / missing`, `sentiment_model` |
+
+```bash
+../scripts/fetch-models.sh        # cần MODELS_BASE_URL chứa phobert-sentiment-v1.onnx; tokenizer tải từ Hugging Face
+# Chưa có bản phát hành → tự xuất (venv riêng có torch, không phải venv của worker):
+#   uv venv --python 3.12 ../.venv-export && uv pip install --python ../.venv-export torch transformers onnx onnxruntime #     onnxscript huggingface_hub safetensors underthesea --index-url https://download.pytorch.org/whl/cpu #     --extra-index-url https://pypi.org/simple
+#   PYTHONPATH=. ../.venv-export/bin/python scripts/export_sentiment_onnx.py --out models
+pip install -e ".[dev,eval]"
+python scripts/eval_sentiment.py --dataset tgdd   # đo lại chất lượng (bảng dưới)
+```
+
+Biến môi trường `SENTIMENT_*`: `.env.example` và `docs/cau-hinh-moi-truong.md` mục 6.8. Chạy cùng backend: đặt
+`AI_WORKER_MODE=http`, `AI_WORKER_URL=http://localhost:8000` ở `.env` gốc; `INTERNAL_TOKEN` hai bên phải trùng.
 
 ## Cảm xúc đánh giá — chất lượng mô hình (UC-AI-07; plan cảm xúc đánh giá D8, Z05)
 
