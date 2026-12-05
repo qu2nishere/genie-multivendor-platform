@@ -2221,6 +2221,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Quy tắc Chống đánh giá ảo (Anti-Fake Reviews): Nghiêm cấm tuyệt đối tài khoản chưa từng mua hàng gửi đánh giá — mỗi đánh giá bắt buộc gắn `orderItemId` của một đơn đã giao thuộc chính người đánh giá (cột UNIQUE nên mỗi dòng hàng chỉ đánh giá 1 lần).
+  - Đánh giá được **bất cứ lúc nào** sau khi đơn `COMPLETED` (không có hạn), **không sửa / xóa** sau khi gửi (plan C7 D3).
+  - **+50 Điểm** khi có ≥ 1 ảnh hoặc video (`REVIEW_BONUS`), cộng trong cùng transaction với đánh giá; đánh giá bị ẩn sau đó **không thu hồi** Điểm (plan C7 D7). Điểm sản phẩm / shop chỉ tính đánh giá đang hiển thị; `orders.is_reviewed` bật khi mọi dòng của đơn đã đánh giá.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -2267,6 +2269,9 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Không vi phạm: "Giữ hiển thị" — báo cáo đóng; đánh giá đã ẩn có thể "Hiện lại" (thao tác được ghi log).
 - **Luồng thay thế / Ngoại lệ:**
   - *Shop báo cáo hàng loạt đánh giá tiêu cực hợp lệ:* báo cáo chỉ là tín hiệu ưu tiên — quyết định ẩn luôn do người duyệt.
+  - *Báo cáo trùng:* mỗi người báo cáo một đánh giá một lần (`409 GNE-SOC-4093`); không báo cáo đánh giá của chính mình; nhân viên không báo cáo (kiểm duyệt trực tiếp).
+- **Ràng buộc nghiệp vụ & Kỹ thuật:**
+  - Mỗi báo cáo có trạng thái `PENDING` → `RESOLVED_HIDDEN` (đã ẩn đánh giá) / `RESOLVED_KEPT` (giữ hiển thị), lưu nhân viên + thời điểm đóng (`ReviewReportStatus`, V33 — plan C7 D9). Hàng chờ Admin gộp theo đánh giá với 3 tab: Chờ duyệt / Đã ẩn / Đã giữ; "Hiện lại" ghi `system_logs` `REVIEW_RESTORED`.
 - **Quan hệ Use Case:** `<<include>>` Ghi nhật ký kiểm toán.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
@@ -2325,6 +2330,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Mô hình tự host trong AI Worker (không gọi API trả phí, không đưa nội dung đánh giá ra ngoài); nạp một lần khi khởi động; thời gian suy luận và độ chính xác (macro-F1) đo lại trên tập kiểm thử của nhóm khi triển khai.
   - Chỉ xử lý tiếng Việt; câu chủ yếu tiếng Anh vẫn chạy nhưng kết quả thường có `score` thấp.
   - Phân tích theo khía cạnh (chất lượng, giao hàng, đóng gói, phục vụ) thuộc DATN — dùng chung cột `aspectSentimentJson`, chỉ thêm khóa, không đổi cấu trúc khóa `overall`.
+  - Máy dev / test không có AI Worker: `AI_WORKER_MODE=stub` — backend chấm theo từ khóa rồi đi đúng đường lưu kết quả như callback (plan C7 D15). Endpoint thống kê `GET /seller/analytics/sentiment` (bước 5) thuộc use case này (plan C7 D17); màn Phân tích của UC-VND-08 chỉ hiển thị.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai — AI Worker mới có khung (`server-python/app/sentiment` còn TODO); nhóm đã có mô hình PhoBERT phân loại cảm xúc; cần đóng gói ONNX vào AI Worker và xây API.
   - *Kế hoạch:* Sprint 6 (tuần 11–12) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.

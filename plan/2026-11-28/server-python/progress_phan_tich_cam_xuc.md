@@ -117,6 +117,7 @@
 
 | Task | Ghi chú |
 |---|---|
+| Z00.03 | **Hợp đồng đã chốt phía backend (plan C7 R00.05 / D15, 2026-12-03):** backend gửi `POST {AI_WORKER_URL}/sentiment {review_id, text, callback_url}` kèm `X-Internal-Token`, chờ `202` (timeout đọc 10 giây; lỗi → backend thử lại 2 / 8 / 30 giây, rồi `SentimentRescanJob` 15 phút); worker gọi lại `PATCH {callback_url} = /api/v1/internal/reviews/{id}/sentiment {label: POSITIVE\|NEUTRAL\|NEGATIVE, score: 0–1, model: ≤ 100 ký tự}` cùng token → `200 {review_id, overall}`; gọi lại trùng ghi đè; nhãn / điểm sai → `422 GNE-VAL-4220`; đánh giá không có → `404`. Backend chỉ gửi `review_id` + chữ (không tên / email / SĐT). Task Z00.03 vẫn do người làm plan [6] tick |
 | | |
 
 ## Nhật ký

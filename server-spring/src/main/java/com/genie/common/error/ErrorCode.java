@@ -91,6 +91,14 @@ public enum ErrorCode {
     // ===== Tương tác — chat (API_SPEC 8, 15 — UC-SOC-01, UC-SOC-02; plan 2026-11-26 chat M02.01) =====
     CHAT_CARD_FORBIDDEN("GNE-SOC-4031", HttpStatus.FORBIDDEN, "Đơn hàng / sản phẩm không thuộc cuộc trò chuyện này."),
     CHAT_OWN_SHOP("GNE-SOC-4096", HttpStatus.CONFLICT, "Không thể nhắn tin với shop của chính mình."),
+    // ===== Tương tác — đánh giá (API_SPEC 7.9, 7.10, 10.8, 15 — UC-SOC-03/04/05; plan 2026-11-28 C7 R02.03) =====
+    REVIEW_ALREADY_EXISTS("GNE-SOC-4091", HttpStatus.CONFLICT, "Bạn đã đánh giá sản phẩm này trong đơn hàng."),
+    REVIEW_ORDER_NOT_COMPLETED("GNE-SOC-4092", HttpStatus.CONFLICT,
+            "Đơn hàng chưa hoàn tất, chưa đánh giá được sản phẩm."),
+    REVIEW_ALREADY_REPORTED("GNE-SOC-4093", HttpStatus.CONFLICT, "Bạn đã báo cáo đánh giá này."),
+    REVIEW_ALREADY_REPLIED("GNE-SOC-4094", HttpStatus.CONFLICT, "Shop đã phản hồi đánh giá này."),
+    REVIEW_REPLY_HAS_PHONE("GNE-SOC-4221", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Phản hồi không được chứa số điện thoại."),
 
     // ===== Mở shop & KYC người bán (API_SPEC 0.9, 9, 10.11, 10.12, 15 — UC-VND-01/02/05/07/21) =====
     SHOP_NOT_VERIFIED("GNE-VND-4031", HttpStatus.FORBIDDEN, "Shop chưa được xác minh (KYC)."),

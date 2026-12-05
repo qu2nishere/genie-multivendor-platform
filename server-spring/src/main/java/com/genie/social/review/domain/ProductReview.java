@@ -15,6 +15,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "product_reviews")
+@org.hibernate.annotations.DynamicUpdate // chỉ ghi cột đổi: helpful_count do UPDATE nguyên tử (plan C7 D13), không bị ghi đè khi lưu entity
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ProductReview {
 
@@ -83,6 +84,11 @@ public class ProductReview {
     /** Ẩn đánh giá vi phạm (do con người quyết định) — UC-SOC-03 */
     public void hide() {
         this.isVisible = false;
+    }
+
+    /** Hiện lại đánh giá đã ẩn nhầm ("Hiện lại", ghi SystemLog REVIEW_RESTORED) — UC-SOC-05 (plan C7 D14) */
+    public void restore() {
+        this.isVisible = true;
     }
 
     /** Cộng / trừ bộ đếm "Hữu ích" khi thêm / xóa ReviewHelpfulVote — UC-SOC-03 */

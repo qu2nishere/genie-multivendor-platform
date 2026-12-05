@@ -53,6 +53,16 @@ public enum UploadPurpose {
     /** Ảnh bìa shop (UC-VND-21) — {@code avatar-assets} công khai, JPEG / PNG ≤ 2 MB, chỉ VENDOR. */
     SHOP_COVER("avatar-assets", Set.of("image/jpeg", "image/png"), 2L * 1024 * 1024, 0, true, false, "ROLE_VENDOR"),
 
+    /**
+     * Ảnh đánh giá (UC-SOC-03; API_SPEC 4.1; plan 2026-11-28 C7 D4) — bucket công khai {@code review-media}, JPEG / PNG ≤ 5 MB,
+     * ai đã đăng nhập cũng xin được link; quyền thật kiểm ở {@code POST /me/reviews} (chỉ nhận {@code tmp/} của chính người
+     * gửi, dòng hàng của đơn {@code COMPLETED}); khóa chính thức {@code review/{reviewId}/…}.
+     */
+    REVIEW_IMAGE("review-media", Set.of("image/jpeg", "image/png"), 5L * 1024 * 1024, 0, true, false, null),
+
+    /** Video đánh giá (UC-SOC-03) — như {@link #REVIEW_IMAGE}, MP4 ≤ 30 MB (thời lượng kiểm phía web). */
+    REVIEW_VIDEO("review-media", Set.of("video/mp4"), 30L * 1024 * 1024, 0, true, false, null),
+
     /** Ảnh sản phẩm (UC-CAT-09/10; plan C1 D6) — {@code product-media} công khai, JPEG / PNG / WebP ≤ 5 MB, chỉ VENDOR. */
     PRODUCT_IMAGE("product-media", Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024, 0, true, false,
             "ROLE_VENDOR"),

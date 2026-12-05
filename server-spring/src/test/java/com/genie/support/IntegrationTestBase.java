@@ -81,7 +81,7 @@ public abstract class IntegrationTestBase {
         try {
             MinioClient client = siloClient();
             for (String bucket : new String[] {"avatar-assets", "content-assets", "kyc-dossiers", "product-media",
-                    "product-docs", "chat-media", "refund-evidence"}) {
+                    "product-docs", "chat-media", "refund-evidence", "review-media"}) {
                 if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
                     client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
                 }

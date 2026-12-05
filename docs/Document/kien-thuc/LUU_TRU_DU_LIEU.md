@@ -266,7 +266,7 @@ redis.opsForValue().set(key, json(DONE, 201, body), Duration.ofHours(24));
 | `banner:live:{position}` | Banner đang hiển thị ở một vị trí | 60 giây | Sửa / tắt banner | ADM-12 |
 | `flashsale:active` | Chiến dịch đang chạy + danh sách sản phẩm | 30 giây | Mở / đóng chiến dịch | PRO-06 |
 | `search:trending` **(đề xuất)** | 10 từ khóa xu hướng | 10 phút | Hết hạn | CAT-04 |
-| `sentiment:vendor:{id}` | Tỉ lệ 3 nhãn cảm xúc của shop | 10 phút | Kết quả PhoBERT mới | AI-07, VND-08 |
+| `sentiment:vendor:{id}:{range}[:{from}:{to}]` | Tỉ lệ 3 nhãn cảm xúc + xu hướng tuần + top 5 sản phẩm tiêu cực của shop theo kỳ | 10 phút | Kết quả PhoBERT mới của shop (xóa theo tiền tố `sentiment:vendor:{id}:`) | AI-07, VND-08 |
 | `dashboard:admin:{kỳ}` **(đề xuất)** | Số liệu dashboard một kỳ | 5 phút | Hết hạn | ADM-06 |
 
 **Không cache chung:** dữ liệu riêng của một người (giỏ, đơn, ví, thông báo, quyền). Những thứ này đọc thẳng DB theo ID người dùng — đã có index.
@@ -416,7 +416,7 @@ sequenceDiagram
 |---|---|---|---|
 | `PRODUCT_IMAGE` / `PRODUCT_VIDEO` | `product-media` | image/webp, jpeg, png / video/mp4 | 5 MB / 30 MB |
 | `AVATAR` (đã hiện thực) · `SHOP_LOGO`, `SHOP_COVER` | `avatar-assets` | `AVATAR`: image/jpeg, image/png · logo / bìa: image/* | 1 MB / 2 MB |
-| `REVIEW_IMAGE` / `REVIEW_VIDEO` | `review-media` | image/* / video/mp4 | 5 MB / 30 MB |
+| `REVIEW_IMAGE` / `REVIEW_VIDEO` (đã hiện thực — plan C7 D4) | `review-media` | image/jpeg, image/png / video/mp4 | 5 MB / 30 MB |
 | `BANNER`, `PLATFORM_NOTICE_IMAGE` | `content-assets` | image/* | 5 MB |
 | `CHAT_IMAGE` | `chat-media` | image/* | 5 MB |
 | `PRODUCT_DOCUMENT` | `product-docs` | application/pdf, Word, Excel | 10 MB |
@@ -428,7 +428,7 @@ sequenceDiagram
 ```
 product-media    vendor/{vendorId}/product/{productId}/{uuid}.webp
 avatar-assets    user/{userId}/{uuid}.{jpg|png} (ảnh đại diện, kể cả ảnh nhập từ Google) · vendor/{vendorId}/logo/{uuid}.webp · vendor/{vendorId}/cover/{uuid}.webp
-review-media     review/{reviewId}/{uuid}.webp
+review-media     review/{reviewId}/{uuid}.{jpg|png|mp4} (≤ 5 ảnh + 1 video; cột `image_urls_json` / `video_url` lưu khóa, API ghép URL công khai)
 content-assets   banner/{bannerId}/{desktop|mobile}-{uuid}.webp · notice/{noticeId}/{uuid}.webp
 chat-media       conversation/{conversationId}/{uuid}.webp
 product-docs     vendor/{vendorId}/product/{productId}/{uuid}.pdf

@@ -28,7 +28,9 @@ public enum AuditAction {                                                       
     // ===== Đối soát COD (UC-LOG-03 — plan C4 D16, V31) =====
     COD_RECONCILED,
     // ===== Trả hàng & phân xử (UC-SUP-03 — plan C8 D13, D14, V32) =====
-    ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED;
+    ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,
+    // ===== Kiểm duyệt đánh giá (UC-SOC-05 — plan 2026-11-28 C7 D14, V33) =====
+    REVIEW_RESTORED;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -43,7 +45,7 @@ public enum AuditAction {                                                       
             case COD_RECONCILED, ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;
-            case REVIEW_HIDDEN, PRODUCT_MODERATED -> AuditCategory.MODERATION;
+            case REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED -> AuditCategory.MODERATION;
             case ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED ->
                     AuditCategory.SECURITY;
             case COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED,
