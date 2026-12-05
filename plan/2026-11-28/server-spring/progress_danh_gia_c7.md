@@ -99,13 +99,13 @@
 - [x] **R04.01** `PhoneNumberGuard` (D11) + `SellerReviewService` + `SellerReviewController` (`GET /seller/reviews`, `PUT /seller/reviews/{id}/reply`).
 - [x] **R04.02** Thông báo `REVIEW_REPLIED` (AFTER_COMMIT)
 - [x] **R04.03** Test
-- [ ] **R04.C1** 🔖 COMMIT `feat(social): let sellers reply once to reviews with a phone number guard` · hash: `…`
+- [x] **R04.C1** 🔖 COMMIT `feat(social): let sellers reply once to reviews with a phone number guard` · hash: `1a80df0`
 
 ## R05 — Báo cáo & kiểm duyệt (UC-SOC-05) — nhánh `feature/c7-review-moderation`
 
-- [ ] **R05.01** `ReviewReportService` + `POST /reviews/{id}/reports` (D10).
-- [ ] **R05.02** `ReviewModerationService` + `AdminReviewModerationController` (D14)
-- [ ] **R05.03** Test
+- [x] **R05.01** `ReviewReportService` + `POST /reviews/{id}/reports` (D10).
+- [x] **R05.02** `ReviewModerationService` + `AdminReviewModerationController` (D14)
+- [x] **R05.03** Test
 - [ ] **R05.C1** 🔖 COMMIT `feat(social): add review reports and a prioritized moderation queue` · hash: `…`
 
 ## R06 — Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend`
