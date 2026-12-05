@@ -78,14 +78,14 @@
 - [x] **Z03.01** `model.py`
 - [x] **Z03.02** `main.py` lifespan nạp mô hình (thiếu tệp → trạng thái `missing`, không làm sập KYC
 - [x] **Z03.03** Test
-- [ ] **Z03.C1** 🔖 COMMIT `feat(ai-worker): load the phobert sentiment onnx model once at startup` · hash: `…`
+- [x] **Z03.C1** 🔖 COMMIT `feat(ai-worker): load the phobert sentiment onnx model once at startup` · hash: `12659e95`
 
 ## Z04 — API & gọi lại backend
 
-- [ ] **Z04.01** `schemas.py`, `router.py`
-- [ ] **Z04.02** `queue.py` (hàng đợi giới hạn, một luồng suy luận theo lô) + `service.py` điều phối.
-- [ ] **Z04.03** `callback.py`
-- [ ] **Z04.04** Test
+- [x] **Z04.01** `schemas.py`, `router.py`
+- [x] **Z04.02** `queue.py` (hàng đợi giới hạn, một luồng suy luận theo lô) + `service.py` điều phối.
+- [x] **Z04.03** `callback.py`
+- [x] **Z04.04** Test
 - [ ] **Z04.C1** 🔖 COMMIT `feat(ai-worker): accept review sentiment jobs and call back the backend` · hash: `…`
 
 ## Z05 — Đo chất lượng
