@@ -146,9 +146,12 @@
     "GNE-PRO-4222": "You don't have enough Points.",
     "GNE-PRO-4223": "Too many products or the Flash Sale registration has closed.",
     "GNE-PRO-4224": "No approved products to schedule for the Flash Sale.",
+    "GNE-SUP-4041": "Return request not found.",
     "GNE-SUP-4091": "Additional evidence has already been requested once.",
     "GNE-SUP-4092": "The 7-day window has passed or a return is already open.",
+    "GNE-SUP-4093": "This return request is not at a step that allows this action.",
     "GNE-SUP-4221": "Photo or video evidence is required.",
+    "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
     "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
     "GNE-SOC-4091": "You've already reviewed this item.",
     "GNE-SOC-4092": "The order isn't complete yet, so it can't be reviewed.",
@@ -2259,7 +2262,10 @@
         "AWAITING_RETURN_SHIPMENT": "Awaiting returned item",
         "REFUNDED": "Refunded",
         "SHOP_REJECTED": "Rejected by shop",
-        "DISPUTED": "Under platform review"
+        "DISPUTED": "Under platform review",
+        "APPROVED": "Refund in progress",
+        "REJECTED": "Closed",
+        "RETURN_FAILED": "Item not sent back"
       },
       "type": {
         "RETURN_AND_REFUND": "Return and refund",
@@ -3570,6 +3576,7 @@
         "FAILED": "Failed"
       },
       "manual_pending": "Awaiting manual transfer",
+      "awaiting_cod": "Awaiting COD remittance",
       "gateway": "Payment gateway",
       "bank_transfer": "Bank transfer",
       "txn": "Original transaction",

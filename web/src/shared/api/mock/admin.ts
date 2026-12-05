@@ -73,8 +73,13 @@ export interface MockAdminRefund {
   gateway_refund_id: string | null;
   amount: number;
   status: 'PENDING' | 'SUCCESS' | 'FAILED';
-  created_at: string;
-  manual_transfer: { to_account: string; transfer_content: string } | null;
+  created_at: string | null;
+  manual_transfer: {
+    to_account: string;
+    transfer_content: string;
+    awaiting_cod_remittance?: boolean;
+  } | null;
+  failure_reason?: string | null;
 }
 
 export interface MockAdminDispute {
@@ -94,6 +99,8 @@ export interface MockAdminDispute {
   escrow: { id: number; status: 'HELD' | 'DISPUTED' | 'FROZEN' | 'RELEASED' | 'REFUNDED' };
   refund: MockAdminRefund | null;
   verdict: string | null;
+  /** Phán quyết gần nhất (API 11.4 — backend trả; mock điền khi phân xử). */
+  outcome?: 'REFUND_NOW' | 'RETURN_THEN_REFUND' | 'DENY' | 'CARRIER_FAULT' | null;
 }
 
 const img = (name: string): MockMedia => ({ type: 'IMAGE', url: productImg(name) });

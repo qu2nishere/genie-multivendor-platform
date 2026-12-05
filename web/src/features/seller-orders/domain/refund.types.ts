@@ -5,7 +5,10 @@ export type SellerRefundStatus =
   | 'AWAITING_RETURN_SHIPMENT'
   | 'SHOP_REJECTED'
   | 'DISPUTED'
-  | 'REFUNDED';
+  | 'APPROVED'
+  | 'REFUNDED'
+  | 'REJECTED'
+  | 'RETURN_FAILED';
 
 export type SellerRefundAction =
   | 'REQUEST_EVIDENCE'

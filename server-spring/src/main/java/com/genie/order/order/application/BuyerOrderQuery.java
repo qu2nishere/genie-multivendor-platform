@@ -293,24 +293,35 @@ public class BuyerOrderQuery {
                 OrderMilestones.merge(carrier, milestones));
     }
 
-    /** Yêu cầu trả hàng mới nhất (7.2 {@code refund_request}); trường C8 chưa có cột → {@code null}. */
+    /**
+     * Yêu cầu trả hàng mới nhất (7.2 {@code refund_request}): {@code deadline_at} = hạn của bước hiện tại, {@code shop_message}
+     * = nội dung yêu cầu bổ sung / lý do từ chối (cùng luật {@code RefundQueries} của support — plan C8 D19).
+     */
     private BuyerOrderViews.RefundSummary refund(long orderId) {
         List<BuyerOrderViews.RefundSummary> r = jdbc.query("""
-                SELECT id, status, request_type, reason, refund_amount, evidence_request_note, shop_response_due_at,
-                       evidence_requested_at, return_due_at, resolved_at
+                SELECT id, status, request_type, reason, refund_amount, evidence_request_note, resolution_note,
+                       shop_response_due_at, evidence_requested_at, shop_rejected_at, return_due_at, return_shipped_at,
+                       refund_bank_masked, resolved_at
                 FROM refund_requests WHERE order_id = ? ORDER BY id DESC LIMIT 1""", (rs, n) -> {
                     String status = rs.getString("status");
                     OffsetDateTime deadline = switch (status) {
                         case "REQUESTED" -> rs.getObject("shop_response_due_at", OffsetDateTime.class);
                         case "AWAITING_EVIDENCE" -> plus48h(rs.getObject("evidence_requested_at", OffsetDateTime.class));
-                        case "AWAITING_RETURN_SHIPMENT" -> rs.getObject("return_due_at", OffsetDateTime.class);
+                        case "SHOP_REJECTED" -> plus48h(rs.getObject("shop_rejected_at", OffsetDateTime.class));
+                        case "AWAITING_RETURN_SHIPMENT" -> rs.getObject("return_shipped_at", OffsetDateTime.class) == null
+                                ? rs.getObject("return_due_at", OffsetDateTime.class) : null;
+                        default -> null;
+                    };
+                    String message = switch (status) {
+                        case "AWAITING_EVIDENCE" -> rs.getString("evidence_request_note");
+                        case "SHOP_REJECTED", "REJECTED", "RETURN_FAILED" -> rs.getString("resolution_note");
                         default -> null;
                     };
                     long id = rs.getLong("id");
                     return new BuyerOrderViews.RefundSummary(id, "RFN-" + String.format("%04d", id), status,
                             rs.getString("request_type"), rs.getString("reason"),
-                            rs.getBigDecimal("refund_amount").longValue(), rs.getString("evidence_request_note"), deadline,
-                            null, rs.getObject("resolved_at", OffsetDateTime.class));
+                            rs.getBigDecimal("refund_amount").longValue(), message, deadline,
+                            rs.getString("refund_bank_masked"), rs.getObject("resolved_at", OffsetDateTime.class));
                 }, orderId);
         return r.isEmpty() ? null : r.get(0);
     }

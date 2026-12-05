@@ -39,6 +39,22 @@ public class CoinFacade {
         return ledger.debit(userId, amount, type, referenceId, label, OffsetDateTime.now(clock)).balance();
     }
 
+    /**
+     * Hoàn phần Điểm đã phân bổ cho các món bị trả (UC-SUP-04; plan C8 D12) — giữ hạn lô gốc như hoàn khi hủy (C6), tham
+     * chiếu riêng {@code checkout:{phiên}:refund:{yêu cầu}} nên không trùng lần hoàn {@code :order:{đơn}} của C6 và gọi lại
+     * không hoàn hai lần. Trả {@code false} khi không hoàn (0 Điểm / đã hoàn / số dư lệch băm — Staff hoàn tay).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean refundForRefundRequest(long userId, long checkoutSessionId, long refundRequestId, int amount,
+                                          String label) {
+        if (amount <= 0) {
+            return false;
+        }
+        String debitRef = CoinCheckoutService.sessionReference(checkoutSessionId);
+        return ledger.creditBack(userId, amount, debitRef, debitRef + ":refund:" + refundRequestId, label,
+                OffsetDateTime.now(clock));
+    }
+
     /** Số dư hiện tại (0 khi chưa có ví Điểm). */
     @Transactional(readOnly = true)
     public int balanceOf(long userId) {

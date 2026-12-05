@@ -26,13 +26,15 @@ public record PaymentProperties(
      * @param payUrl     cổng thanh toán ({@code VNPAY_URL})
      * @param returnUrl  Return URL của <b>backend</b> ({@code /api/v1/payments/vnpay/return}) — VNPay đưa trình duyệt về đây
      * @param feePercent phí cổng sàn chịu (%) — {@code > 0} mới ghi bút toán {@code GATEWAY_FEE}
+     * @param apiUrl     API hoàn tiền / truy vấn ({@code VNPAY_API_URL} — plan C8 D10)
      */
     public record Vnpay(
             @DefaultValue("") String tmnCode,
             @DefaultValue("") String hashSecret,
             @DefaultValue("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html") String payUrl,
             @DefaultValue("http://localhost:8080/api/v1/payments/vnpay/return") String returnUrl,
-            @DefaultValue("0") BigDecimal feePercent) {
+            @DefaultValue("0") BigDecimal feePercent,
+            @DefaultValue("https://sandbox.vnpayment.vn/merchant_webapi/api/transaction") String apiUrl) {
     }
 
     /**

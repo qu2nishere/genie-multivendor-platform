@@ -4600,14 +4600,13 @@ public class PaymentRefund {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;                          // Khoá chính
 
-    @Column(nullable = false)
-    private Long paymentTransactionId;        // FK → payment_transactions.id — hoàn cho giao dịch gốc nào
+    private Long paymentTransactionId;        // NULLABLE (V32) — FK → payment_transactions.id — giao dịch gốc (VNPay / VietQR); COD = NULL
 
-    @Column(nullable = false)
-    private Long refundRequestId;             // FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào
+    @Column(nullable = false, unique = true)
+    private Long refundRequestId;             // FK → refund_requests.id, UNIQUE (V32) — mỗi yêu cầu một lệnh, thử lại dùng chính dòng này
 
-    @Column(nullable = false, length = 255)
-    private String gatewayRefundId;           // Mã hoàn tiền bên cổng thanh toán cấp
+    @Column(length = 255)
+    private String gatewayRefundId;           // NULLABLE (V32) — Mã hoàn tiền bên cổng; chuyển khoản tay = NULL
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;                // Số tiền hoàn của lần này
@@ -4615,8 +4614,19 @@ public class PaymentRefund {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentRefundStatus status;       // PENDING / SUCCESS / FAILED
+
+    // ---- V32 — plan C8 D10, D11 ----
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 30)
+    private PaymentRefundMethod method;       // VNPAY_API (gọi API hoàn) | MANUAL_TRANSFER (Staff chuyển khoản TRRF{id}, SePay xác nhận)
+    @Column(length = 100) private String bankReference;   // NULLABLE — mã giao dịch ngân hàng của lệnh chuyển tay
+    @Column(length = 64) private String requestId;        // NULLABLE — vnp_RequestId lần gọi gần nhất
+    @Column(nullable = false) private Integer attempts;   // số lần gọi API hoàn
+    @Column(length = 255) private String failureReason;   // NULLABLE — mã / lời nhắn lỗi gần nhất của cổng
+    @CreationTimestamp @Column(nullable = false, updatable = false) private OffsetDateTime createdAt;
+    private OffsetDateTime completedAt;                   // NULLABLE — lúc hoàn xong
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
+    // V32 thêm: markSuccess(gatewayRefundId, bankReference, now) · markFailed(reason) · startAttempt(requestId) · isManual()
 
     /** Cổng xác nhận hoàn tiền — UC-SUP-04 */
     public void markSuccess(String gatewayRefundId) {
@@ -4642,7 +4652,7 @@ public class PaymentRefund {
 | Ai tạo | Khách hàng | Hệ thống, sau khi staff duyệt |
 | Số lượng | 1 yêu cầu | Có thể nhiều lần thử (mỗi lần gọi API 1 dòng) |
 
-Quan hệ **1 - N**: một yêu cầu hoàn tiền có thể sinh nhiều bản ghi `PaymentRefund` nếu lần gọi đầu thất bại và hệ thống thử lại. Giữ lại cả các lần `FAILED` là cần thiết để điều tra sự cố với cổng thanh toán.
+Quan hệ **1 - 1** (từ V32 — plan C8 D10): mỗi yêu cầu đúng một `PaymentRefund`; thử lại sau `FAILED` dùng lại chính dòng đó (tăng `attempts`, `vnp_RequestId` mới, `failureReason` giữ lỗi gần nhất) — tránh hai lệnh hoàn song song cho cùng một yêu cầu. Lịch sử từng lần gọi nằm ở log ứng dụng + `system_logs REFUND_PROCESSED`.
 
 **`gatewayRefundId` — chìa khoá đối soát**
 Khi khách khiếu nại *"Tôi chưa nhận được tiền hoàn"*, đây là mã duy nhất để tra cứu với ngân hàng/cổng thanh toán. Không có nó, sàn không thể chứng minh đã hoàn.
@@ -5320,6 +5330,7 @@ Sổ cái là nơi duy nhất trả lời được: *"Tháng này sàn thu bao n
 | `MARKETING_EXPENSE` | Chi phí sàn tài trợ: voucher sàn, freeship, Điểm |
 | `GATEWAY_FEE_EXPENSE` | Phí cổng thanh toán sàn chịu |
 | `CUSTOMER_REFUND_PAYABLE` | Tiền phải hoàn cho khách (C8) |
+| `CARRIER_CLAIM_RECEIVABLE` | Sàn ứng tiền hoàn khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 `CARRIER_FAULT`) |
 
 Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với thay đổi nghiệp vụ; `balanceAfter` = số dư lũy kế của **tài khoản đó** tính theo Nợ − Có):
 
@@ -5713,6 +5724,23 @@ public class RefundRequest {
 
     private OffsetDateTime returnReceivedAt;   // NULLABLE — Hàng hoàn đã về kho shop (vận đơn RETURN → DELIVERED) → chuyển APPROVED để hoàn tiền
 
+    // ---- V32 — plan C8 D3, D9, D14, D17 ----
+    @Column(length = 30, unique = true) private String refundCode;      // NULLABLE tới khi có id — TRRF{id}: nội dung chuyển khoản hoàn tay
+    @Column(columnDefinition = "TEXT") private String refundBankSnapshotJson; // NULLABLE — JSON TK nhận hoàn của khách, MÃ HÓA AES-GCM (chỉ Staff HANDLE_DISPUTE xem bản rõ)
+    @Column(length = 120) private String refundBankMasked;   // NULLABLE — "Vietcombank ••4471"
+    @Column(length = 500) private String customerNote;       // NULLABLE — ghi chú của khách
+    @Column(nullable = false) private boolean systemGenerated; // yêu cầu hệ thống do hủy đơn / hãng hoàn hàng (CancellationRefunds)
+    private OffsetDateTime disputedAt;                       // NULLABLE — lần chuyển DISPUTED gần nhất
+    @Column(length = 20) private String escalatedBy;         // NULLABLE — CUSTOMER | VENDOR
+    @Enumerated(EnumType.STRING) @Column(length = 30) private DisputeOutcome disputeOutcome; // NULLABLE — phán quyết gần nhất
+    // Số liệu đã chốt lúc tạo (RefundAmounts — ⌊X·(c+q)/n⌋ − ⌊X·c/n⌋, cộng dồn nhiều lần hoàn không lệch):
+    private BigDecimal refundGrossAmount;       // phần tiền hàng (gross) rút khỏi ký quỹ
+    private BigDecimal refundCommissionAmount;  // hoa hồng của các dòng bị trả (applyPartialRefund)
+    private BigDecimal platformDiscountRefund;  // voucher sàn phân bổ cho phần trả (đảo MARKETING_EXPENSE)
+    private BigDecimal coinRefundAmount;        // Điểm phân bổ cho phần trả (khách nhận lại Điểm)
+    private BigDecimal shippingRefundAmount;    // phí ship khách đã trả — chỉ khi lần này trả nốt toàn bộ đơn
+    // refundAmount = refundGross − platformDiscountRefund − coinRefundAmount + shippingRefundAmount
+
     @UpdateTimestamp
     @Column(nullable = false)
     private OffsetDateTime updatedAt;          // Lần thay đổi gần nhất (@UpdateTimestamp) — truy vấn "yêu cầu không cập nhật quá 24 giờ" cho BI/SLA
@@ -5873,7 +5901,12 @@ Mỗi chuyển trạng thái của yêu cầu hoàn tiền được thực hiệ
 | `SHOP_REJECTED` → `DISPUTED` | giữ `RETURN_REQUESTED` | giữ `DISPUTED` | Khách bấm "Khiếu nại lên Sàn" (UC-SUP-03) |
 | `SHOP_REJECTED` → `REJECTED` (Cron `closeIfCustomerSilent` sau 48 giờ) / `DISPUTED` → `REJECTED` (sàn bác) | `rejectReturn()` → `RETURN_REJECTED` → `complete()` → `COMPLETED` | `releaseDisputeHold()` → `HELD` (hoặc `PENDING_FUNDING` nếu COD chưa nộp) → giải ngân bình thường | Không hoàn tiền |
 | `DISPUTED` → `APPROVED` / `AWAITING_RETURN_SHIPMENT` (sàn chấp thuận, chọn `RefundResolution`) | `approveReturn()` → `RETURN_APPROVED` | giữ `DISPUTED` | UC-SUP-03 |
-| `APPROVED` → `REFUNDED` | `markRefunded(amount)` → `REFUNDED` (hoàn đủ) hoặc `PARTIALLY_REFUNDED` (hoàn một phần, khách còn trả tiếp được trong hạn 7 ngày); cộng dồn `refundedAmount` | Toàn phần: `markRefunded()` → `REFUNDED`. **Một phần:** `applyPartialRefund(refundGross, refundCommission)` giảm `grossAmount` và hoa hồng của đúng các dòng bị trả, tính lại `netAmount`, rồi `releaseDisputeHold()` → giải ngân **netAmount mới** | Hoàn đúng nguồn: VNPay refund API / chuyển khoản tay với COD (UC-SUP-04) |
+| `DISPUTED` → `APPROVED` với phán quyết `CARRIER_FAULT` (V32) | `approveReturn()` → `RETURN_APPROVED`; khi hoàn xong `markRefunded(amount)` | giữ `DISPUTED`; khi hoàn xong `releaseDisputeHold()` → `HELD` → đơn `REFUNDED` thì **giải ngân ngay** (`releaseNow`) | Sàn ứng tiền: Nợ `CARRIER_CLAIM_RECEIVABLE` / Có kênh tiền ra; ký quỹ không bị rút |
+| `APPROVED` / `AWAITING_RETURN_SHIPMENT` → `DISPUTED` (sàn mở lại trong 24 giờ, chưa hoàn) | giữ `RETURN_APPROVED` | giữ `DISPUTED` | `reopenDispute(now)` — phán quyết `DENY` là cuối, không mở lại |
+| Yêu cầu hệ thống (hủy đơn đã trả / hãng hoàn hàng — `systemGenerated`) `APPROVED` → `REFUNDED` | đơn `CANCELLED*` giữ nguyên (chỉ cộng `refundedAmount` — `recordRefundAfterCancel`); `RETURNED_TO_VENDOR` → `markRefunded` → `REFUNDED` | `HELD` → `markRefunded()` | Không hoàn tồn / Điểm / voucher (C4 / C5 / C6 đã làm lúc hủy) |
+| `APPROVED` → `REFUNDED` (hoàn một phần, khách còn trả tiếp được trong hạn 7 ngày); cộng dồn `refundedAmount` | Toàn phần: `markRefunded()` → `REFUNDED`. **Một phần:** `applyPartialRefund(refundGross, refundCommission)` giảm `grossAmount` và hoa hồng của đúng các dòng bị trả, tính lại `netAmount`, rồi `releaseDisputeHold()` → giải ngân **netAmount mới** | Hoàn đúng nguồn: VNPay refund API / chuyển khoản tay với COD (UC-SUP-04) |
+
+> **Bổ sung V32 (plan C8 D23, D24):** đơn COD chưa đối soát có yêu cầu trả hàng: ký quỹ `PENDING_FUNDING → DISPUTED`; tiền thu hộ về thì `EscrowFacade.fundCod` vẫn nạp (ký quỹ giữ `DISPUTED`) và đơn ghi `recordCodCollected()` (không đổi trạng thái) — lệnh chuyển khoản hoàn chỉ mở sau khi đã có tiền. Đơn `PARTIALLY_REFUNDED` được cron tự hoàn tất sau 7 ngày kể từ lúc giao (giải ngân `netAmount` đã giảm); hoàn một phần khi đã quá hạn → hoàn tất + giải ngân ngay.
 
 > **Ví dụ hoàn một phần (chống lỗ vốn sàn):** đơn 1.000.000đ, hoa hồng 5%, không hỗ trợ ship → `grossAmount` 1.000.000 / `commissionFee` 50.000 / `netAmount` 950.000. Khách trả 1 món 300.000đ (hoa hồng dòng đó 15.000) → `applyPartialRefund(300.000, 15.000)` → `grossAmount` 700.000 / `commissionFee` 35.000 / `netAmount` 665.000. Dòng tiền: khách 300.000 + shop 665.000 + sàn 35.000 = **1.000.000đ** (nếu vẫn giải ngân 950.000 như cũ sàn sẽ lỗ 250.000đ).
 
@@ -5943,6 +5976,9 @@ public class RefundEvidence {
 
     @Column(nullable = false)
     private Integer submissionRound;          // 1 = nộp khi tạo yêu cầu; 2 = nộp bổ sung theo yêu cầu của shop
+
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
+    private EvidenceRole uploadedByRole;      // CUSTOMER | VENDOR (V32 — shop nộp bằng chứng khi phân xử); khóa Silo refund/{id}/{customer|vendor}/…
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -7217,6 +7253,13 @@ enum RefundStatus {                                                             
     REQUESTED, AWAITING_EVIDENCE, SHOP_REJECTED, DISPUTED, AWAITING_RETURN_SHIPMENT, RETURN_FAILED, APPROVED, REJECTED, REFUNDED
 }
 enum MediaType { IMAGE, VIDEO }                                                         // ← RefundEvidence.mediaType
+enum EvidenceRole { CUSTOMER, VENDOR }                                                  // ← RefundEvidence.uploadedByRole (V32)
+enum DisputeOutcome { REFUND_NOW, RETURN_THEN_REFUND, DENY, CARRIER_FAULT }             // ← RefundRequest.disputeOutcome (V32, API 11.4)
+enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 2 mã cuối chỉ cho yêu cầu hệ thống)
+    DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED
+}
+enum PaymentRefundMethod { VNPAY_API, MANUAL_TRANSFER }                                 // ← PaymentRefund.method (V32)
 
 // ==========================================
 // NHÓM 09–10. ĐÁNH GIÁ, THÔNG BÁO & NỘI DUNG SÀN (7 enum)
@@ -7255,7 +7298,10 @@ enum AuditAction {                                                              
     KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED, PAYOUT_ACCOUNT_CHANGED, // Mở shop & KYC (V20, plan 2026-11-16 D3): yêu cầu bổ sung, đưa lại hàng chờ, nhân viên mở giấy tờ (NFR-07), đổi / xóa tài khoản nhận tiền
     BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, // Banner theo động từ cụ thể (V24, plan 2026-11-22 nhật ký banner N1) — details.changes {trường: {from, to}} khi sửa
     PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, // Thông báo sàn (V27, UC-NOT-05)
-    VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED                    // Voucher sàn (V27, UC-PRO-02) — details.changes khi sửa
+    VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED,                   // Voucher sàn (V27, UC-PRO-02) — details.changes khi sửa
+    FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED,  // Flash Sale (V30)
+    COD_RECONCILED,                                                                        // Đối soát COD (V31)
+    ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED                                       // Phong tỏa / gỡ ký quỹ, phán quyết tranh chấp (V32, plan C8 D13, D14) — nhóm FINANCE
 }
 ```
 
@@ -8319,3 +8365,12 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **7.1 shipment_trackings** lưu `shipping_fee_actual` và `label_object_key` dự phòng. Cặp hãng và mã tra cứu là duy nhất.
 - **7.2 shipment_events** chống lặp bằng UNIQUE trên `shipment_id, carrier_event_id`. Lưu cả sự kiện đến muộn, chỉ áp dụng sự kiện tiến trạng thái.
 - **6.8 cod_remittances** đi từ WAITING sang DONE khi mọi dòng hợp lệ và tổng thu trừ phí bằng tiền ngân hàng nhận. Ghi audit tài chính `COD_RECONCILED` trong cùng transaction với sổ cái và ký quỹ.
+
+### Bổ sung C8 — Flyway V32 (2026-12-04 — plan `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`)
+- **8.1 refund_requests** thêm `refund_code` (TRRF{id}, UNIQUE), `refund_bank_snapshot_json` (mã hóa AES-GCM), `refund_bank_masked`, `customer_note`, `system_generated`, `disputed_at`, `escalated_by`, `dispute_outcome`, 5 cột số liệu hoàn (`refund_gross_amount`, `refund_commission_amount`, `platform_discount_refund`, `coin_refund_amount`, `shipping_refund_amount`); phương thức mới `escalateToDispute(by, now)`, `recordOutcome`, `reopenDispute(now)`, `acceptRejection(now)`, `isOpen()`, `displayCode()`; `RefundStatus.OPEN` (6 trạng thái mở — khớp `OrderReadFacts.OPEN_REFUND_STATUSES`).
+- **8.3 refund_evidences** thêm `uploaded_by_role`.
+- **6.2 payment_refunds**: `payment_transaction_id`, `gateway_refund_id` cho phép NULL; thêm `method`, `bank_reference`, `request_id`, `attempts`, `failure_reason`, `created_at`, `completed_at`; UNIQUE `refund_request_id`.
+- **6.3 escrow_ledgers** thêm `status_before_freeze`; phương thức `freeze()` nhớ trạng thái, mới `unfreeze()`, `disputeWhileFrozen()`, `releaseDisputeHoldWhileFrozen()`, `isUnfunded()`.
+- **5.2 Order** thêm phương thức `recordCodCollected(now)` (tiền COD về khi đơn đang trả hàng — không đổi trạng thái) và `recordRefundAfterCancel(amount)` (hoàn đơn đã hủy — trạng thái cuối giữ nguyên).
+- **6.7** thêm tài khoản `CARRIER_CLAIM_RECEIVABLE`; bút toán `REFUND`: Nợ `ESCROW_LIABILITY` (tiền hàng) + Nợ `MARKETING_EXPENSE` (ship hoàn) / Có `MARKETING_EXPENSE` (đảo voucher sàn + Điểm) + Có `GATEWAY_CLEARING` (VNPay) hoặc `BANK` (chuyển khoản); hoa hồng chỉ ghi nhận khi giải ngân nên không đảo `COMMISSION_REVENUE`.
+- Phụ lục A: `EvidenceRole`, `DisputeOutcome`, `RefundReasonCode`, `PaymentRefundMethod`; `AuditAction` + `ESCROW_FROZEN`, `ESCROW_UNFROZEN`, `DISPUTE_RESOLVED` (sửa `ck_system_logs_action_type`).

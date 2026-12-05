@@ -146,9 +146,12 @@
     "GNE-PRO-4222": "Bạn không đủ Điểm.",
     "GNE-PRO-4223": "Vượt số sản phẩm tối đa hoặc đã quá hạn đăng ký Flash Sale.",
     "GNE-PRO-4224": "Chưa có sản phẩm được duyệt để lên lịch Flash Sale.",
+    "GNE-SUP-4041": "Không tìm thấy yêu cầu trả hàng.",
     "GNE-SUP-4091": "Đã yêu cầu bổ sung bằng chứng một lần.",
     "GNE-SUP-4092": "Đã quá hạn 7 ngày hoặc đơn đã có yêu cầu trả hàng đang mở.",
+    "GNE-SUP-4093": "Yêu cầu trả hàng không ở bước cho phép thao tác này.",
     "GNE-SUP-4221": "Cần ảnh hoặc video làm bằng chứng.",
+    "GNE-SUP-4222": "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn.",
     "GNE-SOC-4031": "Thẻ đơn hàng hoặc sản phẩm không thuộc cuộc trò chuyện này.",
     "GNE-SOC-4091": "Bạn đã đánh giá sản phẩm này.",
     "GNE-SOC-4092": "Đơn chưa hoàn thành, chưa thể đánh giá.",
@@ -2259,7 +2262,10 @@
         "AWAITING_RETURN_SHIPMENT": "Chờ hàng hoàn về",
         "REFUNDED": "Đã hoàn tiền",
         "SHOP_REJECTED": "Shop đã từ chối",
-        "DISPUTED": "Sàn đang phân xử"
+        "DISPUTED": "Sàn đang phân xử",
+        "APPROVED": "Đang hoàn tiền",
+        "REJECTED": "Đã đóng",
+        "RETURN_FAILED": "Khách không gửi hàng"
       },
       "type": {
         "RETURN_AND_REFUND": "Trả hàng và hoàn tiền",
@@ -3570,6 +3576,7 @@
         "FAILED": "Thất bại"
       },
       "manual_pending": "Chờ chuyển khoản thủ công",
+      "awaiting_cod": "Chờ đối soát tiền COD",
       "gateway": "Cổng thanh toán",
       "bank_transfer": "Chuyển khoản",
       "txn": "Mã GD gốc",

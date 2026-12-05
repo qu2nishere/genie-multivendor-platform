@@ -48,7 +48,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             SELECT o.id FROM orders o
             JOIN escrow_ledgers e ON e.order_id = o.id AND e.status = 'HELD'
             WHERE o.delivered_at IS NOT NULL AND o.delivered_at <= :cutoff
-              AND ((o.status = 'DELIVERED' AND o.payment_method <> 'COD') OR (o.status = 'PAID' AND o.payment_method = 'COD'))
+              AND ((o.status = 'DELIVERED' AND o.payment_method <> 'COD') OR (o.status = 'PAID' AND o.payment_method = 'COD')
+                   OR o.status = 'PARTIALLY_REFUNDED')
               AND NOT EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id AND r.status IN
                   ('REQUESTED', 'AWAITING_EVIDENCE', 'SHOP_REJECTED', 'DISPUTED', 'AWAITING_RETURN_SHIPMENT', 'APPROVED'))
             ORDER BY o.delivered_at, o.id LIMIT :limit""", nativeQuery = true)

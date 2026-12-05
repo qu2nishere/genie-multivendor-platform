@@ -272,12 +272,13 @@ public class OrderLifecycleService {
         return true;
     }
 
-    /** Online {@code DELIVERED} hoặc COD {@code PAID} đã giao. */
+    /** Online {@code DELIVERED} hoặc COD {@code PAID} đã giao; hoặc đã hoàn một phần (C8 D24). */
     private static boolean completableAfterDelivery(Order o) {
         if (o.getDeliveredAt() == null) {
             return false;
         }
-        return (o.getStatus() == OrderStatus.DELIVERED && !isCod(o)) || (o.getStatus() == OrderStatus.PAID && isCod(o));
+        return (o.getStatus() == OrderStatus.DELIVERED && !isCod(o)) || (o.getStatus() == OrderStatus.PAID && isCod(o))
+                || o.getStatus() == OrderStatus.PARTIALLY_REFUNDED;   // plan C8 D24: hoàn một phần → hết hạn vẫn hoàn tất + giải ngân
     }
 
     private void completeAndRelease(Order o, CancelledBy actor, Long actorUserId, String trigger, OffsetDateTime now,
@@ -455,7 +456,7 @@ public class OrderLifecycleService {
     }
 
     /**
-     * Tiền COD đã về sàn (C4 D16): {@code DELIVERED → PAID}. {@code OrderPaymentFacade.markCodRemitted} gọi rồi phát
+     * Tiền COD đã về sàn (C4 D16): {@code DELIVERED → PAID}; đơn đang trả hàng chỉ ghi nhận tiền (plan C8 D23). {@code OrderPaymentFacade.markCodRemitted} gọi rồi phát
      * {@code OrderPaidEvent} ({@code CodRemittedCompletionListener} hoàn tất nếu đã tới hạn — C5 Q14).
      *
      * @throws BusinessException {@code 409 GNE-ORD-4092} khi không phải đơn COD đã giao
@@ -463,13 +464,26 @@ public class OrderLifecycleService {
     @Transactional
     public Order codRemitted(long id, OffsetDateTime at) {
         Order order = orders.lockById(id).orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
-        if (!isCod(order) || order.getStatus() != OrderStatus.DELIVERED) {
+        if (!isCod(order) || !COD_REMITTABLE.contains(order.getStatus())
+                || (order.getStatus() != OrderStatus.DELIVERED && order.getDeliveredAt() == null)) {
             throw invalidStep();
         }
-        order.markPaid(at);
-        recordTransition(order, OrderStatus.DELIVERED, CancelledBy.SYSTEM, null, COD_REMITTED, at, ClientInfo.system());
+        if (order.getStatus() == OrderStatus.DELIVERED) {
+            order.markPaid(at);
+            recordTransition(order, OrderStatus.DELIVERED, CancelledBy.SYSTEM, null, COD_REMITTED, at, ClientInfo.system());
+        } else {
+            order.recordCodCollected(at);   // plan C8 D23: đơn đang / vừa trả hàng — ghi nhận tiền, giữ trạng thái
+            orders.save(order);
+        }
         return order;
     }
+
+    /**
+     * Đơn COD đã giao, chưa đối soát, được nhận tiền thu hộ (C4 D16 + plan C8 D23): {@code DELIVERED}, hoặc đang có yêu cầu trả
+     * hàng ({@code RETURN_REQUESTED / RETURN_APPROVED}) / vừa đóng yêu cầu không hoàn ({@code RETURN_REJECTED → COMPLETED}).
+     */
+    public static final Set<OrderStatus> COD_REMITTABLE = Set.of(OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED,
+            OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED, OrderStatus.COMPLETED);
 
     private void carrierStep(Order order, OffsetDateTime at, String carrierStatus, Runnable transition) {
         OrderStatus previous = order.getStatus();

@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.ResultActions;
 public abstract class BuyerOrderTestSupport extends PaymentTestSupport {
 
     /** Một đơn con: {orderId, buyer, vendorUserId, variantId, sessionId}. */
-    protected record One(long orderId, long buyer, long vendor, long variantId, long sessionId) {
+    public record One(long orderId, long buyer, long vendor, long variantId, long sessionId) {
     }
 
     /** Đơn VNPay đã thanh toán (IPN thành công) — đơn {@code PAID}, ký quỹ {@code HELD}, tồn đã trừ cứng. */

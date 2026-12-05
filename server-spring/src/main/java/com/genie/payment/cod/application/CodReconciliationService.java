@@ -138,6 +138,13 @@ public class CodReconciliationService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
+    /**
+     * Trạng thái đơn COD (đã giao, {@code funded_at} trống) nhận tiền thu hộ được: {@code DELIVERED}, hoặc đang / vừa trả
+     * hàng (plan C8 D23 — khớp {@code OrderLifecycleService.COD_REMITTABLE}; payment không import order..domain).
+     */
+    static final Set<String> REMITTABLE = Set.of("DELIVERED", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_REJECTED",
+            "COMPLETED");
+
     private Preview check(Map<String, Object> batch, List<CodStatementParser.Line> lines, boolean lock) {
         if (lines == null || lines.isEmpty() || lines.size() > MAX_LINES) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Bảng kê trống hoặc quá " + MAX_LINES + " dòng.");
@@ -164,7 +171,7 @@ public class CodReconciliationService {
                 result = "NOT_FOUND";
             } else if (!seen.add(line.trackingCode()) || hit.get("funded_at") != null) {
                 result = "ALREADY_RECONCILED";
-            } else if (!"DELIVERED".equals(hit.get("status"))) {
+            } else if (!REMITTABLE.contains((String) hit.get("status"))) {
                 result = "NOT_FOUND";   // chưa giao xong — chưa được đối soát
             } else if (orderAmount != line.amount()) {
                 result = "AMOUNT_MISMATCH";

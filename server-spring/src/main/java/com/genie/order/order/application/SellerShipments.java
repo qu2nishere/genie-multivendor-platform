@@ -175,6 +175,21 @@ public class SellerShipments {
         if (order.getStatus() != OrderStatus.PREPARING) {
             throw OrderLifecycleService.invalidStep();
         }
+        return buildParcel(order);
+    }
+
+    /**
+     * Kiện hàng chiều về của một yêu cầu trả hàng (plan C8 D7): cùng địa chỉ / kho / kích thước với chiều đi, không thu hộ
+     * ({@code cod = 0}). Adapter của hãng tự đảo người gửi / người nhận khi tạo vận đơn {@code RETURN} (TLCN: chế độ stub).
+     */
+    public Parcel returnParcel(long orderId) {
+        Order order = orders.findById(orderId).orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        Parcel p = buildParcel(order);
+        return new Parcel(p.orderId(), p.vendorId(), p.code(), p.shopId(), p.origin(), p.destination(), p.address(),
+                p.weight(), p.length(), p.width(), p.height(), 0, 0, p.items(), p.from(), p.to());
+    }
+
+    private Parcel buildParcel(Order order) {
         Map<String, Object> shop = jdbc.queryForMap(
                 "SELECT ghn_shop_id, pickup_province_id FROM vendor_profiles WHERE user_id = ?", order.getVendorId());
         List<Item> items = new ArrayList<>();

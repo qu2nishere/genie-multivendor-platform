@@ -800,7 +800,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Nếu sản phẩm bị Admin khóa: Gửi thông báo hệ thống kèm lý do chi tiết cho Người bán.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `POST/GET /me/refund-requests…` (plan C8 2026-12-04: điều kiện 7 ngày, ≥ 1 ảnh + ≥ 1 video trừ `NOT_RECEIVED`, tính tiền theo dòng cộng dồn, TK nhận hoàn mã hóa AES-GCM, ký quỹ `DISPUTED` kể cả COD chưa đối soát) + test `RefundRequestCreateIT`, `PartialRefundIT`; web nối API thật (cờ `refunds`). Còn: chạy thật trên giao diện. Ghi chú: tên chủ tài khoản nhận hoàn không bắt buộc trùng tên khách (có thể nhờ người thân); phí ship chỉ hoàn khi trả nốt toàn bộ đơn.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu).
 
@@ -963,7 +963,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Chỉ `ADMIN` hoặc người có `UPDATE_COMMISSION` sửa được tỷ lệ hoa hồng của danh mục vừa tạo (UC-CAT-14).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/seller/refund-requests…` (bổ sung bằng chứng 1 lần, đồng ý hoàn ngay / nhận lại hàng + vận đơn chiều về cùng hãng, từ chối giữ đơn `RETURN_REQUESTED`, nhờ sàn, bằng chứng của shop) + cron `RefundDeadlineJob` 15 phút + test `SellerRefundIT`, `ReturnShipmentIT`, `RefundDeadlineJobIT`; web nối API thật (cờ `seller-refunds`). Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [CategoryProposal](../ClassDiagram/ENTITY.md#29-categoryproposal--đề-xuất-danh-mục-mới-của-người-bán), [Category](../ClassDiagram/ENTITY.md#21-category--danh-mục-ngành-hàng), [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân).
 
@@ -1196,7 +1196,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Nếu trạng thái hợp lệ (`PENDING_PAYMENT`, `PAID`, `CONFIRMED`, `PREPARING`): Mở transaction cập nhật `orders.status = 'CANCELLED'` (hoặc `'CANCELLED_BY_VENDOR'` nếu shop hủy). **Shop hủy được ngay từ `PENDING_PAYMENT`** (đơn COD đang chờ shop xác nhận hoặc đơn online chưa thanh toán: hết hàng, không giao tới khu vực) mà không phải xác nhận đơn trước; tỷ lệ shop tự hủy hiển thị trong báo cáo shop (`UC-VND-08`).
   3. Hoàn trả tồn kho theo mô hình giữ chỗ: đơn `PENDING_PAYMENT` → `StockReservation.release()` rồi `reserved_count = reserved_count − Q` (chưa trừ tồn cứng); đơn đã `PAID` / `CONFIRMED` / `PREPARING` (đã `commitSale`) → `stock_count = stock_count + Q`.
   4. Nếu đơn hàng đã thanh toán trực tuyến (`PAID`):
-     - Hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`) và hoàn tiền theo `UC-SUP-04` (VNPay qua API refund; VietQR chuyển khoản tay, SePay xác nhận) — qua cổng `CancellationRefunds`; tới khi chuỗi C8 cài bản thật, bản mặc định gửi cảnh báo "Đơn … cần hoàn tiền" cho Staff (ký quỹ giữ `HELD`, không giải ngân vì đơn không `COMPLETED`).
+     - Hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`) và hoàn tiền theo `UC-SUP-04` (VNPay qua API refund; VietQR chuyển khoản tay, SePay xác nhận) — qua cổng `CancellationRefunds` (chuỗi C8 đã cài bản thật 2026-12-04: yêu cầu hệ thống hoàn toàn bộ đơn kể cả phí ship, gọi cổng sau commit; không hoàn Điểm / voucher / tồn lần hai).
      - Cập nhật số tiền ký quỹ trong `escrow_ledgers` thành `REFUNDED` khi hoàn xong. Đơn COD: ký quỹ `PENDING_FUNDING` đóng ngay (`REFUNDED`, chưa có tiền nên không bút toán).
   5. Hoàn lại lượt dùng Voucher cho khách hàng.
   6. Gửi thông báo cho Người bán biết đơn hàng đã bị hủy.
@@ -1671,7 +1671,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   9. Trang **Tổng quan** của Seller Center: doanh thu tháng, số dư khả dụng, chờ đối soát (escrow), đơn chờ xác nhận / chờ đóng gói / đang giao, hoàn trả / hủy; biểu đồ 7 ngày / 30 ngày / cả năm; đơn gần đây; lối tắt Thêm sản phẩm, Xử lý đơn, Quản lý ví, Chat.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/admin/disputes…`, `/admin/escrows/{id}/freeze|unfreeze` (4 phán quyết, `DENY` là cuối; `CARRIER_FAULT` sàn ứng tiền hoàn khách — bút toán `CARRIER_CLAIM_RECEIVABLE`, shop vẫn được giải ngân; mở lại trong 24 giờ chỉ phán quyết có lợi cho khách chưa hoàn) + test `DisputeResolveIT`, `EscrowFreezeIT`; web nối API thật (cờ `admin-disputes`). Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 6 (tuần 11–12) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [ProductViewStat](../ClassDiagram/ENTITY.md#212-productviewstat--lượt-xem-sản-phẩm-theo-ngày--nguồn-truy-cập).
 
@@ -1693,7 +1693,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Còn đơn chưa bàn giao:* từ chối, hiển thị danh sách đơn cần xử lý trước.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — VNPay gọi API refund sau commit (`PAYMENT_MODE=stub` giả lập thành công), lỗi → `FAILED` + báo Staff, đồng bộ / thử lại; VietQR / COD chuyển khoản tay `TRRF{id}`, SePay tiền ra tự xác nhận hoặc Staff xác nhận; COD chưa đối soát chờ tiền về rồi mới mở lệnh; hủy đơn đã trả / hãng hoàn hàng hoàn tự động (`CancellationRefunds`); test `SellerRefundIT`, `VnpayRefundIT`, `ManualRefundTransferIT`, `CancellationRefundIT`, `CodRemittanceDuringReturnIT`. Còn: chạy thật (VNPay sandbox khi có khóa). Ghi chú: ký quỹ đã giải ngân không tự thu hồi từ ví shop (Staff xử lý tay — DATN).
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop).
 
