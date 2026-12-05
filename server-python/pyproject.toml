@@ -14,7 +14,8 @@ dependencies = [
     "opencv-python-headless>=4.10",
     "zxing-cpp>=2.2",           # đọc QR CCCD trên ảnh điện thoại thật (OpenCV làm dự phòng)
     "onnxruntime>=1.19",
-    "transformers>=4.45",       # tokenizer PhoBERT
+    "transformers>=4.45",       # tokenizer PhoBERT (PhobertTokenizer thuần Python — không cần torch)
+    "underthesea>=9.5,<10",     # tách từ tiếng Việt trước PhoBERT (plan cảm xúc đánh giá D1 — Python thuần, không Java)
     "python-json-logger>=2.0",  # MRZ dùng binary tesseract-ocr của hệ thống (Y-D2) qua stdin — không thư viện Python
     "pillow>=10.4",             # giải mã ảnh + sửa hướng EXIF (core/images.py)
 ]

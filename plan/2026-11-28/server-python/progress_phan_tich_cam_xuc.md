@@ -32,7 +32,7 @@
 | D6 | **Đầu ra** | ☑ | Như đề xuất: softmax ổn định số học, `label` = xác suất lớn nhất, `score` 4 chữ số; `model` = `SENTIMENT_MODEL_NAME` (mặc định `phobert-sentiment-v1`); câu rỗng sau tiền xử lý → không gọi lại (backend giữ NULL) — 2026-12-05 |
 | D7 | **Gọi lại lỗi** | ☑ | Như đề xuất: thử lại 3 lần sau 1 / 4 / 16 giây (`SENTIMENT_CALLBACK_RETRIES`), timeout 5 giây; chỉ thử lại lỗi mạng / 5xx, 4xx thì dừng; luôn gọi `BACKEND_URL` cấu hình (bỏ host trong `callback_url`) — 2026-12-05 |
 | D8 | **Đo chất lượng** | ☑ | Không có tập kiểm thử riêng của nhóm → 2 tập **công khai, khác nguồn huấn luyện**: `anotherpolarbear/vietnamese-sentiment-analysis` (2.224 bình luận điện thoại, sao 1–2 = NEG, 3 = NEU, 4–5 = POS) và UIT-VSFC (3.166 câu); `scripts/eval_sentiment.py --dataset tgdd|vsfc` (tải thẳng HF, không commit dữ liệu) — 2026-12-05 |
-| D9 | **Teencode** | ☐ | |
+| D9 | **Teencode** | ☑ | **Không thay teencode, không viết thường** (N1 — mô hình fine-tune trên câu thô còn teencode). Đo 2026-12-05 (bảng 37 mục viết tắt tự lập): bình luận sản phẩm 0,6173 → 0,6128 (teencode) / 0,6172 (teencode + viết thường); UIT-VSFC 0,6383 → 0,6383 → không có lợi. Xóa `resources/teencode.txt` (tệp mẫu lúc dựng khung, không nơi nào dùng) — 2026-12-05 |
 | D10 | **Cấu hình** | ☑ | `MODELS_DIR` (đã có) + `SENTIMENT_MODEL_FILE`, `SENTIMENT_TOKENIZER_DIR`, `SENTIMENT_LABELS_FILE`, `SENTIMENT_MODEL_NAME`, `SENTIMENT_MAX_TOKENS=256`, `SENTIMENT_BATCH_SIZE`, `SENTIMENT_QUEUE_SIZE`, `SENTIMENT_THREADS`, `SENTIMENT_CALLBACK_RETRIES`; `BACKEND_URL`, `INTERNAL_TOKEN` dùng chung KYC — 2026-12-05 |
 | D11 | **Ngoài phạm vi** | ☑ | Như đề xuất; thêm: **không tự huấn luyện** mô hình — dùng mô hình công khai, ghi nguồn (người dùng chốt 2026-12-05) — 2026-12-05 |
 
@@ -54,7 +54,7 @@
 ## Z00 — Chuẩn bị
 
 - [x] **Z00.01** Chạy `git config user.name` / `user.email`
-- [ ] **Z00.02** Chốt D1–D11 vào progress.
+- [x] **Z00.02** Chốt D1–D11 vào progress.
 - [x] **Z00.03** Chốt hợp đồng HTTP mục 5 cùng plan C7 (R00.05)
 - [x] **Z00.04** Lấy notebook / mã huấn luyện của nhóm: tên mô hình gốc (`vinai/phobert-base` / `-v2`), thứ tự nhãn, thư viện tách từ, từ điển teencode, độ dài tối đa
 - [x] **Z00.05** Tạo nhánh `feature/ai-worker-sentiment` từ `develop`; tạo venv, `pip install -e ".[dev]"`, test KYC hiện có xanh.
@@ -64,13 +64,13 @@
 - [x] **Z01.01** `scripts/export_sentiment_onnx.py` (D3)
 - [ ] **Z01.02** Đóng gói bản phát hành (D2): `.onnx`, tokenizer `.tar.gz`, `labels.json`; tải lên `MODELS_BASE_URL`; thêm SHA-256 vào `scripts/models.sha256`.
 - [x] **Z01.03** `scripts/fetch-models.sh`
-- [ ] **Z01.C1** 🔖 COMMIT `build(ai-worker): add phobert sentiment export script and model fetching` · hash: `…`
+- [x] **Z01.C1** 🔖 COMMIT `build(ai-worker): add phobert sentiment export script and model fetching` · hash: `0bc165c8`
 
 ## Z02 — Tiền xử lý
 
-- [ ] **Z02.01** `preprocess.py` (N1, D9)
-- [ ] **Z02.02** `resources/sentiment/teencode.tsv` chép từ lúc huấn luyện.
-- [ ] **Z02.03** Test
+- [x] **Z02.01** `preprocess.py` (N1, D9)
+- [-] **Z02.02** `resources/sentiment/teencode.tsv` chép từ lúc huấn luyện.
+- [x] **Z02.03** Test
 - [ ] **Z02.C1** 🔖 COMMIT `feat(ai-worker): preprocess vietnamese reviews exactly as in phobert training` · hash: `…`
 
 ## Z03 — Mô hình & suy luận
@@ -118,6 +118,8 @@
 | Task | Ghi chú |
 |---|---|
 | Z00.04 | **Không có mô hình / notebook riêng của nhóm** → người dùng chọn 2026-12-05 mô hình công khai [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis) (ghim `e53adac646492302a44657399d2be59136327f40`): `RobertaForSequenceClassification` (PhoBERT-base, ~135 triệu tham số), `PhobertTokenizer`, tối đa 256 token, `id2label` 0 Tiêu cực / 1 Tích cực / 2 Trung tính; huấn luyện trên 31.436 đánh giá sản phẩm (Kaggle linhlpv) bằng câu thô (model card — tái hiện đúng số mẫu 0,9596 / 0,9917 / 0,9149); không khai license, model card cho dùng mọi mục đích, cảm ơn nếu ghi nguồn → ghi nguồn README + tài liệu. Teencode lúc huấn luyện: không có → bảng `teencode.tsv` tự lập, giữ / bỏ theo số đo (D9) |
+| Z02.02 | `[-]` bỏ — D9 chốt không thay teencode (không có từ điển lúc huấn luyện, đo không có lợi) |
+| Z02.03 | Ca kiểm không lấy được "từ đầu ra mã huấn luyện" (mô hình công khai, huấn luyện trên câu thô) → kiểm các bước của worker: NFC, bỏ URL / email, giữ hoa thường / teencode / emoji, tách từ underthesea, câu không chữ → `None` |
 | Z00.05 | Máy dev chỉ có Python 3.13 → venv 3.12 bằng `uv venv --python 3.12`. Test hiện có: 84 đạt, 2 test KYC MRZ lỗi vì Windows không có binary `tesseract` (có sẵn trong Docker image) — không liên quan plan này |
 | Z00.03 | **Hợp đồng đã chốt phía backend (plan C7 R00.05 / D15, 2026-12-03):** backend gửi `POST {AI_WORKER_URL}/sentiment {review_id, text, callback_url}` kèm `X-Internal-Token`, chờ `202` (timeout đọc 10 giây; lỗi → backend thử lại 2 / 8 / 30 giây, rồi `SentimentRescanJob` 15 phút); worker gọi lại `PATCH {callback_url} = /api/v1/internal/reviews/{id}/sentiment {label: POSITIVE\|NEUTRAL\|NEGATIVE, score: 0–1, model: ≤ 100 ký tự}` cùng token → `200 {review_id, overall}`; gọi lại trùng ghi đè; nhãn / điểm sai → `422 GNE-VAL-4220`; đánh giá không có → `404`. Backend chỉ gửi `review_id` + chữ (không tên / email / SĐT). Task Z00.03 vẫn do người làm plan [6] tick |
 | | |
