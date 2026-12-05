@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c7-reviews` (R00–R04) → `feature/c7-review-moderation` (R05) → `feature/c7-sentiment-backend` (R06–R09) |
 | **Phụ trách** | **Thien211105** (`git config user.name`) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-05 — xong 55 / 56; còn R09.08 (mở 3 PR xếp chồng — chờ người làm xác nhận đẩy nhánh) |
+| **Cập nhật gần nhất** | 2026-12-05 — **xong 56 / 56**; 3 PR #138, #139, #140 đã merge vào `develop` (UC-AI-07 còn chờ AI Worker plan [6]) |
 
 **Cách dùng**
 
@@ -58,8 +58,8 @@
 | R06 | Cảm xúc đánh giá phía backend (UC-AI-07) — nhánh `feature/c7-sentiment-backend` | 5 | 2 | 7 / 7 |
 | R07 | Nối web (cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`) | 5 | 1 | 6 / 6 |
 | R08 | Kiểm thử & chạy thật | 4 | 1 | 5 / 5 |
-| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
-| **Tổng** | | **45** | **11** | **55 / 56** |
+| R09 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 9 / 9 |
+| **Tổng** | | **45** | **11** | **56 / 56** |
 
 ## R00 — Chuẩn bị
 
@@ -144,8 +144,8 @@
 - [x] **R09.05** `BAO_CAO_UC_DOC_LAP.md`
 - [x] **R09.06** `Quản Lý UseCase.xlsx`
 - [x] **R09.07** README ngày (mục 7)
-- [x] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `commit này`
-- [ ] **R09.08** Mở 3 PR xếp chồng vào `develop` (`c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend`).
+- [x] **R09.C1** 🔖 COMMIT `docs(social): record reviews, replies, moderation and sentiment as implemented` · hash: `aa3f7d2`
+- [x] **R09.08** Mở 3 PR xếp chồng vào `develop` (`c7-reviews` → `c7-review-moderation` → `c7-sentiment-backend`).
 
 ## Ghi chú
 
@@ -170,3 +170,4 @@
 | 2026-12-03 | R07: nối web 4 cờ; `npm run verify` xanh | `f0c969c` |
 | 2026-12-03 | R08: reviews.http, kịch bản C7, chạy thật Playwright 21 / 22 ca đạt; sửa số đếm tab "Cần chú ý" | `139f51c`, `acdb106` |
 | 2026-12-05 | R09: tick 4 UC ở CHECKLIST (40 → 43 ✅), BAO_CAO, Excel (cột S / U / AA + sheet Thành viên), Usecase.md, handoff, README ngày | commit R09.C1 (`feature/c7-sentiment-backend`) |
+| 2026-12-05 | R09.08: merge `develop` (C4 / C6 / C8) vào 3 nhánh — migration đổi `V30` → `V33`, chép lại CHECK của `V32`; `./mvnw clean verify` 474 unit + 645 IT xanh, `npm run verify` xanh; mở và merge 3 PR xếp chồng vào `develop` (CI xanh) | PR #138, #139, #140 |
