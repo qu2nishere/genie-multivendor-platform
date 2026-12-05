@@ -19,17 +19,21 @@ export function statusAfter(o: DisputeOutcome): DisputeStatus {
 export type DisputeAction = 'resolve' | 'freeze' | 'unfreeze' | 'confirm_return' | 'reopen';
 
 /**
- * Thao tác theo trạng thái: đang mở → phân xử + phong tỏa / gỡ; chờ hàng hoàn → "Hàng đã về kho shop";
- * đã từ chối → "Mở lại". Đã hoàn tiền thì không mở lại được (tiền đã rời escrow).
+ * Thao tác theo trạng thái: đang mở → phân xử + phong tỏa / gỡ; chờ hàng hoàn → "Hàng đã về kho shop".
+ * "Mở lại" (plan C8 D14) chỉ cho phán quyết có lợi cho khách chưa hoàn tiền: đang chờ hàng hoàn, hoặc đã duyệt hoàn mà
+ * lệnh hoàn chưa có / thất bại. Bác yêu cầu (DENY) là phán quyết cuối — đơn đã hoàn tất, ký quỹ có thể đã giải ngân.
  */
-export function disputeActions(d: Pick<Dispute, 'status' | 'escrow'>): DisputeAction[] {
+export function disputeActions(
+  d: Pick<Dispute, 'status' | 'escrow'> & Partial<Pick<Dispute, 'outcome' | 'refund'>>,
+): DisputeAction[] {
+  const buyerWon = d.outcome != null && d.outcome !== 'DENY';
   switch (d.status) {
     case 'OPEN':
       return ['resolve', d.escrow.status === 'FROZEN' ? 'unfreeze' : 'freeze'];
     case 'AWAITING_RETURN':
-      return ['confirm_return'];
-    case 'DENIED':
-      return ['reopen'];
+      return buyerWon ? ['confirm_return', 'reopen'] : ['confirm_return'];
+    case 'REFUNDED':
+      return buyerWon && (!d.refund || d.refund.status === 'FAILED') ? ['reopen'] : [];
     default:
       return [];
   }
@@ -43,6 +47,7 @@ export const refundTransferContent = (code: string): string => `TRRF${code.repla
 
 /** Thao tác trên khối hoàn tiền Gateway. */
 export function refundActions(r: GatewayRefund): ('sync' | 'retry' | 'mark_transferred')[] {
+  if (r.manualTransfer?.awaitingCodRemittance) return []; // COD chưa đối soát: chưa có lệnh chuyển
   if (isManualRefund(r)) return r.status === 'SUCCESS' ? [] : ['mark_transferred'];
   if (r.status === 'FAILED') return ['retry'];
   return r.status === 'PENDING' ? ['sync'] : [];

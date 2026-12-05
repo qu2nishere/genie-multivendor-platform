@@ -27,6 +27,13 @@ public class FlashSaleItem {
     @Column(nullable = false)
     private Long productId;                   // FK → products.id — sản phẩm được giảm giá
 
+    private Long productVariantId;            // NULLABLE (bản ghi cũ trước V30) — FK → product_variants.id — biến thể được giá Flash (plan C6 D14)
+
+    private Long vendorId;                    // NULLABLE (bản ghi cũ) — FK → users.id — chủ shop đăng ký (plan C6 D13)
+
+    @Column(length = 500)
+    private String reviewNote;                // NULLABLE — ghi chú của sàn khi duyệt / từ chối (plan C6 D12)
+
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal flashPrice;            // GIÁ SỐC trong thời gian diễn ra chiến dịch
 
@@ -52,7 +59,7 @@ public class FlashSaleItem {
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
-    /** Đăng ký: 0 < flashStock ≤ tồn khả dụng của sản phẩm (Σ stockCount − reservedCount các SKU); kiểm tra lại khi chiến dịch mở bán — UC-PRO-05 */
+    /** Đăng ký: 0 < flashStock ≤ tồn khả dụng của BIẾN THỂ (stockCount − reservedCount); kiểm tra lại khi chiến dịch mở bán — UC-PRO-05 */
     public void validateAgainst(int productAvailableStock) {
         if (this.flashStock <= 0 || this.flashStock > productAvailableStock)
             throw new IllegalArgumentException("Số suất Flash Sale (" + this.flashStock + ") phải > 0 và ≤ tồn khả dụng (" + productAvailableStock + ")");
@@ -73,6 +80,26 @@ public class FlashSaleItem {
     public void releaseReservation(int qty) {
         if (this.reservedCount < qty) throw new IllegalStateException("reservedCount không đủ để nhả");
         this.reservedCount -= qty;
+    }
+
+    /** Giá Flash thấp hơn ít nhất 15% giá tham chiếu (giá bán hiện tại — TLCN chưa có lịch sử giá 30 ngày) — UC-PRO-05 */
+    public static boolean meetsDiscountRule(BigDecimal flashPrice, BigDecimal referencePrice) {
+        return flashPrice != null && referencePrice != null && flashPrice.signum() > 0
+            && flashPrice.compareTo(maxFlashPrice(referencePrice)) <= 0;
+    }
+
+    /** Giá Flash tối đa = 85% giá tham chiếu, làm tròn xuống đồng — UC-PRO-05 */
+    public static BigDecimal maxFlashPrice(BigDecimal referencePrice) {
+        return referencePrice.multiply(BigDecimal.valueOf(85)).divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);
+    }
+
+    /** Mở bán: hạ số suất xuống tồn khả dụng của biến thể nếu tồn đã giảm; trả {@code true} khi bị hạ — UC-PRO-05 ngoại lệ */
+    public boolean capStockTo(int available) {
+        int floor = this.soldCount + this.reservedCount;
+        int capped = Math.max(floor, Math.min(this.flashStock, Math.max(0, available) + floor));
+        if (capped == this.flashStock) return false;
+        this.flashStock = capped;
+        return true;
     }
 
     /** Ghi bền khi đơn Flash Sale thanh toán thành công — UC-PRO-06 */

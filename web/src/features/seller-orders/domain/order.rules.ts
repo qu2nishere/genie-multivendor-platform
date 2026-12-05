@@ -10,6 +10,11 @@ import type {
 
 const SHIPMENT_TONE: Record<ShipmentStatus, BadgeTone> = {
   AWAITING_PICKUP: 'PENDING',
+  PICKED_UP: 'SHIPPED',
+  FAILED: 'ERROR',
+  RETURNING: 'SHIPPED',
+  RETURNED: 'CANCELLED',
+  LOST: 'ERROR',
   IN_TRANSIT: 'SHIPPED',
   OUT_FOR_DELIVERY: 'SHIPPED',
   DELIVERY_FAILED: 'ERROR',
@@ -34,6 +39,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
       key: `seller-orders.shipment.${o.shipment.status}`,
     };
   const fallback: Record<SellerOrderStatus, BadgeTone> = {
+    RETURNS: 'CANCELLED',
     NEW: 'PENDING',
     CONFIRMED: 'PAID',
     PREPARING: 'PAID',
@@ -45,6 +51,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
 }
 
 const TAB_MATCH: Record<Exclude<OrderTab, 'ALL'>, SellerOrderStatus[]> = {
+  RETURNS: ['RETURNS'],
   NEW: ['NEW'],
   TO_PREPARE: ['CONFIRMED', 'PREPARING'],
   DELIVERING: ['DELIVERING'],

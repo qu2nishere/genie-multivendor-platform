@@ -38,7 +38,7 @@ public class ReviewReport {
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm báo cáo
 
-    // ---- Xử lý báo cáo (plan 2026-11-28 C7 D9, V30) ----
+    // ---- Xử lý báo cáo (plan 2026-11-28 C7 D9, V33) ----
     @Enumerated(EnumType.STRING)
     @Builder.Default
     @Column(nullable = false, length = 20)

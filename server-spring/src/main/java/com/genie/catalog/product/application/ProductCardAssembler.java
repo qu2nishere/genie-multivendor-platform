@@ -33,8 +33,14 @@ public class ProductCardAssembler {
                      WHERE v.product_id = p.id AND v.deleted_at IS NULL) AS min_price,
                    (SELECT i.image_url FROM product_images i
                      WHERE i.product_id = p.id AND i.variant_id IS NULL
-                     ORDER BY i.is_primary DESC NULLS LAST, i.display_order, i.id LIMIT 1) AS image_url
+                     ORDER BY i.is_primary DESC NULLS LAST, i.display_order, i.id LIMIT 1) AS image_url,
+                   fs.flash_sold, fs.flash_total
               FROM products p
+              LEFT JOIN LATERAL (
+                   SELECT sum(fi.sold_count) AS flash_sold, sum(fi.flash_stock) AS flash_total
+                     FROM flash_sale_items fi JOIN flash_sale_campaigns fc ON fc.id = fi.campaign_id
+                    WHERE fi.product_id = p.id AND fi.status = 'APPROVED' AND fc.status = 'ACTIVE'
+                      AND fc.starts_at <= :now AND fc.ends_at > :now) fs ON TRUE
               JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
               LEFT JOIN vendor_shipping_config vsc ON vsc.vendor_id = p.vendor_id
              WHERE p.id IN (:ids)
@@ -93,6 +99,15 @@ public class ProductCardAssembler {
                 rs.getBoolean("free_ship"),
                 rs.getBoolean("is_pre_order"),
                 rs.getBoolean("on_vacation"),
-                null);
+                flash(rs));
+    }
+
+    /** {@code flash_sale} chỉ khác {@code null} khi sản phẩm trong chiến dịch đang {@code ACTIVE} (API mục 1; UC-PRO-06). */
+    private static ProductCard.FlashSale flash(ResultSet rs) throws SQLException {
+        long total = rs.getLong("flash_total");
+        if (rs.wasNull() || total <= 0) {
+            return null;
+        }
+        return new ProductCard.FlashSale((int) rs.getLong("flash_sold"), (int) total);
     }
 }

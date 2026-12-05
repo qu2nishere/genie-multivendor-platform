@@ -71,6 +71,52 @@ public class RefundRequest {
 
     private OffsetDateTime returnReceivedAt;   // NULLABLE — Hàng hoàn đã về kho shop (vận đơn RETURN → DELIVERED) → chuyển APPROVED để hoàn tiền
 
+    // ---- V32 — plan C8 D3, D9, D14, D17 ----
+    @Column(length = 30, unique = true)
+    private String refundCode;                // NULLABLE tới khi có id — TRRF{id}: nội dung chuyển khoản hoàn tay (D9)
+
+    @Column(columnDefinition = "TEXT")
+    private String refundBankSnapshotJson;    // NULLABLE — JSON tài khoản nhận hoàn của khách, MÃ HÓA AES-GCM (Base64) — chỉ Staff xem bản rõ
+
+    @Column(length = 120)
+    private String refundBankMasked;          // NULLABLE — "Vietcombank ••4471" hiển thị cho khách / shop
+
+    @Column(length = 500)
+    private String customerNote;              // NULLABLE — ghi chú của khách khi gửi yêu cầu
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean systemGenerated = false;  // yêu cầu hệ thống do hủy đơn / hãng hoàn hàng (D17)
+
+    private OffsetDateTime disputedAt;         // NULLABLE — lần chuyển DISPUTED gần nhất
+
+    @Column(length = 20)
+    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR — ai nhờ sàn phân xử
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private DisputeOutcome disputeOutcome;    // NULLABLE — phán quyết gần nhất của sàn (D14)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal refundGrossAmount = BigDecimal.ZERO;      // phần tiền hàng rút khỏi ký quỹ (D3)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal refundCommissionAmount = BigDecimal.ZERO; // hoa hồng của các dòng bị trả
+
+    @Builder.Default
+    @Column(name = "platform_discount_refund", nullable = false, precision = 19, scale = 2)
+    private BigDecimal platformDiscountRefund = BigDecimal.ZERO; // voucher sàn đã phân bổ cho phần trả
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal coinRefundAmount = BigDecimal.ZERO;       // Điểm đã phân bổ cho phần trả (khách nhận lại Điểm)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal shippingRefundAmount = BigDecimal.ZERO;   // phí ship khách đã trả được hoàn (trả cả đơn)
+
     @UpdateTimestamp
     @Column(nullable = false)
     private OffsetDateTime updatedAt;          // Lần thay đổi gần nhất (@UpdateTimestamp) — truy vấn "yêu cầu không cập nhật quá 24 giờ" cho BI/SLA
@@ -174,6 +220,51 @@ public class RefundRequest {
     public void escalateToDispute() {
         if (this.status != RefundStatus.REQUESTED && this.status != RefundStatus.SHOP_REJECTED && this.status != RefundStatus.AWAITING_EVIDENCE) throw new IllegalStateException("Không thể khiếu nại");
         this.status = RefundStatus.DISPUTED;
+    }
+
+    /** Như {@link #escalateToDispute()} kèm ai nhờ sàn và thời điểm (API 11.4 {@code opened_at}) — UC-SUP-03 (plan C8 D6, D15) */
+    public void escalateToDispute(String by, OffsetDateTime now) {
+        escalateToDispute();
+        this.escalatedBy = by;
+        this.disputedAt = now;
+    }
+
+    /** Ghi phán quyết của sàn (D14) — gọi cùng {@link #approve} / {@link #reject} */
+    public void recordOutcome(DisputeOutcome outcome) {
+        this.disputeOutcome = outcome;
+    }
+
+    /**
+     * Sàn mở lại phán quyết có lợi cho khách chưa hoàn tiền (D14): {@code APPROVED} (chưa hoàn) / {@code AWAITING_RETURN_SHIPMENT}
+     * (hàng chưa được lấy) → {@code DISPUTED}; trong 24 giờ sau phán quyết — UC-SUP-03
+     */
+    public void reopenDispute(OffsetDateTime now) {
+        if (this.disputeOutcome == null || this.disputeOutcome == DisputeOutcome.DENY) throw new IllegalStateException("Không có phán quyết mở lại được");
+        boolean awaitingPickup = this.status == RefundStatus.AWAITING_RETURN_SHIPMENT && this.returnShippedAt == null;
+        if (this.status != RefundStatus.APPROVED && !awaitingPickup) throw new IllegalStateException("Không mở lại được ở " + this.status);
+        if (this.resolvedAt == null || this.resolvedAt.plusHours(24).isBefore(now)) throw new IllegalStateException("Quá 24 giờ sau phán quyết");
+        this.status = RefundStatus.DISPUTED;
+        this.resolutionMode = null;
+        this.returnDueAt = null;
+        this.disputeOutcome = null;
+        this.disputedAt = now;
+    }
+
+    /** Khách chấp nhận shop từ chối (API 7.8) → đóng yêu cầu — UC-SUP-02 */
+    public void acceptRejection(OffsetDateTime now) {
+        requireStatus(RefundStatus.SHOP_REJECTED);
+        this.status = RefundStatus.REJECTED;
+        this.resolvedAt = now;
+    }
+
+    /** Yêu cầu còn mở (một đơn tối đa một yêu cầu mở — plan C8 N3) */
+    public boolean isOpen() {
+        return RefundStatus.OPEN.contains(this.status);
+    }
+
+    /** Mã hiển thị {@code RFN-0231} (API 7.2, 10.4, 11.4) */
+    public String displayCode() {
+        return "RFN-" + String.format("%04d", this.id);
     }
 
     /** Cron: quá 48 giờ khách không khiếu nại → đóng yêu cầu (không hoàn tiền) — UC-SUP-02 */

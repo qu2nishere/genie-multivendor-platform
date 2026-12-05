@@ -1,9 +1,14 @@
 // Đơn hàng phía shop (API_SPEC 10.3; prototype vendor/data.jsx ORDERS, Fulfillment.jsx).
 export type SellerOrderStatus =
-  'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED';
 
 export type ShipmentStatus =
   | 'AWAITING_PICKUP'
+  | 'PICKED_UP'
+  | 'FAILED'
+  | 'RETURNING'
+  | 'RETURNED'
+  | 'LOST'
   | 'IN_TRANSIT'
   | 'OUT_FOR_DELIVERY'
   | 'DELIVERY_FAILED'
@@ -14,7 +19,8 @@ export type Carrier = 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_E
 export type PaymentMethod = 'VNPAY' | 'VIETQR' | 'COD';
 
 /** Tab danh sách (10.3 `tab`; "Trả hàng" là màn riêng 10.4). */
-export type OrderTab = 'ALL' | 'NEW' | 'TO_PREPARE' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+export type OrderTab =
+  'ALL' | 'NEW' | 'TO_PREPARE' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED';
 
 export interface SellerOrderItem {
   name: string;
@@ -33,6 +39,10 @@ export interface SellerOrder {
   items: SellerOrderItem[];
   total: number;
   note: string | null;
+  autoConfirmed?: boolean;
+  confirmedAt?: string | null;
+  readyForPickupAt?: string | null;
+  deliveredAt?: string | null;
   rejectReason: string | null;
   shipment: {
     carrier: Carrier;

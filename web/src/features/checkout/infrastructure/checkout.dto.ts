@@ -46,11 +46,11 @@ export interface CheckoutSessionDto {
 export interface PlaceOrderDto {
   cart_item_ids: number[];
   address_id: number;
-  /** null khi backend chưa áp voucher (plan C2 D2) — mã voucher của mock là chuỗi, API thật nhận id số. */
+  /** null khi backend chưa áp voucher (plan C2 D2) — mock gửi mã chuỗi, API thật nhận id số (plan C6 X08.01). */
   vouchers: {
-    platform_voucher_id: string | null;
-    freeship_voucher_id: string | null;
-    shop_vouchers: { shop_id: number; voucher_id: string }[];
+    platform_voucher_id: string | number | null;
+    freeship_voucher_id: string | number | null;
+    shop_vouchers: { shop_id: number; voucher_id: string | number }[];
   } | null;
   use_coins: boolean;
   notes: { shop_id: number; note: string }[];

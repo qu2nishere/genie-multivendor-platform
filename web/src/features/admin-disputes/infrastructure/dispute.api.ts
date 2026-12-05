@@ -2,7 +2,11 @@
 // nav, "Tiền chờ hoàn cho khách" ở Tổng quan đổi theo) và mô phỏng phía server: tạo lệnh hoàn VNPay
 // (đồng bộ → SUCCESS) hoặc chuyển khoản tay TRRF… cho đơn VietQR / COD.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
+
+/** Cờ PUBLIC_REAL_API `admin-disputes` (plan C8 D21). */
+const USE_MOCK = isMocked('admin-disputes');
 import {
   adminDisputesStore,
   type MockAdminDispute,
@@ -91,7 +95,7 @@ export async function resolveDispute(
     return patch(id, (d) => {
       if (d.status !== 'OPEN') mockFail('GNE-SYS-4090', { status: 409 });
       const status = statusAfter(outcome);
-      const base = { ...d, verdict };
+      const base = { ...d, verdict, outcome };
       if (status === 'REFUNDED') return refunded(base);
       if (status === 'DENIED') return { ...base, status, escrow: { ...d.escrow, status: 'HELD' } };
       return { ...base, status };
@@ -119,6 +123,7 @@ export async function reopenDispute(id: number): Promise<Dispute> {
       escrow: { ...d.escrow, status: 'DISPUTED' },
       refund: null,
       verdict: null,
+      outcome: null,
     }));
   }
   return toDispute(await api.post<DisputeDto>(`/admin/disputes/${id}/reopen`));

@@ -1,6 +1,7 @@
 // Đơn hàng của shop (API_SPEC 10.3). Mock đọc kho dùng chung shared/api/mock/seller.ts.
+import { isMocked } from '@/shared/config/env';
 import { request } from '@/shared/api/http';
-import { mockDelay, paginatePage, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, paginatePage } from '@/shared/api/mock';
 import { sellerOrdersStore } from '@/shared/api/mock/seller';
 import type { Page } from '@/shared/api/types';
 import { inTab } from '../domain/order.rules';
@@ -14,13 +15,21 @@ export interface SellerOrderPage extends Page<SellerOrder> {
 
 /** "Bây giờ" để tính "hôm nay / hôm qua": mock đứng ở ngày chốt số liệu của bản mẫu (08/06/2026). */
 export const sellerNow = (): number =>
-  USE_MOCK ? Date.parse('2026-06-08T18:00:00+07:00') : Date.now();
+  isMocked('seller-orders') ? Date.parse('2026-06-08T18:00:00+07:00') : Date.now();
 
-const TABS: OrderTab[] = ['ALL', 'NEW', 'TO_PREPARE', 'DELIVERING', 'DELIVERED', 'CANCELLED'];
+const TABS: OrderTab[] = [
+  'ALL',
+  'NEW',
+  'TO_PREPARE',
+  'DELIVERING',
+  'DELIVERED',
+  'RETURNS',
+  'CANCELLED',
+];
 
 export async function listSellerOrders(q: OrderListQuery = {}): Promise<SellerOrderPage> {
   const tab = q.tab ?? 'ALL';
-  if (USE_MOCK) {
+  if (isMocked('seller-orders')) {
     await mockDelay(200);
     const all = sellerOrdersStore.get().map(toSellerOrder);
     const needle = q.q?.trim().toLowerCase() ?? '';

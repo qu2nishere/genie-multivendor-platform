@@ -37,6 +37,11 @@ public class RefundEvidence {
     @Column(nullable = false)
     private Integer submissionRound;          // 1 = nộp khi tạo yêu cầu; 2 = nộp bổ sung theo yêu cầu của shop
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private EvidenceRole uploadedByRole = EvidenceRole.CUSTOMER; // CUSTOMER | VENDOR — shop nộp bằng chứng khi phân xử (V32 — plan C8 D4)
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm upload

@@ -99,7 +99,7 @@ public class Order {
                                               // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
-    private String ghnOrderCode;              // NULLABLE — Mã vận đơn bên GHN, để tra cứu hành trình
+    private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi (tên cột giữ từ bản GHN; chứa mã của mọi hãng — ENTITY 5.2)
 
     private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
 
@@ -144,6 +144,10 @@ public class Order {
     @Builder.Default
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal coinDiscountAmount = BigDecimal.ZERO; // Số tiền quy đổi tương ứng từ Điểm (1 Điểm = 1₫)
+
+    // ===== Phía shop (V31 — plan C4 D3, D8; các mốc xác nhận / hủy / bàn giao ở khối C5 bên trên) =====
+    private boolean autoConfirmed;             // sàn tự xác nhận sau 24 giờ (UC-VND-08 đếm)
+    private OffsetDateTime shipmentClaimUntil; // NULLABLE — đang gọi hãng tạo vận đơn tới lúc này (chặn từ chối / bấm trùng)
 
     // ===== QUAN HỆ =====
     @OneToMany
@@ -204,7 +208,7 @@ public class Order {
 
     /** Shop xác nhận đơn (online đã PAID / COD chưa thu tiền) — UC-LOG-01 */
     public void confirmByVendor() {
-        if (!isCod() && this.status != OrderStatus.PAID) throw new IllegalStateException("Đơn online phải PAID trước khi xác nhận");
+        if (this.status != (isCod() ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID)) throw new IllegalStateException("Đơn online phải PAID trước khi xác nhận");
         transitionTo(OrderStatus.CONFIRMED);   // online: PAID → CONFIRMED; COD: PENDING_PAYMENT → CONFIRMED
         if (isCod()) this.fundingStatus = FundingStatus.UNFUNDED;
     }
@@ -302,6 +306,30 @@ public class Order {
         boolean full = this.refundedAmount.compareTo(this.grandTotal) >= 0;
         transitionTo(full ? OrderStatus.REFUNDED : OrderStatus.PARTIALLY_REFUNDED);   // từ RETURN_APPROVED, hoặc RETURNED_TO_VENDOR (hoàn toàn bộ)
         this.paymentStatus = full ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;   // UI: "Đã hoàn một phần {refundedAmount}"
+    }
+
+    /**
+     * Hoàn tiền cho đơn đã hủy (trạng thái cuối — không đổi {@code status}): chỉ cộng {@code refundedAmount} và cập nhật
+     * {@code paymentStatus} — UC-ORD-10 b4, UC-SUP-04 (plan C8 D17)
+     */
+    public void recordRefundAfterCancel(BigDecimal amount) {
+        if (this.status != OrderStatus.CANCELLED && this.status != OrderStatus.CANCELLED_BY_VENDOR && this.status != OrderStatus.AUTO_CANCELLED)
+            throw new IllegalStateException("Chỉ ghi hoàn sau hủy cho đơn đã hủy");
+        if (amount.signum() <= 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
+            throw new IllegalArgumentException("Số hoàn phải > 0 và tổng hoàn không vượt grandTotal");
+        this.refundedAmount = this.refundedAmount.add(amount);
+        this.paymentStatus = this.refundedAmount.compareTo(this.grandTotal) >= 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;
+    }
+
+    /**
+     * Tiền COD đã về sàn khi đơn đang trả hàng (không phải {@code DELIVERED} nên không {@link #markPaid}): ghi nhận tiền vào
+     * quỹ, giữ nguyên trạng thái trả hàng — UC-LOG-03, UC-SUP-01 (plan C8 D23)
+     */
+    public void recordCodCollected(OffsetDateTime now) {
+        if (!isCod() || this.deliveredAt == null) throw new IllegalStateException("Chỉ ghi nhận tiền COD của đơn đã giao");
+        this.paymentStatus = PaymentStatus.SUCCESS;
+        this.fundingStatus = FundingStatus.FUNDED;
+        this.fundedAt = now;
     }
 
     /** Số tiền khách đã trả còn nằm lại ở đơn (sau các lần hoàn) — UC-SUP-04 */

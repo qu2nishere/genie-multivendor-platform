@@ -83,7 +83,7 @@ export interface StatementLine {
   fee: number;
 }
 
-export type MatchResult = 'MATCH' | 'AMOUNT_MISMATCH' | 'NOT_FOUND';
+export type MatchResult = 'ALREADY_RECONCILED' | 'MATCH' | 'AMOUNT_MISMATCH' | 'NOT_FOUND';
 
 export interface ReconciledLine extends StatementLine {
   orderCode: string | null;

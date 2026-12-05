@@ -111,8 +111,10 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
   const manual = r.manualTransfer !== null;
   const acts = refundActions(r);
   const tone = r.status === 'SUCCESS' ? 'COMPLETED' : r.status === 'FAILED' ? 'ERROR' : 'PENDING';
-  const label =
-    manual && r.status === 'PENDING'
+  const awaiting = r.manualTransfer?.awaitingCodRemittance === true;
+  const label = awaiting
+    ? t('admin-disputes.gateway.awaiting_cod')
+    : manual && r.status === 'PENDING'
       ? t('admin-disputes.gateway.manual_pending')
       : t(`admin-disputes.gateway.status.${r.status}`);
   return (
@@ -137,7 +139,7 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
         <Field k={t('admin-disputes.gateway.amount')} v={formatVND(r.amount, { locale })} price />
         <Field
           k={t('admin-disputes.gateway.created')}
-          v={formatDateTime(r.createdAt, { locale })}
+          v={r.createdAt ? formatDateTime(r.createdAt, { locale }) : '—'}
         />
         {r.manualTransfer && (
           <>
@@ -192,6 +194,7 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
             </div>
             <div className="text-xs text-body mt-0.5">
               {t('admin-disputes.gateway.failed_hint')}
+              {r.failureReason ? ` (${r.failureReason})` : ''}
             </div>
           </div>
           <Button

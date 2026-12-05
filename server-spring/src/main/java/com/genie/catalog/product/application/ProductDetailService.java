@@ -79,8 +79,32 @@ public class ProductDetailService {
                 sh.isFavorite(), sh.ratingAvg(), sh.followerCount(), sh.provinceName(), sh.joinedYear(), false, vacation(sh));
         return new ProductDetailView(s.id(), s.slug(), s.name(), s.categoryPath(), s.brand(), s.images(), null, s.price(),
                 s.originalPrice(), s.discountPercent(), s.ratingAvg(), s.ratingCount(), s.soldCount(), s.isPreOrder(),
-                s.preOrderDays(), null, s.optionGroups(), variants, s.specs(), s.condition(), s.origin(), s.shipsFrom(),
-                s.descriptionHtml(), shop);
+                s.preOrderDays(), flashSale(id), s.optionGroups(), variants, s.specs(), s.condition(), s.origin(),
+                s.shipsFrom(), s.descriptionHtml(), shop);
+    }
+
+    /**
+     * Ưu đãi Flash Sale đang chạy của sản phẩm (API 5.6 {@code flash_sale}; UC-PRO-06; plan C6 D16) — đọc mỗi request (không
+     * cache vì số suất đổi liên tục), read-model JOIN bảng của {@code promotion} như tiền lệ D6. {@code null} khi không có.
+     */
+    FlashSaleInfo flashSale(long productId) {
+        List<FlashSaleInfo.VariantOffer> offers = jdbc.query("""
+                SELECT i.product_variant_id, i.flash_price, i.sold_count, i.flash_stock, i.reserved_count, c.ends_at
+                FROM flash_sale_items i JOIN flash_sale_campaigns c ON c.id = i.campaign_id
+                WHERE i.product_id = ? AND i.status = 'APPROVED' AND i.product_variant_id IS NOT NULL
+                  AND c.status = 'ACTIVE' AND c.starts_at <= ? AND c.ends_at > ?
+                ORDER BY i.flash_price, i.id""", (rs, n) -> new FlashSaleInfo.VariantOffer(rs.getLong(1),
+                        rs.getBigDecimal(2).longValue(), rs.getInt(3), rs.getInt(4),
+                        Math.max(0, rs.getInt(4) - rs.getInt(3) - rs.getInt(5)),
+                        rs.getTimestamp(6).toInstant().atZone(VN).toOffsetDateTime()),
+                productId, java.sql.Timestamp.from(clock.instant()), java.sql.Timestamp.from(clock.instant()));
+        if (offers.isEmpty()) {
+            return null;
+        }
+        FlashSaleInfo.VariantOffer first = offers.get(0);
+        int sold = offers.stream().mapToInt(FlashSaleInfo.VariantOffer::soldCount).sum();
+        int total = offers.stream().mapToInt(FlashSaleInfo.VariantOffer::totalCount).sum();
+        return new FlashSaleInfo(first.flashPrice(), sold, total, first.endsAt(), 1, first.variantId(), offers);
     }
 
     @Transactional(readOnly = true)

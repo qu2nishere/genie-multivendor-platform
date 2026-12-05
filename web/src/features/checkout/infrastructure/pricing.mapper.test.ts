@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { toPlaceOrderDto } from './checkout.mapper';
+import { fromSelectionDto, toSelectionDto, toServerPricing } from './pricing.mapper';
+import type { PreviewDto } from './shipping.dto';
+
+// Phản hồi 6.8 khi server tính voucher 3 tầng + Điểm + Flash Sale (plan C6 X08.03).
+const dto: PreviewDto = {
+  shops: [
+    {
+      shop: { id: 15, name: 'TechZone' },
+      items: [
+        {
+          cart_item_id: 7001,
+          variant_id: 101,
+          unit_price: 200_000,
+          quantity: 2,
+          line_total: 380_000,
+          shop_discount: 47_500,
+          platform_discount: 20_000,
+          coin_discount: 700,
+          flash_sale: {
+            flash_price: 180_000,
+            quantity: 1,
+            remaining: 4,
+            ends_at: '2026-12-12T02:00:00+07:00',
+          },
+          is_available: true,
+          unavailable_reason: null,
+        },
+      ],
+      subtotal: 380_000,
+      shipping_fee: 15_000,
+      base_shipping_fee: 15_000,
+      free_ship_threshold: null,
+      is_free_shipping_by_shop: false,
+      is_estimated_fee: false,
+      shop_voucher: { id: 3, code: 'TECH50', discount: 47_500 },
+      shop_discount: 47_500,
+      freeship_discount: 10_000,
+      platform_discount: 20_000,
+      coin_discount: 700,
+      total: 316_800,
+    },
+  ],
+  vouchers_applied: { platform: { id: 1, code: 'GENIE30K', discount: 20_000 }, freeship: null },
+  best_selection: {
+    is_current_best: false,
+    extra_saving: 5_000,
+    vouchers: {
+      platform_voucher_id: 5,
+      freeship_voucher_id: 2,
+      shop_vouchers: [{ shop_id: 15, voucher_id: 3 }],
+    },
+  },
+  coins: { balance: 1_000, max_usable: 156_250, applied: 700 },
+  warnings: [{ voucher_id: 9, code: 'OLD', reason: 'EXPIRED', message: 'Mã đã hết hạn.' }],
+  capped: false,
+  summary: {
+    subtotal: 380_000,
+    shipping_total: 15_000,
+    platform_discount: 20_000,
+    freeship_discount: 10_000,
+    shop_discount: 47_500,
+    coin_discount: 700,
+    grand_total: 316_800,
+    order_count: 1,
+    item_count: 1,
+  },
+};
+
+describe('pricing.mapper', () => {
+  it('đọc tổng, phân bổ theo shop / dòng, giá Flash, mã đã áp và bộ tốt nhất', () => {
+    const p = toServerPricing(dto);
+    expect(p.total).toBe(316_800);
+    expect(p.shopByShop[15]).toBe(47_500);
+    expect(p.shipCutByShop[15]).toBe(10_000);
+    expect(p.platformByItem[7001]).toBe(20_000);
+    expect(p.lineTotalByItem[7001]).toBe(380_000);
+    expect(p.flashByItem[7001].price).toBe(180_000);
+    expect(p.applied).toEqual({ platform: '1', freeship: null, shop: { 15: '3' } });
+    expect(p.best).toEqual({
+      isCurrentBest: false,
+      extraSaving: 5_000,
+      selection: { platform: '5', freeship: '2', shop: { 15: '3' } },
+    });
+    expect(p.coins).toEqual({ balance: 1_000, maxUsable: 156_250, applied: 700 });
+    expect(p.warnings[0]).toMatchObject({ voucherId: '9', reason: 'EXPIRED' });
+  });
+
+  it('lựa chọn ⇄ vouchers của API: id số, bỏ mã của mock', () => {
+    expect(
+      toSelectionDto({ platform: '1', freeship: 'FREESHIP30', shop: { 15: '3', 16: 'X' } }),
+    ).toEqual({
+      platform_voucher_id: 1,
+      freeship_voucher_id: null,
+      shop_vouchers: [{ shop_id: 15, voucher_id: 3 }],
+    });
+    expect(fromSelectionDto(null)).toEqual({ platform: null, freeship: null, shop: {} });
+  });
+
+  it('đặt hàng gửi id số khi server tính giảm giá', () => {
+    const input = {
+      cartItemIds: [7001],
+      addressId: 1,
+      vouchers: { platformId: '1', freeshipId: null, shop: [{ shopId: 15, voucherId: '3' }] },
+      useCoins: true,
+      notes: [],
+      paymentMethod: 'COD' as const,
+      returnUrl: 'http://localhost/checkout/result',
+    };
+    expect(toPlaceOrderDto(input, true, true).vouchers).toEqual({
+      platform_voucher_id: 1,
+      freeship_voucher_id: null,
+      shop_vouchers: [{ shop_id: 15, voucher_id: 3 }],
+    });
+    expect(toPlaceOrderDto(input, true, false).vouchers?.platform_voucher_id).toBe('1');
+    expect(toPlaceOrderDto(input, false).vouchers).toBeNull();
+  });
+});
