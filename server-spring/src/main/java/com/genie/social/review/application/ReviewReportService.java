@@ -63,7 +63,7 @@ public class ReviewReportService {
         try {
             saved = reports.saveAndFlush(ReviewReport.of(reviewId, userId, r, text, OffsetDateTime.now(clock)));
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(ErrorCode.REVIEW_ALREADY_REPORTED);   // hai lần bấm cùng lúc — UNIQUE (V30)
+            throw new BusinessException(ErrorCode.REVIEW_ALREADY_REPORTED);   // hai lần bấm cùng lúc — UNIQUE (V33)
         }
         return new Reported(saved.getId(), reviewId, r.name(), saved.getStatus().name());
     }

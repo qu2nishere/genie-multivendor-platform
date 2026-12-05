@@ -2,7 +2,7 @@
 // (trùng mã voucher, xóa voucher đã dùng, lên lịch chưa có SP duyệt, banner đủ 8 / ngoài miền,
 // email người nhận không tồn tại).
 import { api, getPage, request } from '@/shared/api/http';
-import { mockDelay, mockFail, paginatePage, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import type { Page } from '@/shared/api/types';
 import { isoDateVN as todayVN } from '@/shared/lib/format';
@@ -66,6 +66,8 @@ const nextId = (ids: number[]) => Math.max(0, ...ids) + 1;
 
 /** Voucher sàn còn mock không (cờ `PUBLIC_REAL_API=…,admin-vouchers` — plan 2026-11-26 voucher V07, D21). */
 export const ADMIN_VOUCHERS_MOCKED = isMocked('admin-vouchers');
+/** Admin › Flash Sale còn chạy mock không (cờ `PUBLIC_REAL_API=…,admin-flash-sales` — plan C6 D20, X09.03). */
+export const ADMIN_FLASH_MOCKED = isMocked('admin-flash-sales');
 
 // ---------- 11.14 Voucher sàn ----------
 export interface VoucherList {
@@ -184,7 +186,7 @@ export async function deletePlatformVoucher(id: number): Promise<void> {
 
 // ---------- 11.15 Flash Sale ----------
 export async function listCampaigns(): Promise<FlashCampaign[]> {
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(150);
     return flashStore.get().map((c) => toCampaign({ ...c, item_count: c.items.length }));
   }
@@ -192,7 +194,7 @@ export async function listCampaigns(): Promise<FlashCampaign[]> {
 }
 
 export async function getCampaign(id: number): Promise<FlashCampaignDetail> {
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(150);
     const c = flashStore.get().find((x) => x.id === id);
     if (!c) mockFail('GNE-SYS-4040', { status: 404 });
@@ -211,7 +213,7 @@ export async function createCampaign(f: FlashCampaignInput): Promise<number> {
     max_items_per_shop: f.maxItemsPerShop,
     registration_deadline: f.registrationDeadline,
   };
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(250);
     const rows = flashStore.get();
     const id = nextId(rows.map((x) => x.id));
@@ -232,7 +234,7 @@ function patchCampaign(
 }
 
 export async function scheduleCampaign(id: number): Promise<void> {
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(220);
     patchCampaign(id, (c) => {
       if (!c.items.some((i) => i.status === 'APPROVED')) mockFail('GNE-PRO-4224');
@@ -244,7 +246,7 @@ export async function scheduleCampaign(id: number): Promise<void> {
 }
 
 export async function endCampaign(id: number): Promise<void> {
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(220);
     patchCampaign(id, (c) => ({ ...c, status: 'ENDED' }));
     return;
@@ -257,7 +259,7 @@ export async function reviewFlashItem(
   itemId: number,
   status: Exclude<FlashItemStatus, 'PENDING'>,
 ): Promise<void> {
-  if (USE_MOCK) {
+  if (ADMIN_FLASH_MOCKED) {
     await mockDelay(180);
     patchCampaign(campaignId, (c) => {
       if (c.status !== 'DRAFT') mockFail('GNE-SYS-4090', { status: 409 });

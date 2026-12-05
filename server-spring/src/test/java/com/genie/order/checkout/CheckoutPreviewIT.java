@@ -20,9 +20,11 @@ class CheckoutPreviewIT extends CartTestSupport {
                 .contentType(MediaType.APPLICATION_JSON).content(addBody(variant, qty))).andReturn(), "$.data.item.id"));
     }
 
+    /** Gửi {@code vouchers: {}} (chọn tay, không mã) để tổng tiền không phụ thuộc voucher sàn của IT khác (C6 D2). */
     private ResultActions preview(long user, String body) throws Exception {
+        String json = body.contains("\"vouchers\"") ? body : body.replaceFirst("\\{", "{\"vouchers\":{},");
         return mvc.perform(post("/api/v1/me/checkout/preview").header(HttpHeaders.AUTHORIZATION, auth(user))
-                .contentType(MediaType.APPLICATION_JSON).content(body));
+                .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     @Test
@@ -50,7 +52,7 @@ class CheckoutPreviewIT extends CartTestSupport {
                         .value(30_000))
                 .andExpect(jsonPath("$.data.shops[0].is_estimated_fee").value(false))
                 .andExpect(jsonPath("$.data.vouchers_applied").value(Matchers.nullValue()))
-                .andExpect(jsonPath("$.data.coins").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.coins.applied").value(0))
                 .andExpect(jsonPath("$.data.summary.subtotal").value(550_000))
                 .andExpect(jsonPath("$.data.summary.shipping_total").value(45_000))
                 .andExpect(jsonPath("$.data.summary.platform_discount").value(0))

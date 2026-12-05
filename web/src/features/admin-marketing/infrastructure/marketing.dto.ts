@@ -44,13 +44,17 @@ export interface FlashCampaignDto {
   starts_at: string;
   ends_at: string;
   status: 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'ENDED';
-  item_count: number;
+  /** Danh sách có; chi tiết của API thật không có (đếm từ `items`). */
+  item_count?: number;
 }
 
 export interface FlashItemDto {
   id: number;
   product_id: number;
+  /** Biến thể đăng ký (API thật — plan C6 D14). */
+  variant_id?: number | null;
   product_name: string;
+  variant_name?: string | null;
   shop_name: string;
   reference_price: number;
   flash_price: number;

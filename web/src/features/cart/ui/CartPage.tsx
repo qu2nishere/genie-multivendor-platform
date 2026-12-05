@@ -330,6 +330,7 @@ function CartScreen({ buyVariantId }: CartPageProps) {
           ctx={pricing.ctx}
           onFound={pricing.addVoucher}
           onConfirm={pricing.setSelection}
+          serverScope={pricing.pickerScope}
         />
       )}
 

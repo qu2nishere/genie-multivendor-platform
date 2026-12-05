@@ -1,4 +1,4 @@
-// Vòng đời đơn phía người mua — hủy, hủy nhóm, đã nhận hàng, tự hoàn tất (UC-ORD-10, 11, 12; plan 2026-11-30 C5 Q1, mục 3.4)
+// Vòng đời đơn — người mua (UC-ORD-10, 11, 12; plan 2026-11-30 C5) + shop / hãng vận chuyển (UC-LOG-16, 01, 02, 03; plan C4)
 package com.genie.order.order.application;
 
 import com.genie.common.audit.AuditAction;
@@ -9,6 +9,12 @@ import com.genie.common.domain.PaymentStatus;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.security.ClientInfo;
+import com.genie.notification.admin.application.AdminInboxFacade;
+import com.genie.notification.admin.application.StaffAlertKind;
+import com.genie.notification.inbox.application.NotificationCommand;
+import com.genie.notification.inbox.application.NotificationFacade;
+import com.genie.notification.inbox.application.NotificationKind;
+import com.genie.notification.inbox.application.NotificationLink;
 import com.genie.order.checkout.application.CheckoutCompensation;
 import com.genie.order.checkout.domain.CheckoutSession;
 import com.genie.order.checkout.domain.CheckoutSessionRepository;
@@ -23,6 +29,7 @@ import com.genie.order.reservation.application.ReservationService;
 import com.genie.order.reservation.domain.StockReservation;
 import com.genie.order.reservation.domain.StockReservationRepository;
 import com.genie.order.reservation.domain.StockReservationStatus;
+import com.genie.shipping.shipment.event.ShipmentStatusChangedEvent;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -71,12 +78,15 @@ public class OrderLifecycleService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final Duration autoCompleteAfter;
+    private final NotificationFacade notifications;
+    private final AdminInboxFacade staffInbox;
 
     public OrderLifecycleService(OrderRepository orders, CheckoutSessionRepository sessions,
                                  StockReservationRepository reservations, ReservationService reservationService,
                                  OrderEscrowGateway escrow, CancellationRefunds refunds, CheckoutCompensation compensation,
                                  OrderReadFacts facts, AuditLogger audit, ApplicationEventPublisher events, Clock clock,
-                                 @Value("${genie.order.auto-complete-after:P7D}") Duration autoCompleteAfter) {
+                                 @Value("${genie.order.auto-complete-after:P7D}") Duration autoCompleteAfter,
+                                 NotificationFacade notifications, AdminInboxFacade staffInbox) {
         this.orders = orders;
         this.sessions = sessions;
         this.reservations = reservations;
@@ -89,6 +99,8 @@ public class OrderLifecycleService {
         this.events = events;
         this.clock = clock;
         this.autoCompleteAfter = autoCompleteAfter;
+        this.notifications = notifications;
+        this.staffInbox = staffInbox;
     }
 
     public Duration autoCompleteAfter() {
@@ -260,12 +272,13 @@ public class OrderLifecycleService {
         return true;
     }
 
-    /** Online {@code DELIVERED} hoặc COD {@code PAID} đã giao. */
+    /** Online {@code DELIVERED} hoặc COD {@code PAID} đã giao; hoặc đã hoàn một phần (C8 D24). */
     private static boolean completableAfterDelivery(Order o) {
         if (o.getDeliveredAt() == null) {
             return false;
         }
-        return (o.getStatus() == OrderStatus.DELIVERED && !isCod(o)) || (o.getStatus() == OrderStatus.PAID && isCod(o));
+        return (o.getStatus() == OrderStatus.DELIVERED && !isCod(o)) || (o.getStatus() == OrderStatus.PAID && isCod(o))
+                || o.getStatus() == OrderStatus.PARTIALLY_REFUNDED;   // plan C8 D24: hoàn một phần → hết hạn vẫn hoàn tất + giải ngân
     }
 
     private void completeAndRelease(Order o, CancelledBy actor, Long actorUserId, String trigger, OffsetDateTime now,
@@ -280,6 +293,221 @@ public class OrderLifecycleService {
         recordTransition(o, from, actor, actorUserId, trigger, now, client);
         events.publishEvent(new OrderCompletedEvent(o.getId(), o.getOrderCode(), o.getCustomerId(), o.getVendorId(), now,
                 trigger, true));
+    }
+
+    // ===== UC-LOG-16, UC-LOG-01 — shop xử lý đơn (plan C4 D1–D4) =====
+
+    /** Lý do shop từ chối (D2). {@code OTHER} bắt buộc ghi chú. */
+    public enum Reason { OUT_OF_STOCK, WRONG_PRICE, CANNOT_DELIVER_AREA, OTHER }
+
+    /** Shop xác nhận (D1): online {@code PAID} / COD {@code PENDING_PAYMENT} → {@code CONFIRMED}; gọi lại → 200. */
+    @Transactional
+    public void confirm(long vendorId, long id, ClientInfo client) {
+        confirm(owned(vendorId, id), false, client);
+    }
+
+    /**
+     * Sàn tự xác nhận đơn quá 24 giờ (D3) — {@code AutoConfirmOrdersJob} gọi mỗi đơn một transaction. Đơn đã đổi trạng thái
+     * (shop vừa xác nhận / hủy) hoặc chưa đủ hạn → bỏ qua.
+     */
+    @Transactional
+    public void autoConfirm(long id, OffsetDateTime cutoff) {
+        Order order = orders.lockById(id).orElse(null);
+        if (order == null || order.getStatus() != awaitingStatus(order)) {
+            return;
+        }
+        OffsetDateTime since = isCod(order) ? order.getCreatedAt() : order.getPaymentConfirmedAt();
+        if (since != null && since.isAfter(cutoff)) {
+            return;
+        }
+        confirm(order, true, ClientInfo.system());
+    }
+
+    private void confirm(Order order, boolean automatic, ClientInfo client) {
+        OrderStatus previous = order.getStatus();
+        if (previous == OrderStatus.CONFIRMED) {
+            return;
+        }
+        if (previous != awaitingStatus(order)) {
+            throw invalidStep();
+        }
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        order.confirmByVendor();
+        order.setConfirmedAt(now);
+        order.setAutoConfirmed(automatic);
+        if (automatic) {
+            recordTransition(order, previous, CancelledBy.SYSTEM, null, "AUTO_CONFIRM_24H", now, client);
+            notify(order.getVendorId(), order, "Sàn đã tự xác nhận đơn", "Đơn chờ xác nhận quá 24 giờ");
+        } else {
+            recordTransition(order, previous, CancelledBy.VENDOR, order.getVendorId(), null, now, client);
+        }
+        notify(order.getCustomerId(), order, "Shop đã xác nhận đơn hàng", "Shop đang chuẩn bị hàng cho bạn");
+    }
+
+    /**
+     * Shop từ chối (D2): từ {@code PAID} / COD {@code PENDING_PAYMENT} / {@code CONFIRMED} / {@code PREPARING} chưa bàn giao
+     * → {@code CANCELLED_BY_VENDOR}; trả hàng về kho; COD → đóng ký quỹ chưa thu; online đã trả → {@link CancellationRefunds};
+     * voucher / Điểm → {@link CheckoutCompensation#onOrderCancelled} — cùng đường hủy của khách (C5).
+     */
+    @Transactional
+    public void reject(long vendorId, long id, Reason reason, String note, ClientInfo client) {
+        Order order = owned(vendorId, id);
+        if (reason == Reason.OTHER && (note == null || note.isBlank())) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Cần ghi chú cho lý do khác.");
+        }
+        OrderStatus previous = order.getStatus();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        boolean handingOver = order.getShipmentClaimUntil() != null && order.getShipmentClaimUntil().isAfter(now);
+        boolean allowed = previous == awaitingStatus(order) || previous == OrderStatus.CONFIRMED
+                || previous == OrderStatus.PREPARING;
+        if (!allowed || handingOver || facts.hasOutboundShipment(order.getId())) {
+            throw invalidStep();
+        }
+        boolean cod = isCod(order);
+        boolean paidOnline = !cod && order.getPaymentConfirmedAt() != null;
+        String cleanNote = note == null || note.isBlank() ? null : note.strip();
+        order.cancel(OrderStatus.CANCELLED_BY_VENDOR, CancelledBy.VENDOR, reason.name(), cleanNote, now);
+        orders.save(order);
+        reservationService.returnAll(order.getId(), now);
+        if (cod) {
+            escrow.closeUnfunded(order.getId());
+        } else if (paidOnline) {
+            refunds.refund(order.getId(), order.getOrderCode(), "ORDER_CANCELLED");
+        }
+        compensation.onOrderCancelled(order.getCheckoutSessionId(), order.getCustomerId(), order.getId());
+        recordTransition(order, previous, CancelledBy.VENDOR, vendorId, reason.name(), now, client);
+        notify(order.getCustomerId(), order, "Shop đã từ chối đơn hàng",
+                reason.name() + (cleanNote == null ? "" : " — " + cleanNote));
+    }
+
+    /** Bắt đầu chuẩn bị (D4): {@code CONFIRMED} → {@code PREPARING}, hạn bàn giao {@code now + 24h}. */
+    @Transactional
+    public void prepare(long vendorId, long id, ClientInfo client) {
+        Order order = owned(vendorId, id);
+        if (order.getStatus() != OrderStatus.CONFIRMED) {
+            throw invalidStep();
+        }
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        order.startPreparing();
+        order.setShippingExpectedAt(now.plusHours(24));
+        recordTransition(order, OrderStatus.CONFIRMED, CancelledBy.VENDOR, vendorId, null, now, client);
+    }
+
+    /** Đã có vận đơn (D8): {@code PREPARING} → {@code READY_FOR_PICKUP}. Người gọi đã khóa đơn và kiểm trạng thái. */
+    @Transactional
+    public void handedOver(Order order, String trackingCode, ClientInfo client) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        order.readyForPickup();
+        order.setReadyForPickupAt(now);
+        order.setShipmentClaimUntil(null);
+        order.setGhnOrderCode(trackingCode);   // cột lịch sử tên GHN — chứa mã vận đơn của mọi hãng (ENTITY 5.2)
+        recordTransition(order, OrderStatus.PREPARING, CancelledBy.VENDOR, order.getVendorId(), null, now, client);
+        notify(order.getCustomerId(), order, "Đơn hàng đã giao cho đơn vị vận chuyển", "Mã vận đơn " + trackingCode);
+    }
+
+    // ===== UC-LOG-03 — hãng vận chuyển (plan C4 D10, D12) =====
+
+    /**
+     * Đổi đơn theo trạng thái vận đơn chiều đi — {@code OrderShipmentListener} gọi đồng bộ trong transaction webhook. Sự kiện
+     * có thể nhảy cóc (lỡ webhook lấy hàng) nên đi qua các bước trung gian hợp lệ.
+     */
+    @Transactional
+    public void applyShipmentStatus(ShipmentStatusChangedEvent event) {
+        Order order = orders.lockById(event.orderId()).orElseThrow();
+        OffsetDateTime at = event.occurredAt();
+        String next = event.status();
+        if (next.equals("AWAITING_PICKUP")) {
+            return;
+        }
+        if (next.equals("LOST")) {
+            staffInbox.raise(StaffAlertKind.SYSTEM_ALERT, "Vận đơn thất lạc",
+                    "Đơn " + order.getOrderCode() + " — vận đơn " + event.trackingCode() + " bị hãng báo thất lạc / hư hỏng."
+                            + " Liên hệ hãng và shop để xử lý.", null);
+            return;
+        }
+        if (order.getStatus() == OrderStatus.READY_FOR_PICKUP) {
+            carrierStep(order, at, next, order::startDelivering);
+            notify(order.getCustomerId(), order, "Đơn hàng đang được giao", "Hãng vận chuyển đã lấy hàng");
+        }
+        boolean retry = next.equals("OUT_FOR_DELIVERY") || next.equals("DELIVERED");
+        if (retry && order.getStatus() == OrderStatus.DELIVERY_FAILED) {
+            carrierStep(order, at, next, order::retryDelivery);
+        }
+        boolean returning = next.equals("RETURNING") || next.equals("RETURNED");
+        if ((next.equals("FAILED") || returning) && order.getStatus() == OrderStatus.DELIVERING) {
+            carrierStep(order, at, next, order::markDeliveryFailed);
+            notify(order.getCustomerId(), order, "Giao hàng chưa thành công", "Vui lòng giữ liên lạc với bưu tá");
+        }
+        if (returning && order.getStatus() == OrderStatus.DELIVERY_FAILED) {
+            carrierStep(order, at, next, order::startReturning);
+        }
+        if (next.equals("RETURNED") && order.getStatus() == OrderStatus.RETURNING) {
+            // D12: trả hàng về kho; online → hoàn tiền; COD → payment đóng ký quỹ chưa thu (EscrowOrderStatusListener)
+            carrierStep(order, at, next, order::markReturnedToVendor);
+            reservationService.returnAll(order.getId(), at);
+            if (!isCod(order)) {
+                refunds.refund(order.getId(), order.getOrderCode(), "DELIVERY_FAILED_RETURNED");
+            }
+        }
+        if (next.equals("DELIVERED") && order.getStatus() == OrderStatus.DELIVERING) {
+            carrierStep(order, at, next, () -> order.markDelivered(at));
+            notify(order.getCustomerId(), order, "Giao hàng thành công", "Vui lòng xác nhận đã nhận hàng");
+        }
+    }
+
+    /**
+     * Tiền COD đã về sàn (C4 D16): {@code DELIVERED → PAID}; đơn đang trả hàng chỉ ghi nhận tiền (plan C8 D23). {@code OrderPaymentFacade.markCodRemitted} gọi rồi phát
+     * {@code OrderPaidEvent} ({@code CodRemittedCompletionListener} hoàn tất nếu đã tới hạn — C5 Q14).
+     *
+     * @throws BusinessException {@code 409 GNE-ORD-4092} khi không phải đơn COD đã giao
+     */
+    @Transactional
+    public Order codRemitted(long id, OffsetDateTime at) {
+        Order order = orders.lockById(id).orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
+        if (!isCod(order) || !COD_REMITTABLE.contains(order.getStatus())
+                || (order.getStatus() != OrderStatus.DELIVERED && order.getDeliveredAt() == null)) {
+            throw invalidStep();
+        }
+        if (order.getStatus() == OrderStatus.DELIVERED) {
+            order.markPaid(at);
+            recordTransition(order, OrderStatus.DELIVERED, CancelledBy.SYSTEM, null, COD_REMITTED, at, ClientInfo.system());
+        } else {
+            order.recordCodCollected(at);   // plan C8 D23: đơn đang / vừa trả hàng — ghi nhận tiền, giữ trạng thái
+            orders.save(order);
+        }
+        return order;
+    }
+
+    /**
+     * Đơn COD đã giao, chưa đối soát, được nhận tiền thu hộ (C4 D16 + plan C8 D23): {@code DELIVERED}, hoặc đang có yêu cầu trả
+     * hàng ({@code RETURN_REQUESTED / RETURN_APPROVED}) / vừa đóng yêu cầu không hoàn ({@code RETURN_REJECTED → COMPLETED}).
+     */
+    public static final Set<OrderStatus> COD_REMITTABLE = Set.of(OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED,
+            OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED, OrderStatus.COMPLETED);
+
+    private void carrierStep(Order order, OffsetDateTime at, String carrierStatus, Runnable transition) {
+        OrderStatus previous = order.getStatus();
+        transition.run();
+        recordTransition(order, previous, CancelledBy.SYSTEM, null, "CARRIER_" + carrierStatus, at, ClientInfo.system());
+    }
+
+    private Order owned(long vendorId, long id) {
+        return orders.lockForVendor(id, vendorId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
+    }
+
+    /** Trạng thái "đơn mới chờ shop" (D1). */
+    private static OrderStatus awaitingStatus(Order order) {
+        return isCod(order) ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID;
+    }
+
+    static BusinessException invalidStep() {
+        return new BusinessException(ErrorCode.ORDER_CANNOT_CANCEL, "Trạng thái đơn hàng không phù hợp với thao tác này.");
+    }
+
+    private void notify(long userId, Order order, String title, String detail) {
+        notifications.send(NotificationCommand.of(userId, NotificationKind.ORDER_STATUS_CHANGED, title,
+                order.getOrderCode() + " — " + detail, NotificationLink.of("ORDER", order.getId())));
     }
 
     // ===== dùng chung =====

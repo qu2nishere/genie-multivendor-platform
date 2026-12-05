@@ -146,9 +146,12 @@
     "GNE-PRO-4222": "You don't have enough Points.",
     "GNE-PRO-4223": "Too many products or the Flash Sale registration has closed.",
     "GNE-PRO-4224": "No approved products to schedule for the Flash Sale.",
+    "GNE-SUP-4041": "Return request not found.",
     "GNE-SUP-4091": "Additional evidence has already been requested once.",
     "GNE-SUP-4092": "The 7-day window has passed or a return is already open.",
+    "GNE-SUP-4093": "This return request is not at a step that allows this action.",
     "GNE-SUP-4221": "Photo or video evidence is required.",
+    "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
     "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
     "GNE-SOC-4091": "You've already reviewed this item.",
     "GNE-SOC-4092": "The order isn't complete yet, so it can't be reviewed.",
@@ -169,6 +172,8 @@
     "GNE-VND-4222": "Auto-reply needs a message.",
     "GNE-VND-4223": "The KYC file is missing documents.",
     "GNE-VND-4224": "The reopening date must be within the next 30 days.",
+    "GNE-LOG-4091": "This order already has a waybill.",
+    "GNE-LOG-4092": "No carrier serves this route.",
     "GNE-LOG-4221": "The COD statement doesn't balance.",
     "GNE-LOG-5021": "The carrier failed to create the waybill. Please try again.",
     "GNE-LOG-5022": "GHN failed to sync the pickup address. Please try again.",
@@ -185,7 +190,11 @@
     "GNE-DB-5002": "The system is busy. Please try again in a few seconds.",
     "GNE-MINIO-5003": "The upload link expired. Please upload again.",
     "GNE-CMP-4041": "This campaign doesn't exist or has ended.",
-    "GNE-ORD-4031": "Staff / admin accounts cannot place orders — please use a personal customer account."
+    "GNE-ORD-4031": "Staff / admin accounts cannot place orders — please use a personal customer account.",
+    "GNE-PRO-4093": "You have already bought the Flash Sale slot for this product.",
+    "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
+    "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
+    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order."
   },
   "ui": {
     "close": "Close",
@@ -788,7 +797,10 @@
     "flash": {
       "title": "Flash Sale",
       "see_all": "See all",
-      "list": "Flash Sale products"
+      "list": "Flash Sale products",
+      "starts_in": "Starts in",
+      "ends_in": "Ends in",
+      "none": "No Flash Sale right now — check back soon!"
     },
     "vouchers": {
       "title": "Save vouchers, use them at checkout",
@@ -858,7 +870,8 @@
         "no_items": "No matching items in your cart",
         "min_order": "Minimum order of {amount} not reached",
         "not_active": "This voucher is not active yet"
-      }
+      },
+      "best": "Best"
     },
     "wallet": {
       "sub": "You have {count} usable voucher(s)",
@@ -1048,7 +1061,8 @@
       "hold_c": "while you pay.",
       "hold_note_a": "When you prepay with VNPay or VietQR, Genie holds your money and only pays",
       "hold_note_b": "after you receive your order.",
-      "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop."
+      "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop.",
+      "flash_price_note": "Flash price for 1 item per customer"
     },
     "gallery": {
       "zoom": "Enlarge image of {title}",
@@ -1255,7 +1269,8 @@
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
       "freeship": "Free shipping −{amount}",
-      "total": "Order total ({count} items):"
+      "total": "Order total ({count} items):",
+      "flash": "Flash Sale · 1 item at {price}"
     },
     "voucher": {
       "one_each": "Max 1 of each type",
@@ -1266,7 +1281,21 @@
       "ship_off": "{amount} off shipping",
       "extra": "A better combination saves {amount} more",
       "apply_best": "Use best combination",
-      "is_best": "You are using the best combination"
+      "is_best": "You are using the best combination",
+      "reason": {
+        "NO_MATCHING_ITEMS": "No item in this order qualifies for this voucher",
+        "MIN_ORDER_NOT_MET": "Minimum order value not reached",
+        "NOT_STARTED": "This voucher is not active yet",
+        "EXPIRED": "This voucher has expired",
+        "DISABLED": "This voucher is no longer available",
+        "OUT_OF_QUOTA": "This voucher has been fully redeemed",
+        "USER_LIMIT_REACHED": "You have used up this voucher",
+        "BUDGET_EXHAUSTED": "This voucher has run out of budget",
+        "NOT_IN_WALLET": "Coin reward voucher — must be in your Voucher Wallet",
+        "SHOP_MISMATCH": "This voucher belongs to another shop",
+        "NO_SHIPPING_FEE": "Shipping is already free for this order",
+        "STACKING_LIMIT": "Maximum discount of 85% of the item value reached"
+      }
     },
     "points": {
       "title": "Use Genie Points",
@@ -2110,6 +2139,7 @@
   },
   "seller-orders": {
     "status": {
+      "RETURNS": "Returned orders",
       "NEW": "To confirm",
       "CONFIRMED": "Confirmed",
       "PREPARING": "Preparing",
@@ -2118,6 +2148,11 @@
       "CANCELLED": "Cancelled"
     },
     "shipment": {
+      "PICKED_UP": "Picked up",
+      "FAILED": "Delivery failed",
+      "RETURNING": "Returning",
+      "RETURNED": "Returned",
+      "LOST": "Lost",
       "AWAITING_PICKUP": "Awaiting pickup",
       "IN_TRANSIT": "In transit",
       "OUT_FOR_DELIVERY": "Out for delivery",
@@ -2133,6 +2168,7 @@
     "tabs": {
       "label": "Filter orders by status",
       "ALL": "All",
+      "RETURNS": "Returned orders",
       "NEW": "New",
       "TO_PREPARE": "To prepare",
       "DELIVERING": "Delivering",
@@ -2183,6 +2219,7 @@
       }
     },
     "detail": {
+      "auto_confirmed": "Automatically confirmed",
       "title": "Order {code}",
       "loading": "Order details",
       "placed": "Placed",
@@ -2225,7 +2262,10 @@
         "AWAITING_RETURN_SHIPMENT": "Awaiting returned item",
         "REFUNDED": "Refunded",
         "SHOP_REJECTED": "Rejected by shop",
-        "DISPUTED": "Under platform review"
+        "DISPUTED": "Under platform review",
+        "APPROVED": "Refund in progress",
+        "REJECTED": "Closed",
+        "RETURN_FAILED": "Item not sent back"
       },
       "type": {
         "RETURN_AND_REFUND": "Return and refund",
@@ -3546,6 +3586,7 @@
         "FAILED": "Failed"
       },
       "manual_pending": "Awaiting manual transfer",
+      "awaiting_cod": "Awaiting COD remittance",
       "gateway": "Payment gateway",
       "bank_transfer": "Bank transfer",
       "txn": "Original transaction",
@@ -4063,6 +4104,7 @@
       },
       "result": {
         "MATCH": "Match",
+        "ALREADY_RECONCILED": "Already reconciled",
         "AMOUNT_MISMATCH": "Amount mismatch",
         "NOT_FOUND": "Shipment not found"
       },

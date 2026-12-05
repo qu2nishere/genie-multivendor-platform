@@ -24,6 +24,10 @@ export interface ShopOrderCardProps {
   estimatedShip?: boolean;
   /** Hiện nút "Chọn Voucher của Shop" (ẩn khi chưa có voucher thật — plan C2 D2). */
   vouchersOn?: boolean;
+  /** Thành tiền dòng do server tính (đã gồm 1 đơn vị giá Flash Sale) — `null` khi bộ tính chạy ở client. */
+  lineTotals?: Record<string, number> | null;
+  /** Giá Flash Sale (1 đơn vị) theo `line.key` (plan C6 X09.01). */
+  flashPrices?: Record<string, number>;
   note: string;
   onNote: (v: string) => void;
   onShopVoucher: () => void;
@@ -42,6 +46,8 @@ export function ShopOrderCard({
   freeByShop,
   estimatedShip = false,
   vouchersOn = true,
+  lineTotals = null,
+  flashPrices = {},
   note,
   onNote,
   onShopVoucher,
@@ -51,7 +57,7 @@ export function ShopOrderCard({
   const vnd = (n: number) => formatVND(n, { locale });
   const [open, setOpen] = useState(false);
   const live = group.lines.filter((l) => !dead.has(l.key));
-  const sub = live.reduce((n, l) => n + l.price * l.qty, 0);
+  const sub = live.reduce((n, l) => n + (lineTotals?.[l.key] ?? l.price * l.qty), 0);
   const platformCut = live.reduce((n, l) => n + (perLine[l.key] ?? 0), 0);
   const fee = live.length ? shipFee : 0;
   const total = Math.max(0, sub + fee - shopCut - shipCut - platformCut);
@@ -97,6 +103,12 @@ export function ShopOrderCard({
                 <p className="m-0 mt-[3px] text-xs text-muted">
                   {t('cart.line.variant', { variant: l.variantLabel })}
                 </p>
+                {!gone && flashPrices[l.key] != null && (
+                  <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-px rounded-sm bg-flash-50 text-flash-600 text-[11px] font-semibold">
+                    <Icon name="zap" size={11} />
+                    {t('checkout.order.flash', { price: vnd(flashPrices[l.key]) })}
+                  </span>
+                )}
                 {gone && (
                   <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                     <StatusBadge
@@ -213,8 +225,9 @@ export function orderTotal(
   fee: number,
   shopCut: number,
   shipCut: number,
+  lineTotals: Record<string, number> | null = null,
 ): { subtotal: number; discount: number; total: number } {
-  const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const subtotal = lines.reduce((n, l) => n + (lineTotals?.[l.key] ?? l.price * l.qty), 0);
   const discount = shopCut + shipCut + lines.reduce((n, l) => n + (perLine[l.key] ?? 0), 0);
   return { subtotal, discount, total: Math.max(0, subtotal + fee - discount) };
 }

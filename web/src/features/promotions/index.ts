@@ -1,7 +1,14 @@
 // API công khai của feature "promotions" — nơi DUY NHẤT feature khác được import.
 export type { Banner, BannerPosition, BannerState } from './domain/banner.types';
 export { localDay, bannerState, liveBanners, dealTwo, SLIDE_MS } from './domain/banner.rules';
-export type { Voucher, VoucherKind, VoucherType, VoucherStatus } from './domain/voucher.types';
+export type {
+  Voucher,
+  VoucherKind,
+  VoucherType,
+  VoucherStatus,
+  ApplicableVoucher,
+  PickerScope,
+} from './domain/voucher.types';
 export { listLiveBanners, trackBanner } from './infrastructure/banner.api';
 export {
   listMyVouchers,
@@ -60,4 +67,7 @@ export { findVoucherByCode } from './infrastructure/voucher.api';
 export { useFindVoucher } from './application/useVouchers';
 export { VoucherPicker, type VoucherPickerProps } from './ui/VoucherPicker';
 export { default as VouchersPanel } from './ui/VouchersPanel';
-export { useRemoveVoucher } from './application/useVouchers';
+export { useRemoveVoucher, useApplicableVouchers } from './application/useVouchers';
+export { listApplicableVouchers } from './infrastructure/voucher.api';
+export { FLASH_SALES_MOCKED } from './infrastructure/flash.api';
+export { getCurrentFlashSale, type CurrentFlashSale } from './ui/currentFlashSale';

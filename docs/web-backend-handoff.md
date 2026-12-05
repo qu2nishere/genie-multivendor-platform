@@ -145,15 +145,15 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listDisputes` | dispute.api.ts | `GET /admin/disputes` |
-| `resolveDispute` | dispute.api.ts | `POST /admin/disputes/{id}/resolve` |
-| `confirmReturnReceived` | dispute.api.ts | `POST /admin/disputes/{id}/confirm-return-received` |
-| `reopenDispute` | dispute.api.ts | `POST /admin/disputes/{id}/reopen` |
-| `freezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/freeze` |
-| `unfreezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/unfreeze` |
-| `syncRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/sync` |
-| `retryRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/retry` |
-| `markRefundTransferred` | dispute.api.ts | `POST /admin/refunds/{refundId}/mark-transferred` |
+| `listDisputes` | dispute.api.ts | `GET /admin/disputes` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `resolveDispute` | dispute.api.ts | `POST /admin/disputes/{id}/resolve` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `confirmReturnReceived` | dispute.api.ts | `POST /admin/disputes/{id}/confirm-return-received` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `reopenDispute` | dispute.api.ts | `POST /admin/disputes/{id}/reopen` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `freezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/freeze` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `unfreezeEscrow` | dispute.api.ts | `POST /admin/escrows/{escrowId}/unfreeze` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `syncRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/sync` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `retryRefund` | dispute.api.ts | `POST /admin/refunds/{refundId}/retry` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
+| `markRefundTransferred` | dispute.api.ts | `POST /admin/refunds/{refundId}/mark-transferred` — **đã nối** (`PUBLIC_REAL_API=admin-disputes`, plan C8) |
 
 ### `admin-finance`
 
@@ -193,12 +193,12 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `savePlatformVoucher` | marketing.api.ts | `PUT /admin/vouchers/{id}`<br>`POST /admin/vouchers` — **đã nối** |
 | `disablePlatformVoucher` | marketing.api.ts | `PATCH /admin/vouchers/{id}` — **đã nối** |
 | `deletePlatformVoucher` | marketing.api.ts | `DELETE /admin/vouchers/{id}` — **đã nối** |
-| `listCampaigns` | marketing.api.ts | `GET /admin/flash-sales` |
-| `getCampaign` | marketing.api.ts | `GET /admin/flash-sales/{id}` |
-| `createCampaign` | marketing.api.ts | `POST /admin/flash-sales` |
-| `scheduleCampaign` | marketing.api.ts | `POST /admin/flash-sales/{id}/schedule` |
-| `endCampaign` | marketing.api.ts | `POST /admin/flash-sales/{id}/end` |
-| `reviewFlashItem` | marketing.api.ts | `PATCH /admin/flash-sales/{campaignId}/items/{itemId}` |
+| `listCampaigns` | marketing.api.ts | `GET /admin/flash-sales` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
+| `getCampaign` | marketing.api.ts | `GET /admin/flash-sales/{id}` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
+| `createCampaign` | marketing.api.ts | `POST /admin/flash-sales` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
+| `scheduleCampaign` | marketing.api.ts | `POST /admin/flash-sales/{id}/schedule` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
+| `endCampaign` | marketing.api.ts | `POST /admin/flash-sales/{id}/end` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
+| `reviewFlashItem` | marketing.api.ts | `PATCH /admin/flash-sales/{campaignId}/items/{itemId}` — **đã nối** (`PUBLIC_REAL_API=admin-flash-sales`, plan C6) |
 | `listBanners` | marketing.api.ts | `GET /admin/banners` — **đã nối** (`PUBLIC_REAL_API=banner`) |
 | `saveBanner` | marketing.api.ts | `PUT /admin/banners/{id}`<br>`POST /admin/banners` — **đã nối** (`PUBLIC_REAL_API=banner`) |
 | `setBannerActive` | marketing.api.ts | `PATCH /admin/banners/{id}` — **đã nối** (`PUBLIC_REAL_API=banner`) |
@@ -303,6 +303,7 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `simulateBankTransfer` | checkout.api.ts | `POST /dev/payments/sepay/transfers` — chỉ máy dev, backend `PAYMENT_MODE=stub` |
 | `settleMockPayment` | checkout.api.ts | — (chỉ mock) |
 | `getShipPolicies` | shipping.api.ts | `POST /me/checkout/preview` — **nối ở plan C2** (`PUBLIC_REAL_API=checkout`; thay cho `shipping-policies`) |
+| `previewPricing` | shipping.api.ts | `POST /me/checkout/preview` (`vouchers`, `use_coins`) — **đã nối** (`PUBLIC_REAL_API=checkout,checkout-vouchers`, plan C6 X08): Giỏ / Thanh toán lấy số giảm, phân bổ, bộ tốt nhất, Điểm, giá Flash từ server; đặt hàng gửi id voucher số |
 
 ### `coins`
 
@@ -362,18 +363,20 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 | `listFeaturedVouchers` | voucher.api.ts | `GET /public/vouchers?featured=true` — **đã nối** (trang chủ, SSR) |
 | `saveVoucher` | voucher.api.ts | `POST /me/vouchers` — **đã nối** |
 | `listShopVouchers` | voucher.api.ts | `GET /public/vouchers?shop_id=` — **đã nối** (SSR) |
-| `findVoucherByCode` | voucher.api.ts | `POST /me/checkout/applicable-vouchers` — còn mock (UC-PRO-04, chuỗi C6) |
+| `findVoucherByCode` | voucher.api.ts | `POST /me/checkout/applicable-vouchers` (`code`) — **đã nối** (plan C6); Voucher Picker dùng `listApplicableVouchers` khi bật `checkout-vouchers` |
+| `listApplicableVouchers` | voucher.api.ts | `POST /me/checkout/applicable-vouchers` — **đã nối** (`PUBLIC_REAL_API=checkout-vouchers`, plan C6 D7) |
+| `getCurrentFlashSale` | flash.api.ts | `GET /public/flash-sales/current` — **đã nối** (`PUBLIC_REAL_API=flash-sales`, plan C6 D18; khối FLASH SALE trang chủ) |
 | `removeVoucher` | voucher.api.ts | `DELETE /me/vouchers/{id}` — **đã nối** |
 
 ### `refunds`
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listBanks` | refund.api.ts | `GET /public/banks`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
-| `createRefund` | refund.api.ts | `POST /me/refund-requests` |
-| `addEvidence` | refund.api.ts | `POST /me/refund-requests/{id}/evidence` |
-| `escalateRefund` | refund.api.ts | `POST /me/refund-requests/{id}/escalate` |
-| `acceptRejection` | refund.api.ts | `POST /me/refund-requests/{id}/accept-rejection` |
+| `listBanks` | refund.api.ts | `GET /public/banks`  — **đã nối** (`PUBLIC_REAL_API=refunds`; dùng chung danh mục của `vendor`) |
+| `createRefund` | refund.api.ts | `POST /me/refund-requests` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `addEvidence` | refund.api.ts | `POST /me/refund-requests/{id}/evidence` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `escalateRefund` | refund.api.ts | `POST /me/refund-requests/{id}/escalate` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
+| `acceptRejection` | refund.api.ts | `POST /me/refund-requests/{id}/accept-rejection` — **đã nối** (`PUBLIC_REAL_API=refunds`, plan C8) |
 
 ### `reviews`
 
@@ -431,8 +434,8 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 | `getShippingQuotes` | fulfillment.api.ts | `GET /seller/orders/{id}/shipping-quotes` |
 | `getShippingLabel` | fulfillment.api.ts | `GET /seller/orders/{id}/shipping-label` |
 | `listSellerOrders` | order.api.ts | `GET /seller/orders` |
-| `listSellerRefunds` | refund.api.ts | `GET /seller/refund-requests` |
-| `actOnRefund` | refund.api.ts | `POST /seller/refund-requests/{id}/{action}` |
+| `listSellerRefunds` | refund.api.ts | `GET /seller/refund-requests` — **đã nối** (`PUBLIC_REAL_API=seller-refunds`, plan C8) |
+| `actOnRefund` | refund.api.ts | `POST /seller/refund-requests/{id}/{action}` — **đã nối** (`PUBLIC_REAL_API=seller-refunds`, plan C8) |
 
 ### `seller-products`
 
@@ -458,10 +461,10 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 | `getVoucher` | promo.api.ts | `GET /seller/vouchers/{id}` — **đã nối** (`PUBLIC_REAL_API=seller-vouchers`) |
 | `saveVoucher` | promo.api.ts | `PUT /seller/vouchers/{id}`<br>`POST /seller/vouchers` — **đã nối** |
 | `disableVoucher` | promo.api.ts | `PATCH /seller/vouchers/{id}` — **đã nối** (Flash Sale cùng file vẫn mock — C6) |
-| `listFlashCampaigns` | promo.api.ts | `GET /seller/flash-sales` |
-| `listEligible` | promo.api.ts | `GET /seller/flash-sales/{campaignId}/eligible-products` |
-| `listFlashItems` | promo.api.ts | `GET /seller/flash-sales/{campaignId}/items` |
-| `registerFlashItem` | promo.api.ts | `POST /seller/flash-sales/{campaignId}/items` |
+| `listFlashCampaigns` | promo.api.ts | `GET /seller/flash-sales` — **đã nối** (`PUBLIC_REAL_API=seller-flash-sales`, plan C6 — đăng ký theo `variant_id`) |
+| `listEligible` | promo.api.ts | `GET /seller/flash-sales/{campaignId}/eligible-products` — **đã nối** (`PUBLIC_REAL_API=seller-flash-sales`, plan C6 — đăng ký theo `variant_id`) |
+| `listFlashItems` | promo.api.ts | `GET /seller/flash-sales/{campaignId}/items` — **đã nối** (`PUBLIC_REAL_API=seller-flash-sales`, plan C6 — đăng ký theo `variant_id`) |
+| `registerFlashItem` | promo.api.ts | `POST /seller/flash-sales/{campaignId}/items` — **đã nối** (`PUBLIC_REAL_API=seller-flash-sales`, plan C6 — đăng ký theo `variant_id`) |
 
 ### `seller-reviews`
 
@@ -504,3 +507,5 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 | `fetchFollowedShopIds` | shop.api.ts | `GET /me/following/shop-ids` — **đã nối** |
 | `setFollow` | shop.api.ts | `PUT /me/following/{shop_id}`<br>`DELETE /me/following/{shop_id}` — **đã nối** |
 
+### C4 · 2026-11-30
+`seller-orders` nối danh sách, chi tiết, xử lý đơn, báo giá, bàn giao và phiếu PDF. `cod-remittances` nối danh sách, chi tiết, tải CSV và xác nhận đối soát. Chênh lệch phí thật ở `shipment_trackings.shipping_fee_actual` cần được tính khi C3/C10 giải ngân và lập báo cáo.

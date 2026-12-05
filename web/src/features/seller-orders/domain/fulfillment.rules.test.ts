@@ -6,8 +6,11 @@ import { NEXT_STATUS, refundActions, refundHoursLeft } from './refund.rules';
 describe('fulfillment.rules', () => {
   it('thao tác theo trạng thái (chuyển NEW → CONFIRMED → PREPARING → giao hãng)', () => {
     expect(allowedActions({ status: 'NEW', shipment: null })).toEqual(['CONFIRM', 'REJECT']);
-    expect(allowedActions({ status: 'CONFIRMED', shipment: null })).toEqual(['PREPARE']);
-    expect(allowedActions({ status: 'PREPARING', shipment: null })).toEqual(['HAND_OVER']);
+    expect(allowedActions({ status: 'CONFIRMED', shipment: null })).toEqual(['PREPARE', 'REJECT']);
+    expect(allowedActions({ status: 'PREPARING', shipment: null })).toEqual([
+      'HAND_OVER',
+      'REJECT',
+    ]);
     expect(
       allowedActions({
         status: 'DELIVERING',

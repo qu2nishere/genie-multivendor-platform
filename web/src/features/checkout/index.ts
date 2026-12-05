@@ -10,7 +10,19 @@ export {
   type ShipPolicy,
 } from './domain/shipping.rules';
 export { useShipPolicies } from './application/useShipping';
-export { DISCOUNTS_ENABLED, type ShipQuoteScope } from './infrastructure/shipping.api';
+export {
+  DISCOUNTS_ENABLED,
+  SERVER_DISCOUNTS,
+  type ShipQuoteScope,
+  type PricingRequest,
+} from './infrastructure/shipping.api';
+export type {
+  ServerPricing,
+  DiscountSelection,
+  DiscountWarning,
+  AppliedVoucherRef,
+} from './domain/discount.types';
+export { useServerPricing } from './application/useServerPricing';
 export type {
   PaymentMethod,
   CheckoutSession,
@@ -28,6 +40,8 @@ export {
   isEscrowed,
   outOfStockIds,
   resultView,
+  droppedVoucherId,
+  withoutVoucher,
 } from './domain/checkout.rules';
 export {
   usePlaceOrder,

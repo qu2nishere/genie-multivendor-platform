@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  droppedVoucherId,
   hasStaleCartItems,
   holdDeadline,
   isEscrowed,
@@ -8,6 +9,7 @@ import {
   placeLabelKey,
   resultView,
   secondsLeft,
+  withoutVoucher,
 } from './checkout.rules';
 
 describe('checkout.rules', () => {
@@ -59,5 +61,12 @@ describe('checkout.rules', () => {
   it('mã đơn theo ngày Việt Nam', () => {
     expect(orderCode(new Date('2026-06-08T18:30:00Z'), 201)).toBe('TR-20260609-000201');
     expect(orderCode(new Date('2026-06-08T07:22:00Z'), 44)).toBe('TR-20260608-000044');
+  });
+
+  it('lỗi GNE-VCH-4221 → bỏ đúng voucher vừa hết hiệu lực (plan C6 D11)', () => {
+    expect(droppedVoucherId({ voucher_id: 7, reason: 'OUT_OF_QUOTA' })).toBe('7');
+    expect(droppedVoucherId(null)).toBeNull();
+    const sel = { platform: '7', freeship: '2', shop: { 15: '7', 16: '3' } };
+    expect(withoutVoucher(sel, '7')).toEqual({ platform: null, freeship: '2', shop: { 16: '3' } });
   });
 });

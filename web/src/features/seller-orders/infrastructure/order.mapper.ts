@@ -16,6 +16,10 @@ export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   })),
   total: d.grand_total,
   note: d.buyer_note,
+  autoConfirmed: d.auto_confirmed,
+  confirmedAt: d.confirmed_at,
+  readyForPickupAt: d.ready_for_pickup_at,
+  deliveredAt: d.delivered_at,
   rejectReason: d.reject_reason,
   shipment: d.shipment && {
     carrier: d.shipment.carrier,

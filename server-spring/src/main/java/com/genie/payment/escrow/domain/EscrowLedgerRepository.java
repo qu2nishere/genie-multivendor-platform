@@ -21,6 +21,11 @@ public interface EscrowLedgerRepository extends JpaRepository<EscrowLedger, Long
     @Query("SELECT e FROM EscrowLedger e WHERE e.orderId = :orderId")
     Optional<EscrowLedger> lockByOrderId(@Param("orderId") long orderId);
 
+    /** Khóa ký quỹ theo id (phong tỏa / gỡ phong tỏa — API 11.4; plan C8 D13). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM EscrowLedger e WHERE e.id = :id")
+    Optional<EscrowLedger> lockById(@Param("id") long id);
+
     /**
      * Ký quỹ tới hạn giải ngân (UC-PAY-07; plan C3 D15): {@code HELD}, {@code release_eligible_at <= now}, đơn đã
      * {@code COMPLETED} (read-model bảng orders — payment không import order..domain). Index {@code idx_escrow_ledgers_held_release}.

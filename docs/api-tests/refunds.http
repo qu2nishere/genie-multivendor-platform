@@ -1,0 +1,204 @@
+### UC-SUP-01…04 — Trả hàng & hoàn tiền: khách gửi yêu cầu, shop xử lý, sàn phân xử, hoàn VNPay / chuyển khoản tay
+### (API_SPEC 7.5–7.8, 10.4, 11.4; plan C8 U10.01). Backend profile local, PAYMENT_MODE=stub (VNPay refund giả lập thành công),
+### CARRIER_MODE=stub. Cần một đơn ĐÃ GIAO ≤ 7 ngày của khách (thanh toán VNPay hoặc COD): đặt hàng → shop xác nhận / chuẩn bị /
+### bàn giao → webhook hãng DELIVERED (docs/api-tests/shipping.http) hoặc dùng công cụ dev của C5.
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập khách — chép token vào @buyer
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "<email khách>", "password": "Genie@123" }
+
+@buyer = <access_token khách>
+@order = <id đơn đã giao>
+@item = <order_item_id của đơn — GET /me/orders/{{order}} → items[].id>
+
+### 2. Đăng nhập chủ shop của đơn — @seller
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@seller = <access_token chủ shop>
+
+### 3. Đăng nhập Admin (có HANDLE_DISPUTE) — @admin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "yen.dh@genie.example", "password": "Genie@123" }
+
+@admin = <access_token Admin>
+
+### 4. Xin link tải bằng chứng (ảnh) — PUT tệp lên upload_url rồi chép object_key vào @img (làm lại cho video → @vid)
+POST {{base}}/uploads/presigned-urls
+Authorization: Bearer {{buyer}}
+Content-Type: application/json
+
+{ "purpose": "REFUND_EVIDENCE", "content_type": "image/jpeg", "content_length": 120000 }
+
+@img = <object_key ảnh>
+@vid = <object_key video (content_type video/mp4)>
+
+### 5. SAI — thiếu video → 422 GNE-SUP-4221
+POST {{base}}/me/refund-requests
+Authorization: Bearer {{buyer}}
+Idempotency-Key: refund-demo-0
+Content-Type: application/json
+
+{ "order_id": {{order}}, "request_type": "REFUND_ONLY", "reason_code": "DAMAGED_IN_TRANSIT",
+  "items": [ { "order_item_id": {{item}}, "quantity": 1 } ],
+  "evidence": [ { "object_key": "{{img}}", "media_type": "IMAGE" } ] }
+
+### 6. SAI — số lượng vượt phần đã mua → 422 GNE-SUP-4222
+POST {{base}}/me/refund-requests
+Authorization: Bearer {{buyer}}
+Idempotency-Key: refund-demo-1
+Content-Type: application/json
+
+{ "order_id": {{order}}, "request_type": "REFUND_ONLY", "reason_code": "DAMAGED_IN_TRANSIT",
+  "items": [ { "order_item_id": {{item}}, "quantity": 99 } ],
+  "evidence": [ { "object_key": "{{img}}", "media_type": "IMAGE" }, { "object_key": "{{vid}}", "media_type": "VIDEO" } ] }
+
+### 7. ĐÚNG — gửi yêu cầu (201, REQUESTED; đơn RETURN_REQUESTED, ký quỹ DISPUTED). Đơn COD / VietQR thêm "refund_bank"
+POST {{base}}/me/refund-requests
+Authorization: Bearer {{buyer}}
+Idempotency-Key: refund-demo-2
+Content-Type: application/json
+
+{ "order_id": {{order}}, "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT",
+  "note": "Hộp móp, màn hình nứt",
+  "items": [ { "order_item_id": {{item}}, "quantity": 1 } ],
+  "evidence": [ { "object_key": "{{img}}", "media_type": "IMAGE" }, { "object_key": "{{vid}}", "media_type": "VIDEO" } ],
+  "refund_bank": { "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" } }
+
+@rr = <id yêu cầu bước 7>
+
+### 8. Gửi lại đúng Idempotency-Key → cùng yêu cầu (không tạo thêm)
+POST {{base}}/me/refund-requests
+Authorization: Bearer {{buyer}}
+Idempotency-Key: refund-demo-2
+Content-Type: application/json
+
+{ "order_id": {{order}}, "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT",
+  "items": [ { "order_item_id": {{item}}, "quantity": 1 } ],
+  "evidence": [ { "object_key": "{{img}}", "media_type": "IMAGE" }, { "object_key": "{{vid}}", "media_type": "VIDEO" } ] }
+
+### 9. SAI — yêu cầu thứ hai khi đang mở → 409 GNE-SUP-4092 (đổi Idempotency-Key)
+POST {{base}}/me/refund-requests
+Authorization: Bearer {{buyer}}
+Idempotency-Key: refund-demo-3
+Content-Type: application/json
+
+{ "order_id": {{order}}, "request_type": "REFUND_ONLY", "reason_code": "DEFECTIVE",
+  "items": [ { "order_item_id": {{item}}, "quantity": 1 } ],
+  "evidence": [ { "object_key": "{{img}}", "media_type": "IMAGE" }, { "object_key": "{{vid}}", "media_type": "VIDEO" } ] }
+
+### 10. Khách xem danh sách / chi tiết (bằng chứng là link ký 10 phút)
+GET {{base}}/me/refund-requests/{{rr}}
+Authorization: Bearer {{buyer}}
+
+### 11. Shop xem hàng chờ trả hàng
+GET {{base}}/seller/refund-requests?status=REQUESTED
+Authorization: Bearer {{seller}}
+
+### 12. Shop yêu cầu bổ sung (lần 1 → AWAITING_EVIDENCE)
+POST {{base}}/seller/refund-requests/{{rr}}/request-evidence
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "message": "Vui lòng quay rõ phần lỗi" }
+
+### 13. SAI — yêu cầu bổ sung lần 2 → 409 GNE-SUP-4091
+POST {{base}}/seller/refund-requests/{{rr}}/request-evidence
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "message": "Lần hai" }
+
+### 14. Khách bổ sung bằng chứng (→ REQUESTED, shop có lại 48 giờ) — xin thêm object_key như bước 4
+POST {{base}}/me/refund-requests/{{rr}}/evidence
+Authorization: Bearer {{buyer}}
+Content-Type: application/json
+
+{ "evidence": [ { "object_key": "<object_key mới>", "media_type": "IMAGE" } ] }
+
+### 15a. Shop đồng ý nhận lại hàng → AWAITING_RETURN_SHIPMENT + vận đơn chiều về (shipment_trackings direction RETURN)
+POST {{base}}/seller/refund-requests/{{rr}}/approve
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "resolution": "APPROVE_WITH_RETURN" }
+
+### 15b. Webhook hãng cho vận đơn RETURN (PICKED_UP rồi DELIVERED) — dùng mã vận đơn chiều về vừa tạo, xem shipping.http.
+### Hoặc shop bấm "Đã nhận hàng hoàn" → APPROVED → hoàn VNPay sau commit → REFUNDED
+POST {{base}}/seller/refund-requests/{{rr}}/confirm-return-received
+Authorization: Bearer {{seller}}
+
+### 16. (Nhánh khác) Shop từ chối → SHOP_REJECTED; khách khiếu nại → DISPUTED
+POST {{base}}/seller/refund-requests/{{rr}}/reject
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "reason": "Hàng nguyên vẹn khi giao" }
+
+###
+POST {{base}}/me/refund-requests/{{rr}}/escalate
+Authorization: Bearer {{buyer}}
+
+### 17. Admin xem hàng chờ phân xử
+GET {{base}}/admin/disputes?status=OPEN
+Authorization: Bearer {{admin}}
+
+### 18. SAI — thiếu biên bản → 422
+POST {{base}}/admin/disputes/{{rr}}/resolve
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "outcome": "REFUND_NOW" }
+
+### 19. Phán quyết: REFUND_NOW | RETURN_THEN_REFUND | DENY | CARRIER_FAULT
+POST {{base}}/admin/disputes/{{rr}}/resolve
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "outcome": "REFUND_NOW", "verdict": "Ảnh mở hộp cho thấy hàng vỡ do vận chuyển" }
+
+### 20. SAI — mở lại sau khi đã hoàn / sau DENY → 409 GNE-SUP-4093
+POST {{base}}/admin/disputes/{{rr}}/reopen
+Authorization: Bearer {{admin}}
+
+### 21. Lệnh hoàn (id = data.refund.id ở bước 19) — đồng bộ / thử lại (🔁) / xác nhận chuyển khoản tay (VietQR / COD)
+@pr = <data.refund.id>
+POST {{base}}/admin/refunds/{{pr}}/sync
+Authorization: Bearer {{admin}}
+
+###
+POST {{base}}/admin/refunds/{{pr}}/retry
+Authorization: Bearer {{admin}}
+Idempotency-Key: retry-demo-1
+
+###
+POST {{base}}/admin/refunds/{{pr}}/mark-transferred
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "bank_reference": "FT26170123456" }
+
+### 22. Đơn VietQR / COD: SePay báo tiền RA nội dung TRRF{rr} đúng số → hoàn tất (giả lập máy dev, PAYMENT_MODE=stub)
+POST {{base}}/dev/payments/sepay/transfers
+Content-Type: application/json
+
+{ "transfer_type": "out", "amount": <refund_amount>, "content": "MB chuyen tien TRRF{{rr}}" }
+
+### 23. Phong tỏa / gỡ phong tỏa ký quỹ (escrow.id ở bước 17); đã giải ngân / hoàn → 409 GNE-PAY-4093
+@escrow = <data.escrow.id>
+POST {{base}}/admin/escrows/{{escrow}}/freeze
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "reason": "Nghi gian lận" }
+
+###
+POST {{base}}/admin/escrows/{{escrow}}/unfreeze
+Authorization: Bearer {{admin}}

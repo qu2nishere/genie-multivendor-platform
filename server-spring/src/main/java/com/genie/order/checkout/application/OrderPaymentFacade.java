@@ -10,6 +10,7 @@ import com.genie.common.security.ClientInfo;
 import com.genie.order.checkout.domain.CheckoutSession;
 import com.genie.order.checkout.domain.CheckoutSessionRepository;
 import com.genie.order.checkout.domain.SessionStatus;
+import com.genie.order.order.application.OrderLifecycleService;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderItemRepository;
 import com.genie.order.order.domain.OrderRepository;
@@ -67,21 +68,26 @@ public class OrderPaymentFacade {
     private final CheckoutSessionRepository sessions;
     private final StockReservationRepository reservations;
     private final ReservationService reservationService;
+    private final FlashSaleReservations flashSales;
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
+    private final OrderLifecycleService lifecycle;
 
     public OrderPaymentFacade(OrderRepository orders, OrderItemRepository items, CheckoutSessionRepository sessions,
                               StockReservationRepository reservations, ReservationService reservationService,
-                              AuditLogger audit, ApplicationEventPublisher events, ObjectMapper json) {
+                              FlashSaleReservations flashSales, AuditLogger audit, ApplicationEventPublisher events,
+                              ObjectMapper json, OrderLifecycleService lifecycle) {
         this.orders = orders;
         this.items = items;
         this.sessions = sessions;
         this.reservations = reservations;
         this.reservationService = reservationService;
+        this.flashSales = flashSales;
         this.audit = audit;
         this.events = events;
         this.json = json;
+        this.lifecycle = lifecycle;
     }
 
     /** Thông tin phiên để thanh toán (rỗng khi không có). */
@@ -118,6 +124,7 @@ public class OrderPaymentFacade {
             return new SessionPaid(PaidResult.LATE, s.getUserId(), moneyOf(ids));
         }
         reservationService.confirmAll(held);
+        flashSales.confirm(sessionId);   // suất Flash Sale đang giữ → đã bán (plan C6 D17)
         for (Order o : list) {
             o.markPaid(now);
             orders.save(o);
@@ -208,6 +215,20 @@ public class OrderPaymentFacade {
             // ảnh chụp hỏng → coi như shop không chịu ship (ký quỹ vẫn cân — chỉ thiếu phần trừ của shop)
         }
         return out;
+    }
+
+    /**
+     * Hãng đã chuyển tiền thu hộ, Staff đối soát xong (UC-LOG-03 luồng phụ; plan C4 D16): {@code DELIVERED → PAID} qua
+     * {@code OrderLifecycleService} (audit + {@code OrderStatusChangedEvent}) rồi phát {@link OrderPaidEvent} nguồn COD
+     * (C5 D7 nghe để hoàn tất ngay khi khách đã xác nhận / quá 7 ngày).
+     *
+     * @throws com.genie.common.error.BusinessException {@code 409 GNE-ORD-4092} khi không phải đơn COD đã giao
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markCodRemitted(long id, OffsetDateTime at) {
+        Order order = lifecycle.codRemitted(id, at);
+        events.publishEvent(new OrderPaidEvent(id, order.getOrderCode(), order.getCheckoutSessionId(),
+                order.getCustomerId(), order.getVendorId(), "COD", at));
     }
 
     static long money(BigDecimal v) {

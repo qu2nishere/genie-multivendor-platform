@@ -83,7 +83,14 @@ export interface ProductDetailApiDto {
   sold_count: number;
   is_pre_order: boolean;
   pre_order_days: number | null;
-  flash_sale: { flash_price: number; sold_count: number; total_count: number } | null;
+  flash_sale: {
+    flash_price: number;
+    sold_count: number;
+    total_count: number;
+    ends_at?: string;
+    per_user_limit?: number;
+    variant_id?: number;
+  } | null;
   option_groups: { name: string; values: { value: string; image_url: string | null }[] }[];
   variants: { id: number; options: string[]; price: number; stock: number }[];
   specs: { name: string; value: string }[];
