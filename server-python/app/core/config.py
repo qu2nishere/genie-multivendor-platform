@@ -39,6 +39,18 @@ class Settings(BaseSettings):
     callback_timeout_s: float = 5.0
     pipeline_version: str = "kyc-1.0.0"
 
+    # ===== Cảm xúc đánh giá PhoBERT (UC-AI-07; plan cảm xúc đánh giá D2, D5, D6, D7, D10) =====
+    # Tệp trong MODELS_DIR (scripts/fetch-models.sh / scripts/export_sentiment_onnx.py) — thiếu → /sentiment trả 503
+    sentiment_model_file: str = "phobert-sentiment-v1.onnx"  # FP32 — INT8 lệch nhãn 5,86 % (D3)
+    sentiment_tokenizer_dir: str = "phobert-sentiment-v1-tokenizer"
+    sentiment_labels_file: str = "phobert-sentiment-v1-labels.json"
+    sentiment_model_name: str = "phobert-sentiment-v1"  # ghi vào aspect_sentiment_json.model ở backend
+    sentiment_max_tokens: int = 256
+    sentiment_batch_size: int = 16  # số câu mỗi lần chạy mô hình
+    sentiment_queue_size: int = 1000  # đầy → 429
+    sentiment_threads: int = 0  # luồng ONNX Runtime; 0 = nửa số lõi
+    sentiment_callback_retries: int = 3  # gọi lại backend: chờ 1 / 4 / 16 giây (D7)
+
     def allowed_hosts(self) -> list[str]:
         return [h.strip().lower() for h in self.storage_allowed_hosts.split(",") if h.strip()]
 

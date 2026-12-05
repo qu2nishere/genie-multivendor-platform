@@ -71,13 +71,13 @@
 - [x] **Z02.01** `preprocess.py` (N1, D9)
 - [-] **Z02.02** `resources/sentiment/teencode.tsv` chép từ lúc huấn luyện.
 - [x] **Z02.03** Test
-- [ ] **Z02.C1** 🔖 COMMIT `feat(ai-worker): preprocess vietnamese reviews exactly as in phobert training` · hash: `…`
+- [x] **Z02.C1** 🔖 COMMIT `feat(ai-worker): preprocess vietnamese reviews exactly as in phobert training` · hash: `65d5b75c`
 
 ## Z03 — Mô hình & suy luận
 
-- [ ] **Z03.01** `model.py`
-- [ ] **Z03.02** `main.py` lifespan nạp mô hình (thiếu tệp → trạng thái `missing`, không làm sập KYC
-- [ ] **Z03.03** Test
+- [x] **Z03.01** `model.py`
+- [x] **Z03.02** `main.py` lifespan nạp mô hình (thiếu tệp → trạng thái `missing`, không làm sập KYC
+- [x] **Z03.03** Test
 - [ ] **Z03.C1** 🔖 COMMIT `feat(ai-worker): load the phobert sentiment onnx model once at startup` · hash: `…`
 
 ## Z04 — API & gọi lại backend
