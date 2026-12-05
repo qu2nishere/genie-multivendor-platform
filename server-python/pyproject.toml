@@ -28,6 +28,10 @@ dev = [
     "respx>=0.21",
     "qrcode>=7.4",              # dựng thẻ mẫu cho test (N10)
 ]
+eval = [
+    "pandas>=2.2",              # scripts/eval_sentiment.py tải tập kiểm thử công khai (plan cảm xúc đánh giá D8)
+    "pyarrow>=17",
+]
 
 [build-system]
 requires = ["setuptools>=75"]

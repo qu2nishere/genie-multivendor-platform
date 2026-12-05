@@ -86,12 +86,12 @@
 - [x] **Z04.02** `queue.py` (hàng đợi giới hạn, một luồng suy luận theo lô) + `service.py` điều phối.
 - [x] **Z04.03** `callback.py`
 - [x] **Z04.04** Test
-- [ ] **Z04.C1** 🔖 COMMIT `feat(ai-worker): accept review sentiment jobs and call back the backend` · hash: `…`
+- [x] **Z04.C1** 🔖 COMMIT `feat(ai-worker): accept review sentiment jobs and call back the backend` · hash: `e901b208`
 
 ## Z05 — Đo chất lượng
 
-- [ ] **Z05.01** `scripts/eval_sentiment.py` (D8)
-- [ ] **Z05.02** Ghi kết quả vào `server-python/README.md` (bảng: mô hình, F1, p95, CPU máy đo) + đoạn tóm tắt cho báo cáo TLCN.
+- [x] **Z05.01** `scripts/eval_sentiment.py` (D8)
+- [x] **Z05.02** Ghi kết quả vào `server-python/README.md` (bảng: mô hình, F1, p95, CPU máy đo) + đoạn tóm tắt cho báo cáo TLCN.
 - [ ] **Z05.C1** 🔖 COMMIT `docs(ai-worker): record sentiment model accuracy and latency` · hash: `…`
 
 ## Z06 — Triển khai
