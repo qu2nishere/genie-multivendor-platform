@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c7-reviews` (R00–R04) → `feature/c7-review-moderation` (R05) → `feature/c7-sentiment-backend` (R06–R09) |
 | **Phụ trách** | **Thien211105** (`git config user.name`) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-05 — **xong 56 / 56**; 3 PR #138, #139, #140 đã merge vào `develop` (UC-AI-07 còn chờ AI Worker plan [6]) |
+| **Cập nhật gần nhất** | 2026-12-05 — **xong 56 / 56**; 3 PR #138, #139, #140 đã merge vào `develop` · UC-AI-07 ✅ khi plan [6] xong (PR #142, #143) — **chuỗi C7 xong 4 / 4** |
 
 **Cách dùng**
 
@@ -156,7 +156,7 @@
 | R06 | Cổng `./mvnw verify` toàn bộ 2026-12-03: 373 unit + 590 IT xanh (gồm `ModuleBoundaryTest` với cạnh mới `promotion → social`, `SchemaValidationIT`, `SeedDataIT`) |
 | R07 | `npm run verify` xanh. Thêm khối "Xu hướng theo tuần" + "5 sản phẩm nhiều đánh giá tiêu cực" ở Phân tích; nhãn "AI: …" + "Đã bị ẩn" ở Seller › Đánh giá; mã lý do báo cáo web `FAKE_BUYER` → `FAKE_PURCHASE` (theo API); luật chặn SĐT của web chép đúng backend |
 | R08.01 | **Không** seed đánh giá (N2) — dữ liệu chạy thật tạo bằng luồng thật |
-| R08.04 | Chạy thật 2026-12-03 (Playwright + hệ thống thật, CSDL riêng `genie_c7`): 21 / 22 ca Đạt, chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6. TC-C7-20 (AI Worker PhoBERT thật) chờ plan [6] → UC-AI-07 ô *Chạy* `◐` |
+| R08.04 | Chạy thật 2026-12-03 (Playwright + hệ thống thật, CSDL riêng `genie_c7`): 21 / 22 ca Đạt, chi tiết `docs/kiem-thu/kich-ban-2026-11-28-c7.md` mục 6. TC-C7-20 (AI Worker PhoBERT thật) chờ plan [6] → UC-AI-07 ô *Chạy* `◐` → **2026-12-05 đạt** cùng AI Worker thật (plan [6], `AI_WORKER_MODE=http`) → ☑ |
 
 ## Nhật ký
 
@@ -171,3 +171,4 @@
 | 2026-12-03 | R08: reviews.http, kịch bản C7, chạy thật Playwright 21 / 22 ca đạt; sửa số đếm tab "Cần chú ý" | `139f51c`, `acdb106` |
 | 2026-12-05 | R09: tick 4 UC ở CHECKLIST (40 → 43 ✅), BAO_CAO, Excel (cột S / U / AA + sheet Thành viên), Usecase.md, handoff, README ngày | commit R09.C1 (`feature/c7-sentiment-backend`) |
 | 2026-12-05 | R09.08: merge `develop` (C4 / C6 / C8) vào 3 nhánh — migration đổi `V30` → `V33`, chép lại CHECK của `V32`; `./mvnw clean verify` 474 unit + 645 IT xanh, `npm run verify` xanh; mở và merge 3 PR xếp chồng vào `develop` (CI xanh) | PR #138, #139, #140 |
+| 2026-12-05 | Plan [6] AI Worker cảm xúc xong (PR #142, #143): TC-C7-20 đạt với AI Worker thật → UC-AI-07 ✅, chuỗi C7 xong 4 / 4 | PR #142, #143 |
