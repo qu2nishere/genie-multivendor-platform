@@ -68,6 +68,25 @@ public class Notification {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo thông báo
+
+    // ===== Outbox email (channel = EMAIL — plan 2026-12-06 C11 D2, V34); dòng IN_APP để NULL =====
+
+    @Column(length = 50)
+    private String templateKey;               // NULLABLE — MailTemplate.name(): mẫu thật của email
+
+    @Column(length = 255)
+    private String recipientEmail;            // NULLABLE — email người nhận chụp lúc xếp hàng
+
+    @Column(length = 5)
+    private String locale;                    // NULLABLE — vi / en
+
+    private OffsetDateTime nextAttemptAt;     // NULLABLE — lần gửi kế tiếp / hạn thuê khi đang gửi; NULL = không gửi nữa
+
+    @Column(length = 500)
+    private String lastError;                 // NULLABLE — lỗi SMTP gần nhất
+
+    @Column(length = 200)
+    private String dedupeKey;                 // NULLABLE — khóa chống gửi trùng mẫu "một lần"
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -75,12 +94,19 @@ public class Notification {
     public void markSent(OffsetDateTime now) {
         this.deliveryStatus = NotificationDeliveryStatus.SENT;
         this.sentAt = now;
+        this.nextAttemptAt = null;
+        this.lastError = null;
     }
 
-    /** Gửi lỗi — tăng retryCount, @Scheduled thử lại tối đa 3 lần — UC-NOT-03 */
-    public void markFailed() {
-        this.retryCount += 1;
+    /**
+     * Gửi lỗi — tăng retryCount (NULL coi như 0), ghi lỗi cuối; {@code nextAttemptAt} = lần thử kế, {@code null} = hết
+     * lượt (sau 1 lần gửi đầu + 3 lần gửi lại) — UC-NOT-03 b5, plan C11 D5.
+     */
+    public void markFailed(String error, OffsetDateTime nextAttemptAt) {
+        this.retryCount = (this.retryCount == null ? 0 : this.retryCount) + 1;
         this.deliveryStatus = NotificationDeliveryStatus.FAILED;
+        this.lastError = error == null || error.length() <= 500 ? error : error.substring(0, 500);
+        this.nextAttemptAt = nextAttemptAt;
     }
 
     /** Người dùng đã đọc — UC-NOT-01 */
