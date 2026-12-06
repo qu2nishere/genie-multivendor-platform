@@ -1731,7 +1731,7 @@ UC-VND-08 · **Màn hình:** Tổng quan (Việc cần làm, Doanh thu 7 ngày /
 Tỉ lệ chuyển đổi = `count / visits`, client tự chia. Bảng "Đơn hàng gần đây": `GET /seller/orders?size=5`.
 
 Luật (plan C10 D5, D9 — mốc giờ Việt Nam):
-- `work_queue`: `orders_to_confirm` = tab *Chờ xác nhận* của 10.3 (online `PAID` chưa giao + COD `PENDING_PAYMENT`); `orders_to_prepare` = `CONFIRMED` + `PREPARING`; `orders_delivery_failed` = `DELIVERY_FAILED`; `return_requests` = yêu cầu `REQUESTED` / `AWAITING_EVIDENCE` chờ shop, `nearest_deadline_at` = hạn phản hồi sớm nhất; `unread_chats` = Σ tin chưa đọc phía shop.
+- `work_queue`: `orders_to_confirm` = tab *Chờ xác nhận* của 10.3 (online `PAID` chưa giao + COD `PENDING_PAYMENT`); `orders_to_prepare` = `CONFIRMED` + `PREPARING`; `orders_delivery_failed` = `DELIVERY_FAILED`; `return_requests` = yêu cầu `REQUESTED` chờ shop phản hồi, `nearest_deadline_at` = hạn phản hồi sớm nhất; `unread_chats` = Σ tin chưa đọc phía shop.
 - `money`: `available` = số dư ví − tiền đang rút; `held` = Σ tiền shop nhận (`net_amount`) của ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `pending_withdrawal`; `cod_pending` = Σ `net_amount` ký quỹ COD `PENDING_FUNDING` (cùng công thức `GET /seller/wallet`).
 - `orders_30d`: 30 ngày gần nhất (gồm hôm nay) so 30 ngày liền trước — đơn và `outcomes` theo định nghĩa ở 10.9.
 - `products`: số sản phẩm theo trạng thái (không tính `DELETED`).
