@@ -50,6 +50,11 @@ public interface VendorProfileRepository extends JpaRepository<VendorProfile, Lo
             + "ORDER BY kyc_submitted_at LIMIT 100 FOR UPDATE SKIP LOCKED", nativeQuery = true)
     List<VendorProfile> findStuckAiProcessing(@Param("before") OffsetDateTime before);
 
+    /** Shop đã tới ngày mở lại sau tạm nghỉ (UC-VND-19 b4; plan C10 D4) — khóa bỏ qua dòng đang bận. */
+    @Query(value = "SELECT * FROM vendor_profiles WHERE vacation_ends_at <= :now ORDER BY vacation_ends_at LIMIT :limit "
+            + "FOR UPDATE SKIP LOCKED", nativeQuery = true)
+    List<VendorProfile> lockVacationsEndedBefore(@Param("now") OffsetDateTime now, @Param("limit") int limit);
+
     /** Yêu cầu bổ sung quá hạn 7 ngày; dùng {@code idx_vendor_profiles_supplement_deadline}. */
     @Query(value = "SELECT * FROM vendor_profiles WHERE kyc_status = 'SUPPLEMENT_REQUESTED' "
             + "AND kyc_supplement_deadline_at < :now ORDER BY kyc_supplement_deadline_at LIMIT 100 "

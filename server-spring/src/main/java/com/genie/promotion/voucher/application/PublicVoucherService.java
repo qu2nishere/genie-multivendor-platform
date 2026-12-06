@@ -32,6 +32,9 @@ public class PublicVoucherService {
     static final int MAX_FEATURED = 12;
     static final int MAX_CODES = 20;
     private static final String LIVE = "(" + VoucherStatusSql.ACTIVE + " OR " + VoucherStatusSql.SCHEDULED + ")";
+    /** Voucher của shop đang tạm nghỉ tạm ẩn (UC-VND-19 b3; plan C10 D3b) — voucher sàn ({@code vendor_id} null) không bị ảnh hưởng. */
+    static final String NOT_ON_VACATION = "NOT EXISTS (SELECT 1 FROM vendor_profiles vv WHERE vv.user_id = v.vendor_id "
+            + "AND vv.vacation_starts_at <= :now AND (vv.vacation_ends_at IS NULL OR vv.vacation_ends_at > :now))";
 
     private final NamedParameterJdbcTemplate jdbc;
     private final VoucherRepository vouchers;
@@ -108,7 +111,7 @@ public class PublicVoucherService {
 
     private List<Long> shopIds(long ownerId, OffsetDateTime now) {
         return jdbc.queryForList("SELECT v.id FROM vouchers v WHERE v.type = 'SHOP' AND v.vendor_id = :vid AND " + LIVE
-                + " ORDER BY v.valid_from ASC, v.valid_to ASC, v.id DESC LIMIT 50", params(now).addValue("vid", ownerId),
+                + " AND " + NOT_ON_VACATION + " ORDER BY v.valid_from ASC, v.valid_to ASC, v.id DESC LIMIT 50", params(now).addValue("vid", ownerId),
                 Long.class);
     }
 
@@ -116,7 +119,7 @@ public class PublicVoucherService {
         List<Long> found = jdbc.queryForList("SELECT v.id FROM vouchers v WHERE upper(v.code) IN (:codes) AND " + LIVE
                 + " AND upper(v.code) NOT IN (:coin) AND (v.vendor_id IS NULL OR EXISTS (SELECT 1 FROM vendor_profiles vp "
                 + "JOIN users u ON u.id = vp.user_id WHERE vp.user_id = v.vendor_id AND vp.kyc_status = 'VERIFIED' "
-                + "AND u.status = 'ACTIVE')) ORDER BY v.priority DESC, v.id", params(now).addValue("codes", codes), Long.class);
+                + "AND u.status = 'ACTIVE')) AND " + NOT_ON_VACATION + " ORDER BY v.priority DESC, v.id", params(now).addValue("codes", codes), Long.class);
         return found;
     }
 

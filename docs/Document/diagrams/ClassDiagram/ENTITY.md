@@ -8116,7 +8116,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ clearPayoutAccount(): void` *(V20)* | Xóa tài khoản nhận tiền | UC-VND-07 |
 |  | `+ applyRating(newAvg: BigDecimal, newCount: int): void` | Cập nhật điểm đánh giá shop khi có đánh giá mới / bị ẩn | UC-CAT-16 |
 |  | `+ isPreferredShop(): boolean` | Huy hiệu "Shop Yêu Thích": điểm ≥ 4.5, đủ 20 đánh giá và phản hồi chat ≥ 80% | UC-CAT-16 |
-|  | `+ startVacation(from: OffsetDateTime, until: OffsetDateTime, message: String, now: OffsetDateTime): void` | Bật chế độ tạm nghỉ (Service kiểm tra không còn đơn CONFIRMED/PREPARING chưa bàn giao) | UC-VND-19 |
+|  | `+ startVacation(from: OffsetDateTime, until: OffsetDateTime, message: String, now: OffsetDateTime): void` | Bật chế độ tạm nghỉ — `VacationService` kiểm đơn chưa bàn giao qua cổng `VacationOrderGuard` (module order cài: COD `PENDING_PAYMENT`, `PAID` chưa giao, `CONFIRMED`, `PREPARING`) trong cùng transaction; tối đa 30 ngày (plan C10 D1–D2) | UC-VND-19 |
 |  | `+ endVacation(): void` | Kết thúc tạm nghỉ (shop chủ động hoặc Cron khi tới vacationEndsAt) | UC-VND-19 |
 |  | `+ isOnVacation(now: OffsetDateTime): boolean` | Đang tạm nghỉ: chặn đặt mua sản phẩm của shop, chat tự động trả vacationMessage | UC-VND-19 |
 

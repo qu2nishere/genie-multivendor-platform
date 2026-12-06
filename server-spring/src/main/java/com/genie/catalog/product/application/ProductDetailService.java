@@ -67,6 +67,11 @@ public class ProductDetailService {
         cache.evict(cacheKey(productId));
     }
 
+    /** Xóa cache trang chi tiết mọi sản phẩm của một shop — shop bật / tắt tạm nghỉ (UC-VND-19; plan C10 D4). */
+    public void evictVendor(long vendorUserId) {
+        jdbc.queryForList("SELECT id FROM products WHERE vendor_id = ?", Long.class, vendorUserId).forEach(this::evict);
+    }
+
     @Transactional(readOnly = true)
     public ProductDetailView detail(long id) {
         ProductSnapshot s = snapshot(id);
