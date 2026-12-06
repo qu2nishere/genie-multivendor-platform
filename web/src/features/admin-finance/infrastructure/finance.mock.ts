@@ -51,7 +51,7 @@ export const ledgerStore = mockState<LedgerEntryDto[]>('admin.ledger', () => [
     '2026-06-08T14:22:07',
     'COMMISSION',
     'TR-20260608-000141',
-    'PLATFORM_REVENUE',
+    'COMMISSION_REVENUE',
     null,
     38900,
   ),
@@ -78,11 +78,11 @@ export const ledgerStore = mockState<LedgerEntryDto[]>('admin.ledger', () => [
     '2026-06-07T18:46:12',
     'PAYOUT_ACCRUE',
     'WALLET·techzone',
-    'SELLER_PAYABLE',
+    'VENDOR_PAYABLE',
     null,
     1245000,
   ),
-  e(100477, '2026-06-06T16:30:41', 'PAYOUT_SETTLE', 'PAYOUT-0008', 'SELLER_PAYABLE', 3400000, null),
+  e(100477, '2026-06-06T16:30:41', 'PAYOUT_SETTLE', 'PAYOUT-0008', 'VENDOR_PAYABLE', 3400000, null),
   e(100476, '2026-06-06T08:15:33', 'REFUND', 'RFN-0229', 'ESCROW_LIABILITY', 389000, null),
 ]);
 

@@ -1,7 +1,7 @@
 // Cài đặt Shop (API_SPEC 10.11): GET / PATCH /seller/settings, PUT /seller/pickup-address, tài khoản nhận tiền
 // (xác minh chính chủ → PUT 🔐 / DELETE 🔐), chế độ nghỉ (PUT / DELETE /seller/vacation), GET /public/banks.
 // API thật khi PUBLIC_REAL_API có `vendor` (K11.04; kho lấy hàng GHN nối 2026-11-25 — K07.07). Chế độ nghỉ
-// (cờ `vacation` — cụm khác, D14) vẫn mock.
+// dùng cờ riêng `vacation` (backend C10 — UC-VND-19).
 // Mock: dữ liệu prototype Settings; tên trên CCCD "Đặng Quốc Huy"; OTP 123456; còn đơn chưa bàn giao →
 // không bật được chế độ nghỉ (lấy từ kho đơn dùng chung).
 import { api } from '@/shared/api/http';
@@ -347,7 +347,7 @@ export async function startVacation(endsAt: string, message: string): Promise<vo
     await mockDelay(300);
     const pending = mockPendingOrders();
     if (pending.length)
-      mockFail('GNE-VND-4092', { details: { pending_order_codes: pending.join(', ') } });
+      mockFail('GNE-VND-4092', { details: { pending_order_codes: pending.slice(0, 20) } });
     db.set({ ...db.get(), vacation: { ends_at: `${endsAt}T00:00:00+07:00`, message } });
     return;
   }

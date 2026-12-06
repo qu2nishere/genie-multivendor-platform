@@ -16,6 +16,7 @@ import {
   getCodRemittance,
   getCommission,
   getWithdrawalTransfer,
+  exportLedger,
   listAllLedger,
   listCodRemittances,
   listLedger,
@@ -72,7 +73,7 @@ export const useLedger = (f: LedgerQuery) =>
     getNextPageParam: (last) => (last.has_more ? last.next_cursor : null),
     placeholderData: keepPreviousData,
   });
-export { listAllLedger };
+export { exportLedger, listAllLedger };
 
 // Đối soát COD
 export const useCodRemittances = () =>

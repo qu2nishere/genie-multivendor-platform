@@ -286,9 +286,11 @@ export default function StatsPage() {
                             style={{ width: `${(s.share / max) * 100}%` }}
                           />
                         </div>
-                        <div className="dash-sub mt-[3px]">
-                          {t('seller-analytics.sources.conversion', { rate: pct(s.conversion) })}
-                        </div>
+                        {s.conversion !== null && (
+                          <div className="dash-sub mt-[3px]">
+                            {t('seller-analytics.sources.conversion', { rate: pct(s.conversion) })}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

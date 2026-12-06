@@ -1,7 +1,7 @@
 // Tài chính sàn (API_SPEC 11.6–11.9). Mock: lệnh rút / phiên COD ghi kho dùng chung (huy hiệu nav,
 // Tổng quan đổi theo); duyệt chi xong ghi bút toán PAYOUT_SETTLE, đối soát xong ghi ESCROW_IN vào sổ cái.
 import { ApiError } from '@/shared/api/errors';
-import { api, getPage, request } from '@/shared/api/http';
+import { api, getPage, request, requestBlob } from '@/shared/api/http';
 import { mockDelay, mockFail, paginateCursor, USE_MOCK } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import {
@@ -159,7 +159,7 @@ export async function completeWithdrawal(id: number, bankReference: string): Pro
       {
         event_type: 'PAYOUT_SETTLE',
         reference: w.code,
-        account: 'SELLER_PAYABLE',
+        account: 'VENDOR_PAYABLE',
         debit: w.amount,
         credit: null,
       },
@@ -224,6 +224,8 @@ export interface LedgerQuery {
 }
 
 const LEDGER_LIMIT = 50;
+/** Cờ `ledger` (plan C10 Q05) — `GET /admin/ledger-entries` + `/export`. */
+const LEDGER_MOCK = isMocked('ledger');
 
 export async function listLedger(
   f: LedgerQuery,
@@ -231,7 +233,7 @@ export async function listLedger(
 ): Promise<CursorPage<LedgerEntry>> {
   const keep = (rows: LedgerEntryDto[]) =>
     rows.map(toLedgerEntry).filter((x): x is LedgerEntry => x !== null);
-  if (USE_MOCK) {
+  if (LEDGER_MOCK) {
     await mockDelay(180);
     const needle = f.q?.trim().toLowerCase() ?? '';
     const rows = ledgerStore
@@ -264,6 +266,25 @@ export async function listAllLedger(f: LedgerQuery): Promise<LedgerEntry[]> {
     cursor = page.next_cursor;
   }
   return out;
+}
+
+/**
+ * Xuất sổ cái: API thật trả CSV do server sinh (`GET /admin/ledger-entries/export`, tối đa 100.000 dòng — `truncated` khi
+ * bị cắt); mock trả `null` để màn tự dựng CSV từ {@link listAllLedger}.
+ */
+export async function exportLedger(
+  f: LedgerQuery,
+): Promise<{ blob: Blob; fileName: string; truncated: boolean } | null> {
+  if (LEDGER_MOCK) return null;
+  const file = await requestBlob('/admin/ledger-entries/export', {
+    query: { event_type: f.eventType, q: f.q?.trim() || undefined },
+    timeout: 60_000,
+  });
+  return {
+    blob: file.blob,
+    fileName: file.fileName ?? 'so-cai-tai-chinh.csv',
+    truncated: file.headers.get('X-Truncated') === 'true',
+  };
 }
 
 // ---------- 11.7 Đối soát COD ----------

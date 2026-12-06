@@ -37,7 +37,12 @@ import {
   useStartVacation,
   useVerifyPayout,
 } from '../application/useSettings';
-import { autoReplyValid, toggleCarrier, vacationRange } from '../domain/settings.rules';
+import {
+  autoReplyValid,
+  pendingOrderCodes,
+  toggleCarrier,
+  vacationRange,
+} from '../domain/settings.rules';
 import {
   CARRIERS,
   type CarrierCode,
@@ -277,11 +282,7 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
                     },
                     onError: (e) => {
                       if (isApiError(e) && e.code === 'GNE-VND-4092')
-                        setPending(
-                          String(e.details.pending_order_codes ?? '')
-                            .split(', ')
-                            .filter(Boolean),
-                        );
+                        setPending(pendingOrderCodes(e.details.pending_order_codes));
                       else toast.error(errorMessage(e, t));
                     },
                   },

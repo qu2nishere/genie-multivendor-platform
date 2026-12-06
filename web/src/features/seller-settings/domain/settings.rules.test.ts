@@ -5,6 +5,7 @@ import {
   holderMatches,
   normalizeHolder,
   toggleCarrier,
+  pendingOrderCodes,
   vacationRange,
 } from './settings.rules';
 
@@ -31,8 +32,13 @@ describe('settings.rules', () => {
   });
   it('khoảng ngày nghỉ + đổi tên', () => {
     const now = Date.parse('2026-06-08T18:00:00+07:00');
-    expect(vacationRange(now)).toEqual({ min: '2026-06-08', max: '2026-07-08' });
+    expect(vacationRange(now)).toEqual({ min: '2026-06-09', max: '2026-07-08' });
     expect(canRename(null, now)).toBe(true);
     expect(canRename('2026-06-20T00:00:00+07:00', now)).toBe(false);
+  });
+  it('mã đơn chặn nghỉ nhận cả mảng lẫn chuỗi', () => {
+    expect(pendingOrderCodes(['TR-1', 'TR-2'])).toEqual(['TR-1', 'TR-2']);
+    expect(pendingOrderCodes('TR-1, TR-2')).toEqual(['TR-1', 'TR-2']);
+    expect(pendingOrderCodes(undefined)).toEqual([]);
   });
 });

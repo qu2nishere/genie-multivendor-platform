@@ -42,7 +42,8 @@ export interface TrafficSource {
   source: TrafficSourceId;
   visits: number;
   share: number;
-  conversion: number;
+  /** `null` = chưa đo được theo nguồn (API 10.9 — chưa ghi nguồn của đơn) → giao diện ẩn dòng tỉ lệ. */
+  conversion: number | null;
 }
 
 export interface TopProduct {

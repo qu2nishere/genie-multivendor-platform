@@ -7,10 +7,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listRootCategories } from '@/features/catalog';
 import { usePermissions } from '@/shared/auth/usePermissions';
+import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
-import { downloadCsv, type CsvCell } from '@/shared/lib/csv';
+import { downloadBlob, downloadCsv, type CsvCell } from '@/shared/lib/csv';
 import { formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
-import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager } from '@/shared/ui';
+import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager, toast } from '@/shared/ui';
 import {
   BarList,
   Delta,
@@ -24,6 +25,7 @@ import {
 } from '@/shared/ui/dash';
 import { useAdminQueues } from '../application/useAdminQueues';
 import {
+  exportDashboardCsv,
   useDashboardFinance,
   useGmvChart,
   useGrowingShops,
@@ -378,8 +380,19 @@ export default function DashboardPage() {
   const ops = useOperations().data;
   const f = finance.data;
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     if (!f) return;
+    try {
+      const file = await exportDashboardCsv(f.month);
+      if (file) {
+        // API thật: CSV do server sinh (BOM, chống chèn công thức, kèm chi tiết đơn đã giao)
+        downloadBlob(file.fileName, file.blob);
+        return;
+      }
+    } catch (e) {
+      toast.error(errorMessage(e, t));
+      return;
+    }
     const rows: CsvCell[][] = [
       [t('admin-dashboard.csv.period'), monthLabel(f.month)],
       ['GMV', f.gmv.value],

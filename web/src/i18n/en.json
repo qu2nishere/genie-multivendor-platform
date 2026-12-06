@@ -4071,12 +4071,19 @@
         "REFUND": "Refund",
         "GATEWAY_FEE": "Gateway fee"
       },
+      "export_truncated": "The ledger is too large — the file only holds the latest 100,000 rows. Narrow the filter to export everything.",
       "accounts": {
+        "GATEWAY_CLEARING": "Gateway Clearing",
+        "BANK": "Bank",
+        "COD_RECEIVABLE": "COD Receivable",
         "ESCROW_LIABILITY": "Escrow Liability",
-        "PLATFORM_REVENUE": "Platform Revenue",
-        "SELLER_PAYABLE": "Seller Payable",
-        "PLATFORM_EXPENSE": "Platform Expense",
-        "CASH": "Cash"
+        "VENDOR_PAYABLE": "Vendor Payable",
+        "COMMISSION_REVENUE": "Commission Revenue",
+        "SHIPPING_PAYABLE": "Shipping Payable",
+        "MARKETING_EXPENSE": "Marketing Expense",
+        "GATEWAY_FEE_EXPENSE": "Gateway Fee Expense",
+        "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
+        "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable"
       }
     },
     "cod": {
