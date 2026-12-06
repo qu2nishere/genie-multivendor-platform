@@ -1,12 +1,21 @@
-// Ví & Escrow (API_SPEC 10.10): GET /seller/wallet, sổ giao dịch, POST /seller/withdrawals 🔁 🔐
+// Ví & Escrow (API_SPEC 10.10): GET /seller/wallet, sổ giao dịch (+ xuất CSV), POST /seller/withdrawals 🔁 🔐
 // (OTP bước 2 `WITHDRAWAL`, header X-OTP-*). Mock: số liệu bản mẫu (vendor/data.jsx WALLET, LEDGER, BANK),
-// lệnh rút giữ trong phiên tab; mã OTP 123456.
-import { api, request } from '@/shared/api/http';
+// lệnh rút giữ trong phiên tab; mã OTP 123456. API thật khi `PUBLIC_REAL_API` có `seller-wallet` (plan C9 D14).
+import { api, request, requestBlob } from '@/shared/api/http';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { sellerMoneyStore } from '@/shared/api/mock/seller';
-import { filterLedger, MIN_WITHDRAW, withdrawIssue } from '../domain/wallet.rules';
+import { isMocked } from '@/shared/config/env';
+import {
+  csvName,
+  filterLedger,
+  MIN_WITHDRAW,
+  vnMonth,
+  withdrawIssue,
+} from '../domain/wallet.rules';
 import type { LedgerEntry, LedgerQuery, Wallet, Withdrawal } from '../domain/wallet.types';
+
+const MOCK = isMocked('seller-wallet');
 
 interface WalletDto {
   available_balance: number;
@@ -238,7 +247,7 @@ function mockWallet(): WalletDto {
 }
 
 export async function getWallet(): Promise<Wallet> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(200);
     return toWallet(mockWallet());
   }
@@ -248,7 +257,7 @@ export async function getWallet(): Promise<Wallet> {
 export async function listTransactions(
   q: LedgerQuery,
 ): Promise<{ items: LedgerEntry[]; months: string[] }> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(180);
     const all = db.get().ledger.map(toEntry);
     const months = [...new Set(all.map((r) => r.createdAt.slice(0, 7)))].sort().reverse();
@@ -263,12 +272,32 @@ export async function listTransactions(
   };
 }
 
+/** Tháng mặc định của sổ giao dịch: mock giữ mốc bản mẫu 06/2026, API thật lấy tháng hiện tại (giờ VN). */
+export function initialLedgerMonth(now: Date = new Date()): string {
+  return MOCK ? '2026-06' : vnMonth(now);
+}
+
+/**
+ * Xuất sổ giao dịch: API thật trả CSV do server sinh (UTF-8 có BOM, tối đa 10.000 dòng — cùng bộ lọc tháng / loại / mã);
+ * mock trả `null` để màn tự dựng CSV từ các dòng đang hiện.
+ */
+export async function exportTransactions(
+  q: LedgerQuery,
+): Promise<{ blob: Blob; fileName: string } | null> {
+  if (MOCK) return null;
+  const file = await requestBlob('/seller/wallet/transactions/export', {
+    query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined },
+    timeout: 60_000,
+  });
+  return { blob: file.blob, fileName: file.fileName ?? csvName(q.month) };
+}
+
 /** 🔁 🔐 Rút tiền: một Idempotency-Key cho mỗi lần xác nhận. */
 export async function createWithdrawal(
   amount: number,
   proof: { challengeId: string; code: string },
 ): Promise<Withdrawal> {
-  if (USE_MOCK) {
+  if (MOCK) {
     await mockDelay(450);
     if (proof.code !== '123456') mockFail('GNE-AUTH-4222', { details: { remaining_attempts: 4 } });
     const w = toWallet(mockWallet());

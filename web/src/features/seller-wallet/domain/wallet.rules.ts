@@ -41,6 +41,17 @@ export const STATE_VIEW: Record<
 /** "2026-06" → "06/2026". */
 export const monthLabel = (m: string): string => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
 
+/** Tháng "YYYY-MM" của một thời điểm theo giờ Việt Nam (sổ giao dịch lọc theo giờ VN — API 10.10). */
+export function vnMonth(d: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}`;
+}
+
 /** Tên tệp xuất (API: so-giao-dich-vi-06-2026.csv). */
 export const csvName = (m: string): string =>
   `so-giao-dich-vi-${m.slice(5, 7)}-${m.slice(0, 4)}.csv`;

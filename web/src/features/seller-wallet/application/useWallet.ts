@@ -1,6 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LedgerQuery } from '../domain/wallet.types';
-import { createWithdrawal, getWallet, listTransactions } from '../infrastructure/wallet.api';
+import {
+  createWithdrawal,
+  exportTransactions,
+  getWallet,
+  initialLedgerMonth,
+  listTransactions,
+} from '../infrastructure/wallet.api';
+
+export { exportTransactions, initialLedgerMonth };
 
 const KEY = ['seller', 'wallet'] as const;
 
