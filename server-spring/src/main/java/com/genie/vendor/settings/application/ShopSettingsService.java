@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * Cài đặt gian hàng — UC-VND-21 (API_SPEC 10.11; plan Mở shop & KYC K09.03–K09.06). Mở cả khi shop chưa VERIFIED. Một lời
  * gọi {@code GET} trả đủ các khối; {@code PATCH} gửi khối nào cập nhật khối đó. Khối {@code auto_reply} (UC-VND-06) và
- * {@code vacation} (UC-VND-19, chỉ đọc) chỉ lưu / trả dữ liệu (D14).
+ * {@code vacation} (UC-VND-19) chỉ trả dữ liệu — bật / tắt ở {@link VacationService} ({@code PUT / DELETE /seller/vacation}).
  */
 @Service
 public class ShopSettingsService {

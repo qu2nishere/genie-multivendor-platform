@@ -30,6 +30,16 @@ public class OpenOrders {
                 + TERMINAL + ") ORDER BY id DESC LIMIT 20", String.class, userId, userId);
     }
 
+    /**
+     * Đơn của shop chưa bàn giao vận chuyển — chặn bật chế độ nghỉ (UC-VND-19; plan C10 D1): tab "Chờ xác nhận" (COD
+     * {@code PENDING_PAYMENT}, online {@code PAID} chưa giao) + "Chờ đóng gói" ({@code CONFIRMED}, {@code PREPARING}).
+     */
+    public List<String> awaitingHandoverOf(long vendorUserId) {
+        return jdbc.queryForList("SELECT order_code FROM orders WHERE vendor_id = ? AND ((status = 'PENDING_PAYMENT' AND "
+                + "payment_method = 'COD') OR (status = 'PAID' AND delivered_at IS NULL) OR status IN ('CONFIRMED', 'PREPARING')) "
+                + "ORDER BY id DESC LIMIT 20", String.class, vendorUserId);
+    }
+
     /** Còn đơn mở chứa biến thể (kể cả đã bỏ) của sản phẩm. */
     public boolean containsProduct(long productId) {
         List<Long> ids = variants.variantIdsOf(productId);

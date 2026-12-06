@@ -24,7 +24,10 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
      */
     @Query(value = "SELECT DISTINCT vendor_id FROM vouchers WHERE type = 'SHOP' AND is_active AND vendor_id IS NOT NULL "
             + "AND valid_from <= :now AND valid_to > :now AND used_count < usage_limit "
-            + "AND (budget IS NULL OR total_discount_used < budget) ORDER BY vendor_id", nativeQuery = true)
+            + "AND (budget IS NULL OR total_discount_used < budget) "
+            + "AND NOT EXISTS (SELECT 1 FROM vendor_profiles vp WHERE vp.user_id = vouchers.vendor_id "
+            + "AND vp.vacation_starts_at <= :now AND (vp.vacation_ends_at IS NULL OR vp.vacation_ends_at > :now)) "
+            + "ORDER BY vendor_id", nativeQuery = true)
     List<Long> findVendorIdsWithActiveShopVoucher(@Param("now") OffsetDateTime now);
 
     /**
