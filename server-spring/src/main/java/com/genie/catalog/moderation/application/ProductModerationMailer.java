@@ -4,13 +4,10 @@ package com.genie.catalog.moderation.application;
 import com.genie.auth.profile.application.UserFacade;
 import com.genie.catalog.product.application.SellerShopPort;
 import com.genie.catalog.product.event.ProductModeratedEvent;
-import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -23,13 +20,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class ProductModerationMailer {
 
-    private static final Logger log = LoggerFactory.getLogger(ProductModerationMailer.class);
-
-    private final EmailSender mail;
+    private final MailQueue mail;
     private final UserFacade users;
     private final SellerShopPort shops;
 
-    public ProductModerationMailer(EmailSender mail, UserFacade users, SellerShopPort shops) {
+    public ProductModerationMailer(MailQueue mail, UserFacade users, SellerShopPort shops) {
         this.mail = mail;
         this.users = users;
         this.shops = shops;
@@ -56,10 +51,7 @@ public class ProductModerationMailer {
                     : ModerationDecisionService.REJECT_REASONS.getOrDefault(e.reasonCode(), e.reasonCode());
             vars.put("reason", e.note() == null || e.note().isBlank() ? label : label + " — " + e.note());
         }
-        try {
-            mail.send(email, template, vars, Locale.forLanguageTag("vi"));
-        } catch (RuntimeException ex) {
-            log.warn("Không gửi được email kiểm duyệt sản phẩm {} ({}): {}", e.productId(), e.decision(), ex.getMessage());
-        }
+        // Outbox email (plan C11 D6) — gửi trên luồng riêng, lỗi thì thử lại, có nhật ký; không ném lỗi
+        mail.queueNow(e.vendorUserId(), template, vars, "PRODUCT", String.valueOf(e.productId()));
     }
 }

@@ -13,6 +13,7 @@ import com.genie.common.domain.UserRole;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import com.genie.common.security.ClientInfo;
 import java.time.Clock;
@@ -49,12 +50,14 @@ public class UserFacade {
     private final AuditLogger audit;
     private final StaffInvitationStore invitations;
     private final EmailSender emailSender;
+    private final MailQueue mailLog;
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final String webUrl;
 
     public UserFacade(UserRepository users, AccountSummaryService summaries, SessionService sessions, AuditLogger audit,
-                      StaffInvitationStore invitations, EmailSender emailSender, ApplicationEventPublisher events,
+                      StaffInvitationStore invitations, EmailSender emailSender, MailQueue mailLog,
+                      ApplicationEventPublisher events,
                       Clock clock,
                       @Value("${genie.web-url:http://localhost:4321}") String webUrl) {
         this.users = users;
@@ -63,6 +66,7 @@ public class UserFacade {
         this.audit = audit;
         this.invitations = invitations;
         this.emailSender = emailSender;
+        this.mailLog = mailLog;
         this.events = events;
         this.clock = clock;
         this.webUrl = webUrl;
@@ -201,7 +205,14 @@ public class UserFacade {
         vars.put("staffTitle", mail.staffTitleLabel());
         vars.put("activationUrl", webUrl + "/auth/staff-activation?token=" + token);
         vars.put("expiresHours", StaffInvitationStore.TTL.toHours());
-        emailSender.send(user.getEmail(), MailTemplate.STAFF_INVITATION, vars, Locale.forLanguageTag("vi"));
+        // Gửi ngay (link có token — không lưu vào outbox, plan C11 D6 / N5) + ghi nhật ký dòng EMAIL
+        try {
+            emailSender.send(user.getEmail(), MailTemplate.STAFF_INVITATION, vars, Locale.forLanguageTag("vi"));
+        } catch (RuntimeException e) {
+            mailLog.logFailed(userId, MailTemplate.STAFF_INVITATION, user.getEmail(), e.toString());
+            throw e;
+        }
+        mailLog.logSent(userId, MailTemplate.STAFF_INVITATION, user.getEmail());
     }
 
     /** Thời gian còn lại của lời mời theo nhân viên — không có trong kết quả = lời mời đã hết hạn (D5). */
