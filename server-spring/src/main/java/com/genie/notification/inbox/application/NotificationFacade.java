@@ -104,7 +104,7 @@ public class NotificationFacade {
     public void markChatRead(long userId, long conversationId) {
         List<Long> ids = jdbc.queryForList("""
                 UPDATE notifications SET is_read = TRUE, read_at = COALESCE(read_at, :now)
-                WHERE user_id = :uid AND type = 'CHAT_MESSAGE' AND is_read = FALSE AND reference_id = :ref
+                WHERE user_id = :uid AND channel = 'IN_APP' AND type = 'CHAT_MESSAGE' AND is_read = FALSE AND reference_id = :ref
                 RETURNING id""", new MapSqlParameterSource("uid", userId).addValue("ref", String.valueOf(conversationId))
                 .addValue("now", java.sql.Timestamp.from(clock.instant())), Long.class);
         if (!ids.isEmpty()) {

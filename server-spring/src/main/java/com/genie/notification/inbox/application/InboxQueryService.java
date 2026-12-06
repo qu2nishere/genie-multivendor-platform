@@ -93,7 +93,7 @@ public class InboxQueryService {
     private List<Row> personal(Viewer v, NotificationCategory category, InboxCursor after, int fetch) {
         MapSqlParameterSource p = new MapSqlParameterSource("uid", v.userId()).addValue("n", fetch);
         StringBuilder sql = new StringBuilder("SELECT id, type, title, body, image_url, reference_type, reference_id,"
-                + " is_read, created_at FROM notifications WHERE user_id = :uid");
+                + " is_read, created_at FROM notifications WHERE user_id = :uid AND channel = 'IN_APP'");   // dòng EMAIL là outbox (C11 D3)
         if (category != null) {
             sql.append(" AND type IN (:types)");
             p.addValue("types", category.types().stream().map(Enum::name).toList());

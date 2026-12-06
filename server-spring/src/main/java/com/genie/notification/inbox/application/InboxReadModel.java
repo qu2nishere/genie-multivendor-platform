@@ -64,7 +64,7 @@ public class InboxReadModel {
 
     /** Tổng chưa đọc của cả 3 nguồn ({@code summary.unread_count}, gói tin realtime). */
     public long unreadCount(Viewer v) {
-        long personal = count("SELECT COUNT(*) FROM notifications WHERE user_id = :uid AND is_read = FALSE",
+        long personal = count("SELECT COUNT(*) FROM notifications WHERE user_id = :uid AND channel = 'IN_APP' AND is_read = FALSE",
                 new MapSqlParameterSource("uid", v.userId()));
         long platform = v.receivesPlatform() ? count("SELECT COUNT(*) FROM platform_notifications p WHERE "
                 + PLATFORM_VISIBLE + " AND NOT EXISTS (SELECT 1 FROM user_platform_notification_reads r"

@@ -44,7 +44,7 @@ public class InboxReadService {
             long id = idOf(prefixedId, NotificationView.PERSONAL_PREFIX);
             MapSqlParameterSource p = new MapSqlParameterSource("id", id).addValue("uid", userId).addValue("now", now);
             int n = jdbc.update("UPDATE notifications SET is_read = TRUE, read_at = COALESCE(read_at, :now)"
-                    + " WHERE id = :id AND user_id = :uid", p);
+                    + " WHERE id = :id AND user_id = :uid AND channel = 'IN_APP'", p);
             if (n == 0) {
                 throw notFound();
             }
@@ -88,7 +88,7 @@ public class InboxReadService {
             typeFilter = " AND type IN (:types)";
             p.addValue("types", category.types().stream().map(Enum::name).toList());
         }
-        jdbc.update("UPDATE notifications SET is_read = TRUE, read_at = :now WHERE user_id = :uid AND is_read = FALSE"
+        jdbc.update("UPDATE notifications SET is_read = TRUE, read_at = :now WHERE user_id = :uid AND channel = 'IN_APP' AND is_read = FALSE"
                 + typeFilter, p);
         if (NotificationCategory.includesSystemSources(category)) {
             if (v.receivesPlatform()) {
