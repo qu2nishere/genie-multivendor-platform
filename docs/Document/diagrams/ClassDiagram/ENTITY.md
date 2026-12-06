@@ -4989,6 +4989,9 @@ Không có `@Version`, cả hai đều thành công → sàn mất 1 triệu. V�
 **c) Vì sao `balance` là cột tổng mà không tính từ `wallet_transactions`?**
 Về lý thuyết `balance = SUM(các giao dịch)`. Nhưng với ví có 100.000 giao dịch, cộng lại mỗi lần hiển thị là không khả thi. Đây là **snapshot balance** — đọc nhanh, và `WalletTransaction.balanceBefore/balanceAfter` cho phép kiểm chứng lại bất cứ lúc nào.
 
+
+**d) Thời điểm trừ số dư khi rút tiền (plan C9 D2 — chốt theo entity, sửa câu UC-ADM-04 b5)**
+Tạo lệnh rút **không** trừ `balance`: chỉ `pendingWithdrawal += amount` (`holdForWithdrawal`), nên `availableBalance()` giảm ngay mà số dư kế toán chưa đổi — không ghi dòng `wallet_transactions` (sổ giao dịch của shop vẫn hiện lệnh "đang rút" từ `withdrawal_requests`). Khi tiền thật sự ra khỏi tài khoản sàn mới `settleWithdrawal(amount, true)` (`balance −= amount`, `pending −= amount`) + một dòng `DEBIT_WITHDRAWAL`; từ chối thì `settleWithdrawal(amount, false)` trả lại khả dụng. Nhờ vậy đối soát đêm `balance = Σ wallet_transactions.amount` luôn đúng.
 ---
 
 ## 6.5. `WalletTransaction` — Lịch sử biến động ví
@@ -5129,36 +5132,56 @@ public class WithdrawalRequest {
     @Column(nullable = false)
     private OffsetDateTime requestedAt;        // Thời điểm shop gửi yêu cầu
 
-    private OffsetDateTime processedAt;        // NULLABLE — Thời điểm admin xử lý xong
+    private OffsetDateTime processedAt;        // NULLABLE — Thời điểm admin xử lý xong (hoàn tất / từ chối)
+
+    private OffsetDateTime approvedAt;         // NULLABLE — Thời điểm "Duyệt chi" (V35 — plan C9 D8)
+
+    private Long approvedByAdminId;           // NULLABLE — FK → users.id, người duyệt chi (V35)
+
+    @Column(length = 100)
+    private String bankReference;             // NULLABLE — Mã giao dịch ngân hàng: SePay referenceCode hoặc nhập tay (V35)
+
+    @Column(length = 30)
+    private String rejectionCode;             // NULLABLE — ACCOUNT_MISMATCH / OPEN_DISPUTE / SUSPICIOUS / OTHER (API 16.4, V35)
 
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
-    /** Nhân viên sàn phê duyệt lệnh rút (MVP duyệt một bước) — UC-ADM-05 */
+    /** Lệnh còn mở (đang giữ tiền trong ví) — PENDING / APPROVED / PROCESSING. */
+    public boolean isOpen() {
+        return this.status == WithdrawalStatus.PENDING || this.status == WithdrawalStatus.APPROVED
+                || this.status == WithdrawalStatus.PROCESSING;
+    }
+
+    /** Nhân viên sàn duyệt chi (MVP duyệt một bước) — UC-ADM-05 b2 */
     public void approve(Long adminId, OffsetDateTime now) {
         if (this.status != WithdrawalStatus.PENDING) throw new IllegalStateException("Lệnh rút không ở PENDING");
         this.status = WithdrawalStatus.APPROVED;
-        this.processedByAdminId = adminId;
-        this.processedAt = now;
+        this.approvedByAdminId = adminId;
+        this.approvedAt = now;
     }
 
-    /** Đã gửi lệnh chuyển khoản sang ngân hàng — UC-ADM-05 */
+    /** Đã gửi lệnh chuyển khoản sang ngân hàng — UC-ADM-05 (TLCN không dùng bước này — plan C9 D9) */
     public void startProcessing() {
         if (this.status != WithdrawalStatus.APPROVED) throw new IllegalStateException("Chưa phê duyệt");
         this.status = WithdrawalStatus.PROCESSING;
     }
 
-    /** Ngân hàng xác nhận đã chuyển — UC-ADM-05 */
-    public void complete(Long walletTransactionId) {
+    /** Tiền đã ra khỏi tài khoản sàn (SePay báo hoặc xác nhận tay) — UC-ADM-05 b4–b5 */
+    public void complete(Long walletTransactionId, String bankReference, Long adminId, OffsetDateTime now) {
         if (this.status != WithdrawalStatus.APPROVED && this.status != WithdrawalStatus.PROCESSING) throw new IllegalStateException("Lệnh rút chưa duyệt");
         this.status = WithdrawalStatus.COMPLETED;
         this.walletTransactionId = walletTransactionId;
+        this.bankReference = bankReference;
+        this.processedByAdminId = adminId;
+        this.processedAt = now;
     }
 
-    /** Từ chối, trả tiền về số dư — UC-ADM-05 */
-    public void reject(String reason, Long adminId, OffsetDateTime now) {
-        if (this.status == WithdrawalStatus.COMPLETED || this.status == WithdrawalStatus.REJECTED) throw new IllegalStateException("Lệnh rút đã kết thúc");
+    /** Từ chối, trả tiền về số dư khả dụng — UC-ADM-05 luồng phụ */
+    public void reject(String code, String reason, Long adminId, OffsetDateTime now) {
+        if (!isOpen()) throw new IllegalStateException("Lệnh rút đã kết thúc");
         this.status = WithdrawalStatus.REJECTED;
+        this.rejectionCode = code;
         this.rejectionReason = reason;
         this.processedByAdminId = adminId;
         this.processedAt = now;
@@ -5197,6 +5220,13 @@ Rút tiền là thao tác rủi ro cao nhất trong hệ thống. Ghi rõ ai duy
 **d) `walletTransactionId` — liên kết 2 chiều nghiệp vụ ↔ kế toán**
 Yêu cầu rút là **nghiệp vụ**; bút toán ví là **kế toán**. Nối 2 bảng cho phép đi cả hai chiều: từ lệnh rút tra ra bút toán, và từ dòng sao kê tra ngược lại lệnh rút gốc.
 
+
+**e) Bổ sung chuỗi C9 (`V35__c9_withdrawals.sql` — plan `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md` D2, D4, D8, D9)**
+- Cột mới: `approved_at` + `approved_by_admin_id` (bước "Duyệt chi"), `bank_reference` (mã giao dịch ngân hàng — SePay `referenceCode` hoặc nhập tay), `rejection_code` (`ACCOUNT_MISMATCH / OPEN_DISPUTE / SUSPICIOUS / OTHER` — API 16.4). `processed_by_admin_id` / `processed_at` giờ chỉ dành cho bước **kết thúc** (hoàn tất / từ chối); `processed_by_admin_id = NULL` khi SePay tự hoàn tất.
+- Không lưu cột mã: mã hiển thị `PAYOUT-{id:0000}`, nội dung chuyển khoản `TRWD{id:0000}` suy ra từ `id`.
+- **Một lệnh mở mỗi ví:** chỉ mục duy nhất một phần `uk_withdrawal_requests_open_wallet (wallet_id) WHERE status IN ('PENDING','APPROVED','PROCESSING')` (D4 — `409 GNE-WAL-4093`), cùng khóa ví `FOR UPDATE` lúc tạo lệnh.
+- **TLCN không dùng `PROCESSING`:** luồng là `PENDING → APPROVED → COMPLETED` (SePay báo tiền ra hoặc xác nhận tay) hoặc `PENDING / APPROVED → REJECTED`. `startProcessing()` giữ cho DATN (chi hộ tự động). Mục (b) ở trên mô tả thiết kế đầy đủ.
+- Tiền: tạo lệnh → `VendorWallet.holdForWithdrawal` (khả dụng giảm, **không** ghi `wallet_transactions`); hoàn tất → `settleWithdrawal(amount, true)` + `wallet_transactions` `DEBIT_WITHDRAWAL` (gắn `wallet_transaction_id`) + sổ cái `PAYOUT_SETTLE` (Nợ `VENDOR_PAYABLE` / Có `BANK`); từ chối → `settleWithdrawal(amount, false)`. Mọi bước đi qua `WalletPoster` (khóa ví + hash).
 ---
 
 ## 6.7. `FinancialLedger` — Sổ cái tài chính (chỉ ghi thêm)
@@ -7801,11 +7831,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   3. `EscrowLedger` («PK» id, «UQ» orderId, «FK» vendorId)
   4. `VendorWallet` («PK» id, «UQ» vendorId, «version»)
   5. `WalletTransaction` («PK» id, «FK» walletId, «FK» referenceId)
-  6. `WithdrawalRequest` («PK» id, «FK» walletId, «FK» processedByAdminId, «FK» walletTransactionId)
+  6. `WithdrawalRequest` («PK» id, «FK» walletId, «FK» approvedByAdminId, «FK» processedByAdminId, «FK» walletTransactionId)
   7. `FinancialLedger` («PK» seq, «FK» referenceId, «FK» orderId, «FK» vendorId)
   8. `CodRemittance` («PK» id, «UQ» remittanceCode, «UQ» bankReference, «FK» reconciledByStaffId) — TLCN v1.3
 * **Các Enum liên kết (8 enum):** `CodRemittanceStatus`, `EscrowStatus`, `FinancialEventType`, `FundingSource`, `PaymentRefundStatus`, `WalletReferenceType`, `WalletTransactionType`, `WithdrawalStatus`.
-* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `PaymentTransaction`: markSuccess(), markFailed(), refundableAmount(), recordRefund() · `PaymentRefund`: markSuccess(), markFailed() · `EscrowLedger`: fund(), totalFunded(), isFullyFunded(), scheduleRelease(), isReleasable(), release(), dispute(), releaseDisputeHold(), applyPartialRefund(), markRefunded(), closeUnfunded(), freeze() · `VendorWallet`: availableBalance(), credit(), debit(), holdForWithdrawal(), settleWithdrawal(), verifyHash() · `WalletTransaction`: debit(), credit(), isConsistent() · `WithdrawalRequest`: approve(), startProcessing(), complete(), reject() · `FinancialLedger`: entry()
+* **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `PaymentTransaction`: markSuccess(), markFailed(), refundableAmount(), recordRefund() · `PaymentRefund`: markSuccess(), markFailed() · `EscrowLedger`: fund(), totalFunded(), isFullyFunded(), scheduleRelease(), isReleasable(), release(), dispute(), releaseDisputeHold(), applyPartialRefund(), markRefunded(), closeUnfunded(), freeze() · `VendorWallet`: availableBalance(), credit(), debit(), holdForWithdrawal(), settleWithdrawal(), verifyHash() · `WalletTransaction`: debit(), credit(), isConsistent() · `WithdrawalRequest`: isOpen(), approve(), startProcessing(), complete(), reject() · `FinancialLedger`: entry()
 * **Ma trận quan hệ:**
   - `PaymentTransaction` 0..* → 0..1 `CheckoutSession`
   - `PaymentTransaction` 0..* → 0..1 `Order`
@@ -8305,10 +8335,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | `WalletTransaction` | `+ {static} debit(wallet: VendorWallet, type: WalletTransactionType, amount: BigDecimal, refType: WalletReferenceType, reference: String): WalletTransaction` | Tạo giao dịch trừ ví (append-only, gọi sau khi ví đã trừ; balanceBefore = số dư sau + số trừ) | UC-ADM-04 |
 |  | `+ {static} credit(wallet: VendorWallet, type: WalletTransactionType, amount: BigDecimal, refType: WalletReferenceType, reference: String): WalletTransaction` | Tạo giao dịch cộng ví (append-only, gọi sau khi ví đã cộng) | UC-PAY-07 |
 |  | `+ isConsistent(): boolean` | Kiểm tra bất biến sổ ví (job đối soát đêm) | UC-PAY-07 |
-| `WithdrawalRequest` | `+ approve(adminId: Long, now: OffsetDateTime): void` | Nhân viên sàn phê duyệt lệnh rút (MVP duyệt một bước) | UC-ADM-05 |
-|  | `+ startProcessing(): void` | Đã gửi lệnh chuyển khoản sang ngân hàng | UC-ADM-05 |
-|  | `+ complete(walletTransactionId: Long): void` | Ngân hàng xác nhận đã chuyển | UC-ADM-05 |
-|  | `+ reject(reason: String, adminId: Long, now: OffsetDateTime): void` | Từ chối, trả tiền về số dư | UC-ADM-05 |
+| `WithdrawalRequest` | `+ isOpen(): boolean` | Lệnh còn mở (đang giữ tiền) — PENDING / APPROVED / PROCESSING *(C9)* | UC-ADM-04 |
+|  | `+ approve(adminId: Long, now: OffsetDateTime): void` | Nhân viên sàn duyệt chi (ghi `approvedAt`, `approvedByAdminId`) | UC-ADM-05 |
+|  | `+ startProcessing(): void` | Đã gửi lệnh chuyển khoản sang ngân hàng (TLCN không dùng) | UC-ADM-05 |
+|  | `+ complete(walletTransactionId: Long, bankReference: String, adminId: Long, now: OffsetDateTime): void` | Tiền đã ra khỏi tài khoản sàn (SePay báo / xác nhận tay) | UC-ADM-05 |
+|  | `+ reject(code: String, reason: String, adminId: Long, now: OffsetDateTime): void` | Từ chối, trả tiền về số dư khả dụng | UC-ADM-05 |
 
 ## E.7. Nhóm 7 — Vận chuyển
 
