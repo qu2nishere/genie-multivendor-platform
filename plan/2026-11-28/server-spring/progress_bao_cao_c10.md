@@ -7,9 +7,9 @@
 | **Use case** | Xem báo cáo doanh thu & Phân tích bán hàng (UC-VND-08) · Dashboard doanh thu & ký quỹ toàn sàn (UC-ADM-06) · Bật chế độ tạm nghỉ bán hàng của shop (UC-VND-19) |
 | **Tổng** | 34 task + 8 commit, 8 giai đoạn |
 | **Nhánh** | `feature/c10-vacation` (Q00–Q02) → `feature/c10-seller-analytics` (Q03) → `feature/c10-admin-dashboard` (Q04–Q07) |
-| **Phụ trách** | _(điền kết quả `git config user.name` ở task Q00.01 — tên này dùng khi tick cột Phụ trách ở checklist / báo cáo / Excel)_ |
+| **Phụ trách** | **Thien211105** (`git config user.name`; email `huyalex009@gmail.com`) — ghi 2026-12-05 ở Q00.01 |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-11-28 — lập plan, chưa bắt đầu (0 / 42) |
+| **Cập nhật gần nhất** | 2026-12-05 — xong Q00 (5 / 42) |
 
 **Cách dùng**
 
@@ -24,28 +24,28 @@
 
 | # | Vấn đề | Đã chốt | Kết quả chốt / ngày |
 |---|---|:---:|---|
-| D1 | **Bật tạm nghỉ** (API 10.11) | ☐ | |
-| D2 | **Cổng kiểm đơn mở** | ☐ | |
-| D3 | **Khi đang nghỉ** (UC-VND-19 b3) | ☐ | |
-| D4 | **Kết thúc** | ☐ | |
-| D5 | **Tổng quan Seller** (API 10.2) | ☐ | |
-| D6 | **Phân tích Seller** (API 10.9) | ☐ | |
-| D7 | **Tổng quan Admin** (API 11.2) | ☐ | |
-| D8 | **Sổ cái** (API 11.9) | ☐ | |
-| D9 | **Định nghĩa "trong kỳ"** | ☐ | |
-| D10 | **Hiệu năng** | ☐ | |
-| D11 | **Cache** | ☐ | |
-| D12 | **Quyền** | ☐ | |
-| D13 | **Khi chưa có dữ liệu** | ☐ | |
-| D14 | **Khối Cảm xúc** | ☐ | |
-| D15 | **Cờ web** | ☐ | |
-| D16 | **Ngoài phạm vi** | ☐ | |
+| D1 | **Bật tạm nghỉ** (API 10.11) | ☑ | `PUT /seller/vacation {ends_at, message}` → `200 {ends_at, message}`. `ends_at` ∈ (now, now + 30 ngày] (web gửi 00:00 giờ VN của ngày mở lại) — sai → `422 GNE-VND-4224` (**theo API 10.11**, không dùng `GNE-VAL-4220` như plan); `message` ≤ 300 ký tự (rỗng → `null`). Bắt đầu ngay. Đơn chặn: COD `PENDING_PAYMENT`, `PAID` chưa giao, `CONFIRMED`, `PREPARING` (= tab *Chờ xác nhận* + *Chờ đóng gói* của C4) → `409 GNE-VND-4092 details.pending_order_codes` (**mảng** mã đơn ≤ 20 — tên khóa theo API). Đang nghỉ mà gọi lại → chỉ đổi `ends_at` / lời nhắn, không kiểm đơn. **Mở cho mọi shop** (cổng KYC đã mở `/seller/vacation` — giữ như code hiện có, API không ghi 403) · 2026-12-05 |
+| D2 | **Cổng kiểm đơn mở** | ☑ | `VacationOrderGuard { List<String> pendingOrderCodes(long vendorUserId) }` ở `vendor/settings/application`; `VacationService` nhận `List<VacationOrderGuard>` (rỗng = không chặn — tiền lệ `PayoutAccountGuard`); order cài `VacationOrderGuardImpl` dùng `OpenOrders.awaitingHandoverOf` · 2026-12-05 |
+| D3 | **Khi đang nghỉ** (UC-VND-19 b3) | ☑ | (a) Đã có: `CheckoutService` ném `409 GNE-ORD-4093 {shop_ids}` (Q00.04) — chỉ thêm test. (b) Voucher shop đang nghỉ ẩn khỏi `GET /public/vouchers?shop_id=` và bộ lọc `has_shop_voucher` (điều kiện SQL theo `now`); xóa cache bằng sự kiện `ShopVacationChangedEvent` (`vendor.shop.event`) mà promotion nghe `AFTER_COMMIT` — **cạnh mới `promotion ──► vendor`** (không vòng: vendor không tới được promotion; ghi README mục 3). (c) Seller Center vẫn dùng bình thường · 2026-12-05 |
+| D4 | **Kết thúc** | ☑ | `DELETE /seller/vacation` → `204` (gọi lại vẫn `204`). `VacationEndJob` cron `0 0 * * * *` giờ VN: `vacation_ends_at <= now` → `endVacation()` (`FOR UPDATE SKIP LOCKED`, lô 200). Sau commit: `PublicShopService.evict(shopId)`, `ProductDetailService.evictVendor(vendorUserId)` (thêm — vendor → catalog đã có), sự kiện cho promotion · 2026-12-05 |
+| D5 | **Tổng quan Seller** (API 10.2) | ☑ | Theo **API 10.2**: `GET /seller/dashboard` (`as_of`, `work_queue` — chờ xác nhận / chờ đóng gói / giao thất bại / yêu cầu trả hàng chờ shop + hạn gần nhất / chat chưa đọc; `money` — `available = balance − pending_withdrawal`, `held` = Σ `net_amount` ký quỹ `HELD/DISPUTED/FROZEN`, `pending_withdrawal`, `cod_pending` = Σ `net_amount` `PENDING_FUNDING` — cùng công thức C9 D1; `orders_30d` + `outcomes`; `products` theo trạng thái). 5 đơn gần đây dùng `GET /seller/orders?size=5` (C4). `GET /seller/analytics/revenue?range=7d|30d|12m` (`12m` = 12 tháng, `previous_total = null`) · 2026-12-05 |
+| D6 | **Phân tích Seller** (API 10.9) | ☑ | Theo **API 10.9**. `overview`: `period` + `comparison_label` (`PREVIOUS_DAY` / `PREVIOUS_7_DAYS` / `PREVIOUS_30_DAYS` / `PREVIOUS_PERIOD`), `revenue.gross` (GMV shop — D9), `orders.count`, `visits` (Σ `view_count`), `chart` (`HOUR` khi `today`, còn lại `DAY`), `net_revenue` (`commission` = Σ `order_items.commission_amount`, `shop_voucher_cost` = Σ `order_items.shop_discount`, `commission_rate` = hoa hồng / gross), `outcomes` của đơn trong kỳ, `health_30d` (`lost_disputes` = phán quyết `REFUND_NOW` / `RETURN_THEN_REFUND` 30 ngày — `CARRIER_FAULT` không tính lỗi shop; `auto_confirmed_orders`). `traffic-sources`: 5 nguồn CSDL gộp về 4 nguồn web (`HOME_FEED` + `SHOP_PAGE` → `HOME`, `EXTERNAL_LINK` → `EXTERNAL`); `conversion_rate` = **`null`** (lượt xem không gắn với đơn — không có dữ liệu quy đơn về nguồn; web ẩn dòng tỉ lệ). `top-products` (theo doanh thu dòng hàng, `revenue_share_percent`, `conversion_rate` = số đơn có sản phẩm / khách xem duy nhất), `summary.total_revenue` · 2026-12-05 |
+| D7 | **Tổng quan Admin** (API 11.2) | ☑ | Theo **API 11.2** (khác plan ở hình dạng): `finance?month` (`gmv` = Σ `grand_total` đơn đã giao — `DELIVERED/COMPLETED/PAID(COD)/PARTIALLY_REFUNDED` theo `delivered_at`; `commission` = Σ `commission_fee` ký quỹ `RELEASED` theo `released_at`; `voucher_cost` / `coin_cost` / `gateway_fee` đọc **sổ cái** (Nợ − Có tài khoản `MARKETING_EXPENSE` sự kiện `PLATFORM_VOUCHER`+`FREESHIP_COST` / `COIN_COST`, `GATEWAY_FEE_EXPENSE`) theo `created_at`; `net_profit`; `holdings` hiện tại; `pending_money`; `top_shops_by_gmv` ≤ 8), `gmv-chart?range=7d|weekly|6m&month`, `operations` (đơn đang chạy hiện tại + đơn kết thúc 30 ngày + top 8 sản phẩm 30 ngày), `growing-shops` (30 ngày so 30 ngày trước), `export?month` (CSV các khối API + phần *Chi tiết đơn* cho đối soát — UC b4). **Thêm `GET /admin/queues`** (API 11.1) cho khối *Việc cần xử lý* (UC b5 việc tồn) — chưa có backend · 2026-12-05 |
+| D8 | **Sổ cái** (API 11.9) | ☑ | `GET /admin/ledger-entries?event_type&q&from&to&cursor&limit` (1–100, mặc định 50; `q` khớp `reference_id` / tài khoản), sắp `seq` giảm, cursor theo `seq`, `summary {debit_total, credit_total}`; `GET …/export` CSV UTF-8 BOM stream (≤ 100.000 dòng, quá → `X-Truncated`), 5 lần / phút. Controller ở `payment/ledger/api`. **`account` theo 11 tài khoản thật của C3** (`LedgerAccount`) — API 11.9 / web đang ghi 5 tài khoản cũ → sửa API + web · 2026-12-05 |
+| D9 | **Định nghĩa "trong kỳ"** | ☑ | Shop: đơn tính vào kỳ theo `payment_confirmed_at` (VNPay / VietQR) hoặc `confirmed_at` (COD). Sàn: GMV theo `delivered_at`; hoa hồng theo `released_at`; chi phí sàn theo thời điểm ghi sổ; hủy theo `cancelled_at`; khiếu nại theo `resolved_at`. Bảng định nghĩa ghi vào API 10.9 / 11.2 · 2026-12-05 |
+| D10 | **Hiệu năng** | ☑ | Script `scripts/dev/seed-orders-bulk.sql` (10.000 đơn, chỉ máy dev); đo `EXPLAIN ANALYZE`; cần index thì migration số lớn nhất trên `develop` + 1 và đăng ký README mục 5 · 2026-12-05 |
+| D11 | **Cache** | ☑ | `analytics:vendor:{id}:{endpoint}:{params}` và `dashboard:admin:{endpoint}:{params}` 5 phút (`JsonCache`, Redis lỗi → CSDL). Không cache: `work_queue` / `money` của dashboard shop, `/admin/queues`, sổ cái, CSV · 2026-12-05 |
+| D12 | **Quyền** | ☑ | `finance`, `gmv-chart`, `export`, `ledger-entries*` → `VIEW_FINANCE`; `operations`, `growing-shops` → `VIEW_DASHBOARD` (`gmv` của growing-shops chỉ khi có `VIEW_FINANCE`); `/admin/queues` mọi nhân viên, khóa theo quyền. Seller → cổng KYC sẵn có (`/seller/dashboard`, `/seller/analytics/**` không nằm trong danh sách mở) · 2026-12-05 |
+| D13 | **Khi chưa có dữ liệu** | ☑ | Số `0`, mảng rỗng, chuỗi đủ điểm (điền 0); `previous` của kỳ không có dữ liệu = `0` (riêng `12m` = `null` theo API) · 2026-12-05 |
+| D14 | **Khối Cảm xúc** | ☑ | Không làm lại — `GET /seller/analytics/sentiment` của C7, chỉ chung màn · 2026-12-05 |
+| D15 | **Cờ web** | ☑ | `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard` (gồm `/admin/queues`), `ledger` · 2026-12-05 |
+| D16 | **Ngoài phạm vi** | ☑ | Như plan: khung giờ, PDF, so sánh nhiều shop, BI ngoài; đẩy `/user/queue/admin-queues` qua WebSocket (web tự làm mới 60 giây) · 2026-12-05 |
 
 ## Tổng quan
 
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
-| Q00 | Chuẩn bị | 5 | 0 | 0 / 5 |
+| Q00 | Chuẩn bị | 5 | 0 | 5 / 5 |
 | Q01 | Tài liệu trước | 2 | 1 | 0 / 3 |
 | Q02 | Chế độ tạm nghỉ (UC-VND-19) | 5 | 1 | 0 / 6 |
 | Q03 | Tổng quan & phân tích Seller (UC-VND-08) — nhánh `feature/c10-seller-analytics` | 4 | 1 | 0 / 5 |
@@ -53,20 +53,20 @@
 | Q05 | Nối web (cờ `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard`, `ledger`) | 4 | 1 | 0 / 5 |
 | Q06 | Kiểm thử & chạy thật | 3 | 1 | 0 / 4 |
 | Q07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **34** | **8** | **0 / 42** |
+| **Tổng** | | **34** | **8** | **5 / 42** |
 
 ## Q00 — Chuẩn bị
 
-- [ ] **Q00.01** Chạy `git config user.name` / `user.email`
-- [ ] **Q00.02** Chốt D1–D16 vào progress.
-- [ ] **Q00.03** Tạo nhánh `feature/c10-vacation` từ `develop`.
-- [ ] **Q00.04** Đọc `PurchaseRules` / `CheckoutPricer` (đặt hàng đã chặn shop nghỉ chưa
-- [ ] **Q00.05** Đọc màn mock Seller › Tổng quan, Seller › Phân tích (khoảng thời gian, KPI, biểu đồ, nguồn truy cập, top 5, kết quả đơn, sức khỏe), Admin › Tổng quan (2 tab), Admin › Sổ cái, Seller › Cài đặt › Chế độ nghỉ.
+- [x] **Q00.01** Chạy `git config user.name` / `user.email`
+- [x] **Q00.02** Chốt D1–D16 vào progress.
+- [x] **Q00.03** Tạo nhánh `feature/c10-vacation` từ `develop`.
+- [x] **Q00.04** Đọc `PurchaseRules` / `CheckoutPricer` (đặt hàng đã chặn shop nghỉ chưa
+- [x] **Q00.05** Đọc màn mock Seller › Tổng quan, Seller › Phân tích (khoảng thời gian, KPI, biểu đồ, nguồn truy cập, top 5, kết quả đơn, sức khỏe), Admin › Tổng quan (2 tab), Admin › Sổ cái, Seller › Cài đặt › Chế độ nghỉ.
 
 ## Q01 — Tài liệu trước
 
-- [ ] **Q01.01** API_SPEC
-- [ ] **Q01.02** Usecase.md
+- [x] **Q01.01** API_SPEC
+- [x] **Q01.02** Usecase.md
 - [ ] **Q01.C1** 🔖 COMMIT `docs(vendor): specify vacation mode rules and report metric definitions` · hash: `…`
 
 ## Q02 — Chế độ tạm nghỉ (UC-VND-19)
@@ -125,10 +125,13 @@
 
 | Task | Ghi chú |
 |---|---|
-| | |
+| Q00.01 | `develop` @ `bc44059` (2026-12-05). Đã merge: C1, C2, C3 (PAY-01/03 chờ thử cổng thật), C4, C5, C6, C7 + AI Worker [6], C8. **C9 chưa có trên `develop`** (người khác làm) → `withdrawal_requests` / `vendor_wallets` chỉ đọc bằng SQL, không đụng mã ví / rút tiền. C11 chưa có. Migration lớn nhất `V33` (C7) |
+| Q00.04 | Lệch so với plan (khảo sát @ `1b66eae`): (1) chặn đặt hàng shop nghỉ **đã có** (`CheckoutService.rejectUnavailable` → `GNE-ORD-4093`) — D3a chỉ còn test; (2) API 10.11 chốt `details.pending_order_codes` + `422 GNE-VND-4224` (plan ghi `details.orders` / `GNE-VAL-4220`) → theo API; (3) `ModuleBoundaryTest` chỉ kiểm *không vòng* + *chỉ gọi application / event* — không có luật riêng cho vendor / admin; (4) `admin-dashboard/queues.api.ts` **chưa có backend** `/admin/queues`; (5) `product_view_stats.add_to_cart_count` luôn 0, nguồn có 5 giá trị; (6) sổ cái C3 có 11 tài khoản (`GATEWAY_CLEARING`, `BANK`, …) khác 5 tài khoản ở API 11.9 / web — web đang **lọc bỏ** dòng có tài khoản lạ; (7) web seller-dashboard / seller-analytics / admin-dashboard dùng `USE_MOCK` chung, chưa có cờ riêng; (8) web modal nghỉ cho chọn ngày mở lại = hôm nay (thành quá khứ lúc 00:00) → sửa `min` = ngày mai; (9) câu *Hiện trạng* của UC-VND-08 và UC-VND-19 trong Usecase.md đang bị dán nhầm nội dung C8 → sửa ở Q07.03 |
+| Q00.05 | Màn mock: Seller › Tổng quan (`OverviewPage` — việc cần làm, tiền, doanh thu 7d/30d/12m, đơn 30 ngày, sản phẩm), Seller › Phân tích (`StatsPage` — today/7d/30d/custom, 4 ô KPI, biểu đồ, tiền thực về, kết quả đơn + sức khỏe, nguồn truy cập 30 ngày, top 5 30 ngày, cảm xúc C7), Admin › Tổng quan (`DashboardPage`), Admin › Sổ cái (`LedgerPage` — cursor, lọc sự kiện, tìm, xuất CSV), Seller › Cài đặt › Chế độ nghỉ (`VacationModal`) — hình dạng DTO khớp API 10.2 / 10.9 / 11.2 / 11.9 |
 
 ## Nhật ký
 
 | Ngày | Việc đã làm | Commit / PR |
 |---|---|---|
 | 2026-11-28 | Lập plan + progress (34 task, 8 commit, 16 quyết định chờ chốt) | nhánh `feature/plan-c3-c11` |
+| 2026-12-05 | Q00: khảo sát lại `develop` @ `bc44059`, chốt D1–D16 theo API_SPEC (ghi chỗ lệch ở *Ghi chú*), tạo nhánh `feature/c10-vacation` | — |

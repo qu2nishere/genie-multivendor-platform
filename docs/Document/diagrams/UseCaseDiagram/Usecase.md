@@ -1669,6 +1669,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Khối **Kết quả đơn** (30 ngày): hoàn tất / khách hủy / shop từ chối / trả hàng – hoàn tiền; **Tiền thực về shop** = doanh thu gộp − hoa hồng − voucher shop (voucher sàn và Điểm do sàn chịu, không trừ vào shop); chỉ số vận hành: tỉ lệ shop tự hủy hoặc từ chối đơn, số **khiếu nại shop thua** (UC-SUP-03) và số **đơn quá 24 giờ sàn tự xác nhận** (UC-LOG-16) trong 30 ngày.
   8. Khối **Cảm xúc đánh giá** (`UC-AI-07`): tỉ lệ Tích cực / Trung tính / Tiêu cực theo kỳ, xu hướng theo tuần, 5 sản phẩm bị đánh giá tiêu cực nhiều nhất (chỉ kết quả có độ tin cậy ≥ 0,6).
   9. Trang **Tổng quan** của Seller Center: doanh thu tháng, số dư khả dụng, chờ đối soát (escrow), đơn chờ xác nhận / chờ đóng gói / đang giao, hoàn trả / hủy; biểu đồ 7 ngày / 30 ngày / cả năm; đơn gần đây; lối tắt Thêm sản phẩm, Xử lý đơn, Quản lý ví, Chat.
+  10. Định nghĩa chỉ số (đơn tính vào kỳ theo lúc thanh toán thành công / lúc shop xác nhận đơn COD; doanh thu gộp = tiền hàng trước giảm giá) ghi một lần ở API_SPEC 10.9 và dùng chung cho Tổng quan và Phân tích; số liệu cache 5 phút nên có thể trễ tối đa 5 phút.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai** — backend `/admin/disputes…`, `/admin/escrows/{id}/freeze|unfreeze` (4 phán quyết, `DENY` là cuối; `CARRIER_FAULT` sàn ứng tiền hoàn khách — bút toán `CARRIER_CLAIM_RECEIVABLE`, shop vẫn được giải ngân; mở lại trong 24 giờ chỉ phán quyết có lợi cho khách chưa hoàn) + test `DisputeResolveIT`, `EscrowFreezeIT`; web nối API thật (cờ `admin-disputes`). Còn: chạy thật trên giao diện.
@@ -1682,15 +1683,17 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-VND` Vendor (người bán/shop)
 - **Tác nhân phụ:** `ACT-CRN` Platform Cron / Scheduler
 - **Mục đích nghiệp vụ:** Cho shop tạm ngừng nhận đơn khi nghỉ lễ / hết hàng diện rộng mà không phải ẩn từng sản phẩm ("Chế độ nghỉ (Vacation)": sản phẩm vẫn hiển thị nhưng khách không mua được).
-- **Tiền điều kiện:** Shop không còn đơn `CONFIRMED` / `PREPARING` chưa bàn giao vận chuyển.
+- **Tiền điều kiện:** Shop không còn đơn chưa bàn giao vận chuyển: `CONFIRMED` / `PREPARING`, và cả đơn mới chưa xác nhận (online `PAID`, COD `PENDING_PAYMENT`) — shop nghỉ thì không ai xác nhận các đơn này (plan C10 D1).
 - **Hậu điều kiện:** `vacationStartsAt`, `vacationEndsAt`, `vacationMessage` được ghi; hết hạn tự mở bán lại.
 - **Luồng sự kiện chính:**
   1. Shop bật Chế độ nghỉ, chọn ngày mở lại (tối đa 30 ngày) và lời nhắn.
   2. Hệ thống kiểm tra đơn chưa bàn giao; hợp lệ → `VendorProfile.startVacation(...)`.
   3. Trong thời gian nghỉ: sản phẩm vẫn hiển thị kèm nhãn "Shop đang tạm nghỉ — mở lại ngày …", nút mua bị khóa; checkout chứa sản phẩm của shop bị từ chối (`GNE-ORD-4093`); voucher của shop tạm ẩn; chat tự động trả `vacationMessage`.
   4. Tới `vacationEndsAt`, Cron gọi `endVacation()`; shop cũng có thể mở lại sớm.
+  5. Đang nghỉ mà shop đổi ngày mở lại / lời nhắn → chỉ cập nhật, không kiểm đơn lại. Trang shop, trang sản phẩm và voucher công khai của shop được xóa cache ngay sau khi bật / tắt.
 - **Luồng thay thế / Ngoại lệ:**
-  - *Còn đơn chưa bàn giao:* từ chối, hiển thị danh sách đơn cần xử lý trước.
+  - *Còn đơn chưa bàn giao:* từ chối (`409 GNE-VND-4092`, kèm danh sách mã đơn), hiển thị danh sách đơn cần xử lý trước.
+  - *Ngày mở lại đã qua hoặc quá 30 ngày:* từ chối (`422 GNE-VND-4224`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai** — VNPay gọi API refund sau commit (`PAYMENT_MODE=stub` giả lập thành công), lỗi → `FAILED` + báo Staff, đồng bộ / thử lại; VietQR / COD chuyển khoản tay `TRRF{id}`, SePay tiền ra tự xác nhận hoặc Staff xác nhận; COD chưa đối soát chờ tiền về rồi mới mở lệnh; hủy đơn đã trả / hãng hoàn hàng hoàn tự động (`CancellationRefunds`); test `SellerRefundIT`, `VnpayRefundIT`, `ManualRefundTransferIT`, `CancellationRefundIT`, `CodRemittanceDuringReturnIT`. Còn: chạy thật (VNPay sandbox khi có khóa). Ghi chú: ký quỹ đã giải ngân không tự thu hồi từ ví shop (Staff xử lý tay — DATN).
@@ -2718,6 +2721,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. **Tab Tổng quan** (`VIEW_DASHBOARD`): GMV, doanh thu hoa hồng, chi phí voucher / freeship (trợ giá marketing), **lợi nhuận ròng** (hoa hồng − chi phí sàn tài trợ − Điểm − phí cổng), đang giữ escrow, **nợ vendor** (số dư ví chưa rút + escrow `HELD`), tiền chờ hoàn, **việc tồn** (KYC chờ duyệt, sản phẩm chờ duyệt, lệnh rút chờ, tranh chấp mở); biểu đồ tăng trưởng tuần / tháng / năm.
   6. Bảng **"Vendor tiềm năng bứt phá"**: xếp hạng shop theo tăng trưởng GMV so với kỳ trước, lọc ngành hàng, tìm tên shop, phân trang.
   7. **Tab Sổ cái tài chính** (`VIEW_FINANCE`): bảng `financial_ledger` theo `seq` (thời gian, sự kiện, tham chiếu, tài khoản, Nợ, Có — chỉ ghi thêm, điều chỉnh bằng bút toán đảo), lọc và "Xuất sổ cái".
+  8. Định nghĩa chỉ số sàn (GMV theo ngày giao, hoa hồng theo ngày giải ngân, chi phí sàn / phí cổng đọc từ sổ cái) ghi ở API_SPEC 11.2; các khối tài chính, biểu đồ và CSV cần `VIEW_FINANCE`, khối vận hành và bảng shop tăng trưởng cần `VIEW_DASHBOARD`; số liệu cache 5 phút.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
