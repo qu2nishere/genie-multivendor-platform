@@ -2516,15 +2516,15 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** Email được gửi thành công; ghi log gửi email.
 - **Luồng sự kiện chính:**
   1. Khi phát sinh sự kiện cần gửi mail (Đăng ký OTP, Đổi mật khẩu, Xác nhận thanh toán đơn hàng thành công, Thông báo kết quả KYC):
-  2. Notification Service gửi mail bất đồng bộ bằng `@Async` (thread pool riêng 4 luồng) qua Spring `JavaMailSender`; lỗi thì `Notification.markFailed()` và `@Scheduled` thử lại tối đa 3 lần.
-  3. Worker nạp Template HTML tương ứng, điền các biến dữ liệu cá nhân hóa (Họ tên, Mã đơn, Bảng chi tiết sản phẩm, Tổng tiền).
+  2. Module nghiệp vụ xếp email vào **outbox** — một dòng `Notification` kênh `EMAIL`, trạng thái `PENDING` — ngay trong transaction nghiệp vụ (rollback thì không có mail); sau commit Notification Service gửi bất đồng bộ trên thread pool riêng 4 luồng qua Spring `JavaMailSender`. Mã OTP và cảnh báo bảo mật được gửi ngay (người dùng đang chờ) và chỉ ghi một dòng nhật ký.
+  3. Worker nạp Template HTML tương ứng (một layout chung, responsive, kèm bản chữ thuần), điền các biến dữ liệu cá nhân hóa (Họ tên, Mã đơn, Bảng chi tiết sản phẩm, Tổng tiền) theo ngôn ngữ của người nhận.
   4. Gửi email qua giao thức SMTP (hiện tại) hoặc API AWS SES / SendGrid (kế hoạch tương lai).
-  5. Xử lý kết quả: Nếu lỗi mạng, worker thử lại (Retry) với thuật toán Exponential Backoff tối đa 3 lần.
+  5. Xử lý kết quả: thành công → `Notification.markSent()`; lỗi → `Notification.markFailed()` và `@Scheduled` (5 phút) thử lại với Exponential Backoff 1 / 5 / 25 phút, tối đa 3 lần; quá 3 lần thì dừng và ghi log lỗi.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai — xử lý phía máy chủ (cron / webhook / AI), chưa có backend; giao diện chỉ hiển thị kết quả trên lớp mock.
+  - *Hiện trạng:* ◐ Đã có backend (plan C11, 2026-12-06 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`): outbox kênh `EMAIL` trên bảng `notifications` (V34), gửi bất đồng bộ 4 luồng, `EmailRetryJob` 5 phút (tối đa 3 lần gửi lại), chống gửi trùng, 11 mẫu giao dịch mới trên layout chung (đặt hàng / hóa đơn, thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền, rút tiền), email cũ (KYC, duyệt sản phẩm, xóa / mở lại tài khoản, tài khoản nhận tiền) đi qua outbox, OTP / bảo mật / lời mời nhân viên gửi ngay + nhật ký. **Còn thiếu:** email rút tiền chưa nối (chuỗi C9 chưa có sự kiện); chưa chạy thật trên Mailpit.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
+  - *Thực thể CSDL:* [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân) (kênh `EMAIL` = outbox + nhật ký gửi email), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
 ---
 

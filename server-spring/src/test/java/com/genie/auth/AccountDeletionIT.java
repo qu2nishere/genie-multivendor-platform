@@ -76,7 +76,8 @@ class AccountDeletionIT extends IntegrationTestBase {
 
         FakeEmailSender.SentMail mail = waitForMail(email, MailTemplate.DELETION_SCHEDULED);
         assertThat(mail.variables()).containsEntry("name", "Người dùng test").containsEntry("anonymizeAt", "08/07/2026")
-                .containsEntry("graceDays", 30L);
+                .containsKey("graceDays");
+        assertThat(((Number) mail.variables().get("graceDays")).longValue()).isEqualTo(30L);   // biến đi qua JSON outbox (C11)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM system_logs WHERE action_type = 'ACCOUNT_DELETION_REQUESTED'",
                 Integer.class)).isEqualTo(1);
     }

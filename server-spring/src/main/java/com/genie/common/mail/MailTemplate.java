@@ -1,10 +1,16 @@
 package com.genie.common.mail;
 
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Mẫu email (Thymeleaf, {@code resources/templates/email/<file>.html}) và tiêu đề theo ngôn ngữ.
  * Biến dùng chung mọi mẫu: {@code lang} ({@code vi} / {@code en}), {@code appName}, {@code webUrl}.
+ * <p>
+ * Email giao dịch (plan 2026-12-06 C11 D7) dùng layout chung {@code email/layout/base.html}; tiêu đề có thể chứa
+ * {@code {code}} — thay bằng biến {@code code} (mã đơn / mã yêu cầu). {@code notificationType} = giá trị cột
+ * {@code notifications.type} của dòng outbox (loại gần nhất — mẫu thật ở {@code template_key}); {@code once} = mỗi người
+ * nhận chỉ nhận một lần cho cùng đối tượng (chống gửi trùng — D10).
  */
 public enum MailTemplate {
 
@@ -33,16 +39,77 @@ public enum MailTemplate {
     /** Sản phẩm được duyệt (UC-CAT-13 bước 5; plan C1 D14). Biến: {@code name}, {@code storeName}, {@code productName}, {@code productId}. */
     PRODUCT_APPROVED("product-approved", "Sản phẩm của bạn đã được duyệt", "Your product has been approved"),
     /** Sản phẩm bị từ chối / sàn khóa (UC-CAT-11, 13). Biến: {@code name}, {@code storeName}, {@code productName}, {@code productId}, {@code reason}. */
-    PRODUCT_REJECTED("product-rejected", "Sản phẩm của bạn chưa được duyệt", "Your product was not approved");
+    PRODUCT_REJECTED("product-rejected", "Sản phẩm của bạn chưa được duyệt", "Your product was not approved"),
+
+    // ===== Email giao dịch (UC-NOT-03; plan 2026-12-06 C11 D7) — biến chung: name, code, orderUrl… xem từng mẫu =====
+
+    /** Đặt hàng / thanh toán thành công (hóa đơn điện tử). Biến: {@code name, code (mã đơn đầu, "+N" khi nhiều shop), orderCodes, paymentMethod, paidOnline, orders[{code, shopName, items[{name, variant, quantity, price, total}], subtotal, shippingFee, discount, total}], grandTotal, placedAt, orderUrl}. */
+    ORDER_PLACED("order-confirmed", "Genie Shop đã nhận đơn hàng {code}", "We received your Genie Shop order {code}",
+            "ORDER_STATUS_CHANGED", true),
+    /** Thanh toán online thất bại. Biến: {@code name, code (mã giao dịch), amount, method, holdUntil, retryUrl}. */
+    PAYMENT_FAILED("payment-failed", "Thanh toán chưa thành công", "Your payment did not go through", "PAYMENT_FAILED",
+            false),
+    /** Đơn bị hủy / shop từ chối / tự hủy quá hạn. Biến: {@code name, code, cancelledBy (SHOP|CUSTOMER|SYSTEM), reason, refundAmount, refundCoins, voucherRestored, forShop, orderUrl}. */
+    ORDER_CANCELLED("order-cancelled", "Đơn hàng {code} đã bị hủy", "Order {code} has been cancelled",
+            "ORDER_STATUS_CHANGED", true),
+    /** Shop có đơn mới cần xác nhận. Biến: {@code name, storeName, code, total, paymentMethod, confirmBy, items[…], orderUrl}. */
+    NEW_ORDER_FOR_VENDOR("new-order-vendor", "Đơn hàng mới {code} cần xác nhận", "New order {code} awaiting confirmation",
+            "NEW_ORDER_FOR_VENDOR", true),
+    /** Shop nhận yêu cầu trả hàng mới. Biến: {@code name, storeName, code (mã yêu cầu), orderCode, amount, deadline, requestUrl}. */
+    REFUND_REQUEST_NEW("refund-request-new", "Yêu cầu trả hàng mới {code}", "New return request {code}",
+            "ORDER_STATUS_CHANGED", true),
+    /** Shop xử lý yêu cầu trả hàng. Biến: {@code name, code, orderCode, action (EVIDENCE_REQUESTED|APPROVED|REJECTED|RETURN_RECEIVED|CLOSED), message, requestUrl}. */
+    REFUND_REQUEST_UPDATE("refund-request-update", "Cập nhật yêu cầu trả hàng {code}", "Update on return request {code}",
+            "ORDER_STATUS_CHANGED", false),
+    /** Sàn phân xử khiếu nại. Biến: {@code name, code, orderCode, outcome (REFUND_NOW|RETURN_THEN_REFUND|DENY|CARRIER_FAULT), verdict, forShop, requestUrl}. */
+    DISPUTE_RESULT("dispute-result", "Kết quả phân xử yêu cầu {code}", "Dispute decision for request {code}",
+            "ORDER_STATUS_CHANGED", false),
+    /** Đã hoàn tiền. Biến: {@code name, code, orderCode, amount, coins, method (VNPAY_API|MANUAL_TRANSFER), transactionRef, refundedAt, requestUrl}. */
+    REFUND_COMPLETED("refund", "Genie Shop đã hoàn tiền cho yêu cầu {code}", "Your refund for request {code} is complete",
+            "REFUND_PROCESSED", true),
+    /** Lệnh rút được duyệt. Biến: {@code name, storeName, code (TRWD…), amount, bankName, accountMasked, walletUrl}. */
+    WITHDRAWAL_APPROVED("withdrawal-approved", "Lệnh rút tiền {code} đã được duyệt", "Withdrawal {code} approved",
+            "SYSTEM_ALERT", true),
+    /** Lệnh rút bị từ chối. Biến: {@code name, storeName, code, amount, reason, walletUrl}. */
+    WITHDRAWAL_REJECTED("withdrawal-rejected", "Lệnh rút tiền {code} bị từ chối", "Withdrawal {code} rejected",
+            "SYSTEM_ALERT", true),
+    /** Lệnh rút đã chuyển xong. Biến: {@code name, storeName, code, amount, bankName, accountMasked, bankReference, completedAt, walletUrl}. */
+    WITHDRAWAL_COMPLETED("withdrawal-completed", "Lệnh rút tiền {code} đã hoàn tất", "Withdrawal {code} completed",
+            "SYSTEM_ALERT", true);
 
     private final String file;
     private final String subjectVi;
     private final String subjectEn;
+    private final String notificationType;
+    private final boolean once;
 
     MailTemplate(String file, String subjectVi, String subjectEn) {
+        this(file, subjectVi, subjectEn, "SYSTEM_ALERT", false);
+    }
+
+    MailTemplate(String file, String subjectVi, String subjectEn, String notificationType, boolean once) {
         this.file = file;
         this.subjectVi = subjectVi;
         this.subjectEn = subjectEn;
+        this.notificationType = notificationType;
+        this.once = once;
+    }
+
+    /** Giá trị {@code notifications.type} cho dòng outbox của mẫu này (CHECK V10 / V33 — không thêm giá trị mới). */
+    public String notificationType() {
+        return switch (this) {
+            case KYC_APPROVED -> "KYC_APPROVED";
+            case KYC_REJECTED -> "KYC_REJECTED";
+            case NEW_DEVICE_LOGIN -> "NEW_DEVICE_LOGIN";
+            case PRODUCT_APPROVED -> "PRODUCT_APPROVED";
+            case PRODUCT_REJECTED -> "PRODUCT_REJECTED";
+            default -> notificationType;
+        };
+    }
+
+    /** Mỗi người nhận chỉ nhận một lần cho cùng đối tượng (D10). */
+    public boolean once() {
+        return once;
     }
 
     /** Tên mẫu cho Thymeleaf, ví dụ {@code email/otp}. */
@@ -52,5 +119,15 @@ public enum MailTemplate {
 
     public String subject(Locale locale) {
         return locale != null && "en".equals(locale.getLanguage()) ? subjectEn : subjectVi;
+    }
+
+    /** Tiêu đề có {@code {code}} thay bằng biến {@code code} (thiếu biến → bỏ chỗ trống). */
+    public String subject(Locale locale, Map<String, Object> variables) {
+        String s = subject(locale);
+        if (!s.contains("{code}")) {
+            return s;
+        }
+        Object code = variables == null ? null : variables.get("code");
+        return code == null ? s.replace(" {code}", "").replace("{code}", "") : s.replace("{code}", code.toString());
     }
 }

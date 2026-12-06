@@ -1,0 +1,28 @@
+<!doctype html>
+<!--/*
+  DISPUTE_RESULT — kết quả phân xử của sàn, gửi khách và shop (UC-SUP-03; plan 2026-12-06 C11 D7).
+  Biến: name, code, orderCode, outcome (REFUND_NOW | RETURN_THEN_REFUND | DENY | CARRIER_FAULT), verdict, forShop, requestUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Dispute decision for request ' + ${code}) : ('Kết quả phân xử yêu cầu ' + ${code}),
+                   ${lang == 'en'} ? ('Order ' + ${orderCode}) : ('Đơn ' + ${orderCode}),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:text="${en} ? 'Genie has reviewed the dispute and made the following decision:' : 'Genie đã xem xét khiếu nại và ra quyết định như sau:'">Quyết định</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Request' : 'Mã yêu cầu', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${orderCode})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Decision' : 'Quyết định',
+        ${outcome == 'REFUND_NOW'} ? (${en} ? 'Refund the customer now' : 'Hoàn tiền ngay cho khách')
+        : (${outcome == 'RETURN_THEN_REFUND'} ? (${en} ? 'Return the item, then refund' : 'Trả hàng rồi hoàn tiền')
+        : (${outcome == 'CARRIER_FAULT'} ? (${en} ? 'Carrier at fault — Genie refunds the customer' : 'Lỗi vận chuyển — sàn hoàn tiền cho khách')
+        : (${en} ? 'Request denied' : 'Không chấp nhận yêu cầu'))))}"></tr>
+  </table>
+  <th:block th:if="${verdict != null and verdict != ''}"><table th:replace="~{email/fragments/blocks :: note((${en} ? 'Explanation: ' : 'Giải thích: ') + ${verdict})}"></table></th:block>
+  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;" th:if="${forShop}"
+     th:text="${en} ? 'If a refund is due, the amount is taken from the order escrow — your wallet is not charged twice.' : 'Nếu phải hoàn tiền, số tiền được lấy từ ký quỹ của đơn — ví shop không bị trừ hai lần.'">Ghi chú shop</p>
+  <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'View request' : 'Xem yêu cầu')}"></table>
+</th:block>
+</body>
+</html>

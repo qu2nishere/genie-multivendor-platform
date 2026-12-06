@@ -82,6 +82,12 @@ genie:
   version: ${GENIE_VERSION:0.0.1-SNAPSHOT}
   web-url: ${PUBLIC_WEB_URL:http://localhost:4321}
   mail-from: ${MAIL_FROM:no-reply@genie.local}   # gửi qua Gmail: MAIL_FROM phải trùng SMTP_USER
+  mail:                                          # outbox email giao dịch (UC-NOT-03; plan 2026-12-06 C11 D5)
+    retry-delays: PT1M,PT5M,PT25M                # lỗi lần 1 / 2 / 3 → gửi lại sau 1 / 5 / 25 phút; lỗi lần 4 = dừng
+    retry-interval: PT5M                         # EmailRetryJob
+    lease: PT2M                                  # "thuê" dòng đang gửi — quá hạn chưa ghi kết quả thì job nhặt lại
+    threads: 4
+    queue-capacity: 500
   scheduling:
     enabled: ${GENIE_SCHEDULING_ENABLED:true}    # false = tắt mọi cron
   coin:

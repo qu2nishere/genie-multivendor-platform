@@ -6396,19 +6396,42 @@ public class Notification {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo thông báo
+
+    // ===== Outbox email (channel = EMAIL — UC-NOT-03; C11 V34, 2026-12-06); dòng IN_APP để NULL =====
+
+    @Column(length = 50)
+    private String templateKey;               // NULLABLE — MailTemplate.name(): mẫu thật của email (type chỉ là loại gần nhất)
+
+    @Column(length = 255)
+    private String recipientEmail;            // NULLABLE — email người nhận chụp lúc xếp hàng (đổi email sau không gửi nhầm)
+
+    @Column(length = 5)
+    private String locale;                    // NULLABLE — vi / en (customer_profiles.preferred_language lúc xếp hàng)
+
+    private OffsetDateTime nextAttemptAt;     // NULLABLE — lần gửi kế tiếp / hạn "thuê" khi đang gửi; NULL = không gửi nữa
+
+    @Column(length = 500)
+    private String lastError;                 // NULLABLE — lỗi SMTP gần nhất
+
+    @Column(length = 200)
+    private String dedupeKey;                 // NULLABLE — TEMPLATE:REF_TYPE:REF_ID — chống gửi trùng mẫu "một lần"
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
-    /** Đã gửi qua kênh — UC-NOT-01 */
+    /** Đã gửi qua kênh — UC-NOT-01, UC-NOT-03 */
     public void markSent(OffsetDateTime now) {
         this.deliveryStatus = NotificationDeliveryStatus.SENT;
         this.sentAt = now;
+        this.nextAttemptAt = null;
+        this.lastError = null;
     }
 
-    /** Gửi lỗi — tăng retryCount, @Scheduled thử lại tối đa 3 lần — UC-NOT-03 */
-    public void markFailed() {
-        this.retryCount += 1;
+    /** Gửi lỗi — tăng retryCount (NULL coi như 0), ghi lỗi cuối; nextAttemptAt = lần thử kế, null = hết lượt — UC-NOT-03 */
+    public void markFailed(String error, OffsetDateTime nextAttemptAt) {
+        this.retryCount = (this.retryCount == null ? 0 : this.retryCount) + 1;
         this.deliveryStatus = NotificationDeliveryStatus.FAILED;
+        this.lastError = error;
+        this.nextAttemptAt = nextAttemptAt;
     }
 
     /** Người dùng đã đọc — UC-NOT-01 */
@@ -6438,6 +6461,15 @@ Một sự kiện có thể sinh ra nhiều bản ghi với `channel` khác nhau
 
 **e) `metadataJson` — mở rộng không cần đổi cấu trúc bảng**
 Thông báo đơn hàng cần lưu trạng thái mới; thông báo KYC cần lưu lý do từ chối. Thay vì thêm hàng chục cột chỉ dùng cho một loại, dữ liệu riêng được nhét vào JSON. Đánh đổi quen thuộc: linh hoạt nhưng không query được bằng SQL thường.
+
+**f) Outbox email giao dịch (UC-NOT-03 — hiện thực C11, migration `V34__c11_email_outbox.sql`)**
+Bảng này cũng là **outbox + nhật ký email** — không thêm bảng mới. Quy ước cho dòng `channel = EMAIL`:
+- Module nguồn ghi dòng `PENDING` **trong transaction nghiệp vụ** (`TransactionalMailer.queue`) — rollback thì không có thư; sau commit gửi trên luồng riêng (4 luồng, hàng đợi 500).
+- `type` = loại gần nhất trong CHECK hiện có (`ORDER_STATUS_CHANGED`, `PAYMENT_FAILED`, `REFUND_PROCESSED`, `NEW_ORDER_FOR_VENDOR`, `SYSTEM_ALERT`…); mẫu thật ở `templateKey`. `title` = tiêu đề thư, `metadataJson` = biến của mẫu (chỉ giá trị an toàn — không OTP, token, số tài khoản đầy đủ), `body` để trống.
+- Gửi lỗi → `FAILED`, `retryCount + 1`, `nextAttemptAt` = +1 / +5 / +25 phút; lỗi lần thứ 4 (1 lần gửi đầu + **3 lần gửi lại**) → `nextAttemptAt = NULL` (dừng). `EmailRetryJob` 5 phút nhặt dòng đến hạn bằng `UPDATE … WHERE id IN (… FOR UPDATE SKIP LOCKED) RETURNING`, đồng thời đẩy `nextAttemptAt` thêm 2 phút ("thuê") để hai luồng không gửi trùng; tắt máy giữa chừng → hết hạn thuê job gửi lại.
+- Mẫu "một lần" (đặt hàng, đơn mới cho shop, hủy đơn, yêu cầu trả hàng mới, đã hoàn tiền, rút tiền) có `dedupeKey` — UNIQUE một phần `(user_id, dedupe_key) WHERE channel = 'EMAIL'`; mẫu lặp được chỉ gửi một thư cho cùng đối tượng trong 10 phút.
+- OTP / cảnh báo bảo mật / lời mời nhân viên vẫn **gửi ngay** (người dùng đang chờ, link có token) và chỉ ghi một dòng nhật ký trạng thái cuối (`SENT` / `FAILED`, không biến). OTP của email chưa có tài khoản không có dòng (`userId` bắt buộc).
+- Hộp thư trong app (UC-NOT-01) chỉ đọc / đếm / đánh dấu dòng `channel = IN_APP`.
 
 ---
 

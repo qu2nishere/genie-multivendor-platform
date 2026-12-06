@@ -8,7 +8,8 @@ import com.genie.common.audit.AuditLogger;
 import com.genie.common.domain.NameNormalizer;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
-import com.genie.common.mail.EmailSender;
+import com.genie.notification.email.application.MailCommand;
+import com.genie.notification.email.application.TransactionalMailer;
 import com.genie.common.mail.MailTemplate;
 import com.genie.common.security.ClientInfo;
 import com.genie.common.security.RateLimiter;
@@ -25,13 +26,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -43,7 +40,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 public class PayoutAccountService implements StepUpPrecondition {
 
-    private static final Logger log = LoggerFactory.getLogger(PayoutAccountService.class);
+
     static final DateTimeFormatter VN_TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final VendorProfileRepository profiles;
@@ -54,13 +51,13 @@ public class PayoutAccountService implements StepUpPrecondition {
     private final List<PayoutAccountGuard> guards;
     private final RateLimiter rateLimiter;
     private final AuditLogger audit;
-    private final EmailSender mail;
+    private final TransactionalMailer mail;
     private final UserFacade users;
     private final Clock clock;
 
     public PayoutAccountService(VendorProfileRepository profiles, KycResultRepository kycResults, SellerContext sellers,
                                 BankCatalog banks, BankAccountLookup lookup, List<PayoutAccountGuard> guards,
-                                RateLimiter rateLimiter, AuditLogger audit, EmailSender mail, UserFacade users, Clock clock) {
+                                RateLimiter rateLimiter, AuditLogger audit, TransactionalMailer mail, UserFacade users, Clock clock) {
         this.profiles = profiles;
         this.kycResults = kycResults;
         this.sellers = sellers;
@@ -204,19 +201,11 @@ public class PayoutAccountService implements StepUpPrecondition {
         vars.put("bankName", bank);
         vars.put("accountMasked", masked);
         vars.put("changedAt", VN_TIME.format(now));
-        String email = users.emailOf(p.getUserId()).orElse(null);
-        if (email == null || !TransactionSynchronizationManager.isSynchronizationActive()) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             return;
         }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    mail.send(email, MailTemplate.PAYOUT_ACCOUNT_CHANGED, vars, Locale.forLanguageTag("vi"));
-                } catch (RuntimeException e) {
-                    log.warn("Không gửi được email đổi tài khoản nhận tiền: {}", e.getMessage());
-                }
-            }
-        });
+        // Outbox email trong cùng transaction (plan C11 N1, D6): rollback → không thư; commit → gửi trên luồng riêng
+        mail.queue(MailCommand.of(p.getUserId(), MailTemplate.PAYOUT_ACCOUNT_CHANGED, vars, "VENDOR_PROFILE",
+                p.getId() + ":" + now.toInstant().toEpochMilli()));
     }
 }

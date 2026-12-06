@@ -3,7 +3,7 @@ package com.genie.auth.deletion.application;
 import com.genie.auth.deletion.event.AccountAnonymizedEvent;
 import com.genie.auth.deletion.event.AccountDeletionRequestedEvent;
 import com.genie.auth.profile.application.AccountSummaryService;
-import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import com.genie.common.storage.UploadPurpose;
 import com.genie.common.storage.UploadService;
@@ -11,7 +11,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,12 +31,12 @@ public class AccountDeletionListener {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
-    private final EmailSender emailSender;
+    private final MailQueue mailQueue;
     private final AccountSummaryService summaries;
     private final UploadService uploads;
 
-    public AccountDeletionListener(EmailSender emailSender, AccountSummaryService summaries, UploadService uploads) {
-        this.emailSender = emailSender;
+    public AccountDeletionListener(MailQueue mailQueue, AccountSummaryService summaries, UploadService uploads) {
+        this.mailQueue = mailQueue;
         this.summaries = summaries;
         this.uploads = uploads;
     }
@@ -52,8 +51,8 @@ public class AccountDeletionListener {
             vars.put("requestedAt", format(event.requestedAt(), DATE_TIME));
             vars.put("anonymizeAt", format(event.anonymizeAt(), DATE));
             vars.put("graceDays", AccountDeletionService.GRACE_PERIOD.toDays());
-            String lang = summaries.preferredLanguageOf(event.userId());
-            emailSender.send(event.email(), MailTemplate.DELETION_SCHEDULED, vars, Locale.forLanguageTag(lang));
+            // Outbox email (plan C11 D6): gửi trên luồng riêng, lỗi thì thử lại, có nhật ký; ngôn ngữ theo hồ sơ
+            mailQueue.queueNow(event.userId(), MailTemplate.DELETION_SCHEDULED, vars, "USER", String.valueOf(event.userId()));
         } catch (RuntimeException e) {
             log.warn("Không gửi được email xóa tài khoản cho user {}: {}", event.userId(), e.getMessage());
         }

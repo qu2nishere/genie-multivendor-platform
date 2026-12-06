@@ -89,7 +89,7 @@ public abstract class NotificationTestSupport extends IntegrationTestBase {
     }
 
     protected List<Map<String, Object>> notificationsOf(long userId) {
-        return jdbc.queryForList("SELECT * FROM notifications WHERE user_id = ? ORDER BY id", userId);
+        return jdbc.queryForList("SELECT * FROM notifications WHERE channel = 'IN_APP' AND user_id = ? ORDER BY id", userId);
     }
 
     protected int adminRows(String type, String titleLike) {

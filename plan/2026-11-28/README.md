@@ -20,7 +20,7 @@
 | 7 | **C8** Trả hàng & hoàn tiền | [plan_tra_hang_hoan_tien_c8.md](../2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md) | [progress](../2026-12-04/server-spring/progress_tra_hang_hoan_tien_c8.md) | Tạo yêu cầu Trả hàng / Hoàn tiền (UC-SUP-01) · Shop xử lý yêu cầu (UC-SUP-02) · Sàn phân xử tranh chấp (UC-SUP-03) · Thực hiện hoàn tiền VNPay / VietQR / COD (UC-SUP-04) | `Uxx.yy` | `feature/c8-refund-requests` → `feature/c8-disputes` → `feature/c8-refund-execution` |
 | 8 | **C9** Ví & rút tiền | [plan_vi_rut_tien_c9.md](server-spring/plan_vi_rut_tien_c9.md) | [progress](server-spring/progress_vi_rut_tien_c9.md) | Xem ví & sổ giao dịch người bán (UC-VND-20) · Shop gửi yêu cầu rút tiền (UC-ADM-04) · Sàn duyệt & chuyển khoản Payout (UC-ADM-05) | `Ixx.yy` | `feature/c9-seller-wallet` → `feature/c9-payouts` |
 | 9 | **C10** Báo cáo | [plan_bao_cao_c10.md](server-spring/plan_bao_cao_c10.md) | [progress](server-spring/progress_bao_cao_c10.md) | Báo cáo doanh thu & Phân tích bán hàng (UC-VND-08) · Dashboard doanh thu & ký quỹ toàn sàn (UC-ADM-06) · Chế độ tạm nghỉ bán hàng (UC-VND-19) | `Qxx.yy` | `feature/c10-vacation` → `feature/c10-seller-analytics` → `feature/c10-admin-dashboard` |
-| 10 | **C11** Email giao dịch | [plan_email_giao_dich_c11.md](server-spring/plan_email_giao_dich_c11.md) | [progress](server-spring/progress_email_giao_dich_c11.md) | Gửi email giao dịch tự động (UC-NOT-03) | `Jxx.yy` | `feature/c11-email-outbox` → `feature/c11-transaction-emails` |
+| 10 | **C11** Email giao dịch | [plan_email_giao_dich_c11.md](../2026-12-06/server-spring/plan_email_giao_dich_c11.md) (lập lại 2026-12-06; bản đầu [ở đây](server-spring/plan_email_giao_dich_c11.md)) | [progress](../2026-12-06/server-spring/progress_email_giao_dich_c11.md) | Gửi email giao dịch tự động (UC-NOT-03) | `Jxx.yy` | `feature/c11-email-outbox` → `feature/c11-transaction-emails` |
 
 **Vì sao 10 plan cho 9 chuỗi:** UC-AI-07 có hai nửa khác ngôn ngữ / khác người làm — backend (sự kiện, endpoint nội bộ, thống kê, hàng chờ ưu tiên) nằm trong plan C7, AI Worker Python (PhoBERT ONNX) tách thành plan riêng `server-python/` như tiền lệ KYC 2026-11-16 (plan [7] ↔ [8]); hai plan nối nhau bằng hợp đồng HTTP chốt ở R00 ↔ Z00.
 
@@ -129,6 +129,6 @@ Các plan **chỉ được thêm các cạnh sau** (đã kiểm không tạo vò
 | 6 | C8 Trả hàng & hoàn tiền (plan `plan/2026-12-04/`) | `UC-SUP-01`, `UC-SUP-02`, `UC-SUP-03`, `UC-SUP-04` | 09 (+4) — 2026-12-04: 4 🟡 (backend + test + web nối xong, verify xanh; chờ chạy thật) | qu2nishere | ◐ |
 | 7 | C9 Ví & rút tiền | `UC-VND-20`, `UC-ADM-04`, `UC-ADM-05` | 05 (+1), 11 (+2) | | ☐ |
 | 8 | C10 Báo cáo | `UC-VND-08`, `UC-ADM-06`, `UC-VND-19` | 05 (+2), 11 (+1) — 2026-12-06: +3 ✅ (VND-08, VND-19, ADM-06 — chạy thật đạt) | Thien211105 | ☑ |
-| 9 | C11 Email giao dịch | `UC-NOT-03` | 10 (+1) | | ☐ |
+| 9 | C11 Email giao dịch (plan lập lại `plan/2026-12-06/`) | `UC-NOT-03` | 10 (+1) — 2026-12-06: 🟡 (outbox + 11 mẫu + email đơn / thanh toán / hủy / trả hàng, verify xanh; còn email rút tiền chờ C9, chưa chạy thật) | qu2nishere | ◐ |
 
 Khi cả 9 dòng `☑`: tổng quan checklist dự kiến **Đã triển khai +33** (37 → 70 theo số 2026-11-28 — đếm lại từ các dòng UC lúc đóng mỗi plan).

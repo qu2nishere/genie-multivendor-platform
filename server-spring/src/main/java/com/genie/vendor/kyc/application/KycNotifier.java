@@ -2,7 +2,7 @@ package com.genie.vendor.kyc.application;
 
 import com.genie.auth.profile.application.UserFacade;
 import com.genie.auth.profile.application.UserSummary;
-import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import com.genie.vendor.kyc.domain.KycDocumentType;
 import com.genie.vendor.kyc.event.KycDecidedEvent;
@@ -11,10 +11,7 @@ import com.genie.vendor.shop.domain.VendorProfileRepository;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -28,7 +25,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class KycNotifier {
 
-    private static final Logger log = LoggerFactory.getLogger(KycNotifier.class);
     static final DateTimeFormatter VN_TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
     private static final Map<String, String> DOC_LABELS = Map.of(
@@ -37,11 +33,11 @@ public class KycNotifier {
             KycDocumentType.BUSINESS_LICENSE.name(), "Giấy phép kinh doanh",
             KycDocumentType.SELFIE.name(), "Ảnh chân dung");
 
-    private final EmailSender mail;
+    private final MailQueue mail;
     private final UserFacade users;
     private final VendorProfileRepository profiles;
 
-    public KycNotifier(EmailSender mail, UserFacade users, VendorProfileRepository profiles) {
+    public KycNotifier(MailQueue mail, UserFacade users, VendorProfileRepository profiles) {
         this.mail = mail;
         this.users = users;
         this.profiles = profiles;
@@ -77,10 +73,7 @@ public class KycNotifier {
                 return;
             }
         }
-        try {
-            mail.send(email, template, vars, Locale.forLanguageTag("vi"));
-        } catch (RuntimeException ex) {
-            log.warn("Không gửi được email KYC {} cho shop {}: {}", e.status(), e.vendorProfileId(), ex.getMessage());
-        }
+        // Outbox email (plan C11 D6) — gửi trên luồng riêng, lỗi thì thử lại, có nhật ký; không ném lỗi
+        mail.queueNow(e.vendorUserId(), template, vars, "VENDOR_PROFILE", e.vendorProfileId() + ":" + e.status());
     }
 }

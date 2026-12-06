@@ -121,7 +121,7 @@ class AutoReplyIT extends ChatTestSupport {
         chat.send(buyer, Side.CUSTOMER, conv, SendCommand.text("Ai đó không?", null));
         assertThat(autoCount(conv)).isZero();
         // tin tự động không tạo thông báo cho chủ shop; tin của khách thì có (chủ shop offline)
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'CHAT_MESSAGE'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'CHAT_MESSAGE'",
                 Integer.class, shop.userId())).isEqualTo(1);
     }
 }

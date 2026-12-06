@@ -104,9 +104,9 @@ class VnpayIpnIT extends PaymentTestSupport {
                 + "WHERE o.checkout_session_id = ? AND l.account = 'GATEWAY_CLEARING'", BigDecimal.class, p.sessionId());
         assertThat(debit).isEqualByComparingTo(BigDecimal.valueOf(p.amount()));
         // shop nhận thông báo đơn mới, khách nhận thanh toán thành công (sau commit)
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'PAYMENT_SUCCESS'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'PAYMENT_SUCCESS'",
                 Integer.class, p.buyer())).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'NEW_ORDER_FOR_VENDOR'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'NEW_ORDER_FOR_VENDOR'",
                 Integer.class, p.a().vendorUserId())).isEqualTo(1);
 
         // IPN gửi lại → 02, không đổi gì
@@ -149,7 +149,7 @@ class VnpayIpnIT extends PaymentTestSupport {
                 + "o.checkout_session_id = ?", Integer.class, p.sessionId())).isZero();
         mvc.perform(get("/api/v1/me/checkout-sessions/" + p.sessionId()).header(HttpHeaders.AUTHORIZATION, auth(p.buyer())))
                 .andExpect(jsonPath("$.data.payment.status").value("FAILED"));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'PAYMENT_FAILED'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'PAYMENT_FAILED'",
                 Integer.class, p.buyer())).isEqualTo(1);
     }
 

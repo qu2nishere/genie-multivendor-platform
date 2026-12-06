@@ -13,7 +13,7 @@ class CheckoutNotificationIT extends CheckoutTestSupport {
 
     private List<Map<String, Object>> notes(long user) {
         return jdbc.queryForList("SELECT type, title, body, reference_type, reference_id FROM notifications "
-                + "WHERE user_id = ? ORDER BY id", user);
+                + "WHERE user_id = ? AND channel = 'IN_APP' ORDER BY id", user);   // dòng EMAIL = outbox C11
     }
 
     @Test

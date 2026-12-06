@@ -306,7 +306,9 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Phụ thuộc:* hạ tầng `EmailSender` đã có; nội dung email gắn với từng use case phát sự kiện (đặt hàng, thanh toán, hoàn tiền…).
 
-*Plan (lập 2026-11-28):* [`plan_email_giao_dich_c11.md`](../../plan/2026-11-28/server-spring/plan_email_giao_dich_c11.md) + [progress](../../plan/2026-11-28/server-spring/progress_email_giao_dich_c11.md) — mã task `Jxx.yy`, 35 task + 12 task commit; nhánh xếp chồng `feature/c11-email-outbox` → `c11-transaction-emails`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* theo `git config user.name` của người làm plan (không ghi tên cố định).
+*Plan (lập lại 2026-12-06 sau khi rà code — thay bản 2026-11-28):* [`plan_email_giao_dich_c11.md`](../../plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md) + [progress](../../plan/2026-12-06/server-spring/progress_email_giao_dich_c11.md) — mã task `Jxx.yy`, 42 task + 14 task commit; nhánh `feature/c11-email-outbox`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* **Nghiêm Phú Đăng Quân** (`git config user.name` = `qu2nishere`).
+
+*Hiện trạng (2026-12-06):* 🟡 — outbox kênh `EMAIL` (`V34`), gửi bất đồng bộ + gửi lại tối đa 3 lần, 11 mẫu mới, email đơn / thanh toán / hủy / trả hàng đã nối; còn email rút tiền (chờ C9) và chạy thật (`docs/kiem-thu/kich-ban-2026-12-06-c11.md`).
 
 ## 7. ⚠️ Điểm chung dễ xung đột khi chạy nhiều plan song song
 

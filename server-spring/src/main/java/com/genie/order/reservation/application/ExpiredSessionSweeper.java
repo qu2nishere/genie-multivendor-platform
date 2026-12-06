@@ -16,13 +16,16 @@ import com.genie.order.order.domain.OrderStatus;
 import com.genie.order.reservation.domain.StockReservation;
 import com.genie.order.reservation.domain.StockReservationRepository;
 import com.genie.order.reservation.domain.StockReservationStatus;
+import com.genie.order.reservation.event.CheckoutSessionExpiredEvent;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -58,11 +61,14 @@ public class ExpiredSessionSweeper {
     private final AuditLogger audit;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public ExpiredSessionSweeper(CheckoutSessionRepository sessions, OrderRepository orders,
                                  StockReservationRepository reservations, ReservationService reservationService,
                                  CheckoutCompensation compensation, AuditLogger audit,
-                                 PlatformTransactionManager transactionManager, Clock clock) {
+                                 PlatformTransactionManager transactionManager, Clock clock,
+                                 ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.orders = orders;
         this.reservations = reservations;
@@ -129,11 +135,13 @@ public class ExpiredSessionSweeper {
         }
         session.expire();
         sessions.save(session);
+        List<Long> cancelled = new ArrayList<>();
         for (Order o : list) {
             if (o.getStatus() != OrderStatus.PENDING_PAYMENT) {
                 continue;
             }
             o.cancel(OrderStatus.AUTO_CANCELLED, CancelledBy.SYSTEM, REASON, null, now);
+            cancelled.add(o.getId());
             o.setPaymentStatus(PaymentStatus.EXPIRED);
             orders.save(o);
             Map<String, Object> details = new LinkedHashMap<>();
@@ -146,6 +154,9 @@ public class ExpiredSessionSweeper {
                     ClientInfo.system(), true);
         }
         compensation.onExpired(sessionId, session.getUserId(), orderIds);
+        if (!cancelled.isEmpty()) {
+            events.publishEvent(new CheckoutSessionExpiredEvent(sessionId, session.getUserId(), cancelled));   // email C11
+        }
         return true;
     }
 }

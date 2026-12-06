@@ -5,6 +5,7 @@ import com.genie.auth.password.event.PasswordChangedEvent;
 import com.genie.auth.profile.event.AccountReactivatedEvent;
 import com.genie.auth.token.application.UserAgentParser;
 import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -33,10 +34,12 @@ public class AccountMailListener {
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
     private final EmailSender emailSender;
+    private final MailQueue mailQueue;
     private final AccountSummaryService summaries;
 
-    public AccountMailListener(EmailSender emailSender, AccountSummaryService summaries) {
+    public AccountMailListener(EmailSender emailSender, MailQueue mailQueue, AccountSummaryService summaries) {
         this.emailSender = emailSender;
+        this.mailQueue = mailQueue;
         this.summaries = summaries;
     }
 
@@ -84,15 +87,23 @@ public class AccountMailListener {
         vars.put("email", event.email());
         vars.put("reason", event.reason());
         vars.put("reactivatedAt", format(event.reactivatedAt()));
-        send(event.userId(), event.email(), MailTemplate.ACCOUNT_REACTIVATED, vars);
+        // Không phải cảnh báo bảo mật — đi outbox (thử lại + nhật ký — plan C11 D6)
+        mailQueue.queueNow(event.userId(), MailTemplate.ACCOUNT_REACTIVATED, vars, "USER",
+                event.userId() + ":" + event.reactivatedAt());
     }
 
     private void send(Long userId, String email, MailTemplate template, Map<String, Object> vars) {
         try {
             String lang = summaries.preferredLanguageOf(userId);
             emailSender.send(email, template, vars, Locale.forLanguageTag(lang));
+            if (userId != null) {
+                mailQueue.logSent(userId, template, email);   // gửi ngay + nhật ký (plan C11 D6, N6)
+            }
         } catch (MailException | IllegalStateException e) {
             log.warn("Không gửi được email {} cho user {}: {}", template, userId, e.getMessage());
+            if (userId != null) {
+                mailQueue.logFailed(userId, template, email, e.toString());
+            }
         }
     }
 

@@ -51,6 +51,8 @@ progress là bảng tick + nhật ký có mã commit).
 
 **C4 (2026-11-30):** Seller xử lý đơn và bàn giao qua API, phiếu PDF Code128, webhook hành trình và đối soát COD. Flyway V31 (C5 = V29, C6 = V30), cờ web `seller-orders,cod-remittances`. Xem progress vận chuyển ngày 2026-11-28.
 
+**C11 (2026-12-06, plan `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`):** email giao dịch qua **outbox** = dòng `notifications` kênh `EMAIL` (`V34`: `template_key`, `recipient_email`, `locale`, `next_attempt_at`, `last_error`, `dedupe_key`). Module có cạnh tới `notification` (order, payment, support, vendor) gọi `notification.email.application.TransactionalMailer.queue(MailCommand)` **trong** transaction (listener `@EventListener` đồng bộ — không dùng `AFTER_COMMIT`); module không được import `notification` (auth, catalog) dùng cổng `common/mail/MailQueue` (`queueNow` / `logSent` / `logFailed`). Mẫu mới dùng `templates/email/layout/base.html` + `fragments/blocks.html`, biến là chuỗi đã định dạng bằng `common/mail/MailFormat`; xem trước `GET /api/v1/dev/mail-preview` (profile `local`). Gửi lại: `EmailRetryJob` 5 phút, 1 / 5 / 25 phút (`genie.mail.*`).
+
 **Plan đang chạy:** `plan/2026-11-14/auth.md` — phân hệ AUTH (9 UC, task A00–A16, quyết định D2–D22 phải chốt trước — D1 đã đóng; tick task + ghi commit vào mục 10 của file). Tiến độ theo use case toàn hệ thống (87 UC, 5 lớp GD / BE / Test / Nối / Chạy): `docs/document/CHECKLIST_TIEN_DO_UC.md`.
 
 ## 3. Lệnh hay dùng
@@ -221,6 +223,7 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 
 - C4: truyền thời điểm giao thực tế vào `EscrowFacade.scheduleRelease`; facade tự cộng 7 ngày. Kho seed có mã GHN giả nên chỉ dùng với chế độ stub.
 
+- C11: bảng `notifications` chứa cả dòng `EMAIL` (outbox) — mọi truy vấn hộp thư / đếm chưa đọc / test đếm thông báo phải lọc `channel = 'IN_APP'`. Biến email đi qua JSON (`metadata_json`) nên số trong `FakeEmailSender.variables()` có thể là `Integer` thay vì `Long`; thư outbox gửi trên luồng `mail-*` → test phải chờ (poll), và gọi `TransactionalMailer.queue` ngoài transaction là lỗi lập trình (`IllegalStateException`). Không khai báo bean `Executor` mới (Spring Boot 3.3 sẽ bỏ `applicationTaskExecutor` của mọi `@Async`).
 - Thư mục tài liệu tên `"HOÀN CHỈNH "` có dấu cách cuối — luôn đặt trong ngoặc kép.
 - `web/` đang chạy mock: sửa logic giá / voucher phải sửa cả `*.mock.ts`; checkout mock nhận `CheckoutQuote` do client tính (khi nối thật thì bỏ).
 - Khi nối backend: sửa 21 endpoint lệch spec trước (handoff mục 2), thêm trường `product_slug`, `order_id` vào spec (mục 3).

@@ -78,9 +78,9 @@ class SellerReviewIT extends ReviewTestSupport {
         reply(b.vendor(), id, "lần hai").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("GNE-SOC-4094"));
 
-        await(() -> jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'REVIEW_REPLIED'",
+        await(() -> jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'REVIEW_REPLIED'",
                 Integer.class, b.buyer()) == 1);
-        assertThat(jdbc.queryForObject("SELECT body FROM notifications WHERE user_id = ? AND type = 'REVIEW_REPLIED'",
+        assertThat(jdbc.queryForObject("SELECT body FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'REVIEW_REPLIED'",
                 String.class, b.buyer())).startsWith("Người bán Shop ").endsWith("vừa phản hồi đánh giá của bạn");
     }
 

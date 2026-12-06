@@ -1,0 +1,25 @@
+<!doctype html>
+<!--/*
+  PAYMENT_FAILED — thanh toán online chưa thành công (UC-PAY-03 b7, UC-NOT-03; plan 2026-12-06 C11 D7).
+  Biến: name, code (mã giao dịch TR…), amount, method (VNPAY | VIETQR), holdUntil (hạn giữ hàng), retryUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? 'Your payment did not go through' : 'Thanh toán chưa thành công',
+                   ${lang == 'en'} ? 'Your items are still on hold — you can pay again.' : 'Hàng vẫn đang được giữ — bạn có thể thanh toán lại.',
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;">
+    <th:block th:if="${en}">We could not complete your online payment. No money was taken for this attempt. Your items are still reserved until the time below — please try again or choose another payment method.</th:block>
+    <th:block th:unless="${en}">Giao dịch thanh toán trực tuyến của bạn chưa thành công và chưa bị trừ tiền. Hàng vẫn được giữ tới thời điểm bên dưới — bạn có thể thanh toán lại hoặc chọn phương thức khác.</th:block>
+  </p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Transaction' : 'Mã giao dịch', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Amount' : 'Số tiền', ${amount})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Method' : 'Phương thức', ${method == 'VIETQR'} ? 'VietQR' : 'VNPay')}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Items held until' : 'Giữ hàng tới', ${holdUntil})}"></tr>
+  </table>
+  <table th:replace="~{email/fragments/blocks :: button(${retryUrl}, ${en} ? 'Pay again' : 'Thanh toán lại')}"></table>
+</th:block>
+</body>
+</html>

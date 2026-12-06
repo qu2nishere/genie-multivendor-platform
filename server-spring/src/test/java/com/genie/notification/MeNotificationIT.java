@@ -128,7 +128,7 @@ class MeNotificationIT extends NotificationTestSupport {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"is_read\":false}"))
                 .andExpect(status().isUnprocessableEntity());
         markRead(a, UserRole.CUSTOMER, "ntf_" + mine, 204);
-        assertThat(jdbc.queryForObject("SELECT is_read FROM notifications WHERE id = ?", Boolean.class, mine)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT is_read FROM notifications WHERE channel = 'IN_APP' AND id = ?", Boolean.class, mine)).isTrue();
         mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, auth(b, UserRole.CUSTOMER)))
                 .andExpect(jsonPath("$.data", hasSize(0)));
     }

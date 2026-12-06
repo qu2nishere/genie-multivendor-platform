@@ -89,7 +89,7 @@ class SepayWebhookIT extends PaymentTestSupport {
         BigDecimal bank = jdbc.queryForObject("SELECT sum(l.debit) FROM financial_ledger l JOIN orders o ON o.id = l.order_id "
                 + "WHERE o.checkout_session_id = ? AND l.account = 'BANK'", BigDecimal.class, p.sessionId());
         assertThat(bank).isEqualByComparingTo(BigDecimal.valueOf(p.amount()));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'PAYMENT_SUCCESS'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'PAYMENT_SUCCESS'",
                 Integer.class, p.buyer())).isEqualTo(1);
 
         // SePay gửi lại cùng id → 200, không thêm dòng, không ghi sổ thêm

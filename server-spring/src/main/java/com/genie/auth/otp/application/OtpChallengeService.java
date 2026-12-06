@@ -4,6 +4,7 @@ import com.genie.auth.profile.application.AccountSummaryService;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.mail.EmailSender;
+import com.genie.common.mail.MailQueue;
 import com.genie.common.mail.MailTemplate;
 import com.genie.common.security.Hashing;
 import com.genie.common.security.RateLimiter;
@@ -45,6 +46,7 @@ public class OtpChallengeService {
     private final OtpStore store;
     private final RateLimiter rateLimiter;
     private final EmailSender emailSender;
+    private final MailQueue mailLog;
     private final Clock clock;
     private final String pepper;
     private final AccountSummaryService accounts;
@@ -52,8 +54,9 @@ public class OtpChallengeService {
     /** Khóa trong {@code data} của challenge: tên người nhận khi chưa có tài khoản (đăng ký). */
     public static final String DATA_NAME = "name";
 
-    public OtpChallengeService(OtpStore store, RateLimiter rateLimiter, EmailSender emailSender, Clock clock,
-                               SecurityProperties props, AccountSummaryService accounts) {
+    public OtpChallengeService(OtpStore store, RateLimiter rateLimiter, EmailSender emailSender, MailQueue mailLog,
+                               Clock clock, SecurityProperties props, AccountSummaryService accounts) {
+        this.mailLog = mailLog;
         this.accounts = accounts;
         this.store = store;
         this.rateLimiter = rateLimiter;
@@ -170,8 +173,14 @@ public class OtpChallengeService {
                     locale);
         } catch (MailException e) {
             log.error("Gửi OTP {} tới {} thất bại: {}", challenge.purpose(), mask(challenge.email()), e.getMessage());
+            if (challenge.userId() != null) {   // email chưa có tài khoản (đăng ký) không ghi nhật ký — plan C11 G1
+                mailLog.logFailed(challenge.userId(), MailTemplate.OTP, challenge.email(), e.toString());
+            }
             store.delete(challenge.id());
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "Chưa gửi được email, vui lòng thử lại.");
+        }
+        if (challenge.userId() != null) {
+            mailLog.logSent(challenge.userId(), MailTemplate.OTP, challenge.email());
         }
     }
 
