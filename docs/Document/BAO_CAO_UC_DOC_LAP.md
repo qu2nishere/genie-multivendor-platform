@@ -290,6 +290,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Nền từ C3 (2026-11-30):* ví shop (`WalletPoster.debit`, hash HMAC) và sổ ngân hàng SePay đã có — rút tiền cài `BankTransferMatcher` cho `TRWD{id}`.
 
+*Tiến độ (2026-12-06, Phụ trách **Khoa18062005**, nhánh `feature/c9`):* **3 / 3 🟡 Đang triển khai** — backend + test + web nối API thật xong, `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06; chờ chạy thật (`docs/kiem-thu/kich-ban-2026-11-28-c9.md`). `V35__c9_withdrawals.sql`; `payment/wallet` — ví + sổ hợp nhất + CSV (`SellerWalletQuery`), tạo lệnh rút 🔁 🔐 giữ tiền (`WithdrawalService`, `WalletPoster.holdForWithdrawal / settleWithdrawal`, một lệnh mở / ví), duyệt chi / từ chối / xác nhận tay (`AdminWithdrawalController` đặt trong `payment`), SePay tiền ra `TRWD` tự hoàn tất (`WithdrawalTransferMatcher`), sổ cái `PAYOUT_SETTLE`, email `WITHDRAWAL_*` qua outbox C11, nhắc lệnh chưa xác nhận 09:00; cổng `PayoutAccountGuard` + `StepUpPrecondition(WITHDRAWAL)` đã cài. Test: `SellerWalletIT`, `WithdrawalRequestIT`, `WithdrawalConcurrencyIT`, `AdminWithdrawalIT`, `WithdrawalTransferMatcherIT`, `WithdrawalCodesTest`. Web cờ `seller-wallet`, `admin-withdrawals`.
+
 ### C10. Báo cáo (3 use case)
 - Xem báo cáo doanh thu & Phân tích bán hàng (UC-VND-08)
 - Dashboard doanh thu & ký quỹ toàn sàn (UC-ADM-06)
@@ -308,7 +310,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 
 *Plan (lập lại 2026-12-06 sau khi rà code — thay bản 2026-11-28):* [`plan_email_giao_dich_c11.md`](../../plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md) + [progress](../../plan/2026-12-06/server-spring/progress_email_giao_dich_c11.md) — mã task `Jxx.yy`, 42 task + 14 task commit; nhánh `feature/c11-email-outbox`. Thứ tự / phụ thuộc / đồ thị module: [README ngày](../../plan/2026-11-28/README.md). *Phụ trách:* **Nghiêm Phú Đăng Quân** (`git config user.name` = `qu2nishere`).
 
-*Hiện trạng (2026-12-06):* 🟡 — outbox kênh `EMAIL` (`V34`), gửi bất đồng bộ + gửi lại tối đa 3 lần, 11 mẫu mới, email đơn / thanh toán / hủy / trả hàng đã nối; còn email rút tiền (chờ C9) và chạy thật (`docs/kiem-thu/kich-ban-2026-12-06-c11.md`).
+*Hiện trạng (2026-12-06):* 🟡 — outbox kênh `EMAIL` (`V34`), gửi bất đồng bộ + gửi lại tối đa 3 lần, 11 mẫu mới, email đơn / thanh toán / hủy / trả hàng đã nối; email rút tiền đã nối ở C9 (2026-12-06); còn chạy thật (`docs/kiem-thu/kich-ban-2026-12-06-c11.md`).
 
 ## 7. ⚠️ Điểm chung dễ xung đột khi chạy nhiều plan song song
 
