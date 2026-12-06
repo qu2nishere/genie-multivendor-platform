@@ -10,6 +10,8 @@ export interface TransferDto {
   amount: number;
   transfer_content: string;
   qr_payload: string;
+  /** Ảnh VietQR (qr.sepay.vn) tới tài khoản shop — API thật (plan C9 D9); mock không có. */
+  qr_image_url?: string | null;
 }
 
 export interface CommissionSettingsDto {

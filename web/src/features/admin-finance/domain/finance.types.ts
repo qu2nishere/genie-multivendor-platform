@@ -29,6 +29,8 @@ export interface PayoutTransfer {
   amount: number;
   transferContent: string;
   qrPayload: string;
+  /** Ảnh VietQR do qr.sepay.vn dựng (null → khung QR giả lập). */
+  qrImageUrl: string | null;
 }
 
 // ---------- 11.8 Hoa hồng ----------

@@ -2,7 +2,7 @@
 // Tổng quan đổi theo); duyệt chi xong ghi bút toán PAYOUT_SETTLE, đối soát xong ghi ESCROW_IN vào sổ cái.
 import { ApiError } from '@/shared/api/errors';
 import { api, getPage, request, requestBlob } from '@/shared/api/http';
-import { mockDelay, mockFail, paginateCursor, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginateCursor } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import {
   adminCodStore,
@@ -52,13 +52,22 @@ import {
 import { appendLedger, commissionStore, ledgerStore } from './finance.mock';
 
 // ---------- 11.6 Rút tiền ----------
+/** Xử lý rút tiền còn mock không (cờ `PUBLIC_REAL_API=…,admin-withdrawals` — plan C9 D14). */
+const WITHDRAWALS_MOCK = isMocked('admin-withdrawals');
+
+/**
+ * API thật: lệnh tự hoàn tất khi SePay báo tiền ra đúng nội dung TRWD… — màn chỉ còn "Xác nhận tay" (kèm mã giao dịch ngân
+ * hàng). Mock giữ nút "Đã chuyển khoản" để mô phỏng.
+ */
+export const withdrawalsAutoConfirm = (): boolean => !WITHDRAWALS_MOCK;
+
 export interface WithdrawalList {
   items: Withdrawal[];
   summary: WithdrawalSummary;
 }
 
 export async function listWithdrawals(): Promise<WithdrawalList> {
-  if (USE_MOCK) {
+  if (WITHDRAWALS_MOCK) {
     await mockDelay(200);
     const items = adminWithdrawalsStore.get().map(toWithdrawal);
     return { items, summary: withdrawalSummary(items) };
@@ -105,7 +114,7 @@ function patchWithdrawal(id: number, fn: (w: MockAdminWithdrawal) => MockAdminWi
 
 /** Duyệt chi → trả thông tin chuyển khoản (VietQR, nội dung TRWD…). */
 export async function approveWithdrawal(id: number): Promise<PayoutTransfer> {
-  if (USE_MOCK) {
+  if (WITHDRAWALS_MOCK) {
     await mockDelay(300);
     const w = patchWithdrawal(id, (x) => {
       if (x.shop_kyc_status !== 'VERIFIED') mockFail('GNE-WAL-4092');
@@ -121,7 +130,7 @@ export async function approveWithdrawal(id: number): Promise<PayoutTransfer> {
 }
 
 export async function getWithdrawalTransfer(id: number): Promise<PayoutTransfer> {
-  if (USE_MOCK) {
+  if (WITHDRAWALS_MOCK) {
     await mockDelay(150);
     const w = adminWithdrawalsStore.get().find((x) => x.id === id);
     if (!w) mockFail('GNE-SYS-4040', { status: 404 });
@@ -135,7 +144,7 @@ export async function rejectWithdrawal(
   reason: WithdrawRejectReason,
   note: string | null,
 ): Promise<void> {
-  if (USE_MOCK) {
+  if (WITHDRAWALS_MOCK) {
     await mockDelay(250);
     patchWithdrawal(id, (x) => ({ ...x, status: 'REJECTED', reject_reason: reason }));
     return;
@@ -148,7 +157,7 @@ export async function rejectWithdrawal(
  * kèm mã giao dịch ngân hàng. Mock: cả hai đường dùng hàm này.
  */
 export async function completeWithdrawal(id: number, bankReference: string): Promise<void> {
-  if (USE_MOCK) {
+  if (WITHDRAWALS_MOCK) {
     await mockDelay(250);
     const w = patchWithdrawal(id, (x) => {
       if (x.status !== 'APPROVED' && x.status !== 'PROCESSING')

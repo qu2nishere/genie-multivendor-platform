@@ -29,6 +29,7 @@ import {
   useRejectWithdrawal,
   useWithdrawals,
   useWithdrawalTransfer,
+  withdrawalsAutoConfirm,
 } from '../application/useFinance';
 import {
   WITHDRAW_REJECT_REASONS,
@@ -84,7 +85,7 @@ function TransferModal({ w, onClose }: { w: Withdrawal | null; onClose: () => vo
             >
               {t('admin-finance.withdrawals.manual_confirm')}
             </Button>
-          ) : (
+          ) : withdrawalsAutoConfirm() ? null : (
             <Button
               iconLeft="circle-check"
               loading={complete.isPending}
@@ -102,7 +103,17 @@ function TransferModal({ w, onClose }: { w: Withdrawal | null; onClose: () => vo
       ) : (
         <div>
           <div className="flex gap-[18px] items-center max-sm:flex-col max-sm:items-start">
-            <QrPlaceholder seed={tr.qrPayload} size={148} />
+            {tr.qrImageUrl ? (
+              <img
+                src={tr.qrImageUrl}
+                alt={t('admin-finance.withdrawals.qr_alt', { code: tr.transferContent })}
+                width={148}
+                height={148}
+                className="rounded-md border border-solid border-line-subtle bg-white"
+              />
+            ) : (
+              <QrPlaceholder seed={tr.qrPayload} size={148} />
+            )}
             <dl className="flex-1 min-w-0 flex flex-col gap-[7px] text-sm m-0">
               {(
                 [
