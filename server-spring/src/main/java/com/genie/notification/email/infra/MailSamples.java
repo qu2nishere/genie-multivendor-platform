@@ -160,7 +160,7 @@ public final class MailSamples {
             }
             case WITHDRAWAL_APPROVED, WITHDRAWAL_REJECTED, WITHDRAWAL_COMPLETED -> {
                 v.put("storeName", "TechZone");
-                v.put("code", "TRWD88");
+                v.put("code", "PAYOUT-0088");
                 v.put("amount", "5.000.000 ₫");
                 v.put("bankName", "Vietcombank");
                 v.put("accountMasked", "0123 •••• 789");

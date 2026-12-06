@@ -101,7 +101,7 @@ class MailTemplateRenderTest {
     @Test
     void withdrawalShowsOnlyMaskedAccount() {
         MailRenderer.RenderedMail mail = vi(MailTemplate.WITHDRAWAL_COMPLETED, MailSamples.of(MailTemplate.WITHDRAWAL_COMPLETED));
-        assertThat(mail.subject()).isEqualTo("Lệnh rút tiền TRWD88 đã hoàn tất");
+        assertThat(mail.subject()).isEqualTo("Lệnh rút tiền PAYOUT-0088 đã hoàn tất");
         assertThat(mail.html()).contains("Vietcombank · 0123 •••• 789").contains("FT26340123456");
         assertThat(vi(MailTemplate.WITHDRAWAL_APPROVED, MailSamples.of(MailTemplate.WITHDRAWAL_APPROVED)).html())
                 .doesNotContain("Lý do:");
