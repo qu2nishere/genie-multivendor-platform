@@ -197,7 +197,8 @@ public class RefundWorkflow {
         details.put("outcome", r.getDisputeOutcome() == null ? null : r.getDisputeOutcome().name());
         audit.record(AuditAction.REFUND_PROCESSED, AuditActor.SYSTEM, String.valueOf(r.getId()), details,
                 ClientInfo.system(), true);
-        notifier.refunded(r, o, coinsBack, event.method());
+        notifier.refunded(r, o, coinsBack, event.method(),
+                event.gatewayRefundId() != null ? event.gatewayRefundId() : event.bankReference(), event.at());
     }
 
     /** Tiền COD vừa về (C4 đối soát — D23): yêu cầu đã duyệt đang chờ tiền → mở lệnh chuyển khoản hoàn (D11). */

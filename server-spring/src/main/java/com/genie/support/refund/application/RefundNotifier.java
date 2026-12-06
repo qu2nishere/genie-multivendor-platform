@@ -70,7 +70,8 @@ public class RefundNotifier {
                 o.vendorUserId(), outcome, verdict));
     }
 
-    public void refunded(RefundRequest r, OrderRefundFacade.Snapshot o, int coins, String method) {
+    public void refunded(RefundRequest r, OrderRefundFacade.Snapshot o, int coins, String method, String transactionRef,
+                         java.time.OffsetDateTime at) {
         String body = "Đã hoàn " + String.format("%,d", money(r)).replace(',', '.') + "đ cho đơn " + o.code()
                 + (coins > 0 ? " và " + coins + " Điểm Genie" : "") + ". Tiền về tài khoản trong 1–7 ngày làm việc.";
         send(o.customerId(), NotificationKind.REFUND_PROCESSED, "Đã hoàn tiền", body, o.id(), "REFUND_COMPLETED", r);
@@ -80,7 +81,7 @@ public class RefundNotifier {
                     "REFUND_COMPLETED", r);
         }
         events.publishEvent(new RefundCompletedEvent(r.getId(), r.displayCode(), o.id(), o.code(), o.customerId(),
-                money(r), coins, method));
+                money(r), coins, method, transactionRef, at));
     }
 
     public void staffAlert(String title, String body) {
