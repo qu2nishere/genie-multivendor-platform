@@ -174,6 +174,16 @@ public enum ErrorCode {
     ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
 
+    // ===== Ví & rút tiền (API_SPEC 10.10, 11.6, 15 — UC-VND-20, UC-ADM-04, UC-ADM-05; plan C9 D3, D4, D9) =====
+    WALLET_INSUFFICIENT_BALANCE("GNE-WAL-4001", HttpStatus.BAD_REQUEST, "Số dư khả dụng không đủ."),
+    PAYOUT_ACCOUNT_NOT_VERIFIED("GNE-WAL-4032", HttpStatus.FORBIDDEN, "Chưa có tài khoản nhận tiền đã xác minh chính chủ."),
+    WITHDRAWAL_NOT_FOUND("GNE-WAL-4041", HttpStatus.NOT_FOUND, "Không tìm thấy lệnh rút tiền."),
+    WITHDRAWAL_SHOP_NOT_VERIFIED("GNE-WAL-4092", HttpStatus.CONFLICT, "Shop chưa được xác minh — chưa thể duyệt chi."),
+    WITHDRAWAL_ALREADY_OPEN("GNE-WAL-4093", HttpStatus.CONFLICT, "Shop đang có lệnh rút chờ xử lý."),
+    WITHDRAWAL_INVALID_STEP("GNE-WAL-4094", HttpStatus.CONFLICT, "Lệnh rút không ở bước cho phép thao tác này."),
+    WALLET_UNDER_REVIEW("GNE-WAL-4095", HttpStatus.CONFLICT, "Ví đang được khóa để kiểm tra, vui lòng liên hệ hỗ trợ."),
+    WITHDRAWAL_BELOW_MINIMUM("GNE-WAL-4221", HttpStatus.UNPROCESSABLE_ENTITY, "Số tiền rút tối thiểu là 100.000₫."),
+
     // ===== Trả hàng & hoàn tiền (API_SPEC 7.5–7.8, 10.4, 11.4, 15 — UC-SUP-01…04; plan C8 U02.03) =====
     REFUND_NOT_FOUND("GNE-SUP-4041", HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu trả hàng."),
     REFUND_EVIDENCE_ALREADY_REQUESTED("GNE-SUP-4091", HttpStatus.CONFLICT,
