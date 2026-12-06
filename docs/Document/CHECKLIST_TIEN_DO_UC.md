@@ -1,6 +1,6 @@
 # CHECKLIST TIẾN ĐỘ USE CASE — GENIE (BẢN TLCN)
 
-> **Cập nhật:** 2026-12-05 (chuỗi C8 Trả hàng & hoàn tiền — `plan/2026-12-04/server-spring/`) · **Nguồn đặc tả:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4) · **Nguồn trạng thái:** mã nguồn `genie-multivendor-platform` (plan `plan/2026-11-11/web/` G00–G13, `plan/2026-11-14/auth.md` A00–A16, `plan/2026-11-16/`, `plan/2026-11-17/` C00–C08, `plan/2026-11-19/b1.md` R00–R10, `plan/2026-11-19/b2.md` C00–C09, `docs/web-backend-handoff.md`).
+> **Cập nhật:** 2026-12-06 (chuỗi C11 Email giao dịch — `plan/2026-12-06/server-spring/`) · **Nguồn đặc tả:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4) · **Nguồn trạng thái:** mã nguồn `genie-multivendor-platform` (plan `plan/2026-11-11/web/` G00–G13, `plan/2026-11-14/auth.md` A00–A16, `plan/2026-11-16/`, `plan/2026-11-17/` C00–C08, `plan/2026-11-19/b1.md` R00–R10, `plan/2026-11-19/b2.md` C00–C09, `docs/web-backend-handoff.md`).
 > **Bảng quản lý đầy đủ (tác nhân, quan hệ, lọc):** [Quản Lý UseCase.xlsx](diagrams/UseCaseDiagram/Quản%20Lý%20UseCase.xlsx) — cột *Hiện trạng mã nguồn* đã đồng bộ với file này.
 > **Cách dùng:** mỗi khi xong một lớp của UC thì đổi ô `☐` → `☑` (một phần: `◐`), cập nhật cột Trạng thái và ghi mã commit / PR vào Nhật ký cuối file. Một UC chỉ **Đã triển khai** khi đủ 5 lớp (Definition of Done — implement.md 15.3).
 
@@ -22,11 +22,11 @@
 |---|---:|
 | Tổng use case | **87** |
 | Đã triển khai (backend + test + web nối API thật) | **44** |
-| Đang triển khai | **36** |
+| Đang triển khai | **37** |
 | Chưa có backend — giao diện đã dựng trên lớp mock | **6** |
-| Chưa có backend — xử lý phía máy chủ (cron / webhook / AI) | **1** |
+| Chưa có backend — xử lý phía máy chủ (cron / webhook / AI) | **0** |
 | Giao diện `web/` (Storefront + Seller + Admin, 34 feature, chạy mock) | **429 / 429 task — xong** |
-| Backend `server-spring` | 65 entity + 1 entity mới (`FlashSalePurchase`) + `V1…V33`; nhiều module đã có nghiệp vụ — mới nhất đánh giá / kiểm duyệt / cảm xúc PhoBERT phía backend C7 (2026-12-05, `V33`), trả hàng & hoàn tiền C8 (2026-12-04, `V32`), vận chuyển C4 (2026-12-04: gộp với C5 / C6, migration C4 đổi thành `V31`) và khuyến mãi khi mua C6 (2026-12-03) |
+| Backend `server-spring` | 65 entity + 1 entity mới (`FlashSalePurchase`) + `V1…V34`; nhiều module đã có nghiệp vụ — mới nhất outbox email giao dịch C11 (2026-12-06, `V34`), đánh giá / kiểm duyệt / cảm xúc PhoBERT phía backend C7 (2026-12-05, `V33`), trả hàng & hoàn tiền C8 (2026-12-04, `V32`), vận chuyển C4 (2026-12-04: gộp với C5 / C6, migration C4 đổi thành `V31`) và khuyến mãi khi mua C6 (2026-12-03) |
 | AI Worker `server-python` | KYC (UC-VND-03) + cảm xúc đánh giá PhoBERT (UC-AI-07, 2026-12-05 — mô hình công khai `mr4/phobert-base-vi-sentiment-analysis`, ONNX FP32) |
 
 **Chú thích ngắn:** **GD** = giao diện · **BE** = backend · **Test** = kiểm thử · **Nối** = nối API thật · **Chạy** = chạy thật. `☑` xong · `◐` một phần · `☐` chưa · `—` không áp dụng. Giải thích đầy đủ ở [mục 0](#0-chu-thich).
@@ -88,7 +88,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 07. Khuyến mãi, Voucher, Flash Sale & Điểm | 9 | 3 | 6 | 0 |
 | 08. Chat, Đánh giá & Theo dõi shop | 7 | 6 | 1 | 0 |
 | 09. Trả hàng, Hoàn tiền & Khiếu nại | 4 | 0 | 4 | 0 |
-| 10. Thông báo | 3 | 2 | 0 | 1 |
+| 10. Thông báo | 3 | 2 | 1 | 0 |
 | 11. Quản trị sàn, Nhân viên & Rút tiền | 8 | 3 | 2 | 3 |
 
 ## 2. Checklist từng use case
@@ -219,7 +219,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | Mã | Use case | Sprint | Màn hình (web) | GD | BE | Test | Nối | Chạy | Trạng thái | Phụ trách |
 |---|---|---|---|:---:|:---:|:---:|:---:|:---:|---|---|
 | `UC-NOT-01` | Thông báo trong ứng dụng thời gian thực (WebSocket) | S5 | Chuông + `/account/notifications` | ☑ | ☑ | ☑ | ☑ | ☑ | ✅ Đã triển khai<br><sub>`NotificationFacade` (ghi sau commit + đẩy `/user/queue/notifications`), hộp thư gộp `ntf_` / `pn_` / `an_` cursor (`GET /me/notifications`, `PATCH /{id}`, `mark-all-read`), chuông nhân viên theo quyền, nguồn: đăng nhập thiết bị mới, kết quả / hồ sơ KYC, lệch số dư Điểm, đặt đơn COD; web một kết nối WebSocket dùng chung (cờ `notifications`), toast + âm báo, đồng bộ tab. Chạy thật 2026-11-27 bằng Chromium (Playwright) trên hệ thống thật — plan `plan/2026-11-26/server-spring/plan_thong_bao_realtime.md`. Thông báo đơn đang giao / thanh toán / ví do C3, C4, C9 gọi facade khi làm</sub> | Nguyễn Ngọc Thiện |
-| `UC-NOT-03` | Gửi email giao dịch tự động | S5 | (nền) email giao dịch | — | ☐ | ☐ | — | ☐ | ⬜ Chưa triển khai<br><sub>xử lý phía máy chủ (cron / webhook / AI), giao diện chỉ hiển thị kết quả trên mock; đã lập plan C11 `plan/2026-11-28/server-spring/plan_email_giao_dich_c11.md` (mã `Jxx.yy`)</sub> | Theo `git config user.name` của người làm plan |
+| `UC-NOT-03` | Gửi email giao dịch tự động | S5 | (nền) email giao dịch | — | ◐ | ☑ | — | ☐ | 🟡 Đang triển khai<br><sub>Plan C11 `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md` (lập lại 2026-12-06): outbox kênh `EMAIL` trên `notifications` (`V34`), `TransactionalMailer` ghi trong transaction nghiệp vụ → gửi sau commit 4 luồng, `EmailRetryJob` 5 phút gửi lại 1 / 5 / 25 phút (tối đa 3 lần), chống gửi trùng, layout chung + bản chữ thuần, 11 mẫu mới; nối: đặt hàng / hóa đơn (COD + VNPay / VietQR), thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền; email cũ đi outbox hoặc gửi ngay + nhật ký; hộp thư chỉ đọc `IN_APP`. Test: `EmailOutboxIT`, `OrderMailIT`, `RefundMailIT`, `MailTemplateRenderTest`. <b>Thiếu:</b> BE — email rút tiền (mẫu có, chờ C9 phát sự kiện); Chạy — kịch bản `docs/kiem-thu/kich-ban-2026-12-06-c11.md`</sub> | Nghiêm Phú Đăng Quân |
 | `UC-NOT-05` | Admin phát thông báo toàn sàn (Broadcast Platform Notification) | S8 | `/admin/notifications` | ☑ | ☑ | ☑ | ☑ | ☑ | ✅ Đã triển khai<br><sub>`/admin/platform-notifications` (soạn / phát ngay / hẹn giờ / sửa khi chưa phát / xóa), đối tượng ALL / CUSTOMER / VENDOR / SPECIFIC_USERS, `reach_count` chốt lúc phát, lọc HTML phía server, ảnh `NOTIFICATION_IMAGE`, nhật ký `PLATFORM_NOTIFICATION_*`, cron 30 giây, đẩy `/topic/platform` (ALL) hoặc từng người đang trực tuyến; web cờ `platform-notifications`. Chạy thật 2026-11-27 (13 / 13 ca) — migration `V27`</sub> | Nguyễn Ngọc Thiện |
 
 ### Phân hệ 11 — QUẢN TRỊ SÀN, NHÂN VIÊN & RÚT TIỀN (PLATFORM ADMIN, STAFF & PAYOUTS)
@@ -311,7 +311,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | **C8** Trả hàng & hoàn tiền | [plan](../../plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md) · [progress](../../plan/2026-12-04/server-spring/progress_tra_hang_hoan_tien_c8.md) | UC-SUP-01, UC-SUP-02, UC-SUP-03, UC-SUP-04 | `Uxx.yy` | `feature/c8-refund-requests` (một nhánh — code 3 phần phụ thuộc nhau) | 47 / 14 — đang làm (qu2nishere): code + test + web + tài liệu xong, verify xanh 2026-12-04; đã commit 11 commit; chờ chạy thật |
 | **C9** Ví & rút tiền | [plan](../../plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md) · [progress](../../plan/2026-11-28/server-spring/progress_vi_rut_tien_c9.md) | UC-VND-20, UC-ADM-04, UC-ADM-05 | `Ixx.yy` | `feature/c9-seller-wallet` → `c9-payouts` | 34 / 8 |
 | **C10** Báo cáo | [plan](../../plan/2026-11-28/server-spring/plan_bao_cao_c10.md) · [progress](../../plan/2026-11-28/server-spring/progress_bao_cao_c10.md) | UC-VND-08, UC-ADM-06, UC-VND-19 | `Qxx.yy` | `feature/c10-vacation` → `c10-seller-analytics` → `c10-admin-dashboard` | 34 / 8 |
-| **C11** Email giao dịch | [plan](../../plan/2026-11-28/server-spring/plan_email_giao_dich_c11.md) · [progress](../../plan/2026-11-28/server-spring/progress_email_giao_dich_c11.md) | UC-NOT-03 | `Jxx.yy` | `feature/c11-email-outbox` → `c11-transaction-emails` | 35 / 12 |
+| **C11** Email giao dịch | [plan](../../plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md) · [progress](../../plan/2026-12-06/server-spring/progress_email_giao_dich_c11.md) (lập lại 2026-12-06; bản đầu `plan/2026-11-28/`) | UC-NOT-03 | `Jxx.yy` | `feature/c11-email-outbox` | 42 / 14 |
 | **C7** AI Worker | [plan](../../plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md) · [progress](../../plan/2026-11-28/server-python/progress_phan_tich_cam_xuc.md) | UC-AI-07 (phần AI Worker) | `Zxx.yy` | `feature/ai-worker-sentiment` | 27 / 8 — **xong 2026-12-05** (Thien211105; UC-AI-07 ✅) |
 
 
@@ -413,3 +413,4 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 2026-12-05 | SUP-01, SUP-02, SUP-03, SUP-04 | Đồng bộ tài liệu C8 (Phụ trách Nghiêm Phú Đăng Quân — tên git `qu2nishere`, bảng 4.1, mã commit) và mở PR vào `develop`; trạng thái không đổi (4 🟡, chờ chạy thật `docs/kiem-thu/kich-ban-2026-12-04-c8.md`) | PR #137 |
 | 2026-12-05 | SOC-03, 04, 05, AI-07 | Chuỗi C7 Đánh giá (Thien211105, plan `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`): `V33` (trạng thái báo cáo, UNIQUE người báo cáo, `REVIEW_REPLIED`, `REVIEW_RESTORED` — số tạm `V31`, đổi sang `V33` khi merge `develop` có C6 / C4 / C8), 4 cổng `ReviewEligibility` / `ReviewProductStats` / `ReviewShopStats` / `ReviewCoinBonus` (order, catalog, vendor, promotion cài), API 5.8, 7.9, 7.10, 10.8, 10.9 `sentiment`, 11.5, 12.1; PhoBERT stub + thử lại + quét lại 15 phút; web cờ `reviews`, `seller-reviews`, `review-moderation`, `sentiment`; chạy thật Playwright 21 / 22 ca đạt (TC-C7-20 chờ AI Worker thật). Tổng quan 40 → **43** đã triển khai | 3 PR xếp chồng `feature/c7-reviews` → `feature/c7-review-moderation` → `feature/c7-sentiment-backend` |
 | 2026-12-05 | AI-07 | Plan AI Worker cảm xúc (Thien211105, `plan/2026-11-28/server-python/plan_phan_tich_cam_xuc.md`, nhánh `feature/ai-worker-sentiment`): dùng mô hình công khai `mr4/phobert-base-vi-sentiment-analysis` (ghim `e53adac`, ghi nguồn) — ONNX FP32 (INT8 lệch 5,86 %), tách từ underthesea, không teencode / không viết thường (theo số đo); `POST /sentiment` + `/batch` + `/sync`, hàng đợi theo lô, gọi lại backend thử lại 1 / 4 / 16 giây; macro-F1 0,617 / 0,638 trên 2 tập công khai, p95 ≤ 64 ms; chạy thật với backend `AI_WORKER_MODE=http` đạt (TC-C7-20). UC-AI-07 🟡 → ✅; tổng quan 43 → **44** đã triển khai | nhánh `feature/ai-worker-sentiment` |
+| 2026-12-06 | NOT-03 | Chuỗi C11 Email giao dịch (qu2nishere — Nghiêm Phú Đăng Quân, nhánh `feature/c11-email-outbox`): rà code, lập lại plan `plan/2026-12-06/server-spring/` rồi thực hiện — `V34` (cột outbox trên `notifications`), outbox + gửi 4 luồng + `EmailRetryJob` + chống trùng, layout chung + 11 mẫu, listener ở `order` / `payment` / `support`, `MailQueue` (cổng `common`) cho email cũ, hộp thư lọc `IN_APP`; ENTITY 10.1, API_SPEC 1.17 (12.2), Usecase.md; kịch bản 21 ca. UC-NOT-03 ⬜ → 🟡 (BE ◐ — thiếu email rút tiền chờ C9; chưa chạy thật). Tổng quan: đang triển khai 36 → **37**, chưa có backend (máy chủ) 1 → **0** | `00b8261` … `06f43c6`, nhánh `feature/c11-email-outbox` |
