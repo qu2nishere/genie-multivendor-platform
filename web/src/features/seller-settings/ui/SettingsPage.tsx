@@ -35,9 +35,15 @@ import {
   useSavePickup,
   useShopSettings,
   useStartVacation,
+  vacationNow,
   useVerifyPayout,
 } from '../application/useSettings';
-import { autoReplyValid, toggleCarrier, vacationRange } from '../domain/settings.rules';
+import {
+  autoReplyValid,
+  pendingOrderCodes,
+  toggleCarrier,
+  vacationRange,
+} from '../domain/settings.rules';
 import {
   CARRIERS,
   type CarrierCode,
@@ -46,7 +52,6 @@ import {
 } from '../domain/settings.types';
 import { SecuritySection, Section, ToggleRow } from './SettingsParts';
 
-const NOW = () => Date.parse('2026-06-08T18:00:00+07:00');
 const labCls = 'block font-semibold text-sm text-strong';
 
 function PayoutModal({ onClose }: { onClose: () => void }) {
@@ -243,7 +248,7 @@ function DeletePayoutModal({ onClose }: { onClose: () => void }) {
 function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void }) {
   const { t } = useT();
   const start = useStartVacation();
-  const range = vacationRange(NOW());
+  const range = vacationRange(vacationNow());
   const [until, setUntil] = useState('');
   const [msg, setMsg] = useState(t('seller-settings.vacation.default_msg'));
   const [pending, setPending] = useState<string[]>([]);
@@ -277,11 +282,7 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
                     },
                     onError: (e) => {
                       if (isApiError(e) && e.code === 'GNE-VND-4092')
-                        setPending(
-                          String(e.details.pending_order_codes ?? '')
-                            .split(', ')
-                            .filter(Boolean),
-                        );
+                        setPending(pendingOrderCodes(e.details.pending_order_codes));
                       else toast.error(errorMessage(e, t));
                     },
                   },

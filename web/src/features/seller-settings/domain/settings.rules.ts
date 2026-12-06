@@ -29,10 +29,24 @@ export function toggleCarrier(
 export const autoReplyValid = (a: ShopSettings['autoReply']): boolean =>
   !a.enabled || !!a.greeting.trim() || !!a.away.trim();
 
-/** "YYYY-MM-DD" của hôm nay và ngày xa nhất được chọn khi bật chế độ nghỉ (theo giờ Việt Nam). */
+/**
+ * "YYYY-MM-DD" của ngày sớm nhất / xa nhất được chọn khi bật chế độ nghỉ (theo giờ Việt Nam). Nghỉ đến 00:00 ngày đã chọn
+ * nên sớm nhất là ngày mai — API 10.11: `ends_at` ∈ (now, now + 30 ngày], sai → 422 GNE-VND-4224.
+ */
 export function vacationRange(now: number): { min: string; max: string } {
   const vn = (ms: number) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
-  return { min: vn(now), max: vn(now + VACATION_MAX_DAYS * 86_400_000) };
+  return { min: vn(now + 86_400_000), max: vn(now + VACATION_MAX_DAYS * 86_400_000) };
+}
+
+/** Mã đơn chặn bật nghỉ trong `details.pending_order_codes` của 409 GNE-VND-4092 — API trả mảng (bản cũ: chuỗi ", "). */
+export function pendingOrderCodes(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  if (typeof value === 'string')
+    return value
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+  return [];
 }
 
 export const canRename = (nextAllowedAt: string | null, now: number): boolean =>

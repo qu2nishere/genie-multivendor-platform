@@ -27,7 +27,7 @@ export interface TrafficSourceDto {
   source: TrafficSourceId;
   visits: number;
   share_percent: number;
-  conversion_rate: number;
+  conversion_rate?: number | null;
 }
 
 export interface TopProductDto {

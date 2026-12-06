@@ -1672,7 +1672,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   10. Định nghĩa chỉ số (đơn tính vào kỳ theo lúc thanh toán thành công / lúc shop xác nhận đơn COD; doanh thu gộp = tiền hàng trước giảm giá) ghi một lần ở API_SPEC 10.9 và dùng chung cho Tổng quan và Phân tích; số liệu cache 5 phút nên có thể trễ tối đa 5 phút.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — backend `/admin/disputes…`, `/admin/escrows/{id}/freeze|unfreeze` (4 phán quyết, `DENY` là cuối; `CARRIER_FAULT` sàn ứng tiền hoàn khách — bút toán `CARRIER_CLAIM_RECEIVABLE`, shop vẫn được giải ngân; mở lại trong 24 giờ chỉ phán quyết có lợi cho khách chưa hoàn) + test `DisputeResolveIT`, `EscrowFreezeIT`; web nối API thật (cờ `admin-disputes`). Còn: chạy thật trên giao diện.
+  - *Hiện trạng:* **Đã triển khai** — backend `GET /seller/dashboard`, `/seller/analytics/revenue|overview|traffic-sources|top-products` (read-model SQL đọc đơn / ký quỹ / lượt xem, không import module order; kỳ today / 7d / 30d / custom ≤ 365 ngày so kỳ liền trước; cache Redis 5 phút; chỉ shop `VERIFIED`) + test `ReportRangeTest`, `SellerAnalyticsIT`, `SellerDashboardIT`; web nối API thật (cờ `seller-dashboard`, `seller-analytics`; khối Cảm xúc cờ `sentiment` của C7); đã chạy thật trên máy dev (2026-12-06, plan C10). Ghi chú: tỉ lệ chuyển đổi theo nguồn truy cập chưa đo (đơn chưa ghi nguồn) → `null`, giao diện ẩn.
   - *Kế hoạch:* Sprint 6 (tuần 11–12) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [ProductViewStat](../ClassDiagram/ENTITY.md#212-productviewstat--lượt-xem-sản-phẩm-theo-ngày--nguồn-truy-cập).
 
@@ -1696,7 +1696,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Ngày mở lại đã qua hoặc quá 30 ngày:* từ chối (`422 GNE-VND-4224`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — VNPay gọi API refund sau commit (`PAYMENT_MODE=stub` giả lập thành công), lỗi → `FAILED` + báo Staff, đồng bộ / thử lại; VietQR / COD chuyển khoản tay `TRRF{id}`, SePay tiền ra tự xác nhận hoặc Staff xác nhận; COD chưa đối soát chờ tiền về rồi mới mở lệnh; hủy đơn đã trả / hãng hoàn hàng hoàn tự động (`CancellationRefunds`); test `SellerRefundIT`, `VnpayRefundIT`, `ManualRefundTransferIT`, `CancellationRefundIT`, `CodRemittanceDuringReturnIT`. Còn: chạy thật (VNPay sandbox khi có khóa). Ghi chú: ký quỹ đã giải ngân không tự thu hồi từ ví shop (Staff xử lý tay — DATN).
+  - *Hiện trạng:* **Đã triển khai** — backend `PUT / DELETE /seller/vacation` (ngày mở lại trong 30 ngày tới — `422 GNE-VND-4224`; còn đơn chưa bàn giao → `409 GNE-VND-4092` kèm ≤ 20 mã đơn qua cổng `VacationOrderGuard` do order cài; sản phẩm hiện "Shop đang tạm nghỉ", checkout chặn `GNE-ORD-4093`, voucher shop ẩn; `VacationEndJob` đầu giờ tự mở bán lại) + test `VacationIT`; web nối API thật (cờ `vacation`); đã chạy thật trên máy dev (2026-12-06, plan C10).
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop).
 
@@ -2433,7 +2433,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Nhập biên bản kết luận phân xử vào hệ thống và bấm "Thực thi phán quyết".
 - **Quan hệ Use Case:** `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop từ chối và khách khiếu nại lên sàn trong 48 giờ}; được mở rộng bởi `UC-SUP-04` (điểm «Phán quyết»).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/admin/disputes…`, `/admin/escrows/{id}/freeze|unfreeze` (4 phán quyết, `DENY` là cuối; `CARRIER_FAULT` sàn ứng tiền hoàn khách — bút toán `CARRIER_CLAIM_RECEIVABLE`, shop vẫn được giải ngân; mở lại trong 24 giờ chỉ phán quyết có lợi cho khách chưa hoàn) + test `DisputeResolveIT`, `EscrowFreezeIT`; web nối API thật (cờ `admin-disputes`). Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền) (`resolutionNote`, `resolvedByStaffId`, `resolvedAt`), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ).
 
@@ -2466,7 +2466,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop chấp thuận hoặc im lặng quá 48 giờ}; `<<extend>>` Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) (`UC-SUP-03`) tại điểm mở rộng «Phán quyết» khi {phán quyết có lợi cho người mua}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Tổng hoàn không vượt `PaymentTransaction.refundableAmount()` (VNPay) hoặc `Order.grandTotal` (COD); khách + shop + sàn luôn bằng đúng số tiền gốc của đơn (ví dụ số ở ENTITY.md mục 8.1).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — VNPay gọi API refund sau commit (`PAYMENT_MODE=stub` giả lập thành công), lỗi → `FAILED` + báo Staff, đồng bộ / thử lại; VietQR / COD chuyển khoản tay `TRRF{id}`, SePay tiền ra tự xác nhận hoặc Staff xác nhận; COD chưa đối soát chờ tiền về rồi mới mở lệnh; hủy đơn đã trả / hãng hoàn hàng hoàn tự động (`CancellationRefunds`); test `SellerRefundIT`, `VnpayRefundIT`, `ManualRefundTransferIT`, `CancellationRefundIT`, `CodRemittanceDuringReturnIT`. Còn: chạy thật (VNPay sandbox khi có khóa). Ghi chú: ký quỹ đã giải ngân không tự thu hồi từ ví shop (Staff xử lý tay — DATN).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền), [PaymentRefund](../ClassDiagram/ENTITY.md#62-paymentrefund--giao-dịch-hoàn-tiền-qua-cổng), [PaymentTransaction](../ClassDiagram/ENTITY.md#61-paymenttransaction--giao-dịch-thanh-toán), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán).
 
@@ -2724,7 +2724,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   8. Định nghĩa chỉ số sàn (GMV theo ngày giao, hoa hồng theo ngày giải ngân, chi phí sàn / phí cổng đọc từ sổ cái) ghi ở API_SPEC 11.2; các khối tài chính, biểu đồ và CSV cần `VIEW_FINANCE`, khối vận hành và bảng shop tăng trưởng cần `VIEW_DASHBOARD`; số liệu cache 5 phút.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đã triển khai** — backend `GET /admin/dashboard/finance|gmv-chart|export` (`VIEW_FINANCE`), `operations|growing-shops` (`VIEW_DASHBOARD`; GMV shop chỉ trả khi có `VIEW_FINANCE`), `GET /admin/queues` (khóa theo quyền), sổ cái `GET /admin/ledger-entries` + `/export` (cursor theo `seq`, 11 tài khoản, CSV ≤ 100.000 dòng); số liệu đọc thẳng bảng đơn / ký quỹ / sổ cái, cache 5 phút; CSV tháng gồm chi tiết đơn đã giao để đối soát + test `AdminDashboardIT`, `AdminLedgerIT`; web nối API thật (cờ `admin-dashboard`, `ledger`); đã chạy thật trên máy dev với Admin, Finance Officer, Moderator (2026-12-06, plan C10).
   - *Kế hoạch:* Sprint 6 (tuần 11–12) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [OrderDiscount](../ClassDiagram/ENTITY.md#54-orderdiscount--chi-tiết-các-mã-đã-áp-cho-đơn), [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop), [FinancialLedger](../ClassDiagram/ENTITY.md#67-financialledger--sổ-cái-tài-chính-chỉ-ghi-thêm), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán).
 

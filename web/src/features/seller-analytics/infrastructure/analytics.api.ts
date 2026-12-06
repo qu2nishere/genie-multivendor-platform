@@ -1,6 +1,6 @@
 // Phân tích bán hàng (API_SPEC 10.2 revenue, 10.9). Mock: khoảng "Tùy chọn ngày" trả số 30 ngày.
 import { api, request } from '@/shared/api/http';
-import { mockDelay, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import type {
   AnalyticsOverview,
@@ -33,6 +33,9 @@ const rangeQuery = (r: RangeQuery) => ({
   to: r.range === 'custom' ? r.to : undefined,
 });
 const mockKey = (r: AnalyticsRange) => (r === 'custom' ? '30d' : r);
+
+/** Cờ `seller-analytics` (plan C10 Q05) — biểu đồ doanh thu, tổng quan, nguồn truy cập, sản phẩm bán chạy. */
+const USE_MOCK = isMocked('seller-analytics');
 
 export async function getRevenue(range: RevenueRange): Promise<RevenueSeries> {
   if (USE_MOCK) {

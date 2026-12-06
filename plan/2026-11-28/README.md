@@ -128,7 +128,7 @@ Các plan **chỉ được thêm các cạnh sau** (đã kiểm không tạo vò
 | 5 | C7 Đánh giá + [6] AI Worker | `UC-SOC-03`, `UC-SOC-04`, `UC-SOC-05`, `UC-AI-07` | 08 (+4) — 2026-12-05: +4 ✅ (SOC-03, 04, 05; AI-07 khi xong [6]) | Thien211105 (C7 + [6]) | ☑ |
 | 6 | C8 Trả hàng & hoàn tiền (plan `plan/2026-12-04/`) | `UC-SUP-01`, `UC-SUP-02`, `UC-SUP-03`, `UC-SUP-04` | 09 (+4) — 2026-12-04: 4 🟡 (backend + test + web nối xong, verify xanh; chờ chạy thật) | qu2nishere | ◐ |
 | 7 | C9 Ví & rút tiền | `UC-VND-20`, `UC-ADM-04`, `UC-ADM-05` | 05 (+1), 11 (+2) | | ☐ |
-| 8 | C10 Báo cáo | `UC-VND-08`, `UC-ADM-06`, `UC-VND-19` | 05 (+2), 11 (+1) | | ☐ |
+| 8 | C10 Báo cáo | `UC-VND-08`, `UC-ADM-06`, `UC-VND-19` | 05 (+2), 11 (+1) — 2026-12-06: +3 ✅ (VND-08, VND-19, ADM-06 — chạy thật đạt) | Thien211105 | ☑ |
 | 9 | C11 Email giao dịch (plan lập lại `plan/2026-12-06/`) | `UC-NOT-03` | 10 (+1) — 2026-12-06: 🟡 (outbox + 11 mẫu + email đơn / thanh toán / hủy / trả hàng, verify xanh; còn email rút tiền chờ C9, chưa chạy thật) | qu2nishere | ◐ |
 
 Khi cả 9 dòng `☑`: tổng quan checklist dự kiến **Đã triển khai +33** (37 → 70 theo số 2026-11-28 — đếm lại từ các dòng UC lúc đóng mỗi plan).

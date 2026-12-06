@@ -44,7 +44,7 @@ export const toSource = (d: TrafficSourceDto): TrafficSource => ({
   source: d.source,
   visits: d.visits,
   share: d.share_percent,
-  conversion: d.conversion_rate,
+  conversion: d.conversion_rate ?? null,
 });
 
 export const toTopProduct = (d: TopProductDto): TopProduct => ({

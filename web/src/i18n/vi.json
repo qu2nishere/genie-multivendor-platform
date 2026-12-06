@@ -4071,12 +4071,19 @@
         "REFUND": "Hoàn tiền",
         "GATEWAY_FEE": "Phí cổng thanh toán"
       },
+      "export_truncated": "Sổ cái quá lớn — tệp chỉ gồm 100.000 dòng mới nhất. Thu hẹp bộ lọc để xuất đủ.",
       "accounts": {
-        "ESCROW_LIABILITY": "Escrow Liability",
-        "PLATFORM_REVENUE": "Platform Revenue",
-        "SELLER_PAYABLE": "Seller Payable",
-        "PLATFORM_EXPENSE": "Platform Expense",
-        "CASH": "Cash"
+        "GATEWAY_CLEARING": "Tiền chờ cổng thanh toán",
+        "BANK": "Tiền gửi ngân hàng",
+        "COD_RECEIVABLE": "Phải thu COD",
+        "ESCROW_LIABILITY": "Ký quỹ phải trả",
+        "VENDOR_PAYABLE": "Phải trả shop",
+        "COMMISSION_REVENUE": "Doanh thu hoa hồng",
+        "SHIPPING_PAYABLE": "Phải trả vận chuyển",
+        "MARKETING_EXPENSE": "Chi phí khuyến mãi",
+        "GATEWAY_FEE_EXPENSE": "Chi phí cổng thanh toán",
+        "CUSTOMER_REFUND_PAYABLE": "Phải hoàn khách",
+        "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển"
       }
     },
     "cod": {

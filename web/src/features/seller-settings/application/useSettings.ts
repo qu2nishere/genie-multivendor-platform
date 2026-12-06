@@ -9,6 +9,7 @@ import {
   savePayoutAccount,
   savePickupAddress,
   startVacation,
+  vacationNow,
   verifyPayoutAccount,
   patchSettings,
   type PayoutInput,
@@ -41,3 +42,5 @@ export const useStartVacation = () =>
 export const useEndVacation = () => useSellerMutation(() => endVacation());
 
 export type { PayoutInput };
+
+export { vacationNow };
