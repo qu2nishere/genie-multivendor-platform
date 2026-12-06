@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c10-vacation` (Q00–Q02) → `feature/c10-seller-analytics` (Q03) → `feature/c10-admin-dashboard` (Q04–Q07) |
 | **Phụ trách** | **Thien211105** (`git config user.name`; email `huyalex009@gmail.com`) — ghi 2026-12-05 ở Q00.01 |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-06 — Q05 nối web xong, chờ chạy thật Q06 (28 / 42) |
+| **Cập nhật gần nhất** | 2026-12-06 — Q06 chạy thật đạt (3 vai), còn Q07 (32 / 42) |
 
 **Cách dùng**
 
@@ -50,10 +50,10 @@
 | Q02 | Chế độ tạm nghỉ (UC-VND-19) | 5 | 1 | 6 / 6 |
 | Q03 | Tổng quan & phân tích Seller (UC-VND-08) — nhánh `feature/c10-seller-analytics` | 4 | 1 | 5 / 5 |
 | Q04 | Dashboard & Sổ cái Admin (UC-ADM-06) — nhánh `feature/c10-admin-dashboard` | 3 | 2 | 5 / 5 |
-| Q05 | Nối web (cờ `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard`, `ledger`) | 4 | 1 | 4 / 5 |
-| Q06 | Kiểm thử & chạy thật | 3 | 1 | 0 / 4 |
+| Q05 | Nối web (cờ `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard`, `ledger`) | 4 | 1 | 5 / 5 |
+| Q06 | Kiểm thử & chạy thật | 3 | 1 | 3 / 4 |
 | Q07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **34** | **8** | **28 / 42** |
+| **Tổng** | | **34** | **8** | **32 / 42** |
 
 ## Q00 — Chuẩn bị
 
@@ -100,13 +100,13 @@
 - [x] **Q05.02** `seller-dashboard` + `seller-analytics` (4 hàm; `getSentiment` đã nối ở C7)
 - [x] **Q05.03** `admin-dashboard` (4 hàm + CSV) + `admin-finance` Sổ cái (`listLedger`, `listAllLedger` → cursor, lọc, xuất).
 - [x] **Q05.04** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme (biểu đồ đọc được ở theme tối), 360 px; `npm run verify`.
-- [ ] **Q05.C1** 🔖 COMMIT `feat(web): connect vacation mode, seller analytics, admin dashboard and ledger to the real api` · hash: `…`
+- [x] **Q05.C1** 🔖 COMMIT `feat(web): connect vacation mode, seller analytics, admin dashboard and ledger to the real api` · hash: `897abdb`
 
 ## Q06 — Kiểm thử & chạy thật
 
-- [ ] **Q06.01** `docs/api-tests/reports.http`
-- [ ] **Q06.02** `docs/kiem-thu/kich-ban-2026-11-28-c10.md`
-- [ ] **Q06.03** Chạy thật
+- [x] **Q06.01** `docs/api-tests/reports.http`
+- [x] **Q06.02** `docs/kiem-thu/kich-ban-2026-11-28-c10.md`
+- [x] **Q06.03** Chạy thật
 - [ ] **Q06.C1** 🔖 COMMIT `docs(vendor): add report api tests and real-run scenarios` · hash: `…`
 
 ## Q07 — Hoàn thiện use case & tick tiến độ
@@ -138,6 +138,9 @@
 | Q05.02 | Cờ riêng `seller-dashboard`, `seller-analytics` (thay `USE_MOCK` chung); nguồn truy cập `conversion_rate` có thể `null` → ẩn dòng tỉ lệ. Nguồn / top sản phẩm vẫn cố định 30 ngày như bản mẫu (API nhận `range`) |
 | Q05.03 | Cờ `admin-dashboard` (gồm `/admin/queues`) + `ledger`; nút Xuất CSV của dashboard và sổ cái gọi file server (`/admin/dashboard/export`, `/admin/ledger-entries/export` + toast khi `X-Truncated`), mock giữ CSV dựng phía trình duyệt; `LEDGER_ACCOUNTS` → 11 tài khoản thật (mock đổi 4 tên cũ), khóa i18n vi / en mới |
 | Q05.04 | Mã lỗi `GNE-VND-4092 / 4224` đã có trong `error-codes.ts` + vi / en. Test mới: `analytics.mapper.test.ts`, `finance.mapper.test.ts`, ca `pendingOrderCodes`. `npm run verify` xanh (i18n 3603 khóa; cần `NODE_OPTIONS=--max-old-space-size=4096` khi máy đang chạy Maven song song). Kiểm theme / 360 px làm trong lượt chạy thật Q06.03 |
+| Q06.01 | `docs/api-tests/reports.http` — 22 bước: nghỉ (409 / 422 / 200 / 204), 6 endpoint báo cáo shop, queues / finance / 403 / gmv-chart / operations / growing-shops / export, sổ cái (cursor, 422, export) |
+| Q06.02 | `docs/kiem-thu/kich-ban-2026-11-28-c10.md` — 21 ca TC-C10-01…21 + bảng kết quả chạy 2026-12-06 |
+| Q06.03 | Chạy thật 2026-12-06 bằng Playwright Chromium (backend local V33 + `seed-orders-bulk.sql` + 1 đơn VNPay giả lập → 3 bút toán): chủ shop TechZone (Tổng quan, Phân tích, nghỉ bị chặn 20 mã → dọn đơn → bật → nhãn "Shop đang tạm nghỉ" trên trang sản phẩm / shop ngay → tắt 204), Admin (dashboard, đổi tháng, CSV 217 dòng / 167 đơn, sổ cái tìm + xuất), Finance Officer (queues chỉ rút tiền / COD, khối tiền), Moderator (không khối tiền, sổ cái 403); 360 px không tràn ngang; 9 theme đọc được. **Hai lỗi web tìm thấy và sửa** (commit `63e4b7e` `fix(web): use the real clock for vacation dates and staff permissions on the dashboard`): ô ngày nghỉ dùng đồng hồ mock cố định khi nối thật; Tổng quan sàn đọc quyền nhân viên từ phiên chung (rỗng với STAFF) → lấy `GET /admin/me`. Script bulk: yêu cầu trả hàng chỉ sinh cho đơn giao trong 7 ngày (tránh yêu cầu "chờ shop" quá hạn một năm). Ảnh sản phẩm vỡ do `PUBLIC_S3_URL` máy dev trỏ `host.docker.internal` — ngoài C10 |
 
 ## Nhật ký
 
@@ -149,3 +152,4 @@
 | 2026-12-06 | Q03 báo cáo shop: `ReportRange`, `SellerReportQueries`, 5 endpoint 10.2 / 10.9 + cache 5 phút | nhánh `feature/c10-seller-analytics` |
 | 2026-12-06 | Q04 — dashboard sàn (finance, gmv-chart, operations, growing-shops, export, /admin/queues) + API sổ cái + IT; đo D10 10.000 đơn < 5 ms/câu | (commit Q04.C1, Q04.C2) |
 | 2026-12-06 | Q05 — nối web 5 cờ (vacation, seller-dashboard, seller-analytics, admin-dashboard, ledger), CSV server, 11 tài khoản sổ cái | (commit Q05.C1) |
+| 2026-12-06 | Q06 — reports.http, kịch bản C10, chạy thật Playwright 3 vai + 360 px + 9 theme; sửa 2 lỗi web (63e4b7e) | (commit Q06.C1) |

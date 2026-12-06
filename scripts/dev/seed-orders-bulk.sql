@@ -2,7 +2,7 @@
 -- KHÔNG đưa vào db/seed. Chạy lại được: xóa đơn cũ có mã 'TR-BULK-%' trước khi dựng.
 --   docker exec -i genie-local-postgres-1 psql -U genie -d genie < scripts/dev/seed-orders-bulk.sql
 -- Rải đều 365 ngày gần nhất, trên mọi shop có sản phẩm; ~70 % đã giao (có ký quỹ), còn lại đang chạy / hủy.
--- Kèm lượt xem gộp ngày (product_view_stats) và yêu cầu trả hàng (~3 %).
+-- Kèm lượt xem gộp ngày (product_view_stats) và yêu cầu trả hàng chờ shop (1/3 đơn giao trong 7 ngày gần nhất).
 
 BEGIN;
 
@@ -64,7 +64,7 @@ INSERT INTO refund_requests (order_id, requested_by_user_id, refund_amount, requ
                              shop_response_due_at, updated_at)
 SELECT o.id, o.customer_id, o.sub_total, 'REFUND_ONLY', 'REQUESTED', o.delivered_at + interval '1 day',
        o.delivered_at + interval '3 days', now()
-FROM orders o WHERE o.order_code LIKE 'TR-BULK-%' AND o.delivered_at IS NOT NULL AND o.id % 33 = 0;
+FROM orders o WHERE o.order_code LIKE 'TR-BULK-%' AND o.delivered_at > now() - interval '7 days' AND o.id % 3 = 0;
 
 INSERT INTO product_view_stats (product_id, vendor_id, stat_date, source, view_count, unique_visitor_count, add_to_cart_count)
 SELECT p.id, p.vendor_id, d::date, 'SEARCH', 20 + (p.id + extract(doy FROM d)::int) % 50, 10, 0
