@@ -117,8 +117,12 @@ export const ERROR_CODES = [
   'GNE-VND-4224',
   'GNE-WAL-4001',
   'GNE-WAL-4032',
+  'GNE-WAL-4041',
   'GNE-WAL-4091',
   'GNE-WAL-4092',
+  'GNE-WAL-4093',
+  'GNE-WAL-4094',
+  'GNE-WAL-4095',
   'GNE-WAL-4221',
   'GNE-WAL-4222',
 ] as const;
