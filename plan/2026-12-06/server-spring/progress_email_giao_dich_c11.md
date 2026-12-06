@@ -45,7 +45,7 @@
 | J05 | Đặt hàng & thanh toán (C2, C3) | 4 | 2 | 6 / 6 |
 | J06 | Hủy / từ chối đơn (C2, C4, C5) | 3 | 1 | 4 / 4 |
 | J07 | Trả hàng & hoàn tiền (C8) | 3 | 1 | 4 / 4 |
-| J08 | Rút tiền (C9) — chặn bởi C9 | 2 | 1 | 0 / 3 |
+| J08 | Rút tiền (C9) — làm ở C9 (2026-12-06) | 2 | 1 | 2 / 3 |
 | J09 | Chuyển 7 nơi gọi cũ (D6) | 3 | 1 | 4 / 4 |
 | J10 | Kiểm thử & chạy thật | 2 | 1 | 2 / 3 |
 | J11 | Hoàn thiện use case & tick tiến độ | 7 | 1 | 8 / 8 |
@@ -106,8 +106,8 @@
 - [x] **J07.C1** 🔖 COMMIT `feat(support): email return requests, dispute results and completed refunds` · hash: `40428ea`
 
 ## J08 — Rút tiền (C9) — chặn bởi C9 (G8)
-- [ ] **J08.01** `WithdrawalMailListener` (số TK che)
-- [ ] **J08.02** `WithdrawalMailIT`
+- [x] **J08.01** `WithdrawalMailListener` (số TK che) — làm ở C9 dưới tên `payment/wallet/application/WithdrawalNotifier` (gọi trực tiếp trong transaction, không qua sự kiện), 2026-12-06
+- [x] **J08.02** `WithdrawalMailIT` — gộp vào `AdminWithdrawalIT` của C9 (chờ thư `WITHDRAWAL_APPROVED / REJECTED / COMPLETED`, số TK che)
 - [ ] **J08.C1** 🔖 COMMIT `feat(payment): email sellers about withdrawal approval, rejection and completion` · hash: `…`
 
 ## J09 — Chuyển 7 nơi gọi cũ (D6)
@@ -159,3 +159,4 @@
 | 2026-12-06 | Rà code, lập lại plan: thêm G1–G11 (user_id NOT NULL, CHECK type, NPE `markFailed`, 5 truy vấn hộp thư, `@Retryable`, dòng hàng, thiếu `transactionRef`, C9 chưa có…), claim chống gửi trùng, bản chữ thuần, `MailFormat`; 42 task + 14 commit | chưa commit |
 | 2026-12-06 | Thực hiện J00–J07, J09, J10.01, J11.01–06 (trừ commit / PR / chạy thật; J08 chờ C9): `V34`, outbox + gửi 4 luồng + `EmailRetryJob` + chống trùng, `MailRenderer` / `MailFormat` / `PlainText` / `MailQueue`, layout + 11 mẫu, `OrderMailListener`, `PaymentMailListener`, `RefundMailListener`, `CheckoutSessionExpiredEvent`, 7 nơi gọi cũ, `DevMailPreviewController`; test mới `EmailOutboxIT` (11), `OrderMailIT` (6), `RefundMailIT` (2), `MailTemplateRenderTest` (30), `MailBackoffTest`, `MailFormatTest`, `PlainTextTest`; tài liệu ENTITY 10.1, API_SPEC 1.17, Usecase.md, checklist, báo cáo, Excel, README ngày, CLAUDE.md, kịch bản 21 ca | chưa commit |
 | 2026-12-06 | Commit 10 commit trên `feature/c11-email-outbox`: `00b8261` tài liệu chuẩn · `9748a26` hộp thư IN_APP · `b47c5b1` V34 · `650bd7e` outbox · `47da54b` mẫu + xem trước · `90b8d0d` email đơn · `abd0ba4` thanh toán thất bại · `40428ea` trả hàng · `06f43c6` email cũ · commit tài liệu ghi nhận; push + mở PR vào `develop` | xem PR |
+| 2026-12-06 | J08.01–02 làm trong chuỗi C9 (`WithdrawalNotifier` + `AdminWithdrawalIT`); commit theo nhánh `feature/c9` | chưa commit |
