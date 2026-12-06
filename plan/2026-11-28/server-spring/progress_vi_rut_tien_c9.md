@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c9` (một nhánh — người dùng đã tạo; plan cũ ghi `feature/c9-seller-wallet` → `feature/c9-payouts`) |
 | **Phụ trách** | Khoa18062005 (tên git theo CLAUDE.md mục 4 — xác nhận lại bằng `git config user.name` trên máy) |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-06 — code + test + web + tài liệu xong; `./mvnw clean verify` + `npm run verify` xanh trên máy dự án; còn commit / PR, chạy thật: **30 / 42** |
+| **Cập nhật gần nhất** | 2026-12-06 — 33 commit trên `feature/c9` (`7607d96` … `8154321`), verify xanh; còn push + PR (I07.08) và chạy thật (I06.03): **40 / 42** |
 
 **Cách dùng**
 
@@ -48,14 +48,14 @@
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
 | I00 | Chuẩn bị | 5 | 0 | 5 / 5 |
-| I01 | Tài liệu trước | 3 | 1 | 3 / 4 |
-| I02 | Ví & sổ giao dịch (UC-VND-20) | 4 | 1 | 4 / 5 |
-| I03 | Tạo lệnh rút (UC-ADM-04) | 4 | 2 | 4 / 6 |
-| I04 | Duyệt & chuyển khoản (UC-ADM-05) | 4 | 1 | 4 / 5 |
-| I05 | Nối web (cờ `seller-wallet`, `admin-withdrawals`) | 3 | 1 | 3 / 4 |
-| I06 | Kiểm thử & chạy thật | 3 | 1 | 2 / 4 |
-| I07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 7 / 9 |
-| **Tổng** | | **34** | **8** | **32 / 42** (task 32 / 34 — gồm 2 task `[-]`; commit 0 / 8) |
+| I01 | Tài liệu trước | 3 | 1 | 4 / 4 |
+| I02 | Ví & sổ giao dịch (UC-VND-20) | 4 | 1 | 5 / 5 |
+| I03 | Tạo lệnh rút (UC-ADM-04) | 4 | 2 | 6 / 6 |
+| I04 | Duyệt & chuyển khoản (UC-ADM-05) | 4 | 1 | 5 / 5 |
+| I05 | Nối web (cờ `seller-wallet`, `admin-withdrawals`) | 3 | 1 | 4 / 4 |
+| I06 | Kiểm thử & chạy thật | 3 | 1 | 3 / 4 |
+| I07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
+| **Tổng** | | **34** | **8** | **40 / 42** (task 32 / 34 — gồm 2 task `[-]`; commit 8 / 8 — tách thành 33 commit) |
 
 ## I00 — Chuẩn bị
 
@@ -70,7 +70,7 @@
 - [x] **I01.01** ENTITY 6.4 (luồng giữ / chốt theo D2
 - [x] **I01.02** API_SPEC
 - [x] **I01.03** Usecase.md
-- [ ] **I01.C1** 🔖 COMMIT `docs(payment): specify seller wallet statements, withdrawal holds and payout confirmation` · hash: `…`
+- [x] **I01.C1** 🔖 COMMIT `docs(payment): specify seller wallet statements, withdrawal holds and payout confirmation` · hash: `7607d96` `29cd3e3` `c1b64b6` `92893fc`
 
 ## I02 — Ví & sổ giao dịch (UC-VND-20)
 
@@ -78,7 +78,7 @@
 - [x] **I02.02** `WalletStatementCsv` + `CsvWriter` (D7).
 - [x] **I02.03** `SellerWalletController`
 - [x] **I02.04** Test
-- [ ] **I02.C1** 🔖 COMMIT `feat(payment): show seller wallet balances and a merged transaction statement` · hash: `…`
+- [x] **I02.C1** 🔖 COMMIT `feat(payment): show seller wallet balances and a merged transaction statement` · hash: `f9fd10e` `a8d7903` `33ed7e9` (API ví gộp cùng rút tiền)
 
 ## I03 — Tạo lệnh rút (UC-ADM-04)
 
@@ -86,8 +86,8 @@
 - [x] **I03.02** `WithdrawalService.request` (D2–D5) + `POST /seller/withdrawals` 🔁 🔐.
 - [x] **I03.03** `PaymentPayoutAccountGuard` (D12) + thông báo (D13).
 - [x] **I03.04** Test
-- [ ] **I03.C1** 🔖 COMMIT `feat(db): add withdrawal transfer codes and approval columns` · hash: `…`
-- [ ] **I03.C2** 🔖 COMMIT `feat(payment): let sellers request withdrawals that hold available balance` · hash: `…`
+- [x] **I03.C1** 🔖 COMMIT `feat(db): add withdrawal transfer codes and approval columns` · hash: `bfebdfb`
+- [x] **I03.C2** 🔖 COMMIT `feat(payment): let sellers request withdrawals that hold available balance` · hash: `68f560f` `1203f15` `bf17f8c` `196c7c4` `87389fe` `ede2f0e` `0151b2a`
 
 ## I04 — Duyệt & chuyển khoản (UC-ADM-05) — nhánh `feature/c9-payouts`
 
@@ -95,21 +95,21 @@
 - [x] **I04.02** `WithdrawalTransferMatcher` (D10) đăng ký vào `BankTransferRouter`.
 - [x] **I04.03** Hàng đợi `UNCONFIRMED` (truy vấn `APPROVED` + `approved_at < now − 24h`), AdminNotification nhắc mỗi ngày (job 09:00 giờ VN).
 - [x] **I04.04** Test
-- [ ] **I04.C1** 🔖 COMMIT `feat(payment): let finance staff approve payouts and confirm transfers through sepay` · hash: `…`
+- [x] **I04.C1** 🔖 COMMIT `feat(payment): let finance staff approve payouts and confirm transfers through sepay` · hash: `1704551` `bc86a74` `27b9b54` · test: `02de7b2` `0aa591d` `84810a9` `4b56d74`
 
 ## I05 — Nối web (cờ `seller-wallet`, `admin-withdrawals`)
 
 - [x] **I05.01** `seller-wallet/wallet.api.ts` (3 hàm + CSV)
 - [x] **I05.02** `admin-finance/finance.api.ts` (5 hàm rút tiền)
 - [x] **I05.03** vi / en + `error-codes.ts`; test mapper; kiểm 9 theme, 360 px; `npm run verify`.
-- [ ] **I05.C1** 🔖 COMMIT `feat(web): connect the seller wallet and payout processing to the real api` · hash: `…`
+- [x] **I05.C1** 🔖 COMMIT `feat(web): connect the seller wallet and payout processing to the real api` · hash: `a5b463a` `5f833fb` `8cf7d46`
 
 ## I06 — Kiểm thử & chạy thật
 
 - [x] **I06.01** `docs/api-tests/wallet.http`
 - [x] **I06.02** `docs/kiem-thu/kich-ban-2026-11-28-c9.md`
 - [ ] **I06.03** Chạy thật
-- [ ] **I06.C1** 🔖 COMMIT `docs(payment): add wallet and payout api tests and real-run scenarios` · hash: `…`
+- [x] **I06.C1** 🔖 COMMIT `docs(payment): add wallet and payout api tests and real-run scenarios` · hash: `640500e` `a91733e`
 
 ## I07 — Hoàn thiện use case & tick tiến độ
 
@@ -120,7 +120,7 @@
 - [x] **I07.05** `BAO_CAO_UC_DOC_LAP.md`
 - [x] **I07.06** `Quản Lý UseCase.xlsx`
 - [-] **I07.07** README ngày (mục 7)
-- [ ] **I07.C1** 🔖 COMMIT `docs(payment): record seller wallet, withdrawals and payouts as implemented` · hash: `…`
+- [x] **I07.C1** 🔖 COMMIT `docs(payment): record seller wallet, withdrawals and payouts as implemented` · hash: `62ac85f` `98da612` `e0ff8aa` `a365156` `bc45cdf` `8154321`
 - [ ] **I07.08** Mở 2 PR xếp chồng vào `develop` (`c9-seller-wallet` → `c9-payouts`).
 
 ## Ghi chú
@@ -144,3 +144,4 @@
 | 2026-12-06 | I00–I07 (trừ commit / PR / chạy thật): chốt D1–D15 + D16–D18; `V35__c9_withdrawals.sql`; `payment/wallet` (`SellerWalletQuery`, `WithdrawalService`, `WithdrawalCodes`, `WithdrawalNotifier`, `WithdrawalTransferMatcher`, `PaymentPayoutAccountGuard`, `UnconfirmedWithdrawalReminderJob`, `SellerWalletController`, `AdminWithdrawalController`); `WalletPoster` + `ShopFacade` + `WithdrawalRequest` + `ErrorCode` (8 mã `GNE-WAL-*`); 19 IT + 4 unit; web cờ `seller-wallet`, `admin-withdrawals` (CSV do server sinh, ảnh VietQR, ẩn nút "Đã chuyển khoản" khi API thật); ENTITY 6.4 / 6.6 / E.6, API_SPEC 1.18, Usecase.md, CHECKLIST, BAO_CAO, Excel, handoff; `wallet.http`, kịch bản 23 ca | chưa commit (nhánh `feature/c9`) |
 | 2026-12-06 | I05.03: `npm run verify` xanh trên máy dự án (web — cờ `seller-wallet`, `admin-withdrawals`) | chưa commit |
 | 2026-12-06 | Cổng kiểm tra (plan mục 6): `./mvnw clean verify` (JDK 21 — JDK 25 làm Lombok lỗi `TypeTag :: UNKNOWN`) xanh trên máy dự án | chưa commit |
+| 2026-12-06 | Commit 33 thay đổi trên `feature/c9` (tác giả Khoa18062005) — 4 docs đi trước, 14 backend, 4 test, 3 web, 8 docs / tiến độ | `7607d96` … `8154321` |
