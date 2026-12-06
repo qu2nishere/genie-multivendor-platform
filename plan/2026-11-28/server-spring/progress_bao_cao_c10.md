@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c10-vacation` (Q00–Q02) → `feature/c10-seller-analytics` (Q03) → `feature/c10-admin-dashboard` (Q04–Q07) |
 | **Phụ trách** | **Thien211105** (`git config user.name`; email `huyalex009@gmail.com`) — ghi 2026-12-05 ở Q00.01 |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-06 — xong Q07: 3 UC ✅, tài liệu đồng bộ, mở PR xếp chồng (41 / 42 trước khi merge) |
+| **Cập nhật gần nhất** | 2026-12-06 — xong Q07: 3 UC ✅, tài liệu đồng bộ, PR #145 → #146 → #147 (42 / 42) |
 
 **Cách dùng**
 
@@ -52,8 +52,8 @@
 | Q04 | Dashboard & Sổ cái Admin (UC-ADM-06) — nhánh `feature/c10-admin-dashboard` | 3 | 2 | 5 / 5 |
 | Q05 | Nối web (cờ `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard`, `ledger`) | 4 | 1 | 5 / 5 |
 | Q06 | Kiểm thử & chạy thật | 3 | 1 | 4 / 4 |
-| Q07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 8 / 9 |
-| **Tổng** | | **34** | **8** | **41 / 42** |
+| Q07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 9 / 9 |
+| **Tổng** | | **34** | **8** | **42 / 42** |
 
 ## Q00 — Chuẩn bị
 
@@ -118,8 +118,8 @@
 - [x] **Q07.05** `BAO_CAO_UC_DOC_LAP.md`
 - [x] **Q07.06** `Quản Lý UseCase.xlsx`
 - [x] **Q07.07** README ngày (mục 7)
-- [x] **Q07.C1** 🔖 COMMIT `docs(vendor): record vacation mode, seller analytics and platform dashboard as implemented` · hash: `…`
-- [ ] **Q07.08** Mở 3 PR xếp chồng vào `develop` (`c10-vacation` → `c10-seller-analytics` → `c10-admin-dashboard`).
+- [x] **Q07.C1** 🔖 COMMIT `docs(vendor): record vacation mode, seller analytics and platform dashboard as implemented` · hash: `de98158`
+- [x] **Q07.08** Mở 3 PR xếp chồng vào `develop` (`c10-vacation` → `c10-seller-analytics` → `c10-admin-dashboard`). → PR #145, #146, #147 (merge commit, CI xanh)
 
 ## Ghi chú
 
@@ -153,4 +153,5 @@
 | 2026-12-06 | Q04 — dashboard sàn (finance, gmv-chart, operations, growing-shops, export, /admin/queues) + API sổ cái + IT; đo D10 10.000 đơn < 5 ms/câu | (commit Q04.C1, Q04.C2) |
 | 2026-12-06 | Q05 — nối web 5 cờ (vacation, seller-dashboard, seller-analytics, admin-dashboard, ledger), CSV server, 11 tài khoản sổ cái | (commit Q05.C1) |
 | 2026-12-06 | Q06 — reports.http, kịch bản C10, chạy thật Playwright 3 vai + 360 px + 9 theme; sửa 2 lỗi web (63e4b7e) | d7916f0 |
-| 2026-12-06 | Q07 — OpenAPI (`@Operation` UC-…) đủ; handoff (5 cờ đã nối), Usecase.md (Hiện trạng 3 UC; trả 2 câu C8 lỗi chỗ về UC-SUP-03 / 04), CHECKLIST (47 ✅), BAO_CAO_UC_DOC_LAP, xlsx (S / U / AA + Thành viên), README ngày, `huong-dan-chay-local.md` (cờ C10) | (commit Q07.C1) |
+| 2026-12-06 | Q07 — OpenAPI (`@Operation` UC-…) đủ; handoff (5 cờ đã nối), Usecase.md (Hiện trạng 3 UC; trả 2 câu C8 lỗi chỗ về UC-SUP-03 / 04), CHECKLIST (47 ✅), BAO_CAO_UC_DOC_LAP, xlsx (S / U / AA + Thành viên), README ngày, `huong-dan-chay-local.md` (cờ C10) | de98158 |
+| 2026-12-06 | Q07.08 — đẩy 3 nhánh, mở PR xếp chồng #145 (`c10-vacation` → `develop`), #146, #147 | PR #145–#147 |
