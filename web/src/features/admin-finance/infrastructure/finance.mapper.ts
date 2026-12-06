@@ -41,6 +41,7 @@ export const toTransfer = (d: TransferDto): PayoutTransfer => ({
   amount: d.amount,
   transferContent: d.transfer_content,
   qrPayload: d.qr_payload,
+  qrImageUrl: d.qr_image_url ?? null,
 });
 
 export const toCommission = (d: CommissionSettingsDto): CommissionSettings => ({

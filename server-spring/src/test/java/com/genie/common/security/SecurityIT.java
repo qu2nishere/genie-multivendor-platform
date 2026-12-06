@@ -103,8 +103,9 @@ class SecurityIT extends IntegrationTestBase {
         Long staffId = jdbc.queryForObject("SELECT id FROM users WHERE email = 'linh.tm@genie.example'", Long.class);
         String token = jwtService.issue(staffId, UserRole.STAFF, 1L).token();
 
-        // STAFF qua được luật URL /admin/** (chưa có controller → 404, không phải 403)
-        mvc.perform(get("/api/v1/admin/withdrawals").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        // STAFF qua được luật URL /admin/** (đường dẫn không có controller → 404, không phải 403).
+        // Trước đây dùng /admin/withdrawals — C9 đã hiện thực endpoint đó nên đổi sang đường dẫn không tồn tại.
+        mvc.perform(get("/api/v1/admin/__no-such-endpoint").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
 }

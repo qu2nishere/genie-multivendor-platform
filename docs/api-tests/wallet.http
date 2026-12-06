@@ -1,0 +1,172 @@
+### UC-VND-20 / UC-ADM-04 / UC-ADM-05 — Ví shop, sổ giao dịch, rút tiền, duyệt chi, SePay tiền ra (plan C9 I06.01)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local (PAYMENT_MODE=stub — có giả lập SePay) + dữ liệu mẫu.
+# Mật khẩu Genie@123. Chủ shop TechZone: mai.tran@gmail.com (đã có tài khoản nhận tiền Vietcombank đã xác minh trong seed).
+# Finance Officer: linh.tm@genie.example (PROCESS_PAYOUT, VIEW_FINANCE). Moderator: phat.nt@genie.example (không có PROCESS_PAYOUT).
+# Ví TechZone trong seed = 0₫ → trước khi rút cần tiền đã giải ngân: đặt + giao + "Đã nhận hàng" một đơn của TechZone
+# (buyer-orders.http — C5 giải ngân ngay khi khách xác nhận), hoặc chờ EscrowReleaseJob. KHÔNG sửa vendor_wallets bằng SQL
+# (balance_hash lệch → ví bị khóa 409 GNE-WAL-4095).
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập chủ shop — chép access_token vào @seller
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@seller = <access_token bước 1>
+
+### 2. ĐÚNG — tổng quan ví (available_balance = balance − pending_withdrawal; held_balance; cod_pending; revenue_30d; payout_account che số)
+GET {{base}}/seller/wallet
+Authorization: Bearer {{seller}}
+
+### 3. ĐÚNG — sổ giao dịch tháng hiện tại (summary.available_months, total_in, total_out; pagination)
+GET {{base}}/seller/wallet/transactions?size=100
+Authorization: Bearer {{seller}}
+
+### 4. ĐÚNG — lọc loại + tìm mã đơn (mã TR-… lấy từ bước 3)
+GET {{base}}/seller/wallet/transactions?type=SALE&q=TR-2026
+Authorization: Bearer {{seller}}
+
+### 5. SAI — tháng / loại sai định dạng → 422 GNE-VAL-4220
+GET {{base}}/seller/wallet/transactions?month=2026-13&type=XYZ
+Authorization: Bearer {{seller}}
+
+### 6. ĐÚNG — xuất CSV (text/csv, BOM, tên so-giao-dich-vi-MM-YYYY.csv)
+GET {{base}}/seller/wallet/transactions/export
+Authorization: Bearer {{seller}}
+
+### 7. Xin mã OTP bước 2 cho rút tiền (202) — mã gửi về Mailpit http://localhost:8025
+# Chưa có tài khoản nhận tiền đã xác minh → 403 GNE-WAL-4032 (details.next = /seller/settings) ngay ở bước này.
+POST {{base}}/me/otp-challenges
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "purpose": "WITHDRAWAL" }
+
+@challenge = <data.challenge_id bước 7>
+@otp = <mã 6 số trong Mailpit>
+
+### 8. SAI — thiếu OTP → 422 GNE-AUTH-4222
+POST {{base}}/seller/withdrawals
+Authorization: Bearer {{seller}}
+Idempotency-Key: wd-test-000
+Content-Type: application/json
+
+{ "amount": 200000 }
+
+### 9. SAI — dưới 100.000₫ → 422 GNE-WAL-4221 (mã OTP bị dùng ở lượt này — xin lại bước 7 trước bước 10)
+POST {{base}}/seller/withdrawals
+Authorization: Bearer {{seller}}
+Idempotency-Key: wd-test-001
+X-OTP-Challenge-Id: {{challenge}}
+X-OTP-Code: {{otp}}
+Content-Type: application/json
+
+{ "amount": 99000 }
+
+### 10. SAI — vượt số dư khả dụng → 400 GNE-WAL-4001 (details.available_balance)
+POST {{base}}/seller/withdrawals
+Authorization: Bearer {{seller}}
+Idempotency-Key: wd-test-002
+X-OTP-Challenge-Id: {{challenge}}
+X-OTP-Code: {{otp}}
+Content-Type: application/json
+
+{ "amount": 999999999 }
+
+### 11. ĐÚNG — tạo lệnh rút (201: code PAYOUT-00xx, status PENDING, bank_account_masked "Vietcombank ••4567")
+# Sau bước này: GET /seller/wallet → available giảm, pending_withdrawal tăng; balance trong CSDL KHÔNG đổi.
+POST {{base}}/seller/withdrawals
+Authorization: Bearer {{seller}}
+Idempotency-Key: wd-test-003
+X-OTP-Challenge-Id: {{challenge}}
+X-OTP-Code: {{otp}}
+Content-Type: application/json
+
+{ "amount": 100000 }
+
+@wid = <data.id bước 11>
+
+### 12. SAI — lệnh thứ hai khi lệnh trước còn chờ → 409 GNE-WAL-4093 (xin OTP mới trước)
+POST {{base}}/seller/withdrawals
+Authorization: Bearer {{seller}}
+Idempotency-Key: wd-test-004
+X-OTP-Challenge-Id: {{challenge}}
+X-OTP-Code: {{otp}}
+Content-Type: application/json
+
+{ "amount": 100000 }
+
+### 13. SAI — xóa tài khoản nhận tiền khi còn lệnh rút: xin OTP PAYOUT_ACCOUNT_DELETE → 409 GNE-WAL-4091
+POST {{base}}/me/otp-challenges
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "purpose": "PAYOUT_ACCOUNT_DELETE" }
+
+### 14. Đăng nhập Finance Officer — chép access_token vào @fin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "linh.tm@genie.example", "password": "Genie@123" }
+
+@fin = <access_token bước 14>
+
+### 15. ĐÚNG — hàng chờ rút tiền (summary.pending_count / payable_amount / blocked_amount / unconfirmed_count)
+GET {{base}}/admin/withdrawals?status=PENDING
+Authorization: Bearer {{fin}}
+
+### 16. SAI — Moderator (không có PROCESS_PAYOUT) → 403 (đăng nhập phat.nt@genie.example, dùng token đó)
+GET {{base}}/admin/withdrawals
+Authorization: Bearer <token moderator>
+
+### 17. ĐÚNG — duyệt chi → APPROVED + khối transfer (số TK đầy đủ, transfer_content TRWD00xx, qr_image_url qr.sepay.vn)
+POST {{base}}/admin/withdrawals/{{wid}}/approve
+Authorization: Bearer {{fin}}
+
+### 18. ĐÚNG — mở lại khối chuyển khoản
+GET {{base}}/admin/withdrawals/{{wid}}/transfer
+Authorization: Bearer {{fin}}
+
+@transfer = <transfer_content bước 17, vd TRWD0013>
+
+### 19a. NHÁNH A — giả lập SePay báo TIỀN RA đúng nội dung + số tiền → lệnh COMPLETED (chỉ PAYMENT_MODE=stub)
+# Kiểm: withdrawal_requests.status = COMPLETED, bank_reference; vendor_wallets.balance giảm 100.000; wallet_transactions
+# DEBIT_WITHDRAWAL; financial_ledger PAYOUT_SETTLE (Nợ VENDOR_PAYABLE / Có BANK); system_logs PAYOUT_APPROVED; Mailpit có
+# "Lệnh rút tiền PAYOUT-… đã hoàn tất".
+POST {{base}}/dev/payments/sepay/transfers
+Content-Type: application/json
+
+{ "content": "GENIE CHI {{transfer}}", "amount": 100000, "transfer_type": "out" }
+
+### 19b. SAI — SePay báo lệch số tiền → bank_transactions UNMATCHED (AMOUNT_MISMATCH), lệnh giữ APPROVED, nhân viên nhận cảnh báo
+POST {{base}}/dev/payments/sepay/transfers
+Content-Type: application/json
+
+{ "content": "{{transfer}}", "amount": 99000, "transfer_type": "out" }
+
+### 20. NHÁNH B — xác nhận tay (lệnh APPROVED, không có webhook) — thiếu bank_reference → 422; đã COMPLETED → 409 GNE-WAL-4094
+POST {{base}}/admin/withdrawals/{{wid}}/complete
+Authorization: Bearer {{fin}}
+Content-Type: application/json
+
+{ "bank_reference": "FT26340123456" }
+
+### 21. NHÁNH C — từ chối (từ PENDING / APPROVED): OTHER cần note; tiền giữ trả về khả dụng; PAYOUT_REJECTED + email
+POST {{base}}/admin/withdrawals/{{wid}}/reject
+Authorization: Bearer {{fin}}
+Content-Type: application/json
+
+{ "reason_code": "ACCOUNT_MISMATCH", "note": "Tên chủ tài khoản không khớp hồ sơ" }
+
+### 22. Hàng "chưa xác nhận" (APPROVED quá 24 giờ) — chỉnh giờ để thử: UPDATE withdrawal_requests SET approved_at = now() - interval '25 hours' WHERE id = …;
+GET {{base}}/admin/withdrawals?status=UNCONFIRMED
+Authorization: Bearer {{fin}}
+
+### 23. Kiểm bằng SQL (psql -h localhost -p 5433 -U genie genie)
+#   Ví: SELECT balance, pending_withdrawal FROM vendor_wallets WHERE vendor_id = (SELECT id FROM users WHERE email = 'mai.tran@gmail.com');
+#   Lệnh: SELECT id, status, amount, approved_at, bank_reference, rejection_code FROM withdrawal_requests ORDER BY id DESC LIMIT 5;
+#   Sổ cái cân: SELECT reference_id, sum(debit), sum(credit) FROM financial_ledger WHERE event_type = 'PAYOUT_SETTLE'
+#               GROUP BY reference_id HAVING sum(debit) <> sum(credit);   -- phải rỗng
+#   Đối soát ví: SELECT w.vendor_id FROM vendor_wallets w LEFT JOIN (SELECT wallet_id, sum(amount) s FROM wallet_transactions
+#               GROUP BY wallet_id) t ON t.wallet_id = w.id WHERE w.balance <> coalesce(t.s, 0);   -- phải rỗng

@@ -3,13 +3,19 @@
 // ?withdraw=1 (nút "Rút tiền" ở Tổng quan) mở ngay hộp rút tiền.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { downloadCsv } from '@/shared/lib/csv';
+import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime, formatNumber, formatVND } from '@/shared/lib/format';
-import { Badge, Button, Icon, Input, Select, Skeleton, StatusBadge } from '@/shared/ui';
+import { Badge, Button, Icon, Input, Select, Skeleton, StatusBadge, toast } from '@/shared/ui';
 import { Delta } from '@/shared/ui/dash';
-import { useLedger, useWallet } from '../application/useWallet';
+import {
+  exportTransactions,
+  initialLedgerMonth,
+  useLedger,
+  useWallet,
+} from '../application/useWallet';
 import { csvName, monthLabel, STATE_VIEW, TX_TYPES, TYPE_TONE } from '../domain/wallet.rules';
 import type { TxType } from '../domain/wallet.types';
 import { WithdrawModal } from './WithdrawModal';
@@ -48,9 +54,10 @@ export default function WalletPage() {
   const wallet = useWallet();
   const [open, setOpen] = useState(params.get('withdraw') === '1');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [month, setMonth] = useState('2026-06');
+  const [month, setMonth] = useState(() => initialLedgerMonth());
   const [type, setType] = useState<TxType | null>(null);
   const [q, setQ] = useState('');
+  const [exporting, setExporting] = useState(false);
   const ledger = useLedger({ month, type, q });
   const vnd = (n: number) => formatVND(n, { locale });
 
@@ -65,7 +72,22 @@ export default function WalletPage() {
   const rows = ledger.data?.items ?? [];
   const months = ledger.data?.months ?? [month];
 
-  const exportCsv = () =>
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const file = await exportTransactions({ month, type, q });
+      if (file) {
+        downloadBlob(file.fileName, file.blob);
+        return;
+      }
+      exportLocalCsv();
+    } catch (e) {
+      toast.error(errorMessage(e, t));
+    } finally {
+      setExporting(false);
+    }
+  };
+  const exportLocalCsv = () =>
     downloadCsv(csvName(month), [
       [
         t('seller-wallet.ledger.col.time'),
@@ -229,7 +251,8 @@ export default function WalletPage() {
               size="sm"
               iconLeft="download"
               disabled={!rows.length}
-              onClick={exportCsv}
+              loading={exporting}
+              onClick={() => void exportCsv()}
             >
               {t('seller-wallet.ledger.export')}
             </Button>

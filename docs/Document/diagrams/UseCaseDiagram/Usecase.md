@@ -1710,18 +1710,18 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tiền điều kiện:** Shop `VERIFIED`.
 - **Hậu điều kiện:** Hiển thị số liệu ví; xuất CSV khi được yêu cầu.
 - **Luồng sự kiện chính:**
-  1. Shop mở Ví & Escrow → `GET /api/v1/vendor/wallet/overview?month=&year=`.
-  2. Hệ thống trả: số dư khả dụng (`VendorWallet.balance`), đang giữ (Σ `EscrowLedger.netAmount` ở `HELD` / `DISPUTED`), chờ đối soát COD (`PENDING_FUNDING`), đang rút (`pendingWithdrawal`), doanh thu tháng và % so với tháng trước.
+  1. Shop mở Ví & Escrow → `GET /api/v1/seller/wallet` (API 10.10).
+  2. Hệ thống trả: số dư khả dụng (`VendorWallet.availableBalance()` = `balance − pendingWithdrawal`), đang giữ (Σ `EscrowLedger.netAmount` ở `HELD` / `FROZEN` / `DISPUTED`), chờ đối soát COD (`PENDING_FUNDING`), đang rút (`pendingWithdrawal`), doanh thu 30 ngày và so với 30 ngày trước.
   3. Khối "Cách tính tiền về ví" lấy **tỷ lệ hoa hồng thực tế theo ngành** của đơn gần nhất (Gross − hoa hồng = Net).
-  4. Sổ giao dịch ví (`GET /wallet/transactions`): thời gian, mã tham chiếu (đơn / lệnh rút / hoàn tiền), loại (Bán hàng → vào escrow, Giải ngân, Rút tiền, Hoàn tiền), Gross, Hoa hồng, Net, trạng thái (Escrow / Khả dụng / Đã rút / Hoàn) — gộp `EscrowLedger` và `WalletTransaction`, lọc theo tháng / loại.
-  5. Bấm "Xuất CSV" tải sao kê của kỳ đang lọc; bấm "Yêu cầu rút tiền" chuyển sang UC-ADM-04.
+  4. Sổ giao dịch ví (`GET /seller/wallet/transactions`): thời gian, mã tham chiếu (đơn / lệnh rút / hoàn tiền), loại (Bán hàng → vào escrow, Giải ngân, Rút tiền, Hoàn tiền), Gross, Hoa hồng, Net, trạng thái (Escrow / Khả dụng / Chờ duyệt / Đã rút / Hoàn) — gộp `EscrowLedger`, `WalletTransaction` và lệnh rút đang mở, lọc theo tháng (giờ VN) / loại / mã tham chiếu.
+  5. Bấm "Xuất CSV" (`GET /seller/wallet/transactions/export`, UTF-8 có BOM) tải sao kê của kỳ đang lọc; bấm "Yêu cầu rút tiền" chuyển sang UC-ADM-04.
 - **Luồng thay thế / Ngoại lệ:**
   - *Chưa có giao dịch trong tháng:* hiển thị "Chưa có giao dịch nào trong tháng này".
 - **Quan hệ Use Case:** Không có.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Chỉ đọc; mọi thay đổi số dư diễn ra ở PAY-07, ADM-04/05, SUP-04 và được ghi sổ cái (UC-PAY-06).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `GET /seller/wallet`, `/seller/wallet/transactions` (+ `/export`) — read-model gộp ký quỹ + sổ ví + lệnh rút mở (`payment/wallet/application/SellerWalletQuery`) + test `SellerWalletIT` (6 ca: 4 số tổng quan, sổ hợp nhất, lọc tháng biên giờ VN, tìm mã, CSV có BOM, chặn shop chưa `VERIFIED`); web nối API thật (cờ `seller-wallet`, plan C9 2026-12-06); `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06. Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [WithdrawalRequest](../ClassDiagram/ENTITY.md#66-withdrawalrequest--yêu-cầu-rút-tiền).
 
@@ -2522,7 +2522,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Xử lý kết quả: thành công → `Notification.markSent()`; lỗi → `Notification.markFailed()` và `@Scheduled` (5 phút) thử lại với Exponential Backoff 1 / 5 / 25 phút, tối đa 3 lần; quá 3 lần thì dừng và ghi log lỗi.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* ◐ Đã có backend (plan C11, 2026-12-06 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`): outbox kênh `EMAIL` trên bảng `notifications` (V34), gửi bất đồng bộ 4 luồng, `EmailRetryJob` 5 phút (tối đa 3 lần gửi lại), chống gửi trùng, 11 mẫu giao dịch mới trên layout chung (đặt hàng / hóa đơn, thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền, rút tiền), email cũ (KYC, duyệt sản phẩm, xóa / mở lại tài khoản, tài khoản nhận tiền) đi qua outbox, OTP / bảo mật / lời mời nhân viên gửi ngay + nhật ký. **Còn thiếu:** email rút tiền chưa nối (chuỗi C9 chưa có sự kiện); chưa chạy thật trên Mailpit.
+  - *Hiện trạng:* ◐ Đã có backend (plan C11, 2026-12-06 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`): outbox kênh `EMAIL` trên bảng `notifications` (V34), gửi bất đồng bộ 4 luồng, `EmailRetryJob` 5 phút (tối đa 3 lần gửi lại), chống gửi trùng, 11 mẫu giao dịch mới trên layout chung (đặt hàng / hóa đơn, thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền, rút tiền), email cũ (KYC, duyệt sản phẩm, xóa / mở lại tài khoản, tài khoản nhận tiền) đi qua outbox, OTP / bảo mật / lời mời nhân viên gửi ngay + nhật ký. Email rút tiền (duyệt / từ chối / hoàn tất) nối ở chuỗi C9 (2026-12-06, `WithdrawalNotifier`). **Còn thiếu:** chưa chạy thật trên Mailpit.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân) (kênh `EMAIL` = outbox + nhật ký gửi email), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
@@ -2646,26 +2646,29 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Cho phép người bán chuyển số dư doanh thu bán hàng đã hoàn tất từ Ví người bán về tài khoản ngân hàng thụ hưởng chính chủ.
 - **Tiền điều kiện:** Ví người bán có số dư khả dụng lớn hơn hoặc bằng số tiền muốn rút (`balance >= amount`); số tiền rút tối thiểu 100.000 VNĐ; đã liên kết tài khoản ngân hàng thụ hưởng **đã xác minh chính chủ** (`VendorProfile.isPayoutAccountVerified()`, `UC-VND-07`).
-- **Hậu điều kiện:** Tạo `withdrawal_requests` với `status = PENDING`; tạm trừ/tạm khóa số dư ví người bán; ghi log biến động.
+- **Hậu điều kiện:** Tạo `withdrawal_requests` với `status = PENDING`; **giữ** số tiền rút trong ví (`pendingWithdrawal += amount` — số dư khả dụng giảm, `balance` chưa đổi); thông báo shop + nhân viên tài chính.
 - **Luồng sự kiện chính:**
   1. Người bán vào Quản lý Tài chính > Rút tiền.
   2. Giao diện hiển thị: Số dư ví khả dụng hiện tại, Thông tin tài khoản ngân hàng thụ hưởng đã đăng ký ở `UC-VND-07`.
   3. Người bán nhập số tiền cần rút (ví dụ: 15.000.000 VNĐ).
   4. Nhập mã OTP gửi qua email hoặc mã xác thực 2FA để xác nhận lệnh rút.
-  5. Backend Spring Boot mở transaction CSDL:
-     - Khóa dòng ví người bán bằng `SELECT balance FROM vendor_wallets WHERE id = ? FOR UPDATE`.
-     - Kiểm tra điều kiện số dư: `balance >= amount`.
-     - Trừ số dư ví người bán: `UPDATE vendor_wallets SET balance = balance - amount, pending_withdrawal = pending_withdrawal + amount, version = version + 1 WHERE id = ?`.
-     - Tạo bản ghi trong `withdrawal_requests`: `walletId` (FK trỏ tới `vendor_wallets.id`), `amount`, `bankName`, `bankAccountNumber`, `bankAccountName`, `status = 'PENDING'`.
-     - Tạo bản ghi `wallet_transactions` với `type = 'DEBIT_WITHDRAWAL'`.
+  5. Backend Spring Boot mở transaction CSDL (`POST /seller/withdrawals` 🔁 Idempotency-Key, 🔐 OTP `WITHDRAWAL`):
+     - Khóa dòng ví người bán bằng `SELECT … FROM vendor_wallets WHERE vendor_id = ? FOR UPDATE` và kiểm `balance_hash`.
+     - Kiểm tra ví chưa có lệnh rút đang mở (tối đa **một** lệnh `PENDING` / `APPROVED` mỗi ví — plan C9 D4).
+     - Kiểm tra số dư khả dụng: `balance − pending_withdrawal >= amount`.
+     - Giữ tiền (plan C9 D2 — theo ENTITY 6.4): `pending_withdrawal = pending_withdrawal + amount`, `balance` **giữ nguyên**, niêm phong lại `balance_hash`. Không ghi `wallet_transactions` ở bước này (số dư chưa đổi); `DEBIT_WITHDRAWAL` chỉ ghi khi lệnh hoàn tất (UC-ADM-05).
+     - Tạo bản ghi trong `withdrawal_requests`: `walletId` (FK trỏ tới `vendor_wallets.id`), `amount`, `bankName`, `bankAccountNumber`, `bankAccountName` (chụp từ tài khoản đã xác minh), `status = 'PENDING'`.
   6. Commit transaction. Thông báo: "Lệnh rút tiền đã được tạo thành công và đang chờ kế toán sàn phê duyệt giải ngân trong 24 giờ làm việc".
   7. Form rút tiền chỉ hiển thị tài khoản nhận tiền đã đăng ký và xác minh ở UC-VND-07 (không nhập lại số tài khoản mỗi lần).
 - **Luồng thay thế / Ngoại lệ:**
   - *Số tiền rút lớn hơn số dư khả dụng:* Báo lỗi 400 "Số dư ví không đủ để thực hiện giao dịch".
-  - *Tài khoản nhận tiền chưa xác minh chính chủ:* Báo lỗi `GNE-WAL-4032`, chuyển người bán tới `UC-VND-07` để xác minh.
+  - *Tài khoản nhận tiền chưa xác minh chính chủ:* Báo lỗi `GNE-WAL-4032` (ngay khi xin OTP), chuyển người bán tới `UC-VND-07` để xác minh.
+  - *Dưới 100.000₫:* `422 GNE-WAL-4221`.
+  - *Đã có lệnh rút đang chờ:* `409 GNE-WAL-4093` — đợi lệnh trước hoàn tất / bị từ chối.
+  - *Ví bị sửa trực tiếp CSDL (hash lệch):* `409 GNE-WAL-4095`, báo nhân viên.
 - **Quan hệ Use Case:** `<<include>>` Kiểm tra số dư khả dụng.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `POST /seller/withdrawals` (`WithdrawalService.request`, `WalletPoster.holdForWithdrawal`, `PaymentPayoutAccountGuard` cài cổng `PayoutAccountGuard` + `StepUpPrecondition(WITHDRAWAL)`), migration `V35__c9_withdrawals.sql` + test `WithdrawalRequestIT`, `WithdrawalConcurrencyIT` (10 lệnh song song → 1 lệnh, không vượt số dư — TS 14); web nối API thật (cờ `seller-wallet`, plan C9 2026-12-06); `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06. Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [WithdrawalRequest](../ClassDiagram/ENTITY.md#66-withdrawalrequest--yêu-cầu-rút-tiền), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví), [AdminNotification](../ClassDiagram/ENTITY.md#105-adminnotification--thông-báo-nội-bộ-cho-quản-trị-viên).
 
@@ -2681,9 +2684,9 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Staff mở Admin Portal > Rút tiền, chọn lệnh `PENDING`; hệ thống hiển thị số dư, lệnh rút, khiếu nại đang mở của shop, tài khoản nhận (đã xác minh chính chủ — `UC-VND-07`).
   2. Staff bấm "Phê duyệt": `WithdrawalRequest.approve(staffId, now)` → `APPROVED`; hệ thống hiển thị thông tin chuyển khoản kèm **nội dung bắt buộc** `TRWD{withdrawalId}` và ảnh VietQR để quét bằng app ngân hàng của sàn.
-  3. Staff chuyển khoản qua internet banking của tài khoản sàn → `startProcessing()` → `PROCESSING`.
+  3. Staff chuyển khoản qua internet banking của tài khoản sàn (lệnh giữ `APPROVED` — TLCN không dùng bước `PROCESSING`, plan C9 D9).
   4. SePay phát hiện **tiền ra** khỏi tài khoản sàn và gọi webhook (`transferType = out`); hệ thống tách mã `TRWD{id}` trong `content`, kiểm tra `transferAmount = amount`, chống trùng theo `id` SePay.
-  5. Khớp → mở transaction: `WithdrawalRequest.complete(referenceCode)` → `COMPLETED`; `VendorWallet.settleWithdrawal(amount)` (giảm `balance` và `pendingWithdrawal`, cập nhật `balanceHash`); ghi `WalletTransaction(DEBIT_WITHDRAWAL)`, `system_logs(PAYOUT_APPROVED)`.
+  5. Khớp → mở transaction: `WithdrawalRequest.complete(…, referenceCode)` → `COMPLETED`; `VendorWallet.settleWithdrawal(amount, true)` (giảm `balance` và `pendingWithdrawal`, cập nhật `balanceHash`); ghi `WalletTransaction(DEBIT_WITHDRAWAL)`, sổ cái `PAYOUT_SETTLE` (Nợ `VENDOR_PAYABLE` / Có `BANK` — `UC-PAY-06`), `system_logs(PAYOUT_APPROVED)` (bước duyệt chi ở b2 không ghi nhật ký riêng — `PAYOUT_REVIEWED` là giá trị mở rộng DATN).
   6. Gửi email + thông báo in-app cho shop kèm mã giao dịch ngân hàng (`referenceCode`).
 - **Luồng thay thế / Ngoại lệ:**
   - *2a. Từ chối (nghi gian lận, shop đang có khiếu nại lớn):* `reject(reason)` → `REJECTED`, nhả `pendingWithdrawal` về số dư khả dụng, ghi `PAYOUT_REJECTED`, thông báo lý do.
@@ -2694,7 +2697,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Chỉ chuyển tới tài khoản đã xác minh chính chủ; webhook SePay xác thực bằng header `Authorization: Apikey`; SePay **không** tự chi tiền — chỉ xác nhận lệnh đã đi.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `GET /admin/withdrawals` (+ `status=UNCONFIRMED`), `POST …/{id}/approve | reject | complete`, `GET …/{id}/transfer` (`PROCESS_PAYOUT`, `AdminWithdrawalController` đặt trong `payment`), `WithdrawalTransferMatcher` (SePay tiền ra `TRWD{id}`), `UnconfirmedWithdrawalReminderJob` (09:00), email `WITHDRAWAL_APPROVED / REJECTED / COMPLETED` qua outbox C11 + test `AdminWithdrawalIT`, `WithdrawalTransferMatcherIT`; web nối API thật (cờ `admin-withdrawals`, ảnh VietQR qr.sepay.vn, plan C9 2026-12-06); `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06. Còn: chạy thật trên giao diện (Finance Officer + giả lập SePay tiền ra).
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [WithdrawalRequest](../ClassDiagram/ENTITY.md#66-withdrawalrequest--yêu-cầu-rút-tiền), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví).
 

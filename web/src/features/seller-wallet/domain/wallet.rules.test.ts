@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvName, filterLedger, monthLabel, withdrawIssue } from './wallet.rules';
+import { csvName, filterLedger, monthLabel, vnMonth, withdrawIssue } from './wallet.rules';
 import type { LedgerEntry } from './wallet.types';
 
 const acc = {
@@ -52,5 +52,11 @@ describe('wallet.rules', () => {
     expect(
       filterLedger(rows, { month: '2026-06', type: null, q: '000139' }).map((r) => r.id),
     ).toEqual([2]);
+  });
+
+  it('tháng theo giờ Việt Nam', () => {
+    // 17:30 UTC ngày cuối tháng = 00:30 ngày 1 tháng sau ở VN
+    expect(vnMonth(new Date('2026-05-31T17:30:00Z'))).toBe('2026-06');
+    expect(vnMonth(new Date('2026-05-31T16:30:00Z'))).toBe('2026-05');
   });
 });

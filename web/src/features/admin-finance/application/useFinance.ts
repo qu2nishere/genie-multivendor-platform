@@ -26,7 +26,10 @@ import {
   saveCategoryRates,
   saveDefaultRate,
   type LedgerQuery,
+  withdrawalsAutoConfirm,
 } from '../infrastructure/finance.api';
+
+export { withdrawalsAutoConfirm };
 
 const KEY = ['admin', 'finance'] as const;
 

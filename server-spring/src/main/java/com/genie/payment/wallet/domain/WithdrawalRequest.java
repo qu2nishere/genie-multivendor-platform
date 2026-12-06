@@ -50,36 +50,59 @@ public class WithdrawalRequest {
     @Column(nullable = false)
     private OffsetDateTime requestedAt;        // Thời điểm shop gửi yêu cầu
 
-    private OffsetDateTime processedAt;        // NULLABLE — Thời điểm admin xử lý xong
+    private OffsetDateTime processedAt;        // NULLABLE — Thời điểm admin xử lý xong (hoàn tất / từ chối)
+
+    private OffsetDateTime approvedAt;         // NULLABLE — Thời điểm "Duyệt chi" (V35 — plan C9 D8)
+
+    private Long approvedByAdminId;           // NULLABLE — FK → users.id, người duyệt chi (V35)
+
+    @Column(length = 100)
+    private String bankReference;             // NULLABLE — Mã giao dịch ngân hàng: SePay referenceCode hoặc nhập tay (V35)
+
+    @Column(length = 30)
+    private String rejectionCode;             // NULLABLE — ACCOUNT_MISMATCH / OPEN_DISPUTE / SUSPICIOUS / OTHER (API 16.4, V35)
 
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
-    /** Nhân viên sàn phê duyệt lệnh rút (MVP duyệt một bước) — UC-ADM-05 */
+    /** Trạng thái "còn mở" — lệnh đang giữ tiền trong ví (plan C9 D4: tối đa một lệnh mở / ví). */
+    public static final Set<WithdrawalStatus> OPEN_STATUSES =
+            Collections.unmodifiableSet(EnumSet.of(WithdrawalStatus.PENDING, WithdrawalStatus.APPROVED, WithdrawalStatus.PROCESSING));
+
+    /** Lệnh còn mở (đang giữ tiền trong ví) — PENDING / APPROVED / PROCESSING. */
+    public boolean isOpen() {
+        return OPEN_STATUSES.contains(this.status);
+    }
+
+    /** Nhân viên sàn duyệt chi (MVP duyệt một bước) — UC-ADM-05 b2 */
     public void approve(Long adminId, OffsetDateTime now) {
         if (this.status != WithdrawalStatus.PENDING) throw new IllegalStateException("Lệnh rút không ở PENDING");
         this.status = WithdrawalStatus.APPROVED;
-        this.processedByAdminId = adminId;
-        this.processedAt = now;
+        this.approvedByAdminId = adminId;
+        this.approvedAt = now;
     }
 
-    /** Đã gửi lệnh chuyển khoản sang ngân hàng — UC-ADM-05 */
+    /** Đã gửi lệnh chuyển khoản sang ngân hàng — UC-ADM-05 (TLCN không dùng bước này — plan C9 D9) */
     public void startProcessing() {
         if (this.status != WithdrawalStatus.APPROVED) throw new IllegalStateException("Chưa phê duyệt");
         this.status = WithdrawalStatus.PROCESSING;
     }
 
-    /** Ngân hàng xác nhận đã chuyển — UC-ADM-05 */
-    public void complete(Long walletTransactionId) {
+    /** Tiền đã ra khỏi tài khoản sàn (SePay báo hoặc xác nhận tay) — UC-ADM-05 b4–b5 */
+    public void complete(Long walletTransactionId, String bankReference, Long adminId, OffsetDateTime now) {
         if (this.status != WithdrawalStatus.APPROVED && this.status != WithdrawalStatus.PROCESSING) throw new IllegalStateException("Lệnh rút chưa duyệt");
         this.status = WithdrawalStatus.COMPLETED;
         this.walletTransactionId = walletTransactionId;
+        this.bankReference = bankReference;
+        this.processedByAdminId = adminId;
+        this.processedAt = now;
     }
 
-    /** Từ chối, trả tiền về số dư — UC-ADM-05 */
-    public void reject(String reason, Long adminId, OffsetDateTime now) {
-        if (this.status == WithdrawalStatus.COMPLETED || this.status == WithdrawalStatus.REJECTED) throw new IllegalStateException("Lệnh rút đã kết thúc");
+    /** Từ chối, trả tiền về số dư khả dụng — UC-ADM-05 luồng phụ */
+    public void reject(String code, String reason, Long adminId, OffsetDateTime now) {
+        if (!isOpen()) throw new IllegalStateException("Lệnh rút đã kết thúc");
         this.status = WithdrawalStatus.REJECTED;
+        this.rejectionCode = code;
         this.rejectionReason = reason;
         this.processedByAdminId = adminId;
         this.processedAt = now;

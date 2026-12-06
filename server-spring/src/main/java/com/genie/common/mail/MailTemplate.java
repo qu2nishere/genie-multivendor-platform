@@ -67,7 +67,7 @@ public enum MailTemplate {
     /** Đã hoàn tiền. Biến: {@code name, code, orderCode, amount, coins, method (VNPAY_API|MANUAL_TRANSFER), transactionRef, refundedAt, requestUrl}. */
     REFUND_COMPLETED("refund", "Genie Shop đã hoàn tiền cho yêu cầu {code}", "Your refund for request {code} is complete",
             "REFUND_PROCESSED", true),
-    /** Lệnh rút được duyệt. Biến: {@code name, storeName, code (TRWD…), amount, bankName, accountMasked, walletUrl}. */
+    /** Lệnh rút được duyệt. Biến: {@code name, storeName, code (PAYOUT-…), amount, bankName, accountMasked, walletUrl} — gửi từ C9 {@code WithdrawalNotifier}. */
     WITHDRAWAL_APPROVED("withdrawal-approved", "Lệnh rút tiền {code} đã được duyệt", "Withdrawal {code} approved",
             "SYSTEM_ALERT", true),
     /** Lệnh rút bị từ chối. Biến: {@code name, storeName, code, amount, reason, walletUrl}. */
