@@ -33,7 +33,7 @@ class NotificationFacadeIT extends NotificationTestSupport {
         tx.executeWithoutResult(s -> {
             facade.send(cmd(u, "Đơn đang giao"));
             // chưa commit → chưa có dòng nào
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?", Integer.class, u))
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ?", Integer.class, u))
                     .isZero();
         });
         List<Map<String, Object>> rows = notificationsOf(u);
@@ -77,7 +77,7 @@ class NotificationFacadeIT extends NotificationTestSupport {
         });
         assertThat(jdbc.queryForObject("SELECT extract(year FROM email_verified_at)::int FROM users WHERE id = ?",
                 Integer.class, u)).isEqualTo(2001);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?", Integer.class, missingUser))
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ?", Integer.class, missingUser))
                 .isZero();
     }
 

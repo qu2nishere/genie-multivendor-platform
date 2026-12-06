@@ -214,7 +214,7 @@ class ChatStompIT extends ChatTestSupport {
 
         // mở hội thoại → thông báo chat cũng thành đã đọc (8.5)
         chat.read(p.shop().userId(), Side.VENDOR, p.conversationId());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'CHAT_MESSAGE' "
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'CHAT_MESSAGE' "
                 + "AND is_read = FALSE", Integer.class, p.shop().userId())).isZero();
     }
 
@@ -239,7 +239,7 @@ class ChatStompIT extends ChatTestSupport {
     }
 
     private int chatNotifications(long userId) {
-        return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'CHAT_MESSAGE'",
+        return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'CHAT_MESSAGE'",
                 Integer.class, userId);
     }
 }

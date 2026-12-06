@@ -83,7 +83,7 @@ class CheckoutRetryPaymentIT extends PaymentTestSupport {
         assertThat(data.reserved(p.a().variantId())).isZero();
         assertThat(jdbc.queryForObject("SELECT e.status FROM escrow_ledgers e JOIN orders o ON o.id = e.order_id WHERE "
                 + "o.checkout_session_id = ?", String.class, p.sessionId())).isEqualTo("PENDING_FUNDING");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'NEW_ORDER_FOR_VENDOR'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'NEW_ORDER_FOR_VENDOR'",
                 Integer.class, p.a().vendorUserId())).isEqualTo(1);
     }
 

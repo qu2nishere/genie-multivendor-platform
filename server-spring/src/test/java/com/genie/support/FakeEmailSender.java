@@ -7,6 +7,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.mail.MailSendException;
 
 /**
  * Thay SMTP trong test: ghi lại thư đã "gửi" để test đọc mã OTP / kiểm nội dung (plan AUTH A01.08).
@@ -17,10 +19,33 @@ public class FakeEmailSender implements EmailSender {
     }
 
     private final List<SentMail> sent = new CopyOnWriteArrayList<>();
+    /** Số lần gửi tiếp theo sẽ lỗi như SMTP sập (outbox C11); âm = lỗi mãi. */
+    private final AtomicInteger failuresLeft = new AtomicInteger();
+    private final AtomicInteger attempts = new AtomicInteger();
 
     @Override
     public void send(String to, MailTemplate template, Map<String, Object> variables, Locale locale) {
-        sent.add(new SentMail(to, template, Map.copyOf(variables == null ? Map.of() : variables), locale));
+        attempts.incrementAndGet();
+        int left = failuresLeft.get();
+        if (left < 0 || (left > 0 && failuresLeft.compareAndSet(left, left - 1))) {
+            throw new MailSendException("SMTP giả lập lỗi (FakeEmailSender)");
+        }
+        sent.add(new SentMail(to, template, variables == null ? Map.of() : new java.util.HashMap<>(variables), locale));
+    }
+
+    /** {@code n} lần gửi tới sẽ lỗi. */
+    public void failNext(int n) {
+        failuresLeft.set(n);
+    }
+
+    /** Mọi lần gửi đều lỗi tới khi {@link #clear}. */
+    public void failAlways() {
+        failuresLeft.set(-1);
+    }
+
+    /** Tổng số lần đã thử gửi (kể cả lỗi). */
+    public int attempts() {
+        return attempts.get();
     }
 
     public List<SentMail> sent() {
@@ -45,5 +70,7 @@ public class FakeEmailSender implements EmailSender {
 
     public void clear() {
         sent.clear();
+        failuresLeft.set(0);
+        attempts.set(0);
     }
 }

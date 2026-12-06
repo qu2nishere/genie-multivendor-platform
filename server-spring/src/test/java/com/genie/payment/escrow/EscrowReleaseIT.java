@@ -108,7 +108,7 @@ class EscrowReleaseIT extends PaymentTestSupport {
                 .isEqualByComparingTo(commission);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM system_logs WHERE action_type = 'ESCROW_RELEASED' AND "
                 + "reference_id = ?", Integer.class, String.valueOf(p.orderId()))).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'WALLET_CREDITED'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'WALLET_CREDITED'",
                 Integer.class, p.vendor())).isEqualTo(1);
 
         // chạy lại → không cộng ví lần hai, không thêm bút toán

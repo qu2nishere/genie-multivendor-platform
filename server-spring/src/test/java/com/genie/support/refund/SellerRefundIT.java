@@ -41,7 +41,7 @@ class SellerRefundIT extends RefundTestSupport {
         assertThat(ledger("TRRF" + id, "GATEWAY_CLEARING", true)).isEqualTo(150_000);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM system_logs WHERE action_type = 'REFUND_PROCESSED' "
                 + "AND reference_id = ?", Integer.class, String.valueOf(id))).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'REFUND_PROCESSED'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'REFUND_PROCESSED'",
                 Integer.class, o.buyer())).isEqualTo(1);
     }
 

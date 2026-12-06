@@ -292,7 +292,7 @@ class ChatConversationIT extends ChatTestSupport {
         long last = chat.send(buyer, Side.CUSTOMER, conv, SendCommand.text("Còn hàng không?", null)).view().id();
         chat.send(shop.userId(), Side.VENDOR, conv, SendCommand.text("Dạ đợi chút", null));
         // chủ shop không trực tuyến → đã có một thông báo CHAT_MESSAGE chưa đọc cho hội thoại (M04.03)
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'CHAT_MESSAGE' "
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'CHAT_MESSAGE' "
                 + "AND is_read = FALSE AND reference_id = ?", Integer.class, shop.userId(), String.valueOf(conv)))
                 .isEqualTo(1);
 
@@ -302,7 +302,7 @@ class ChatConversationIT extends ChatTestSupport {
         assertThat(query.unreadTotal(buyer, Side.CUSTOMER)).isEqualTo(1);   // phía khách chưa đọc tin của shop
         List<MessageView> buyerView = query.messages(buyer, Side.CUSTOMER, conv, null, null).items();
         assertThat(buyerView).extracting(MessageView::status).containsExactly("DELIVERED", "SEEN", "SEEN");
-        assertThat(jdbc.queryForObject("SELECT is_read FROM notifications WHERE user_id = ? AND type = 'CHAT_MESSAGE'",
+        assertThat(jdbc.queryForObject("SELECT is_read FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND type = 'CHAT_MESSAGE'",
                 Boolean.class, shop.userId())).isTrue();
         assertThat(chat.read(shop.userId(), Side.VENDOR, conv)).isNull();   // đọc lại: không có gì mới
     }

@@ -33,7 +33,7 @@ class BuyerCancelOrderIT extends BuyerOrderTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM system_logs WHERE action_type = 'ORDER_STATUS_CHANGED' AND "
                 + "reference_id = ? AND details::text LIKE '%CUSTOMER%'", Integer.class, String.valueOf(o.orderId())))
                 .isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND title LIKE 'Khách đã hủy đơn%'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND title LIKE 'Khách đã hủy đơn%'",
                 Integer.class, o.vendor())).isEqualTo(1);
 
         // hủy lần hai → 409 ALREADY_CANCELLED, không trả hàng lần nữa

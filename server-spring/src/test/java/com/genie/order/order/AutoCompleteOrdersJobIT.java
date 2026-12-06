@@ -58,7 +58,7 @@ class AutoCompleteOrdersJobIT extends BuyerOrderTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM system_logs WHERE action_type = 'ORDER_STATUS_CHANGED' AND "
                 + "reference_id = ? AND details::text LIKE '%AUTO_COMPLETE_7D%'", Integer.class,
                 String.valueOf(due.orderId()))).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND title LIKE '%đã hoàn tất'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'IN_APP' AND user_id = ? AND title LIKE '%đã hoàn tất'",
                 Integer.class, due.buyer())).isEqualTo(1);
 
         // lượt sau không làm lại
