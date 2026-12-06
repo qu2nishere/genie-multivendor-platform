@@ -160,11 +160,11 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `listWithdrawals` | finance.api.ts | `GET /admin/withdrawals` |
-| `approveWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/approve` |
-| `getWithdrawalTransfer` | finance.api.ts | `GET /admin/withdrawals/{id}/transfer` |
-| `rejectWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/reject` |
-| `completeWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/complete` |
+| `listWithdrawals` | finance.api.ts | `GET /admin/withdrawals` — **đã nối** (`PUBLIC_REAL_API=admin-withdrawals`, plan C9) |
+| `approveWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/approve` — **đã nối** (`PUBLIC_REAL_API=admin-withdrawals`, plan C9) |
+| `getWithdrawalTransfer` | finance.api.ts | `GET /admin/withdrawals/{id}/transfer` — **đã nối** (`PUBLIC_REAL_API=admin-withdrawals`, plan C9) |
+| `rejectWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/reject` — **đã nối** (`PUBLIC_REAL_API=admin-withdrawals`, plan C9) |
+| `completeWithdrawal` | finance.api.ts | `POST /admin/withdrawals/{id}/complete` — **đã nối** (`PUBLIC_REAL_API=admin-withdrawals`, plan C9) |
 | `getCommission` | finance.api.ts | `GET /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
 | `saveDefaultRate` | finance.api.ts | `PATCH /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
 | `saveCategoryRates` | finance.api.ts | `PATCH /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
@@ -497,8 +497,10 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `getWallet` | wallet.api.ts | `GET /seller/wallet` |
-| `createWithdrawal` | wallet.api.ts | `POST /seller/withdrawals` |
+| `getWallet` | wallet.api.ts | `GET /seller/wallet` — **đã nối** (`PUBLIC_REAL_API=seller-wallet`, plan C9) |
+| `listTransactions` | wallet.api.ts | `GET /seller/wallet/transactions` — **đã nối** (`PUBLIC_REAL_API=seller-wallet`, plan C9); `summary.available_months` cho ô chọn tháng |
+| `exportTransactions` | wallet.api.ts | `GET /seller/wallet/transactions/export` — **đã nối** (`PUBLIC_REAL_API=seller-wallet`, plan C9); CSV do server sinh (mock: màn tự dựng) |
+| `createWithdrawal` | wallet.api.ts | `POST /seller/withdrawals` — **đã nối** (`PUBLIC_REAL_API=seller-wallet`, plan C9) |
 
 ### `shop`
 
