@@ -342,6 +342,10 @@ export function mockPendingOrders(): string[] {
     .map((o) => o.code);
 }
 
+/** Mốc "bây giờ" để tính khoảng ngày nghỉ: mock theo đồng hồ bản mẫu (08/06/2026 18:00), API thật theo giờ máy. */
+export const vacationNow = (): number =>
+  VACATION_MOCK ? Date.parse('2026-06-08T18:00:00+07:00') : Date.now();
+
 export async function startVacation(endsAt: string, message: string): Promise<void> {
   if (VACATION_MOCK) {
     await mockDelay(300);

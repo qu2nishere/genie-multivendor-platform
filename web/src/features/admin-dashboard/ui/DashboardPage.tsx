@@ -6,7 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listRootCategories } from '@/features/catalog';
-import { usePermissions } from '@/shared/auth/usePermissions';
+import { useAdminMe } from '@/features/admin-system';
+import { can } from '@/shared/auth/permissions';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { downloadBlob, downloadCsv, type CsvCell } from '@/shared/lib/csv';
@@ -373,8 +374,8 @@ function GrowingShops({ seeMoney }: { seeMoney: boolean }) {
 
 export default function DashboardPage() {
   const { t, locale } = useT();
-  const { can } = usePermissions();
-  const seeMoney = can('VIEW_FINANCE');
+  // Quyền của nhân viên lấy từ GET /admin/me như khung Admin (phiên chung chỉ có quyền của ADMIN)
+  const seeMoney = can(useAdminMe().data?.permissions, 'VIEW_FINANCE');
   const [month, setMonth] = useState<MonthKey | undefined>(undefined);
   const finance = useDashboardFinance(month, seeMoney);
   const ops = useOperations().data;
