@@ -70,6 +70,23 @@ public class ShopFacade {
         return profiles.findByUserId(vendorUserId).map(p -> p.getKycStatus() == KycStatus.VERIFIED).orElse(false);
     }
 
+    /**
+     * Tài khoản nhận tiền của shop (UC-VND-07) cho module {@code payment} chụp vào lệnh rút / dựng khối chuyển khoản (UC-ADM-04,
+     * UC-ADM-05; plan C9 D3, N2). Số tài khoản <b>đầy đủ</b> — chỉ dùng phía server, không trả thẳng cho shop.
+     *
+     * @param verified đã xác minh chính chủ ({@code payout_account_verified_at} có giá trị) <b>và</b> shop {@code VERIFIED}
+     */
+    public record PayoutAccount(String bankName, String accountNumber, String accountHolder, boolean verified) {
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PayoutAccount> payoutAccount(long vendorUserId) {
+        return profiles.findByUserId(vendorUserId)
+                .filter(p -> p.getPayoutBankAccountNumber() != null)
+                .map(p -> new PayoutAccount(p.getPayoutBankName(), p.getPayoutBankAccountNumber(), p.getPayoutBankAccountName(),
+                        p.isPayoutAccountVerified()));
+    }
+
     @Transactional(readOnly = true)
     public boolean isOnVacation(long vendorUserId, OffsetDateTime now) {
         return profiles.findByUserId(vendorUserId).map(p -> p.isOnVacation(now)).orElse(false);
