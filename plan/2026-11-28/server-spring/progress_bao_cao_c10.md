@@ -9,7 +9,7 @@
 | **Nhánh** | `feature/c10-vacation` (Q00–Q02) → `feature/c10-seller-analytics` (Q03) → `feature/c10-admin-dashboard` (Q04–Q07) |
 | **Phụ trách** | **Thien211105** (`git config user.name`; email `huyalex009@gmail.com`) — ghi 2026-12-05 ở Q00.01 |
 | **Người commit** | danh tính git đã cấu hình trên máy người làm — không `--author`, không `--no-verify`, không `Co-Authored-By` / dấu vết AI |
-| **Cập nhật gần nhất** | 2026-12-05 — xong Q00 (5 / 42) |
+| **Cập nhật gần nhất** | 2026-12-06 — xong Q00–Q03 (18 / 42) |
 
 **Cách dùng**
 
@@ -46,14 +46,14 @@
 | Giai đoạn | Nội dung | Task | Commit | Xong |
 |---|---|---:|---:|---:|
 | Q00 | Chuẩn bị | 5 | 0 | 5 / 5 |
-| Q01 | Tài liệu trước | 2 | 1 | 0 / 3 |
-| Q02 | Chế độ tạm nghỉ (UC-VND-19) | 5 | 1 | 0 / 6 |
-| Q03 | Tổng quan & phân tích Seller (UC-VND-08) — nhánh `feature/c10-seller-analytics` | 4 | 1 | 0 / 5 |
+| Q01 | Tài liệu trước | 2 | 1 | 3 / 3 |
+| Q02 | Chế độ tạm nghỉ (UC-VND-19) | 5 | 1 | 6 / 6 |
+| Q03 | Tổng quan & phân tích Seller (UC-VND-08) — nhánh `feature/c10-seller-analytics` | 4 | 1 | 4 / 5 |
 | Q04 | Dashboard & Sổ cái Admin (UC-ADM-06) — nhánh `feature/c10-admin-dashboard` | 3 | 2 | 0 / 5 |
 | Q05 | Nối web (cờ `vacation`, `seller-dashboard`, `seller-analytics`, `admin-dashboard`, `ledger`) | 4 | 1 | 0 / 5 |
 | Q06 | Kiểm thử & chạy thật | 3 | 1 | 0 / 4 |
 | Q07 | Hoàn thiện use case & tick tiến độ | 8 | 1 | 0 / 9 |
-| **Tổng** | | **34** | **8** | **5 / 42** |
+| **Tổng** | | **34** | **8** | **18 / 42** |
 
 ## Q00 — Chuẩn bị
 
@@ -67,23 +67,23 @@
 
 - [x] **Q01.01** API_SPEC
 - [x] **Q01.02** Usecase.md
-- [ ] **Q01.C1** 🔖 COMMIT `docs(vendor): specify vacation mode rules and report metric definitions` · hash: `…`
+- [x] **Q01.C1** 🔖 COMMIT `docs(vendor): specify vacation mode rules and report metric definitions` · hash: `ded9a12`
 
 ## Q02 — Chế độ tạm nghỉ (UC-VND-19)
 
-- [ ] **Q02.01** Cổng `VacationOrderGuard` + bản mặc định + `VacationOrderGuardImpl` (order) (D2).
-- [ ] **Q02.02** `VacationService` + `SellerVacationController` (D1, D4) + evict sau commit (N6).
-- [ ] **Q02.03** Chặn đặt hàng (D3a) nếu chưa có; ẩn voucher shop nghỉ (D3b).
-- [ ] **Q02.04** `VacationEndJob` (D4).
-- [ ] **Q02.05** Test
-- [ ] **Q02.C1** 🔖 COMMIT `feat(vendor): let sellers start and end vacation mode with open order checks` · hash: `…`
+- [x] **Q02.01** Cổng `VacationOrderGuard` + bản mặc định + `VacationOrderGuardImpl` (order) (D2).
+- [x] **Q02.02** `VacationService` + `SellerVacationController` (D1, D4) + evict sau commit (N6).
+- [x] **Q02.03** Chặn đặt hàng (D3a) nếu chưa có; ẩn voucher shop nghỉ (D3b).
+- [x] **Q02.04** `VacationEndJob` (D4).
+- [x] **Q02.05** Test
+- [x] **Q02.C1** 🔖 COMMIT `feat(vendor): let sellers start and end vacation mode with open order checks` · hash: `9ba2bf6`
 
 ## Q03 — Tổng quan & phân tích Seller (UC-VND-08) — nhánh `feature/c10-seller-analytics`
 
-- [ ] **Q03.01** `ReportRange` (preset / custom, giờ VN, kỳ so sánh) + `ReportFixtures` (test).
-- [ ] **Q03.02** `SellerReportQueries`
-- [ ] **Q03.03** `SellerDashboardService` + `SellerAnalyticsService` + 2 controller (5 endpoint) + cache (D11).
-- [ ] **Q03.04** Test
+- [x] **Q03.01** `ReportRange` (preset / custom, giờ VN, kỳ so sánh) + `ReportFixtures` (test).
+- [x] **Q03.02** `SellerReportQueries`
+- [x] **Q03.03** `SellerDashboardService` + `SellerAnalyticsService` + 2 controller (5 endpoint) + cache (D11).
+- [x] **Q03.04** Test
 - [ ] **Q03.C1** 🔖 COMMIT `feat(vendor): serve seller dashboard and sales analytics from order read models` · hash: `…`
 
 ## Q04 — Dashboard & Sổ cái Admin (UC-ADM-06) — nhánh `feature/c10-admin-dashboard`
@@ -128,6 +128,8 @@
 | Q00.01 | `develop` @ `bc44059` (2026-12-05). Đã merge: C1, C2, C3 (PAY-01/03 chờ thử cổng thật), C4, C5, C6, C7 + AI Worker [6], C8. **C9 chưa có trên `develop`** (người khác làm) → `withdrawal_requests` / `vendor_wallets` chỉ đọc bằng SQL, không đụng mã ví / rút tiền. C11 chưa có. Migration lớn nhất `V33` (C7) |
 | Q00.04 | Lệch so với plan (khảo sát @ `1b66eae`): (1) chặn đặt hàng shop nghỉ **đã có** (`CheckoutService.rejectUnavailable` → `GNE-ORD-4093`) — D3a chỉ còn test; (2) API 10.11 chốt `details.pending_order_codes` + `422 GNE-VND-4224` (plan ghi `details.orders` / `GNE-VAL-4220`) → theo API; (3) `ModuleBoundaryTest` chỉ kiểm *không vòng* + *chỉ gọi application / event* — không có luật riêng cho vendor / admin; (4) `admin-dashboard/queues.api.ts` **chưa có backend** `/admin/queues`; (5) `product_view_stats.add_to_cart_count` luôn 0, nguồn có 5 giá trị; (6) sổ cái C3 có 11 tài khoản (`GATEWAY_CLEARING`, `BANK`, …) khác 5 tài khoản ở API 11.9 / web — web đang **lọc bỏ** dòng có tài khoản lạ; (7) web seller-dashboard / seller-analytics / admin-dashboard dùng `USE_MOCK` chung, chưa có cờ riêng; (8) web modal nghỉ cho chọn ngày mở lại = hôm nay (thành quá khứ lúc 00:00) → sửa `min` = ngày mai; (9) câu *Hiện trạng* của UC-VND-08 và UC-VND-19 trong Usecase.md đang bị dán nhầm nội dung C8 → sửa ở Q07.03 |
 | Q00.05 | Màn mock: Seller › Tổng quan (`OverviewPage` — việc cần làm, tiền, doanh thu 7d/30d/12m, đơn 30 ngày, sản phẩm), Seller › Phân tích (`StatsPage` — today/7d/30d/custom, 4 ô KPI, biểu đồ, tiền thực về, kết quả đơn + sức khỏe, nguồn truy cập 30 ngày, top 5 30 ngày, cảm xúc C7), Admin › Tổng quan (`DashboardPage`), Admin › Sổ cái (`LedgerPage` — cursor, lọc sự kiện, tìm, xuất CSV), Seller › Cài đặt › Chế độ nghỉ (`VacationModal`) — hình dạng DTO khớp API 10.2 / 10.9 / 11.2 / 11.9 |
+| Q02.05 | `VacationIT` 6 ca (chặn đơn COD chờ xác nhận / `PREPARING` → 4092 + mã đơn; bàn giao xong bật được; trang shop hiện băng nghỉ ngay sau commit; đặt hàng → 4093; ngày mở lại 31 ngày / hôm nay → 4224, lời nhắn 301 ký tự → 4220; voucher shop biến khỏi `/public/vouchers?shop_id=` và bộ lọc rồi hiện lại khi mở sớm; đang nghỉ đổi ngày không kiểm đơn; job hằng giờ mở lại + xóa cache). `./mvnw clean verify` xanh: 474 unit + 651 IT |
+| Q03.04 | `ReportRangeTest` (3 ca — biên 00:00 VN, tháng 2 có 28 ngày, custom ≤ 365), `SellerAnalyticsIT` (6 ca, bảng số tính tay trong `ReportFixtures`: GMV 670.000 / kỳ trước 200.000, hoa hồng 33.500, thuần 631.500, 5,0 %, đơn biên 00:00, 4 nguồn, top 2 sản phẩm 55,2 % / 44,8 %, shop khác không lẫn, shop rỗng toàn 0), `SellerDashboardIT` (3 ca). Verify xanh 660 IT. Đo hiệu năng D10 làm chung ở Q04 (cùng script 10.000 đơn) |
 
 ## Nhật ký
 
@@ -135,3 +137,5 @@
 |---|---|---|
 | 2026-11-28 | Lập plan + progress (34 task, 8 commit, 16 quyết định chờ chốt) | nhánh `feature/plan-c3-c11` |
 | 2026-12-05 | Q00: khảo sát lại `develop` @ `bc44059`, chốt D1–D16 theo API_SPEC (ghi chỗ lệch ở *Ghi chú*), tạo nhánh `feature/c10-vacation` | — |
+| 2026-12-06 | Q01 tài liệu + Q02 chế độ nghỉ (cổng `VacationOrderGuard`, `VacationEndJob`, ẩn voucher, xóa cache sau commit) | `ded9a12`, `9ba2bf6` |
+| 2026-12-06 | Q03 báo cáo shop: `ReportRange`, `SellerReportQueries`, 5 endpoint 10.2 / 10.9 + cache 5 phút | nhánh `feature/c10-seller-analytics` |
