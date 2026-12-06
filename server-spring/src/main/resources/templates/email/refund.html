@@ -1,9 +1,27 @@
 <!doctype html>
-<html lang="vi">
-<head><meta charset="utf-8"><title>Hoàn tiền</title></head>
-<body style="font-family:Arial,sans-serif;color:#222">
-  <h2>Genie</h2>
-  <p>Yêu cầu hoàn tiền cho đơn <strong>{{orderCode}}</strong> đã được xử lý: {{amount}}.</p>
-  <p style="color:#888;font-size:12px">Email tự động từ Genie — vui lòng không trả lời.</p>
+<!--/*
+  REFUND_COMPLETED — đã hoàn tiền cho khách (UC-SUP-04; plan 2026-12-06 C11 D7).
+  Biến: name, code (mã yêu cầu), orderCode, amount, coins, method (VNPAY_API | MANUAL_TRANSFER), transactionRef, refundedAt, requestUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Refund completed for request ' + ${code}) : ('Đã hoàn tiền cho yêu cầu ' + ${code}),
+                   ${lang == 'en'} ? (${amount} + ' has been refunded.') : ('Genie Shop đã hoàn ' + ${amount} + '.'),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:text="${en} ? 'Your refund has been completed. Details:' : 'Genie Shop đã hoàn tiền cho yêu cầu của bạn. Chi tiết:'">Đã hoàn tiền</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Request' : 'Mã yêu cầu', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${orderCode})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Amount refunded' : 'Số tiền hoàn', ${amount})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Genie Points returned' : 'Điểm Genie hoàn lại', ${coins})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Method' : 'Phương thức', ${method == 'VNPAY_API'} ? (${en} ? 'Back to your VNPay payment' : 'Hoàn về giao dịch VNPay') : (${en} ? 'Bank transfer' : 'Chuyển khoản ngân hàng'))}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Transaction ref.' : 'Mã giao dịch', ${transactionRef})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Refunded at' : 'Thời điểm hoàn', ${refundedAt})}"></tr>
+  </table>
+  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;"
+     th:text="${en} ? 'Depending on your bank, the money may take 1–7 working days to appear in your account.' : 'Tùy ngân hàng, tiền có thể mất 1–7 ngày làm việc để hiện trong tài khoản của bạn.'">Ghi chú</p>
+  <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'View request' : 'Xem yêu cầu')}"></table>
+</th:block>
 </body>
 </html>

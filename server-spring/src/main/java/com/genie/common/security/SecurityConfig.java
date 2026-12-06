@@ -39,6 +39,7 @@ public class SecurityConfig {
             "/api/v1/payments/vnpay/return",
             "/api/v1/payments/sepay/webhook",
             "/api/v1/dev/payments/**",     // giả lập cổng VNPay / SePay — controller chỉ có khi PAYMENT_MODE=stub (plan C3 D3)
+            "/api/v1/dev/mail-preview", "/api/v1/dev/mail-preview/**",   // xem trước mẫu email — controller chỉ có ở profile local (C11 D11)
             "/api/v1/shipping/*/webhook/*",
             "/actuator/health", "/actuator/health/**", "/actuator/info",
             "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**",
