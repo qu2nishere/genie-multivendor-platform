@@ -115,11 +115,11 @@ PUBLIC_API_URL=http://localhost:8080/api/v1
 INTERNAL_API_URL=http://localhost:8080/api/v1
 PUBLIC_S3_URL=http://localhost:9000
 PUBLIC_USE_MOCK=true
-PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission,catalog-proposals,seller-products,catalog-products,product-moderation,notifications,platform-notifications,chat,vouchers,admin-vouchers,seller-vouchers,cart,checkout,checkout-vouchers,payment,orders,seller-orders,cod-remittances,flash-sales,seller-flash-sales,admin-flash-sales,refunds,seller-refunds,admin-disputes,reviews,seller-reviews,review-moderation,sentiment
+PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission,catalog-proposals,seller-products,catalog-products,product-moderation,notifications,platform-notifications,chat,vouchers,admin-vouchers,seller-vouchers,cart,checkout,checkout-vouchers,payment,orders,seller-orders,cod-remittances,flash-sales,seller-flash-sales,admin-flash-sales,refunds,seller-refunds,admin-disputes,reviews,seller-reviews,review-moderation,sentiment,vacation,seller-dashboard,seller-analytics,admin-dashboard,ledger
 ```
 
 **Mock hay dữ liệu thật?** Một chức năng gọi backend khi tên cờ của nó có trong `PUBLIC_REAL_API`; không có thì dùng dữ liệu giả.
-Chức năng **chưa có backend** (ví shop & rút tiền C9, báo cáo / tạm nghỉ C10, email giao dịch C11, tìm trong Seller Center…) luôn chạy mock.
+Chức năng **chưa có backend** (ví shop & rút tiền C9, email giao dịch C11, tìm trong Seller Center…) luôn chạy mock.
 `PUBLIC_USE_MOCK=false` = mọi thứ gọi backend (màn chưa có API sẽ lỗi 404). Không cần xóa code mock.
 
 | Cờ | Chức năng | Backend |
@@ -139,7 +139,8 @@ Chức năng **chưa có backend** (ví shop & rút tiền C9, báo cáo / tạm
 | `flash-sales` `seller-flash-sales` `admin-flash-sales` | Flash Sale (C6) | ✅ |
 | `refunds` `seller-refunds` `admin-disputes` | Trả hàng / hoàn tiền, shop xử lý, Admin phân xử (C8) | ✅ |
 | `reviews` `seller-reviews` `review-moderation` `sentiment` | Đánh giá sản phẩm + Hữu ích + báo cáo, Seller › Đánh giá (phản hồi), Admin › Kiểm duyệt đánh giá, khối Cảm xúc ở Seller › Phân tích (C7) | ✅ |
-| `pickup` `vacation` `seller-search` | Kho lấy hàng GHN, chế độ nghỉ, tìm trong Seller Center | ❌ chưa có — **đừng thêm** |
+| `vacation` `seller-dashboard` `seller-analytics` `admin-dashboard` `ledger` | Chế độ nghỉ, Seller › Tổng quan + Phân tích, Admin › Tổng quan (+ hàng chờ việc), Sổ cái tài chính (C10) | ✅ |
+| `pickup` `seller-search` | Kho lấy hàng GHN, tìm trong Seller Center | ❌ chưa có — **đừng thêm** |
 
 Đổi `web/.env` xong phải **tắt và chạy lại** `npm run dev`. Kiểm tra một màn đang dùng gì: DevTools → Network, thấy request `localhost:8080/api/v1/...` là dữ liệu thật.
 

@@ -6,11 +6,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listRootCategories } from '@/features/catalog';
-import { usePermissions } from '@/shared/auth/usePermissions';
+import { useAdminMe } from '@/features/admin-system';
+import { can } from '@/shared/auth/permissions';
+import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
-import { downloadCsv, type CsvCell } from '@/shared/lib/csv';
+import { downloadBlob, downloadCsv, type CsvCell } from '@/shared/lib/csv';
 import { formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
-import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager } from '@/shared/ui';
+import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager, toast } from '@/shared/ui';
 import {
   BarList,
   Delta,
@@ -24,6 +26,7 @@ import {
 } from '@/shared/ui/dash';
 import { useAdminQueues } from '../application/useAdminQueues';
 import {
+  exportDashboardCsv,
   useDashboardFinance,
   useGmvChart,
   useGrowingShops,
@@ -371,15 +374,26 @@ function GrowingShops({ seeMoney }: { seeMoney: boolean }) {
 
 export default function DashboardPage() {
   const { t, locale } = useT();
-  const { can } = usePermissions();
-  const seeMoney = can('VIEW_FINANCE');
+  // Quyền của nhân viên lấy từ GET /admin/me như khung Admin (phiên chung chỉ có quyền của ADMIN)
+  const seeMoney = can(useAdminMe().data?.permissions, 'VIEW_FINANCE');
   const [month, setMonth] = useState<MonthKey | undefined>(undefined);
   const finance = useDashboardFinance(month, seeMoney);
   const ops = useOperations().data;
   const f = finance.data;
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     if (!f) return;
+    try {
+      const file = await exportDashboardCsv(f.month);
+      if (file) {
+        // API thật: CSV do server sinh (BOM, chống chèn công thức, kèm chi tiết đơn đã giao)
+        downloadBlob(file.fileName, file.blob);
+        return;
+      }
+    } catch (e) {
+      toast.error(errorMessage(e, t));
+      return;
+    }
     const rows: CsvCell[][] = [
       [t('admin-dashboard.csv.period'), monthLabel(f.month)],
       ['GMV', f.gmv.value],

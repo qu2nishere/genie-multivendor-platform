@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { downloadCsv } from '@/shared/lib/csv';
+import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Badge, Button, Icon, Input, Select, Skeleton, toast } from '@/shared/ui';
-import { listAllLedger, useLedger } from '../application/useFinance';
+import { exportLedger, listAllLedger, useLedger } from '../application/useFinance';
 import { EVENT_TONE, LEDGER_EVENTS } from '../domain/finance.rules';
 import type { LedgerEvent } from '../domain/finance.types';
 
@@ -33,6 +33,13 @@ export default function LedgerPage() {
   const exportCsv = async () => {
     setExporting(true);
     try {
+      const file = await exportLedger(filter);
+      if (file) {
+        // API thật: CSV do server sinh (BOM, chống chèn công thức, giờ Việt Nam, ≤ 100.000 dòng)
+        downloadBlob(file.fileName, file.blob);
+        if (file.truncated) toast.info(t('admin-finance.ledger.export_truncated'));
+        return;
+      }
       const all = await listAllLedger(filter);
       downloadCsv('so-cai-tai-chinh.csv', [
         [

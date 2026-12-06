@@ -2,6 +2,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { GmvRange, MonthKey } from '../domain/dashboard.types';
 import {
+  exportDashboardCsv,
   getDashboardFinance,
   getGmvChart,
   getOperations,
@@ -34,3 +35,5 @@ export const useGrowingShops = (g: GrowingQuery) =>
     queryFn: () => listGrowingShops(g),
     placeholderData: keepPreviousData,
   });
+
+export { exportDashboardCsv };

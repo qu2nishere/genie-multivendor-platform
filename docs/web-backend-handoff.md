@@ -135,11 +135,12 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `getDashboardFinance` | dashboard.api.ts | `GET /admin/dashboard/finance` |
-| `getGmvChart` | dashboard.api.ts | `GET /admin/dashboard/gmv-chart` |
-| `getOperations` | dashboard.api.ts | `GET /admin/dashboard/operations` |
-| `listGrowingShops` | dashboard.api.ts | `GET /admin/dashboard/growing-shops` |
-| `getAdminQueues` | queues.api.ts | `GET /admin/queues` |
+| `getDashboardFinance` | dashboard.api.ts | `GET /admin/dashboard/finance` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10) |
+| `getGmvChart` | dashboard.api.ts | `GET /admin/dashboard/gmv-chart` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10) |
+| `getOperations` | dashboard.api.ts | `GET /admin/dashboard/operations` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10) |
+| `listGrowingShops` | dashboard.api.ts | `GET /admin/dashboard/growing-shops` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10); `gmv` chỉ có khi có `VIEW_FINANCE` |
+| `exportDashboardCsv` | dashboard.api.ts | `GET /admin/dashboard/export?month` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10); CSV do server sinh (mock: màn tự dựng) |
+| `getAdminQueues` | queues.api.ts | `GET /admin/queues` — **đã nối** (`PUBLIC_REAL_API=admin-dashboard`, plan C10); chỉ khóa thuộc quyền người gọi |
 
 ### `admin-disputes`
 
@@ -167,7 +168,8 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `getCommission` | finance.api.ts | `GET /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
 | `saveDefaultRate` | finance.api.ts | `PATCH /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
 | `saveCategoryRates` | finance.api.ts | `PATCH /admin/commission-settings`  — **đã nối** (`PUBLIC_REAL_API=commission`, plan B2) |
-| `listLedger` | finance.api.ts | `GET /admin/ledger-entries` |
+| `listLedger` | finance.api.ts | `GET /admin/ledger-entries` — **đã nối** (`PUBLIC_REAL_API=ledger`, plan C10); 11 tài khoản kế toán thật, `summary.debit_total / credit_total` |
+| `exportLedger` | finance.api.ts | `GET /admin/ledger-entries/export` — **đã nối** (`PUBLIC_REAL_API=ledger`, plan C10); `X-Truncated` khi > 100.000 dòng |
 | `listCodRemittances` | finance.api.ts | `GET /admin/cod-remittances` |
 | `getCodRemittance` | finance.api.ts | `GET /admin/cod-remittances/{id}` |
 | `previewReconciliation` | finance.api.ts | `POST /admin/cod-remittances/{id}/reconciliation-preview` |
@@ -402,16 +404,17 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `getRevenue` | analytics.api.ts | `GET /seller/analytics/revenue` |
-| `getAnalyticsOverview` | analytics.api.ts | `GET /seller/analytics/overview` |
-| `getTrafficSources` | analytics.api.ts | `GET /seller/analytics/traffic-sources` |
+| `getRevenue` | analytics.api.ts | `GET /seller/analytics/revenue` — **đã nối** (`PUBLIC_REAL_API=seller-analytics`, plan C10) |
+| `getAnalyticsOverview` | analytics.api.ts | `GET /seller/analytics/overview` — **đã nối** (`PUBLIC_REAL_API=seller-analytics`, plan C10) |
+| `getTrafficSources` | analytics.api.ts | `GET /seller/analytics/traffic-sources` — **đã nối** (`PUBLIC_REAL_API=seller-analytics`, plan C10); `conversion_rate` = `null` → ẩn |
+| `getTopProducts` | analytics.api.ts | `GET /seller/analytics/top-products` — **đã nối** (`PUBLIC_REAL_API=seller-analytics`, plan C10); `summary.total_revenue` |
 | `getSentiment` | analytics.api.ts | `GET /seller/analytics/sentiment` — **đã nối** (cờ riêng `sentiment`, plan C7; thêm `weekly`, `top_negative_products`) |
 
 ### `seller-dashboard`
 
 | Hàm | Tệp | Endpoint (nhánh thật) |
 |---|---|---|
-| `getDashboard` | dashboard.api.ts | `GET /seller/dashboard` |
+| `getDashboard` | dashboard.api.ts | `GET /seller/dashboard` — **đã nối** (`PUBLIC_REAL_API=seller-dashboard`, plan C10) |
 
 ### `seller-onboarding`
 
@@ -484,8 +487,8 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 | `listBanks` | settings.api.ts | `GET /public/banks` |
 | `savePayoutAccount` | settings.api.ts | `PUT /seller/payout-account`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
 | `deletePayoutAccount` | settings.api.ts | `DELETE /seller/payout-account`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
-| `startVacation` | settings.api.ts | `PUT /seller/vacation` — giữ mock (cờ `vacation`) |
-| `endVacation` | settings.api.ts | `DELETE /seller/vacation` — giữ mock (cờ `vacation`) |
+| `startVacation` | settings.api.ts | `PUT /seller/vacation` — **đã nối** (`PUBLIC_REAL_API=vacation`, plan C10); `409 GNE-VND-4092 details.pending_order_codes` (mảng), `422 GNE-VND-4224` |
+| `endVacation` | settings.api.ts | `DELETE /seller/vacation` — **đã nối** (`PUBLIC_REAL_API=vacation`, plan C10) |
 | `getSellerMe` | shop.api.ts | `GET /seller/me`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
 | `searchSeller` | shop.api.ts | `GET /seller/search` — giữ mock (cờ `seller-search`, cụm đơn hàng) |
 | `getPayoutAccount` | shop.api.ts | `GET /seller/payout-account`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
@@ -509,3 +512,6 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 
 ### C4 · 2026-11-30
 `seller-orders` nối danh sách, chi tiết, xử lý đơn, báo giá, bàn giao và phiếu PDF. `cod-remittances` nối danh sách, chi tiết, tải CSV và xác nhận đối soát. Chênh lệch phí thật ở `shipment_trackings.shipping_fee_actual` cần được tính khi C3/C10 giải ngân và lập báo cáo.
+
+### C10 · 2026-12-06
+Báo cáo nối thật bằng 5 cờ riêng: `vacation` (chế độ nghỉ UC-VND-19), `seller-dashboard` + `seller-analytics` (UC-VND-08; khối Cảm xúc vẫn cờ `sentiment` của C7), `admin-dashboard` (UC-ADM-06, gồm `/admin/queues` và CSV tháng do server sinh), `ledger` (Sổ cái — 11 tài khoản kế toán thật thay 5 tài khoản cũ của bản mẫu). Admin › Tổng quan đọc quyền nhân viên từ `GET /admin/me` (phiên chung chỉ có quyền của ADMIN). Báo cáo đọc thẳng bảng (read-model SQL) và cache Redis 5 phút. Kịch bản: `docs/kiem-thu/kich-ban-2026-11-28-c10.md`.

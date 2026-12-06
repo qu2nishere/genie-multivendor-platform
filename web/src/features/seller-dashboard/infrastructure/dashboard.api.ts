@@ -2,7 +2,8 @@
 // shared/api/mock/seller.ts (xác nhận đơn ở màn Đơn hàng thì số ở đây đổi theo); tiền, số 30 ngày,
 // trả hàng, chat lấy từ bản mẫu (vendor/data.jsx WALLET, PERF, Fulfillment.jsx RETURNS).
 import { api } from '@/shared/api/http';
-import { mockDelay, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import {
   sellerChatUnreadStore,
   sellerMoneyStore,
@@ -90,6 +91,9 @@ function mockDashboard(): DashboardDto {
     },
   };
 }
+
+/** Cờ `seller-dashboard` (plan C10 Q05). */
+const USE_MOCK = isMocked('seller-dashboard');
 
 export async function getDashboard(): Promise<Dashboard> {
   if (USE_MOCK) {

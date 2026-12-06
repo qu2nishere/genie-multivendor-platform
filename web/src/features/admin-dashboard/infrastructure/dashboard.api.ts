@@ -1,7 +1,8 @@
 // Tổng quan sàn (API_SPEC 11.2). Mock: số tháng / biểu đồ / bảng shop theo prototype; tiền đang chờ
 // xử lý đếm từ kho dùng chung (lệnh rút, phiên COD, tranh chấp) để khớp các màn tương ứng.
-import { api, getPage } from '@/shared/api/http';
-import { mockDelay, paginatePage, USE_MOCK } from '@/shared/api/mock';
+import { api, getPage, requestBlob } from '@/shared/api/http';
+import { mockDelay, paginatePage } from '@/shared/api/mock';
+import { isMocked } from '@/shared/config/env';
 import { adminCodStore, adminDisputesStore, adminWithdrawalsStore } from '@/shared/api/mock/admin';
 import { can } from '@/shared/auth/permissions';
 import { currentUser } from '@/shared/auth/session';
@@ -23,6 +24,9 @@ import type {
 } from './dashboard.dto';
 import { toFinance, toGmvChart, toGrowingShop, toOperations } from './dashboard.mapper';
 import { CHARTS, HOLDINGS, MONTHLY, MONTHS, OPERATIONS, SHOPS } from './dashboard.mock';
+
+/** Cờ `admin-dashboard` (plan C10 Q05) — dashboard sàn + hàng chờ `/admin/queues`. */
+const USE_MOCK = isMocked('admin-dashboard');
 
 const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 
@@ -124,4 +128,16 @@ export async function listGrowingShops(g: GrowingQuery = {}): Promise<Page<Growi
       size: GROWING_PAGE_SIZE,
     },
   });
+}
+
+/**
+ * Xuất báo cáo tháng: API thật trả CSV do server sinh (`GET /admin/dashboard/export` — các khối của màn + chi tiết đơn đã
+ * giao, plan C10 D7); mock trả `null` để màn tự dựng CSV từ số đang hiển thị.
+ */
+export async function exportDashboardCsv(
+  month?: MonthKey,
+): Promise<{ blob: Blob; fileName: string } | null> {
+  if (USE_MOCK) return null;
+  const file = await requestBlob('/admin/dashboard/export', { query: { month }, timeout: 60_000 });
+  return { blob: file.blob, fileName: file.fileName ?? `bao-cao-${month ?? 'thang'}.csv` };
 }
