@@ -21,7 +21,7 @@ import {
   StatusBadge,
   toast,
 } from '@/shared/ui';
-import { $selection } from '../application/selection.store';
+import { $hoveredImage, $selection } from '../application/selection.store';
 import {
   decodeShared,
   isFlashSoldOut,
@@ -219,6 +219,18 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
                     disabled={out}
                     aria-pressed={on}
                     onClick={() => pick(g.name, i)}
+                    onMouseEnter={() => {
+                      if (o.image) $hoveredImage.set(o.image);
+                    }}
+                    onMouseLeave={() => {
+                      if (o.image && $hoveredImage.get() === o.image) $hoveredImage.set(null);
+                    }}
+                    onFocus={() => {
+                      if (o.image) $hoveredImage.set(o.image);
+                    }}
+                    onBlur={() => {
+                      if (o.image && $hoveredImage.get() === o.image) $hoveredImage.set(null);
+                    }}
                     className={chip(on, out)}
                   >
                     {o.image ? (
@@ -228,7 +240,7 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
                         width={26}
                         height={26}
                         loading="lazy"
-                        className="-ml-1.5 h-[26px] w-[26px] flex-none rounded-sm object-cover"
+                        className="-ml-1.5 h-[26px] w-[26px] flex-none rounded-sm bg-white object-contain"
                       />
                     ) : o.swatch ? (
                       <span
