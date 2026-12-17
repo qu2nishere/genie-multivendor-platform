@@ -1,6 +1,7 @@
 // Sản phẩm của shop (prototype Products.jsx Products) — plan G11.22: tab trạng thái có số đếm (?tab=), tìm
 // theo tên, bảng Sản phẩm / SKU / Giá / Kho / Đã bán / Trạng thái, Sửa / Xem / Ẩn / Hiện / Xóa (xác nhận).
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
@@ -16,6 +17,8 @@ import {
   Skeleton,
   Tabs,
   toast,
+  type BadgeVariant,
+  type IconName,
 } from '@/shared/ui';
 import { useDeleteProduct, useProductList, useSetHidden } from '../application/useSellerProducts';
 import { STATUS_BADGE } from '../domain/product.rules';
@@ -25,6 +28,95 @@ const TABS: ProductTab[] = ['ALL', 'PUBLISHED', 'DRAFT', 'PENDING_APPROVAL', 'RE
 const isTab = (v: string | null): v is ProductTab => !!v && (TABS as string[]).includes(v);
 const th = 'px-4 py-[11px] whitespace-nowrap';
 const td = 'px-4 py-3 whitespace-nowrap';
+
+function StatusReasonBadge({
+  variant,
+  icon,
+  label,
+  title,
+  reason,
+}: {
+  variant: BadgeVariant;
+  icon: IconName;
+  label: string;
+  title?: string;
+  reason?: string | null;
+}) {
+  const [pos, setPos] = useState<{ left: number; top: number; below: boolean } | null>(null);
+  const ref = useRef<HTMLSpanElement>(null);
+  const tipId = useId();
+  const hasTip = !!reason;
+
+  const show = () => {
+    if (!hasTip || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const below = r.top < 110;
+    const pad = 152;
+    const left = Math.min(Math.max(r.left + r.width / 2, pad), window.innerWidth - pad);
+    setPos({ left, top: below ? r.bottom + 8 : r.top - 8, below });
+  };
+  const hide = () => setPos(null);
+
+  useEffect(() => {
+    if (!pos) return undefined;
+    const close = () => setPos(null);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [pos]);
+
+  if (!hasTip) {
+    return (
+      <Badge variant={variant} icon={icon}>
+        {label}
+      </Badge>
+    );
+  }
+
+  return (
+    <span
+      ref={ref}
+      tabIndex={0}
+      aria-describedby={pos ? tipId : undefined}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      className="inline-flex cursor-help rounded-sm focus-visible:outline-none focus-visible:shadow-focus"
+    >
+      <Badge variant={variant} icon={icon}>
+        {label}
+      </Badge>
+      {pos &&
+        createPortal(
+          <div
+            id={tipId}
+            role="tooltip"
+            style={{
+              left: pos.left,
+              top: pos.top,
+              transform: pos.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+            }}
+            className="fixed z-[4000] pointer-events-none w-[280px] max-w-[calc(100vw-24px)] bg-surface-card border border-solid border-red-200 rounded-md shadow-lg px-3 py-2.5 text-left"
+          >
+            {title && (
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mb-1">
+                <Icon name={icon} size={13} strokeWidth={2.4} />
+                <span>{title}</span>
+              </div>
+            )}
+            <div className="text-xs text-body leading-relaxed whitespace-normal break-words">
+              {reason}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </span>
+  );
+}
 
 export default function ProductsPage() {
   const { t, locale } = useT();
@@ -36,6 +128,7 @@ export default function ProductsPage() {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [del, setDel] = useState<SellerProductRow | null>(null);
+  const [toHide, setToHide] = useState<SellerProductRow | null>(null);
   useEffect(() => {
     const id = setTimeout(() => {
       setTerm(q.trim());
@@ -131,7 +224,23 @@ export default function ProductsPage() {
               <tbody>
                 {data.items.map((p) => {
                   const b = STATUS_BADGE[p.status];
+                  const locked = p.isLocked;
                   const view = p.status === 'PENDING_APPROVAL';
+                  const badgeVariant: BadgeVariant = locked ? 'danger' : b.variant;
+                  const badgeIcon: IconName = locked ? 'lock' : b.icon;
+                  const badgeLabel = t(
+                    `seller-products.list.status.${locked ? 'LOCKED' : p.status}`,
+                  );
+                  const reasonTitle = locked
+                    ? t('seller-products.list.lock_reason_title')
+                    : p.status === 'REJECTED'
+                      ? t('seller-products.list.reject_reason_title')
+                      : undefined;
+                  const reasonText = locked
+                    ? p.rejectReason?.trim() || t('seller-products.list.lock_reason_empty')
+                    : p.status === 'REJECTED'
+                      ? p.rejectReason?.trim() || null
+                      : null;
                   return (
                     <tr
                       key={p.id}
@@ -178,9 +287,13 @@ export default function ProductsPage() {
                         {p.soldCount ? formatCompact(p.soldCount, { locale }) : '—'}
                       </td>
                       <td className={td}>
-                        <Badge variant={b.variant} icon={b.icon}>
-                          {t(`seller-products.list.status.${p.status}`)}
-                        </Badge>
+                        <StatusReasonBadge
+                          variant={badgeVariant}
+                          icon={badgeIcon}
+                          label={badgeLabel}
+                          title={reasonTitle}
+                          reason={reasonText}
+                        />
                       </td>
                       <td className={`${td} text-right`}>
                         <div className="flex gap-1 justify-end">
@@ -196,21 +309,12 @@ export default function ProductsPage() {
                               variant="ghost"
                               size="sm"
                               iconLeft="eye-off"
-                              onClick={() =>
-                                hide.mutate(
-                                  { id: p.id, hidden: true },
-                                  {
-                                    onSuccess: () =>
-                                      toast.success(t('seller-products.list.hidden')),
-                                    onError: fail,
-                                  },
-                                )
-                              }
+                              onClick={() => setToHide(p)}
                             >
                               {t('seller-products.list.hide')}
                             </Button>
                           )}
-                          {p.status === 'HIDDEN' && (
+                          {p.status === 'HIDDEN' && !p.isLocked && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -250,6 +354,30 @@ export default function ProductsPage() {
       {data && (
         <Pagination page={page} total={data.totalPages} onChange={setPage} className="mt-4" />
       )}
+      <ConfirmDialog
+        open={!!toHide}
+        loading={hide.isPending}
+        title={t('seller-products.list.hide_title')}
+        message={t('seller-products.list.hide_body', { name: toHide?.name ?? '' })}
+        confirmLabel={t('seller-products.list.hide_ok')}
+        onCancel={() => setToHide(null)}
+        onConfirm={() =>
+          toHide &&
+          hide.mutate(
+            { id: toHide.id, hidden: true },
+            {
+              onSuccess: () => {
+                toast.success(t('seller-products.list.hidden'));
+                setToHide(null);
+              },
+              onError: (e) => {
+                fail(e);
+                setToHide(null);
+              },
+            },
+          )
+        }
+      />
       <ConfirmDialog
         open={!!del}
         tone="danger"

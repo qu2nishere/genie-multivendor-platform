@@ -110,7 +110,7 @@ public class SellerProductQueryService {
                                             COALESCE(SUM(pv.stock_count), 0) AS stock_total
                                        FROM product_variants pv WHERE pv.product_id = p.id AND pv.deleted_at IS NULL) v ON TRUE
                  WHERE p.vendor_id = :vid""" + filter + search + " " + """
-                 ORDER BY p.updated_at DESC, p.id DESC LIMIT :limit OFFSET :offset""", params, (rs, i) -> {
+                 ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset""", params, (rs, i) -> {
             String st = rs.getString("status");
             boolean locked = rs.getBoolean("is_locked");
             String reason = "REJECTED".equals(st) || locked ? rs.getString("moderation_reason") : null;

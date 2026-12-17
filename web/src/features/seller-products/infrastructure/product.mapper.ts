@@ -24,6 +24,7 @@ export const toRow = (d: ProductRowDto): SellerProductRow => ({
   stockTotal: d.stock_total,
   soldCount: d.sold_count,
   status: d.status,
+  isLocked: d.is_locked ?? false,
   rejectReason: d.reject_reason,
 });
 

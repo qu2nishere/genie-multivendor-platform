@@ -1,7 +1,7 @@
 // Khối Thông tin cơ bản (G11.25: tên, CategoryPicker chọn ngành lá (cây 2 cấp thật / 3 cấp mock), BrandCombo tìm / thêm mới, tình trạng, xuất xứ),
 // Thông số kỹ thuật (G11.26: gợi ý + bắt buộc theo ngành), Mô tả (G11.27: trình soạn có định dạng) —
 // prototype Products.jsx BasicInfo, CategoryPicker, BrandCombo, SpecsTable, RichDescription.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
@@ -19,6 +19,7 @@ import {
 import {
   DESC_MAX,
   missingSpecs,
+  parseSpecPaste,
   SPEC_VALUE_MAX,
   suggestedSpecs,
   textLength,
@@ -283,7 +284,6 @@ export function BasicInfo(props: SectionProps) {
             }
             {...form.register('name')}
           />
-          <p className={hintCls}>{t('seller-products.basic.name_hint')}</p>
         </div>
         <CategoryPicker {...props} />
         <div className="grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
@@ -331,6 +331,19 @@ export function SpecsTable({ form, readOnly, rules, issues }: SectionProps) {
   const setRow = (i: number, patch: Partial<SpecRow>) => {
     const next = rows.map((r, k) => (k === i ? { ...r, ...patch } : r));
     set(next.filter((r) => r.name || r.value));
+  };
+  const onPasteSpecs = (i: number, e: ClipboardEvent<HTMLInputElement>) => {
+    if (readOnly) return;
+    const pasted = parseSpecPaste(
+      e.clipboardData.getData('text/plain'),
+      e.clipboardData.getData('text/html'),
+    );
+    if (pasted.length === 0) return;
+    e.preventDefault();
+    const isRowEmpty = !rows[i]?.name && !rows[i]?.value;
+    const splitAt = isRowEmpty ? i : i + 1;
+    set([...specs.slice(0, splitAt), ...pasted, ...specs.slice(splitAt)]);
+    toast.success(t('seller-products.specs.pasted', { n: pasted.length }));
   };
   const required = (rules?.attributes ?? []).filter((a) => a.required).map((a) => a.name);
   const missing = missingSpecs(specs, rules);
@@ -459,6 +472,7 @@ export function SpecsTable({ form, readOnly, rules, issues }: SectionProps) {
                 disabled={readOnly}
                 aria-label={t('seller-products.specs.name_n', { n: i + 1 })}
                 onChange={(e) => setRow(i, { name: e.target.value })}
+                onPaste={(e) => onPasteSpecs(i, e)}
                 placeholder={t('seller-products.specs.name_placeholder')}
                 className={cn(
                   cell,
@@ -564,6 +578,42 @@ export function RichDescription({ form, readOnly, issues }: SectionProps) {
       s.addRange(saved.current);
     }
   };
+  const insertImages = async (files: File[]) => {
+    const imgs = files.filter((f) => f.type.startsWith('image/'));
+    if (imgs.length === 0) return;
+    try {
+      for (const f of imgs) {
+        const u = await uploadFile(f, 'DESCRIPTION_IMAGE');
+        const src = u.publicUrl ?? u.previewUrl ?? '';
+        if (!src) continue;
+        restore();
+        run('insertImage', src);
+        keepSelection();
+      }
+    } catch (er) {
+      toast.error(
+        er instanceof UploadError ? t('seller-products.images.err') : errorMessage(er, t),
+      );
+    }
+  };
+  const onPasteDesc = (e: ClipboardEvent<HTMLDivElement>) => {
+    if (readOnly) return;
+    const files = Array.from(e.clipboardData.files ?? []).filter((f) =>
+      f.type.startsWith('image/'),
+    );
+    if (files.length === 0) return;
+    e.preventDefault();
+    keepSelection();
+    void insertImages(files);
+  };
+  const onDropDesc = (e: DragEvent<HTMLDivElement>) => {
+    if (readOnly) return;
+    const files = Array.from(e.dataTransfer.files ?? []).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0) return;
+    e.preventDefault();
+    keepSelection();
+    void insertImages(files);
+  };
   const tools: (Tool | '|')[] = [
     { cmd: 'bold', label: t('seller-products.desc.bold'), text: 'B', cls: 'font-bold' },
     { cmd: 'italic', label: t('seller-products.desc.italic'), text: 'I', cls: 'italic' },
@@ -608,20 +658,12 @@ export function RichDescription({ form, readOnly, issues }: SectionProps) {
         ref={imgRef}
         type="file"
         hidden
+        multiple
         accept="image/jpeg,image/png,image/webp"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
           e.target.value = '';
-          if (!f) return;
-          try {
-            const u = await uploadFile(f, 'DESCRIPTION_IMAGE');
-            restore();
-            run('insertImage', u.previewUrl ?? '');
-          } catch (er) {
-            toast.error(
-              er instanceof UploadError ? t('seller-products.images.err') : errorMessage(er, t),
-            );
-          }
+          if (files.length) void insertImages(files);
         }}
       />
       <div className="border border-solid border-line rounded-md overflow-hidden focus-within:border-primary">
@@ -670,6 +712,13 @@ export function RichDescription({ form, readOnly, issues }: SectionProps) {
           contentEditable={!readOnly}
           suppressContentEditableWarning
           onInput={sync}
+          onPaste={onPasteDesc}
+          onDragOver={(e) => {
+            if (!readOnly && Array.from(e.dataTransfer.types).includes('Files')) {
+              e.preventDefault();
+            }
+          }}
+          onDrop={onDropDesc}
           className="min-h-[320px] px-5 py-[18px] text-base leading-[1.7] text-body outline-none [&_ul]:pl-5 [&_ol]:pl-5 [&_img]:max-w-full [&_a]:text-link"
         />
       </div>

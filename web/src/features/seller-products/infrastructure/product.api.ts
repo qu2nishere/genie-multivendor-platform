@@ -63,6 +63,7 @@ const rowDto = (p: MockSellerProduct): ProductRowDto => ({
   stock_total: p.stock,
   sold_count: p.sold,
   status: p.status,
+  is_locked: false,
   reject_reason: p.reject_reason,
 });
 

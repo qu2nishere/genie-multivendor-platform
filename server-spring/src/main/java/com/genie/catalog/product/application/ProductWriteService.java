@@ -479,16 +479,19 @@ public class ProductWriteService {
     private void write(Product p, Plan plan, SellerShopPort.ShopFacts shop, long vendorUserId, Set<String> ownedKeys) {
         long pid = p.getId();
         String prefix = "vendor/" + vendorUserId + "/product/" + pid + "/";
+        // Dùng chung 1 tệp tmp/ giữa ảnh sản phẩm và ảnh phân loại → chỉ chuyển kho 1 lần rồi dùng lại khóa đích
+        Map<String, String> promoted = new HashMap<>();
 
         // ảnh gallery + video
         List<String> imageKeys = new ArrayList<>();
         for (int i = 0; i < plan.imageKeys.size(); i++) {
             imageKeys.add(media(vendorUserId, UploadPurpose.PRODUCT_IMAGE, plan.imageKeys.get(i), prefix, ownedKeys,
-                    "image_object_keys[" + i + "]"));
+                    promoted, "image_object_keys[" + i + "]"));
         }
         store.replaceGallery(pid, imageKeys, plan.name);
         p.setVideoUrl(plan.videoKey == null ? null
-                : media(vendorUserId, UploadPurpose.PRODUCT_VIDEO, plan.videoKey, prefix, ownedKeys, "video_object_key"));
+                : media(vendorUserId, UploadPurpose.PRODUCT_VIDEO, plan.videoKey, prefix, ownedKeys, promoted,
+                        "video_object_key"));
 
         // giấy tờ
         writeDocuments(pid, plan, vendorUserId, prefix);
@@ -497,7 +500,8 @@ public class ProductWriteService {
         p.setDescription(promoteDescriptionImages(plan.description, vendorUserId, prefix));
 
         // ảnh theo giá trị của MỌI nhóm có ảnh (V26) — nhóm chính (variant_image_attribute) còn gắn ảnh vào SKU
-        Map<String, Map<String, String>> optionImages = promoteOptionImages(plan, vendorUserId, prefix, ownedKeys);
+        Map<String, Map<String, String>> optionImages = promoteOptionImages(plan, vendorUserId, prefix, ownedKeys,
+                promoted);
         p.setOptionImagesJson(optionImages.isEmpty() ? null : store.toJson(optionImages));
         String primaryImageGroup = plan.imageGroup != null && optionImages.containsKey(plan.imageGroup) ? plan.imageGroup
                 : optionImages.keySet().stream().findFirst().orElse(plan.imageGroup);
@@ -536,7 +540,8 @@ public class ProductWriteService {
      * theo người bán nhập; nhóm không có ảnh nào thì không ghi.
      */
     private Map<String, Map<String, String>> promoteOptionImages(Plan plan, long vendorUserId, String prefix,
-                                                                 Set<String> ownedKeys) {
+                                                                 Set<String> ownedKeys,
+                                                                 Map<String, String> promoted) {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (int g = 0; g < plan.groups.size(); g++) {
             OptionGroupInput group = plan.groups.get(g);
@@ -545,7 +550,7 @@ public class ProductWriteService {
                 OptionValueInput val = group.values().get(k);
                 if (val.imageObjectKey() != null && !val.imageObjectKey().isBlank()) {
                     values.put(val.value().trim(), media(vendorUserId, UploadPurpose.VARIANT_IMAGE,
-                            val.imageObjectKey().trim(), prefix, ownedKeys,
+                            val.imageObjectKey().trim(), prefix, ownedKeys, promoted,
                             "option_groups[" + g + "].values[" + k + "].image_object_key"));
                 }
             }
@@ -650,9 +655,13 @@ public class ProductWriteService {
      * phẩm này đang dùng (sửa sản phẩm giữ ảnh cũ) — không cho trỏ tới tệp của sản phẩm / shop khác.
      */
     private String media(long vendorUserId, UploadPurpose purpose, String key, String prefix, Set<String> ownedKeys,
-                         String field) {
+                         Map<String, String> promoted, String field) {
         if (isTmp(key)) {
-            return uploads.promoteTo(vendorUserId, purpose, key, prefix).objectKey();
+            String cached = promoted.get(key);
+            if (cached != null) return cached;
+            String moved = uploads.promoteTo(vendorUserId, purpose, key, prefix).objectKey();
+            promoted.put(key, moved);
+            return moved;
         }
         if (ownedKeys.contains(key)) {
             return key;

@@ -23,6 +23,8 @@ export interface UploadedFile {
   name: string;
   /** URL xem trước trên máy (ảnh) — thu hồi bằng URL.revokeObjectURL khi bỏ. */
   previewUrl: string | null;
+  /** URL cố định trên kho tệp (Silo / S3) khi tải thật — dùng để nhúng vào HTML (vd. DESCRIPTION_IMAGE). */
+  publicUrl?: string | null;
 }
 
 export class UploadError extends Error {
@@ -31,15 +33,20 @@ export class UploadError extends Error {
   }
 }
 
-/** Nén ảnh ≤ 1920px, ~1 MB (JPEG hoặc WebP theo mục đích); tệp khác / mục đích không nén giữ nguyên. */
+/**
+ * Nén ảnh ≤ 1920px, ~1 MB (JPEG hoặc WebP theo mục đích); tệp khác / mục đích không nén giữ nguyên.
+ * Riêng DESCRIPTION_IMAGE thường là ảnh infographic dọc rất cao (vd 1000×6000px): giữ nguyên nếu đã đúng định dạng
+ * và ≤ 5 MB để không bị bóp chiều rộng gây mờ chữ; chỉ nén nhẹ (< 4.5 MB, không ép maxWidthOrHeight) khi vượt cỡ.
+ */
 async function compress(file: File, purpose: UploadPurpose): Promise<File> {
   const to = compressionOf(purpose);
   if (!to || !isImage(file) || file.type === 'image/gif') return file;
+  if (purpose === 'DESCRIPTION_IMAGE' && uploadIssue(file, purpose) === null) return file;
   const { default: imageCompression } = await import('browser-image-compression');
   const type = to === 'webp' ? 'image/webp' : 'image/jpeg';
   const out = await imageCompression(file, {
-    maxSizeMB: 1,
-    maxWidthOrHeight: 1920,
+    maxSizeMB: purpose === 'DESCRIPTION_IMAGE' ? 4.5 : 1,
+    ...(purpose === 'DESCRIPTION_IMAGE' ? {} : { maxWidthOrHeight: 1920 }),
     fileType: type,
     useWebWorker: true,
   });
@@ -79,5 +86,6 @@ export async function uploadFile(source: File, purpose: UploadPurpose): Promise<
   });
   const res = await fetch(p.upload_url, { method: p.method, headers: p.headers, body: file });
   if (!res.ok) throw new Error(`upload ${res.status}`);
-  return { objectKey: p.object_key, mediaType, name: file.name, previewUrl };
+  const publicUrl = p.upload_url.split('?')[0] ?? null;
+  return { objectKey: p.object_key, mediaType, name: file.name, previewUrl, publicUrl };
 }

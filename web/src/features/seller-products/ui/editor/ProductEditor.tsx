@@ -192,6 +192,24 @@ function Editor({ product }: { product: ProductDetail | null }) {
           {t('seller-products.editor.read_only')}
         </div>
       )}
+      {product?.isLocked && (
+        <div
+          className="flex gap-3.5 items-center bg-red-50 border border-solid border-red-200 rounded-md px-4 py-3.5 mb-3.5"
+          role="status"
+        >
+          <Icon name="lock" size={36} className="text-red-600 flex-none" />
+          <div>
+            <div className="font-bold text-sm text-red-600">
+              {t('seller-products.editor.locked')}
+            </div>
+            <div className="text-sm text-body mt-0.5">
+              {product.rejectReason?.trim()
+                ? t('seller-products.editor.locked_reason', { reason: product.rejectReason })
+                : t('seller-products.list.lock_reason_empty')}
+            </div>
+          </div>
+        </div>
+      )}
       {product?.status === 'REJECTED' && (
         <div
           className="flex gap-3.5 items-center bg-red-50 border border-solid border-red-200 rounded-md px-4 py-3.5 mb-3.5"

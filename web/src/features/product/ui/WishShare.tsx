@@ -3,7 +3,7 @@
 // /p/{slug}-{id}?v={variant_id}&src=share (v chỉ có khi đã chọn đủ phân loại), dùng Web Share API khi có,
 // không thì Clipboard API.
 import { useStore } from '@nanostores/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { requireLogin } from '@/features/auth';
 import { errorMessage } from '@/shared/api/errors';
 import { $session } from '@/shared/auth/session';
@@ -30,11 +30,17 @@ const BTN =
 
 export default function WishShare({ productId, title, href, variantGroups, skus }: WishShareProps) {
   const { t } = useT();
+  const [mounted, setMounted] = useState(false);
   const session = useStore($session);
   const list = useStore($wishlist);
   const sel = useStore($selection);
   const authed = session.status === 'authenticated';
-  const liked = authed && list.has(productId);
+  // Trì hoãn đến sau khi hydrate để khớp HTML SSR (liked=false) khi island client:idle nạp trễ
+  const liked = mounted && authed && list.has(productId);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (authed) void loadWishlist();

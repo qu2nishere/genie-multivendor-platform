@@ -2,7 +2,7 @@
 // áp dụng nhanh, bảng giá / tồn / SKU theo tổ hợp, kiểm giá > 0, ≤ 50 phân loại) và Vận chuyển (G11.29: cân
 // nặng, kích thước, phí ship, đặt trước 7–30 ngày) — prototype VariantSection, GroupNameCombo, TagInput,
 // ShippingInfo.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { useShopSettings } from '@/features/seller-settings';
@@ -11,18 +11,31 @@ import { UploadError, uploadFile } from '@/shared/api/upload';
 import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Badge, Button, Checkbox, Icon, Input, Radio, Select, Switch, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Modal,
+  Radio,
+  Select,
+  Spinner,
+  Switch,
+  toast,
+} from '@/shared/ui';
 import {
   applyBulk,
   GROUP_NAMES,
   MAX_GROUPS,
+  MAX_IMAGES,
   MAX_VARIANTS,
   PRE_ORDER_MAX,
   PRE_ORDER_MIN,
   invalidPrice,
   syncVariants,
 } from '../../domain/product.rules';
-import type { OptionGroup, VariantRow } from '../../domain/product.types';
+import type { MediaRef, OptionGroup, VariantRow } from '../../domain/product.types';
 import {
   errCls,
   groupDigits,
@@ -53,7 +66,7 @@ function GroupNameCombo({
   const matches = GROUP_NAMES.filter((b) => b.toLowerCase().includes(value.trim().toLowerCase()));
   const exact = GROUP_NAMES.some((b) => b.toLowerCase() === value.trim().toLowerCase());
   return (
-    <div ref={box} className="relative w-[260px] max-sm:w-full">
+    <div ref={box} className="relative flex-1 min-w-[200px] max-sm:w-full">
       <input
         value={value}
         disabled={disabled}
@@ -131,7 +144,7 @@ function ValueAdder({
     setV('');
   };
   return (
-    <span className="inline-flex items-center gap-1.5 max-sm:w-full">
+    <div className="flex items-center gap-2 w-full">
       <input
         value={v}
         aria-label={label}
@@ -147,7 +160,7 @@ function ValueAdder({
         }}
         onBlur={add}
         maxLength={30}
-        className="w-[200px] h-10 border-[1.5px] border-solid border-line rounded-md px-3 text-sm text-strong outline-none bg-surface-card focus:border-primary max-sm:flex-1"
+        className="flex-1 min-w-0 h-10 border-[1.5px] border-solid border-line rounded-md px-3 text-sm text-strong outline-none bg-surface-card focus:border-primary"
       />
       <Button
         variant="secondary"
@@ -158,7 +171,7 @@ function ValueAdder({
       >
         {t('seller-products.variants.add_value')}
       </Button>
-    </span>
+    </div>
   );
 }
 
@@ -167,64 +180,132 @@ function ValueTags({
   withImages,
   uploading,
   onRemove,
-  onPickImage,
+  onOpenPicker,
+  onDropImage,
   disabled,
 }: {
   values: OptionGroup['values'];
   withImages: boolean;
   uploading: string | null;
   onRemove: (v: string) => void;
-  onPickImage: (value: string, f: File | undefined) => void;
+  onOpenPicker: (value: string) => void;
+  onDropImage: (value: string, f: File) => void;
   disabled: boolean;
 }) {
   const { t } = useT();
+  const [dropValue, setDropValue] = useState<string | null>(null);
   if (values.length === 0) {
     return <p className="m-0 text-sm text-subtle">{t('seller-products.variants.no_values')}</p>;
   }
+  const canDrop = (e: DragEvent) =>
+    !disabled && uploading === null && Array.from(e.dataTransfer.types).includes('Files');
+
+  if (withImages) {
+    return (
+      <div className="flex flex-wrap gap-3 items-stretch">
+        {values.map((o) => {
+          const isBusy = uploading === o.value;
+          const isOver = dropValue === o.value;
+          return (
+            <div
+              key={o.value}
+              onDragOver={(e) => {
+                if (!canDrop(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (dropValue !== o.value) setDropValue(o.value);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null) && isOver) {
+                  setDropValue(null);
+                }
+              }}
+              onDrop={(e) => {
+                if (!canDrop(e)) return;
+                e.preventDefault();
+                setDropValue(null);
+                const f = e.dataTransfer.files?.[0];
+                if (f) onDropImage(o.value, f);
+              }}
+              className={cn(
+                'w-[140px] rounded-lg border border-solid bg-surface-card p-2 flex flex-col gap-2 transition-colors',
+                isOver ? 'border-primary bg-primary-tint/40' : 'border-line',
+              )}
+            >
+              <button
+                type="button"
+                disabled={disabled || uploading !== null}
+                onClick={() => onOpenPicker(o.value)}
+                aria-label={t('seller-products.variants.image_for', { value: o.value })}
+                className={cn(
+                  'w-full aspect-square rounded-md overflow-hidden p-0 flex flex-col items-center justify-center gap-1.5 border transition-colors',
+                  o.imageUrl
+                    ? 'border-solid border-line-subtle bg-surface-card'
+                    : 'border-dashed border-line-strong bg-surface-sunken text-subtle',
+                  !disabled && 'cursor-pointer hover:border-primary hover:text-brand-600',
+                )}
+              >
+                {isBusy ? (
+                  <Spinner size={22} />
+                ) : o.imageUrl ? (
+                  <img src={o.imageUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <>
+                    <Icon name="image-plus" size={22} />
+                    <span className="text-xs font-medium">
+                      {t('seller-products.variants.image_add')}
+                    </span>
+                  </>
+                )}
+              </button>
+              <div className="flex items-center justify-between gap-1 px-0.5">
+                <span className="text-sm font-semibold text-strong truncate" title={o.value}>
+                  {o.value}
+                </span>
+                {!disabled && (
+                  <button
+                    type="button"
+                    aria-label={t('seller-products.variants.remove_value', { value: o.value })}
+                    onClick={() => onRemove(o.value)}
+                    className="border-0 bg-transparent cursor-pointer grid place-items-center w-6 h-6 flex-none rounded-full text-subtle hover:text-red-600 hover:bg-red-50 p-0"
+                  >
+                    <Icon name="x" size={14} />
+                  </button>
+                )}
+              </div>
+              {!disabled ? (
+                <button
+                  type="button"
+                  disabled={uploading !== null}
+                  onClick={() => onOpenPicker(o.value)}
+                  className={cn(
+                    'border-0 bg-transparent p-0 pb-0.5 text-xs font-medium cursor-pointer text-center',
+                    o.imageUrl ? 'text-primary hover:underline' : 'text-subtle hover:text-primary',
+                  )}
+                >
+                  {o.imageUrl
+                    ? t('seller-products.variants.image_change')
+                    : t('seller-products.variants.image_none')}
+                </button>
+              ) : (
+                <span className="text-xs text-subtle text-center pb-0.5">
+                  {o.imageUrl ? '' : t('seller-products.variants.image_none')}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {values.map((o) => (
         <span
           key={o.value}
-          className={cn(
-            'inline-flex items-center gap-2 bg-surface-card border border-solid border-line rounded-md text-[13px] font-semibold text-strong',
-            withImages ? 'h-11 pl-1 pr-2' : 'h-9 pl-3 pr-2',
-          )}
+          className="inline-flex items-center gap-2 h-9 pl-3 pr-2 bg-surface-card border border-solid border-line rounded-md text-[13px] font-semibold text-strong"
         >
-          {withImages && (
-            <label
-              className={cn(
-                'w-9 h-9 rounded-sm overflow-hidden grid place-items-center flex-none',
-                o.imageUrl ? '' : 'border-[1.5px] border-dashed border-line-strong text-subtle',
-                !disabled && 'cursor-pointer hover:border-primary hover:text-brand-600',
-              )}
-              title={t('seller-products.variants.image_for', { value: o.value })}
-            >
-              <input
-                type="file"
-                className="sr-only"
-                disabled={disabled || uploading !== null}
-                accept="image/jpeg,image/png,image/webp"
-                aria-label={t('seller-products.variants.image_for', { value: o.value })}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  onPickImage(o.value, f);
-                }}
-              />
-              {o.imageUrl ? (
-                <img
-                  src={o.imageUrl}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="w-9 h-9 object-cover"
-                />
-              ) : (
-                <Icon name={uploading === o.value ? 'clock' : 'image-plus'} size={16} />
-              )}
-            </label>
-          )}
           {o.value}
           {!disabled && (
             <button
@@ -246,6 +327,7 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
   const { t } = useT();
   const groups = useWatch({ control: form.control, name: 'groups' });
   const variants = useWatch({ control: form.control, name: 'variants' });
+  const productImages = useWatch({ control: form.control, name: 'images' });
   const [bulk, setBulk] = useState<{ price: number | null; stock: number | null }>({
     price: null,
     stock: null,
@@ -253,32 +335,32 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
   // lọc dòng "Áp dụng hàng loạt" theo giá trị từng nhóm ('' = mọi giá trị) — giá theo Dung lượng, màu nào cũng như nhau
   const [bulkMatch, setBulkMatch] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [picker, setPicker] = useState<{ gi: number; value: string } | null>(null);
+  const [pickerDrag, setPickerDrag] = useState(false);
+  const pickerFileRef = useRef<HTMLInputElement>(null);
 
   const setGroups = (next: OptionGroup[]) => {
     form.setValue('groups', next, { shouldDirty: true });
     form.setValue('variants', syncVariants(next, form.getValues('variants')), {
       shouldDirty: true,
     });
-    // nhóm ảnh chính (ảnh của SKU — giỏ, đơn hàng) = nhóm đầu tiên đang dùng ảnh
+    // chỉ có tối đa 1 nhóm dùng ảnh
     const primary =
       next.find((g) => g.withImages && g.name.trim() && g.values.length)?.name ?? null;
     if (primary !== form.getValues('variantImageGroup'))
       form.setValue('variantImageGroup', primary, { shouldDirty: true });
   };
-  // Bật / tắt ảnh cho một nhóm (chọn được nhiều nhóm); tắt thì bỏ ảnh đã gắn của nhóm đó
+  // Chỉ được chọn tối đa 1 nhóm thuộc tính có ảnh — bật nhóm i sẽ tự tắt các nhóm còn lại
   const toggleImages = (i: number, on: boolean) =>
     setGroups(
-      groups.map((g, k) =>
-        k !== i
-          ? g
-          : {
-              ...g,
-              withImages: on,
-              values: on
-                ? g.values
-                : g.values.map((v) => ({ ...v, imageKey: null, imageUrl: null })),
-            },
-      ),
+      groups.map((g, k) => {
+        const keep = on && k === i;
+        return {
+          ...g,
+          withImages: keep,
+          values: keep ? g.values : g.values.map((v) => ({ ...v, imageKey: null, imageUrl: null })),
+        };
+      }),
     );
   const setGroup = (i: number, patch: Partial<OptionGroup>) =>
     setGroups(groups.map((g, k) => (k === i ? { ...g, ...patch } : g)));
@@ -293,29 +375,52 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
   // các nhóm đang dùng ảnh, theo thứ tự nhóm (ảnh nhỏ ở bảng giá lấy nhóm đầu tiên có ảnh)
   const imageGroups = groups.filter((g) => g.withImages && g.name.trim() && g.values.length);
 
+  const assignValueImage = (gi: number, value: string, img: MediaRef | null) => {
+    setGroups(
+      groups.map((g, k) =>
+        k === gi
+          ? {
+              ...g,
+              values: g.values.map((x) =>
+                x.value === value
+                  ? {
+                      ...x,
+                      imageKey: img?.objectKey ?? null,
+                      imageUrl: img?.url ?? null,
+                    }
+                  : x,
+              ),
+            }
+          : g,
+      ),
+    );
+  };
+
   const pickValueImage = async (gi: number, value: string, f: File | undefined) => {
     if (!f) return;
     setUploading(value);
     try {
       const u = await uploadFile(f, 'VARIANT_IMAGE');
-      setGroups(
-        groups.map((g, k) =>
-          k === gi
-            ? {
-                ...g,
-                values: g.values.map((x) =>
-                  x.value === value ? { ...x, imageKey: u.objectKey, imageUrl: u.previewUrl } : x,
-                ),
-              }
-            : g,
-        ),
-      );
+      const url = u.previewUrl ?? u.publicUrl ?? '';
+      assignValueImage(gi, value, { objectKey: u.objectKey, url });
+      // Đồng bộ lên mục Hình ảnh sản phẩm bên trên nếu chưa có và chưa đạt tối đa
+      const curImages = form.getValues('images');
+      if (!curImages.some((m) => m.objectKey === u.objectKey) && curImages.length < MAX_IMAGES) {
+        form.setValue('images', [...curImages, { objectKey: u.objectKey, url }], {
+          shouldDirty: true,
+        });
+      }
+      setPicker(null);
     } catch (e) {
       toast.error(e instanceof UploadError ? t('seller-products.images.err') : errorMessage(e, t));
     } finally {
       setUploading(null);
     }
   };
+
+  const currentPickerOption = picker
+    ? (groups[picker.gi]?.values.find((x) => x.value === picker.value) ?? null)
+    : null;
 
   // bộ lọc của dòng Áp dụng hàng loạt: vừa giới hạn phạm vi áp dụng, vừa lọc các dòng đang hiện
   const match = active.map((g, k) => {
@@ -376,13 +481,13 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
       {groups.map((g, i) => {
         const taken = groups.filter((_, k) => k !== i).map((x) => x.name);
         const quick = GROUP_NAMES.filter((n) => !taken.includes(n)).slice(0, 5);
-        const hasImages = !!g.withImages && !!g.name.trim() && g.values.length > 0;
+        const hasImages = !!g.withImages;
         return (
           <div
             key={i}
             className="border border-solid border-line-subtle rounded-md mb-3 overflow-hidden"
           >
-            {/* Đầu thẻ: số nhóm + tên nhóm + xóa */}
+            {/* Hàng 1: số nhóm + Tên nhóm + ô nhập tên nhóm + xóa */}
             <div className="flex items-center gap-3 flex-wrap bg-surface-sunken px-4 py-3">
               <span className="w-6 h-6 rounded-full bg-primary text-primary-on text-xs font-bold grid place-items-center flex-none">
                 {i + 1}
@@ -397,32 +502,21 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
                 onChange={(name) => setGroup(i, { name })}
               />
               {!readOnly && (
-                <ValueAdder
-                  existing={g.values.map((x) => x.value)}
-                  label={t('seller-products.variants.values_of', { name: g.name || i + 1 })}
-                  onAdd={(value) =>
-                    setGroup(i, {
-                      values: [...g.values, { value, imageKey: null, imageUrl: null }],
-                    })
-                  }
-                />
-              )}
-              {!readOnly && (
                 <button
                   type="button"
                   aria-label={t('seller-products.variants.remove_group_n', { n: i + 1 })}
                   title={t('seller-products.variants.remove_group')}
                   onClick={() => setGroups(groups.filter((_, k) => k !== i))}
-                  className="ml-auto w-9 h-9 rounded-md border-0 bg-transparent cursor-pointer grid place-items-center text-subtle hover:text-red-600 hover:bg-red-50"
+                  className="ml-auto w-9 h-9 rounded-md border-0 bg-transparent cursor-pointer grid place-items-center text-subtle hover:text-red-600 hover:bg-red-50 flex-none"
                 >
                   <Icon name="trash-2" size={17} />
                 </button>
               )}
             </div>
 
-            <div className="px-4 py-3.5">
+            <div className="px-4 py-3.5 flex flex-col gap-3">
               {!readOnly && !g.name.trim() && (
-                <div className="flex items-center gap-1.5 flex-wrap mb-3">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-xs text-muted">
                     {t('seller-products.variants.suggest')}
                   </span>
@@ -438,6 +532,31 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
                   ))}
                 </div>
               )}
+              {/* Hàng 2: Nhập giá trị + nút Thêm */}
+              {!readOnly && (
+                <ValueAdder
+                  existing={g.values.map((x) => x.value)}
+                  label={t('seller-products.variants.values_of', { name: g.name || i + 1 })}
+                  onAdd={(value) =>
+                    setGroup(i, {
+                      values: [...g.values, { value, imageKey: null, imageUrl: null }],
+                    })
+                  }
+                />
+              )}
+              {/* Hàng 3: Checkbox bật ảnh cho duy nhất 1 nhóm thuộc tính */}
+              <div className="flex items-center">
+                <Checkbox
+                  checked={hasImages}
+                  disabled={readOnly}
+                  onChange={(e) => toggleImages(i, e.target.checked)}
+                  className="text-sm"
+                >
+                  {t('seller-products.variants.images_here')}
+                </Checkbox>
+              </div>
+              <hr className="border-0 border-t border-solid border-line-subtle m-0" />
+              {/* Hàng 4: Danh sách thẻ giá trị (thẻ ảnh lớn khi bật, chip gọn khi tắt) */}
               <ValueTags
                 values={g.values}
                 withImages={hasImages}
@@ -446,28 +565,9 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
                 onRemove={(value) =>
                   setGroup(i, { values: g.values.filter((x) => x.value !== value) })
                 }
-                onPickImage={(value, f) => void pickValueImage(i, value, f)}
+                onOpenPicker={(value) => setPicker({ gi: i, value })}
+                onDropImage={(value, f) => void pickValueImage(i, value, f)}
               />
-              <div className="flex items-center gap-3 flex-wrap mt-2">
-                {!readOnly && (
-                  <p className="m-0 text-xs text-muted">
-                    {t('seller-products.variants.value_hint')}
-                  </p>
-                )}
-                {/* Bật ảnh cho nhóm này — tick được ở nhiều nhóm (vd Màu sắc và Dung lượng) */}
-                {g.values.length > 0 && !!g.name.trim() && (
-                  <span className="ml-auto">
-                    <Checkbox
-                      checked={!!g.withImages}
-                      disabled={readOnly}
-                      onChange={(e) => toggleImages(i, e.target.checked)}
-                      className="text-xs"
-                    >
-                      {t('seller-products.variants.images_here')}
-                    </Checkbox>
-                  </span>
-                )}
-              </div>
             </div>
           </div>
         );
@@ -477,7 +577,10 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
         <button
           type="button"
           onClick={() =>
-            setGroups([...groups, { name: '', values: [], withImages: groups.length === 0 }])
+            setGroups([
+              ...groups,
+              { name: '', values: [], withImages: !groups.some((g) => g.withImages) },
+            ])
           }
           className="flex items-center gap-3 w-full mb-4 px-4 py-3 border-[1.5px] border-dashed border-line-strong rounded-md bg-transparent cursor-pointer text-left hover:border-primary hover:bg-primary-tint"
         >
@@ -547,15 +650,6 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
           <p className="m-0 mb-2 text-sm font-semibold text-strong">
             {t('seller-products.variants.table_title', { count: variants.length })}
           </p>
-          {!readOnly && active.length > 1 && (
-            <p className={cn(hintCls, 'flex gap-[7px] mt-0 mb-2.5')}>
-              <Icon name="info" size={14} className="flex-none mt-px" />
-              {t('seller-products.variants.price_by_group_hint', {
-                a: active[0].name || 1,
-                b: active[1].name || 2,
-              })}
-            </p>
-          )}
           {/* Lọc & áp dụng hàng loạt: bảng 1 dòng NGOÀI khung cuộn (menu chọn không bị che), dùng chung bộ cột với
               bảng giá bên dưới → ô Màu sắc / Dung lượng / Giá / Tồn kho thẳng cột; chừa bề rộng thanh cuộn của bảng dưới */}
           {!readOnly && variants.length > 1 && (
@@ -757,6 +851,124 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
           </div>
         </>
       )}
+
+      <Modal
+        open={picker !== null}
+        onClose={() => setPicker(null)}
+        width={520}
+        title={
+          picker ? t('seller-products.variants.picker_title', { value: picker.value }) : undefined
+        }
+        footer={
+          <>
+            {currentPickerOption?.imageUrl && picker && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  assignValueImage(picker.gi, picker.value, null);
+                  setPicker(null);
+                }}
+              >
+                {t('seller-products.variants.image_remove')}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => setPicker(null)}>
+              {t('common.action.cancel')}
+            </Button>
+          </>
+        }
+      >
+        <input
+          ref={pickerFileRef}
+          type="file"
+          hidden
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f && picker) void pickValueImage(picker.gi, picker.value, f);
+          }}
+        />
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="m-0 mb-2.5 text-sm font-semibold text-strong">
+              {t('seller-products.variants.picker_from_gallery')}
+            </p>
+            {productImages.length > 0 ? (
+              <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-3">
+                {productImages.map((img) => {
+                  const selected = currentPickerOption?.imageKey === img.objectKey;
+                  return (
+                    <button
+                      key={img.objectKey}
+                      type="button"
+                      onClick={() => {
+                        if (!picker) return;
+                        assignValueImage(picker.gi, picker.value, img);
+                        setPicker(null);
+                      }}
+                      className={cn(
+                        'relative aspect-square rounded-md overflow-hidden p-0 border-2 border-solid cursor-pointer transition-all',
+                        selected
+                          ? 'border-primary ring-2 ring-primary ring-offset-1'
+                          : 'border-line-subtle hover:border-primary',
+                      )}
+                    >
+                      <img src={img.url} alt="" className="w-full h-full object-cover" />
+                      {selected && (
+                        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary text-white grid place-items-center">
+                          <Icon name="check" size={12} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="m-0 text-sm text-muted">{t('seller-products.variants.picker_empty')}</p>
+            )}
+          </div>
+          <div className="pt-3 border-0 border-t border-solid border-line-subtle">
+            <button
+              type="button"
+              disabled={uploading !== null}
+              onClick={() => pickerFileRef.current?.click()}
+              onDragOver={(e) => {
+                if (uploading !== null || !Array.from(e.dataTransfer.types).includes('Files')) {
+                  return;
+                }
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (!pickerDrag) setPickerDrag(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setPickerDrag(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+                e.preventDefault();
+                setPickerDrag(false);
+                if (uploading !== null || !picker) return;
+                const f = e.dataTransfer.files?.[0];
+                if (f) void pickValueImage(picker.gi, picker.value, f);
+              }}
+              className={cn(
+                'w-full min-h-[88px] px-4 py-4 rounded-md border-[1.5px] border-dashed cursor-pointer flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-default',
+                pickerDrag
+                  ? 'border-primary bg-primary-tint/40 text-brand-600'
+                  : 'border-line-strong bg-gray-50 text-strong hover:bg-gray-100 hover:border-primary',
+              )}
+            >
+              {uploading !== null ? <Spinner size={20} /> : <Icon name="upload" size={22} />}
+              <span className="text-sm font-medium">
+                {t('seller-products.variants.picker_upload')}
+              </span>
+            </button>
+          </div>
+        </div>
+      </Modal>
     </SectionCard>
   );
 }
@@ -841,7 +1053,6 @@ export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
               </Link>
             )}
           </div>
-          <p className={hintCls}>{t('seller-products.shipping.from_hint')}</p>
         </div>
         <fieldset className="border-0 p-0 m-0">
           <legend className={labCls}>{t('seller-products.shipping.payer')}</legend>
@@ -865,8 +1076,6 @@ export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
               {t('seller-products.shipping.seller')}
             </Radio>
           </div>
-          {/* Mức đơn được freeship đặt ở cấp shop (plan C1 D23) */}
-          <p className={hintCls}>{t('seller-products.shipping.threshold_hint')}</p>
         </fieldset>
       </div>
       <div className="flex items-center gap-3 mt-4 pt-3.5 border-0 border-t border-solid border-line-subtle flex-wrap">

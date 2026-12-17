@@ -10,7 +10,7 @@ import { useScrollLock } from '@/shared/hooks/useScrollLock';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { Icon } from '@/shared/ui';
-import { $selection } from '../application/selection.store';
+import { $hoveredImage, $selection } from '../application/selection.store';
 import { selectedImage } from '../domain/product.rules';
 import type { VariantGroup } from '../domain/product.types';
 
@@ -119,21 +119,24 @@ export default function ProductGallery({ images, title, variantGroups = [] }: Pr
   const [open, setOpen] = useState(false);
   const main = useRef<HTMLButtonElement>(null);
   const sel = useStore($selection);
+  const hoveredImg = useStore($hoveredImage);
   const picked = selectedImage(variantGroups, sel);
   // bấm ảnh nhỏ khi đang xem ảnh phân loại → ẩn ảnh phân loại đó cho tới khi đổi lựa chọn
   const [dismissed, setDismissed] = useState<string | null>(null);
   // đổi lựa chọn (kể cả chọn lại đúng màu cũ) → hiện lại ảnh phân loại
   useEffect(() => setDismissed(null), [sel]);
+  useEffect(() => () => $hoveredImage.set(null), []);
   const variantImg = picked && picked !== dismissed ? picked : null;
-  const shown = variantImg ? [variantImg, ...images] : images;
-  const current = variantImg ?? images[active];
+  const shown = variantImg && !images.includes(variantImg) ? [variantImg, ...images] : images;
+  const current = hoveredImg ?? variantImg ?? images[active];
+  const activeThumb = !hoveredImg && !variantImg ? active : images.indexOf(current ?? '');
 
   return (
     <>
       <button
         ref={main}
         type="button"
-        className="tr-gallery block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border-0 bg-gray-100 p-0"
+        className="tr-gallery block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border-0 bg-white p-0"
         onClick={() => shown.length > 0 && setOpen(true)}
         aria-label={t('product.gallery.zoom', { title })}
       >
@@ -144,7 +147,7 @@ export default function ProductGallery({ images, title, variantGroups = [] }: Pr
             width={440}
             height={440}
             fetchPriority={active === 0 && !variantImg ? 'high' : undefined}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           // Chưa có ảnh — khung giữ chỗ thay cho <img src="">
@@ -163,16 +166,14 @@ export default function ProductGallery({ images, title, variantGroups = [] }: Pr
             key={`${src}-${i}`}
             type="button"
             aria-label={t('product.gallery.thumb', { n: i + 1 })}
-            aria-pressed={!variantImg && i === active}
+            aria-pressed={i === activeThumb}
             onClick={() => {
               setActive(i);
               if (variantImg) setDismissed(variantImg);
             }}
             className={cn(
-              'h-16 w-16 cursor-pointer overflow-hidden rounded-sm border-2 border-solid bg-transparent p-0',
-              !variantImg && i === active
-                ? 'border-primary'
-                : 'border-transparent hover:border-line-strong',
+              'h-16 w-16 cursor-pointer overflow-hidden rounded-sm border-2 border-solid bg-white p-0',
+              i === activeThumb ? 'border-primary' : 'border-transparent hover:border-line-strong',
             )}
           >
             <img
@@ -181,7 +182,7 @@ export default function ProductGallery({ images, title, variantGroups = [] }: Pr
               width={64}
               height={64}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           </button>
         ))}
@@ -189,7 +190,7 @@ export default function ProductGallery({ images, title, variantGroups = [] }: Pr
       {open && (
         <Lightbox
           images={shown}
-          start={variantImg ? 0 : active}
+          start={variantImg ? Math.max(0, shown.indexOf(variantImg)) : active}
           title={title}
           onClose={() => {
             setOpen(false);

@@ -14,6 +14,7 @@ export interface SellerProductRow {
   stockTotal: number;
   soldCount: number;
   status: ProductStatus;
+  isLocked: boolean;
   rejectReason: string | null;
 }
 
