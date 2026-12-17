@@ -2618,7 +2618,7 @@
       "remove": "Xóa giấy tờ {name}",
       "err_image": "Chỉ chấp nhận file tài liệu (PDF, DOC, XLS), không hỗ trợ file ảnh.",
       "err": "Mỗi tệp phải là PDF, DOC, XLS và tối đa 10 MB.",
-      "hint": "Hóa đơn nhập hàng, giấy ủy quyền thương hiệu hoặc giấy kiểm định. Nhân viên kiểm duyệt xem tại mục Hồ sơ pháp lý sản phẩm."
+      "hint": "Hóa đơn nhập hàng, giấy ủy quyền thương hiệu hoặc giấy kiểm định giúp duyệt sản phẩm nhanh hơn."
     },
     "basic": {
       "title": "Thông tin cơ bản",
@@ -2657,7 +2657,7 @@
       "required": "Bắt buộc với ngành này: {list}",
       "missing": "(còn thiếu {list})",
       "pasted": "Đã dán {n} dòng thông số.",
-      "hint": "Thông số sẽ hiển thị trong mục \"Chi tiết sản phẩm\" trên trang sản phẩm cho khách hàng xem. Có thể sao chép bảng 2 cột (Excel, web…) rồi dán trực tiếp vào ô Tên thông số."
+      "hint": "Thông số đầy đủ giúp khách dễ quyết định hơn — có thể dán trực tiếp bảng 2 cột từ Excel hoặc web."
     },
     "desc": {
       "title": "Mô tả chi tiết sản phẩm",

@@ -2618,7 +2618,7 @@
       "remove": "Remove document {name}",
       "err_image": "Only document files (PDF, DOC, XLS) are accepted, not images.",
       "err": "Each file must be PDF, DOC or XLS, up to 10 MB.",
-      "hint": "Purchase invoices, brand authorisations or inspection certificates. Moderators see them in the product's legal file."
+      "hint": "Invoices, brand authorisations or inspection certificates help speed up approval."
     },
     "basic": {
       "title": "Basic information",
@@ -2657,7 +2657,7 @@
       "required": "Required for this category: {list}",
       "missing": "(missing {list})",
       "pasted": "Pasted {n} specification rows.",
-      "hint": "Specifications appear under \"Product details\" on the product page. You can copy a 2-column table (Excel, web…) and paste directly into a Name cell."
+      "hint": "Clear specs help buyers decide faster — you can paste a 2-column table from Excel or the web."
     },
     "desc": {
       "title": "Product description",

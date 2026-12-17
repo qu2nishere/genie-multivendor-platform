@@ -468,26 +468,19 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
                 }
                 onPickImage={(value, f) => void pickValueImage(i, value, f)}
               />
-              <div className="flex items-center gap-3 flex-wrap mt-2">
-                {!readOnly && (
-                  <p className="m-0 text-xs text-muted">
-                    {t('seller-products.variants.value_hint')}
-                  </p>
-                )}
-                {/* Bật ảnh cho nhóm này — tick được ở nhiều nhóm (vd Màu sắc và Dung lượng) */}
-                {g.values.length > 0 && !!g.name.trim() && (
-                  <span className="ml-auto">
-                    <Checkbox
-                      checked={!!g.withImages}
-                      disabled={readOnly}
-                      onChange={(e) => toggleImages(i, e.target.checked)}
-                      className="text-xs"
-                    >
-                      {t('seller-products.variants.images_here')}
-                    </Checkbox>
-                  </span>
-                )}
-              </div>
+              {/* Bật ảnh cho nhóm này — tick được ở nhiều nhóm (vd Màu sắc và Dung lượng) */}
+              {g.values.length > 0 && !!g.name.trim() && (
+                <div className="flex items-center justify-end mt-2">
+                  <Checkbox
+                    checked={!!g.withImages}
+                    disabled={readOnly}
+                    onChange={(e) => toggleImages(i, e.target.checked)}
+                    className="text-xs"
+                  >
+                    {t('seller-products.variants.images_here')}
+                  </Checkbox>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -567,15 +560,6 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
           <p className="m-0 mb-2 text-sm font-semibold text-strong">
             {t('seller-products.variants.table_title', { count: variants.length })}
           </p>
-          {!readOnly && active.length > 1 && (
-            <p className={cn(hintCls, 'flex gap-[7px] mt-0 mb-2.5')}>
-              <Icon name="info" size={14} className="flex-none mt-px" />
-              {t('seller-products.variants.price_by_group_hint', {
-                a: active[0].name || 1,
-                b: active[1].name || 2,
-              })}
-            </p>
-          )}
           {/* Lọc & áp dụng hàng loạt: bảng 1 dòng NGOÀI khung cuộn (menu chọn không bị che), dùng chung bộ cột với
               bảng giá bên dưới → ô Màu sắc / Dung lượng / Giá / Tồn kho thẳng cột; chừa bề rộng thanh cuộn của bảng dưới */}
           {!readOnly && variants.length > 1 && (
@@ -861,7 +845,6 @@ export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
               </Link>
             )}
           </div>
-          <p className={hintCls}>{t('seller-products.shipping.from_hint')}</p>
         </div>
         <fieldset className="border-0 p-0 m-0">
           <legend className={labCls}>{t('seller-products.shipping.payer')}</legend>
@@ -885,8 +868,6 @@ export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
               {t('seller-products.shipping.seller')}
             </Radio>
           </div>
-          {/* Mức đơn được freeship đặt ở cấp shop (plan C1 D23) */}
-          <p className={hintCls}>{t('seller-products.shipping.threshold_hint')}</p>
         </fieldset>
       </div>
       <div className="flex items-center gap-3 mt-4 pt-3.5 border-0 border-t border-solid border-line-subtle flex-wrap">

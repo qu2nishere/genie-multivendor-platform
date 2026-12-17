@@ -284,7 +284,6 @@ export function BasicInfo(props: SectionProps) {
             }
             {...form.register('name')}
           />
-          <p className={hintCls}>{t('seller-products.basic.name_hint')}</p>
         </div>
         <CategoryPicker {...props} />
         <div className="grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
