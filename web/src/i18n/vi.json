@@ -2613,6 +2613,7 @@
       "required": "Bắt buộc với ngành này",
       "optional": "Không bắt buộc",
       "rule": "PDF/DOC/XLS · ≤ 10 MB · Tối đa 4 file",
+      "formats": "Hỗ trợ PDF, DOC, DOCX, XLS, XLSX · Tối đa 10 MB / tệp",
       "add": "Thêm giấy tờ",
       "remove": "Xóa giấy tờ {name}",
       "err_image": "Chỉ chấp nhận file tài liệu (PDF, DOC, XLS), không hỗ trợ file ảnh.",

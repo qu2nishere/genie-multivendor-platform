@@ -2613,6 +2613,7 @@
       "required": "Required for this category",
       "optional": "Optional",
       "rule": "PDF/DOC/XLS · ≤ 10 MB · Up to 4 files",
+      "formats": "Supports PDF, DOC, DOCX, XLS, XLSX · Up to 10 MB per file",
       "add": "Add document",
       "remove": "Remove document {name}",
       "err_image": "Only document files (PDF, DOC, XLS) are accepted, not images.",

@@ -307,12 +307,13 @@ export function LegalDocs({ form, readOnly, rules, issues }: SectionProps) {
   const { t } = useT();
   const docs = useWatch({ control: form.control, name: 'documents' });
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const required = !!rules?.requiresDocuments;
   const bad = issues.includes('documents');
 
   const pick = async (files: File[]) => {
-    if (!files.length) return;
+    if (!files.length || docs.length >= MAX_DOCS) return;
     if (files.some((f) => f.type.startsWith('image/'))) {
       setErr(t('seller-products.docs.err_image'));
       return;
@@ -342,7 +343,6 @@ export function LegalDocs({ form, readOnly, rules, issues }: SectionProps) {
       id="sec-docs"
       icon="file-text"
       title={t('seller-products.docs.title')}
-      required={required}
       error={bad}
       right={
         <>
@@ -352,61 +352,88 @@ export function LegalDocs({ form, readOnly, rules, issues }: SectionProps) {
             ) : (
               <Badge variant="neutral">{t('seller-products.docs.optional')}</Badge>
             ))}
-          <Badge variant="neutral" className="ml-auto">
-            {t('seller-products.docs.rule')}
+          <Badge variant="neutral" className="ml-auto tabular-nums">
+            {docs.length}/{MAX_DOCS}
           </Badge>
         </>
       }
     >
-      <ul className="m-0 p-0 list-none flex items-start gap-3 flex-wrap">
-        {docs.map((d, i) => (
-          <li
-            key={d.objectKey}
-            className="relative w-[120px] h-[120px] rounded-md border-[1.5px] border-solid border-line-strong bg-gray-50 flex flex-col items-center justify-center gap-2 p-2"
-          >
-            <Icon name="file-text" size={28} className="text-muted" />
-            <span className="text-xs text-body text-center w-full truncate" title={d.name}>
-              {d.name}
-            </span>
-            {!readOnly && (
-              <button
-                type="button"
-                aria-label={t('seller-products.docs.remove', { name: d.name })}
-                onClick={() =>
-                  form.setValue(
-                    'documents',
-                    docs.filter((_, k) => k !== i),
-                    { shouldDirty: true },
-                  )
-                }
-                className="absolute top-1.5 right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface-overlay text-white cursor-pointer grid place-items-center"
-              >
-                <Icon name="x" size={13} />
-              </button>
-            )}
-          </li>
-        ))}
-        {!readOnly && docs.length < MAX_DOCS && (
-          <li>
-            <label className="w-[120px] h-[120px] rounded-md border-[1.5px] border-dashed border-line-strong bg-gray-50 hover:bg-gray-100 cursor-pointer flex flex-col items-center justify-center gap-1.5 text-subtle focus-within:shadow-focus">
-              <input
-                type="file"
-                className="sr-only"
-                multiple
-                accept=".pdf,.doc,.docx,.xls,.xlsx"
-                disabled={busy}
-                onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []);
-                  e.target.value = '';
-                  void pick(files);
-                }}
-              />
-              {busy ? <Spinner size={22} /> : <Icon name="upload" size={26} />}
-              <span className="text-xs">{t('seller-products.docs.add')}</span>
-            </label>
-          </li>
-        )}
-      </ul>
+      {docs.length > 0 && (
+        <ul className="m-0 mb-3 p-0 list-none flex items-start gap-3 flex-wrap">
+          {docs.map((d, i) => (
+            <li
+              key={d.objectKey}
+              className="relative w-[120px] h-[120px] rounded-md border-[1.5px] border-solid border-line-strong bg-gray-50 flex flex-col items-center justify-center gap-2 p-2"
+            >
+              <Icon name="file-text" size={28} className="text-muted" />
+              <span className="text-xs text-body text-center w-full truncate" title={d.name}>
+                {d.name}
+              </span>
+              {!readOnly && (
+                <button
+                  type="button"
+                  aria-label={t('seller-products.docs.remove', { name: d.name })}
+                  onClick={() =>
+                    form.setValue(
+                      'documents',
+                      docs.filter((_, k) => k !== i),
+                      { shouldDirty: true },
+                    )
+                  }
+                  className="absolute top-1.5 right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface-overlay text-white cursor-pointer grid place-items-center"
+                >
+                  <Icon name="x" size={13} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && docs.length < MAX_DOCS && (
+        <label
+          onDragOver={(e) => {
+            if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            if (!dragging) setDragging(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+          }}
+          onDrop={(e) => {
+            if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+            e.preventDefault();
+            setDragging(false);
+            if (busy) return;
+            const files = Array.from(e.dataTransfer.files ?? []);
+            if (files.length) void pick(files);
+          }}
+          className={cn(
+            'w-full min-h-[112px] px-4 py-5 rounded-md border-[1.5px] border-dashed cursor-pointer flex flex-col items-center justify-center gap-1.5 text-subtle transition-colors focus-within:shadow-focus',
+            dragging
+              ? 'border-primary bg-primary-tint/40 text-brand-600'
+              : 'border-line-strong bg-gray-50 hover:bg-gray-100 hover:border-primary',
+          )}
+        >
+          <input
+            type="file"
+            className="sr-only"
+            multiple
+            accept=".pdf,.doc,.docx,.xls,.xlsx"
+            disabled={busy}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = '';
+              void pick(files);
+            }}
+          />
+          {busy ? <Spinner size={22} /> : <Icon name="upload" size={26} />}
+          <span className="text-sm font-medium text-strong">{t('seller-products.docs.add')}</span>
+          <span className="text-xs text-muted text-center">
+            {t('seller-products.docs.formats')}
+          </span>
+        </label>
+      )}
       {(err || bad) && (
         <p className={errCls} role="alert">
           <Icon name="circle-alert" size={13} />
