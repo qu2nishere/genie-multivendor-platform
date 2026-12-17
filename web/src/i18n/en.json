@@ -2531,8 +2531,12 @@
         "DRAFT": "Draft",
         "PENDING_APPROVAL": "Pending review",
         "REJECTED": "Rejected",
-        "HIDDEN": "Hidden"
+        "HIDDEN": "Hidden",
+        "LOCKED": "Locked"
       },
+      "lock_reason_title": "Lock reason",
+      "lock_reason_empty": "This product has been locked by the platform for policy violation.",
+      "reject_reason_title": "Rejection reason",
       "add": "Add product",
       "search": "Search by product name",
       "empty": "No products here yet.",
@@ -2568,6 +2572,8 @@
       "stale": "This product was just updated elsewhere. Reload the page to edit the latest version.",
       "rejected": "Product rejected",
       "rejected_reason": "Reason: {reason}. Fix it and submit again for review.",
+      "locked": "Product locked by platform",
+      "locked_reason": "Reason: {reason}.",
       "save_draft": "Save draft",
       "publish": "Publish",
       "save_submit": "Save & submit",

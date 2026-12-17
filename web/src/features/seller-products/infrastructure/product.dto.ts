@@ -17,6 +17,7 @@ export interface ProductRowDto {
   stock_total: number;
   sold_count: number;
   status: ProductStatus;
+  is_locked?: boolean;
   reject_reason: string | null;
 }
 

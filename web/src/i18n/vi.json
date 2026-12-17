@@ -2531,8 +2531,12 @@
         "DRAFT": "Nháp",
         "PENDING_APPROVAL": "Chờ duyệt",
         "REJECTED": "Không hợp lệ",
-        "HIDDEN": "Đã ẩn"
+        "HIDDEN": "Đã ẩn",
+        "LOCKED": "Bị khóa"
       },
+      "lock_reason_title": "Lý do bị khóa",
+      "lock_reason_empty": "Sản phẩm đã bị sàn tạm khóa do vi phạm chính sách.",
+      "reject_reason_title": "Lý do từ chối",
       "add": "Thêm sản phẩm",
       "search": "Tìm theo tên sản phẩm",
       "empty": "Chưa có sản phẩm nào ở mục này.",
@@ -2568,6 +2572,8 @@
       "stale": "Sản phẩm vừa được cập nhật ở nơi khác. Hãy tải lại trang để sửa trên dữ liệu mới nhất.",
       "rejected": "Sản phẩm bị từ chối",
       "rejected_reason": "Lý do: {reason}. Sửa rồi gửi lại để được duyệt.",
+      "locked": "Sản phẩm bị sàn khóa",
+      "locked_reason": "Lý do: {reason}.",
       "save_draft": "Lưu nháp",
       "publish": "Đăng bán",
       "save_submit": "Lưu & gửi duyệt",
