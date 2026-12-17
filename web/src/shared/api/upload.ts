@@ -23,6 +23,8 @@ export interface UploadedFile {
   name: string;
   /** URL xem trước trên máy (ảnh) — thu hồi bằng URL.revokeObjectURL khi bỏ. */
   previewUrl: string | null;
+  /** URL cố định trên kho tệp (Silo / S3) khi tải thật — dùng để nhúng vào HTML (vd. DESCRIPTION_IMAGE). */
+  publicUrl?: string | null;
 }
 
 export class UploadError extends Error {
@@ -79,5 +81,6 @@ export async function uploadFile(source: File, purpose: UploadPurpose): Promise<
   });
   const res = await fetch(p.upload_url, { method: p.method, headers: p.headers, body: file });
   if (!res.ok) throw new Error(`upload ${res.status}`);
-  return { objectKey: p.object_key, mediaType, name: file.name, previewUrl };
+  const publicUrl = p.upload_url.split('?')[0] ?? null;
+  return { objectKey: p.object_key, mediaType, name: file.name, previewUrl, publicUrl };
 }
