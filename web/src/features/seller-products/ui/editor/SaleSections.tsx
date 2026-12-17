@@ -2,7 +2,7 @@
 // áp dụng nhanh, bảng giá / tồn / SKU theo tổ hợp, kiểm giá > 0, ≤ 50 phân loại) và Vận chuyển (G11.29: cân
 // nặng, kích thước, phí ship, đặt trước 7–30 ngày) — prototype VariantSection, GroupNameCombo, TagInput,
 // ShippingInfo.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { useShopSettings } from '@/features/seller-settings';
@@ -178,9 +178,12 @@ function ValueTags({
   disabled: boolean;
 }) {
   const { t } = useT();
+  const [dropValue, setDropValue] = useState<string | null>(null);
   if (values.length === 0) {
     return <p className="m-0 text-sm text-subtle">{t('seller-products.variants.no_values')}</p>;
   }
+  const canDrop = (e: DragEvent) =>
+    !disabled && uploading === null && Array.from(e.dataTransfer.types).includes('Files');
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {values.map((o) => (
@@ -193,10 +196,27 @@ function ValueTags({
         >
           {withImages && (
             <label
+              onDragOver={(e) => {
+                if (!canDrop(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (dropValue !== o.value) setDropValue(o.value);
+              }}
+              onDragLeave={() => {
+                if (dropValue === o.value) setDropValue(null);
+              }}
+              onDrop={(e) => {
+                if (!canDrop(e)) return;
+                e.preventDefault();
+                setDropValue(null);
+                const f = e.dataTransfer.files?.[0];
+                if (f) onPickImage(o.value, f);
+              }}
               className={cn(
-                'w-9 h-9 rounded-sm overflow-hidden grid place-items-center flex-none',
+                'w-9 h-9 rounded-sm overflow-hidden grid place-items-center flex-none transition-colors',
                 o.imageUrl ? '' : 'border-[1.5px] border-dashed border-line-strong text-subtle',
                 !disabled && 'cursor-pointer hover:border-primary hover:text-brand-600',
+                dropValue === o.value && 'border-primary bg-primary-tint/50 text-brand-600',
               )}
               title={t('seller-products.variants.image_for', { value: o.value })}
             >

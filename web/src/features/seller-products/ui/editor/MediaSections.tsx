@@ -1,6 +1,6 @@
 // Khối Hình ảnh + video (G11.24: kéo thả / phím ← → sắp xếp, ảnh đầu là ảnh chính, nén WebP) và Giấy tờ chứng
 // thực (G11.30: PDF/DOC/XLS ≤ 10 MB, tối đa 4, bắt buộc theo ngành) — prototype ImageUpload, LegalDocs.
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useWatch } from 'react-hook-form';
 import { UploadError, uploadFile } from '@/shared/api/upload';
 import { errorMessage } from '@/shared/api/errors';
@@ -18,9 +18,14 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const dragFrom = useRef<number | null>(null);
+  const dragDepth = useRef(0);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = (next: MediaRef[]) => form.setValue('images', next, { shouldDirty: true });
+
+  const isExternalFiles = (e: DragEvent) =>
+    dragFrom.current === null && Array.from(e.dataTransfer.types).includes('Files');
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= images.length || from === to) return;
@@ -31,11 +36,11 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
   };
 
   const pick = async (files: File[]) => {
-    if (!files.length) return;
+    const room = MAX_IMAGES - images.length;
+    if (!files.length || room <= 0) return;
     setBusy(true);
     setErr(null);
     try {
-      const room = MAX_IMAGES - images.length;
       const up = await Promise.all(files.slice(0, room).map((f) => uploadFile(f, 'PRODUCT_IMAGE')));
       set([...images, ...up.map((u) => ({ objectKey: u.objectKey, url: u.previewUrl ?? '' }))]);
     } catch (e) {
@@ -43,6 +48,35 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const onDragEnterFiles = (e: DragEvent) => {
+    if (readOnly || !isExternalFiles(e)) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setDraggingFiles(true);
+  };
+
+  const onDragOverFiles = (e: DragEvent) => {
+    if (readOnly || !isExternalFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const onDragLeaveFiles = (e: DragEvent) => {
+    if (readOnly || !isExternalFiles(e)) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDraggingFiles(false);
+  };
+
+  const onDropFiles = (e: DragEvent) => {
+    if (!isExternalFiles(e)) return;
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDraggingFiles(false);
+    if (readOnly || busy) return;
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length) void pick(files);
   };
 
   const pickVideo = async (f: File | undefined) => {
@@ -82,7 +116,15 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
       }
     >
       <ul
-        className="m-0 p-0 list-none flex items-start gap-3 flex-wrap"
+        onDragEnter={onDragEnterFiles}
+        onDragOver={onDragOverFiles}
+        onDragLeave={onDragLeaveFiles}
+        onDrop={onDropFiles}
+        className={cn(
+          'm-0 p-0 list-none flex items-start gap-3 flex-wrap rounded-md transition-colors',
+          draggingFiles &&
+            'bg-primary-tint/40 outline outline-2 outline-dashed outline-primary outline-offset-4',
+        )}
         aria-label={t('seller-products.images.list')}
       >
         {images.map((img, i) => {
@@ -100,9 +142,12 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
                 { n: i + 1 },
               )}
               onDragStart={() => (dragFrom.current = i)}
+              onDragEnd={() => (dragFrom.current = null)}
               onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (dragFrom.current !== null) move(dragFrom.current, i);
+              onDrop={(e) => {
+                if (dragFrom.current === null) return;
+                e.preventDefault();
+                move(dragFrom.current, i);
                 dragFrom.current = null;
               }}
               onKeyDown={(e) => onKey(e, i)}
