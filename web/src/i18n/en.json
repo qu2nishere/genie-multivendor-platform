@@ -2657,7 +2657,7 @@
       "required": "Required for this category: {list}",
       "missing": "(missing {list})",
       "pasted": "Pasted {n} specification rows.",
-      "hint": "Clear specs help buyers decide faster — you can paste a 2-column table from Excel or the web."
+      "hint": "Clear specs help buyers decide faster."
     },
     "desc": {
       "title": "Product description",
@@ -2686,7 +2686,16 @@
       "remove_group": "Remove group",
       "remove_group_n": "Remove group {n}",
       "add_value": "Add",
-      "images_here": "Use images for this group",
+      "images_here": "Use images for this attribute group",
+      "image_add": "Add image",
+      "image_change": "Change image",
+      "image_none": "No image",
+      "image_remove": "Remove image",
+      "picker_title": "Choose image for \"{value}\"",
+      "picker_from_gallery": "Choose from Product images",
+      "picker_empty": "No images in Product images yet.",
+      "picker_upload": "Upload new image",
+      "picker_sync_hint": "Newly uploaded images are automatically added to Product images.",
       "add_group_second": "Add a second variation group",
       "add_group_second_hint": "E.g. already have Color? Add Size — the price table will cover every combination.",
       "table_title": "Price & stock per variation ({count})",

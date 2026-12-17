@@ -2657,7 +2657,7 @@
       "required": "Bắt buộc với ngành này: {list}",
       "missing": "(còn thiếu {list})",
       "pasted": "Đã dán {n} dòng thông số.",
-      "hint": "Thông số đầy đủ giúp khách dễ quyết định hơn — có thể dán trực tiếp bảng 2 cột từ Excel hoặc web."
+      "hint": "Thông số đầy đủ giúp khách dễ quyết định hơn."
     },
     "desc": {
       "title": "Mô tả chi tiết sản phẩm",
@@ -2686,7 +2686,16 @@
       "remove_group": "Xoá nhóm",
       "remove_group_n": "Xoá nhóm {n}",
       "add_value": "Thêm",
-      "images_here": "Dùng ảnh cho nhóm này",
+      "images_here": "Sử dụng hình ảnh cho nhóm thuộc tính này",
+      "image_add": "Thêm ảnh",
+      "image_change": "Thay ảnh",
+      "image_none": "Chưa có ảnh",
+      "image_remove": "Gỡ ảnh",
+      "picker_title": "Chọn ảnh cho \"{value}\"",
+      "picker_from_gallery": "Chọn từ Hình ảnh sản phẩm",
+      "picker_empty": "Chưa có ảnh nào ở mục Hình ảnh sản phẩm bên trên.",
+      "picker_upload": "Tải ảnh mới từ máy",
+      "picker_sync_hint": "Ảnh mới tải lên sẽ tự động thêm vào mục Hình ảnh sản phẩm.",
       "add_group_second": "Thêm nhóm phân loại thứ 2",
       "add_group_second_hint": "VD: đã có Màu sắc thì thêm Kích thước — bảng giá sẽ có mọi tổ hợp của 2 nhóm.",
       "table_title": "Giá & tồn kho theo phân loại ({count})",
