@@ -6,7 +6,7 @@ import { UploadError, uploadFile } from '@/shared/api/upload';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Badge, Button, Icon, Spinner } from '@/shared/ui';
+import { Badge, Button, Icon, Modal, Spinner } from '@/shared/ui';
 import { MAX_DOCS, MAX_IMAGES } from '../../domain/product.rules';
 import type { MediaRef } from '../../domain/product.types';
 import { errCls, hintCls, SectionCard, type SectionProps } from './editorKit';
@@ -15,6 +15,7 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
   const { t } = useT();
   const images = useWatch({ control: form.control, name: 'images' });
   const video = useWatch({ control: form.control, name: 'video' });
+  const groups = useWatch({ control: form.control, name: 'groups' });
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const dragFrom = useRef<number | null>(null);
@@ -22,9 +23,49 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const [draggingFiles, setDraggingFiles] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<{ index: number; image: MediaRef } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = (next: MediaRef[]) => form.setValue('images', next, { shouldDirty: true });
+
+  const matchesMedia = (opt: { imageKey: string | null; imageUrl: string | null }, img: MediaRef) =>
+    opt.imageKey === img.objectKey || (!!img.url && opt.imageUrl === img.url);
+
+  const affectedVariants = pendingRemove
+    ? groups.flatMap((g) =>
+        g.values
+          .filter((v) => matchesMedia(v, pendingRemove.image))
+          .map((v) => ({
+            key: `${g.name}:${v.value}`,
+            label: g.name.trim() ? `${g.name.trim()}: ${v.value}` : v.value,
+            imageUrl: v.imageUrl ?? pendingRemove.image.url,
+          })),
+      )
+    : [];
+
+  const confirmRemoveImage = () => {
+    if (!pendingRemove) return;
+    const { index, image } = pendingRemove;
+    set(images.filter((_, k) => k !== index));
+    // Đồng bộ gỡ ảnh khỏi các phân loại đang dùng chung ảnh này
+    const curGroups = form.getValues('groups');
+    const touched = curGroups.some((g) => g.values.some((v) => matchesMedia(v, image)));
+    if (touched) {
+      form.setValue(
+        'groups',
+        curGroups.map((g) => ({
+          ...g,
+          values: g.values.map((v) =>
+            matchesMedia(v, image) ? { ...v, imageKey: null, imageUrl: null } : v,
+          ),
+        })),
+        { shouldDirty: true },
+      );
+    }
+    setPendingRemove(null);
+  };
 
   const isExternalFiles = (e: DragEvent) =>
     dragFrom.current === null && Array.from(e.dataTransfer.types).includes('Files');
@@ -99,7 +140,7 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
     if (readOnly) return;
     if (e.key === 'ArrowLeft') move(i, i - 1);
     else if (e.key === 'ArrowRight') move(i, i + 1);
-    else if (e.key === 'Delete') set(images.filter((_, k) => k !== i));
+    else if (e.key === 'Delete' && images[i]) setPendingRemove({ index: i, image: images[i] });
   };
 
   return (
@@ -219,7 +260,7 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
               {!readOnly && (
                 <button
                   type="button"
-                  onClick={() => set(images.filter((_, k) => k !== i))}
+                  onClick={() => setPendingRemove({ index: i, image: img })}
                   aria-label={t('seller-products.images.remove')}
                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full border-0 bg-surface-overlay text-white cursor-pointer grid place-items-center"
                 >
@@ -299,6 +340,65 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
           {err}
         </p>
       )}
+      <Modal
+        open={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        width={440}
+        title={t('seller-products.images.remove_title')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPendingRemove(null)}>
+              {t('common.action.cancel')}
+            </Button>
+            <Button variant="danger" onClick={confirmRemoveImage}>
+              {t('seller-products.images.remove_confirm')}
+            </Button>
+          </>
+        }
+      >
+        {pendingRemove && (
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-3">
+              {pendingRemove.image.url && (
+                <img
+                  src={pendingRemove.image.url}
+                  alt=""
+                  className="w-16 h-16 rounded-md object-cover border border-solid border-line-subtle flex-none"
+                />
+              )}
+              <p className="m-0 text-sm text-body">{t('seller-products.images.remove_body')}</p>
+            </div>
+            {affectedVariants.length > 0 && (
+              <div className="rounded-md border border-solid border-amber-200 bg-amber-50 p-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 mb-1">
+                  <Icon name="triangle-alert" size={14} className="flex-none" />
+                  {t('seller-products.images.affected_title')}
+                </div>
+                <p className="m-0 mb-2 text-xs text-amber-700">
+                  {t('seller-products.images.affected_body')}
+                </p>
+                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
+                  {affectedVariants.map((item) => (
+                    <li
+                      key={item.key}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-surface-card border border-solid border-amber-200 px-2 py-1 text-xs font-medium text-strong"
+                    >
+                      {item.imageUrl && (
+                        <img
+                          src={item.imageUrl}
+                          alt=""
+                          className="w-5 h-5 rounded-sm object-cover flex-none"
+                        />
+                      )}
+                      <span>{item.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </SectionCard>
   );
 }
