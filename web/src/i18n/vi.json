@@ -2582,7 +2582,7 @@
       "save_submit": "Lưu & gửi duyệt",
       "saved_draft": "Đã lưu nháp sản phẩm",
       "saved_live": "Đã lưu. Sản phẩm vẫn đang bán (chỉ đổi giá / tồn kho).",
-      "submitted": "Đã gửi duyệt. Gemini sàng lọc rồi chuyển nhân viên kiểm duyệt.",
+      "submitted": "Sản phẩm đã được đưa vào hàng chờ duyệt. Vui lòng đợi trong vòng 24 giờ làm việc để nhận kết quả.",
       "fix": "Còn {count} mục cần sửa trước khi gửi duyệt",
       "kyc_ok": "Shop đã được xác minh, được phép đăng bán",
       "kyc_wait": "KYC đang chờ duyệt — chưa thể đăng bán",

@@ -2582,7 +2582,7 @@
       "save_submit": "Save & submit",
       "saved_draft": "Draft saved",
       "saved_live": "Saved. The product stays live (price / stock only).",
-      "submitted": "Submitted. Gemini screens it, then staff review it.",
+      "submitted": "Product added to the review queue. Please wait within 24 business hours for the result.",
       "fix": "{count} items need fixing before you submit",
       "kyc_ok": "Your shop is verified and can publish",
       "kyc_wait": "KYC under review — you cannot publish yet",
