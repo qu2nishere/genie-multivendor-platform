@@ -336,6 +336,7 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
   const [bulkMatch, setBulkMatch] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ gi: number; value: string } | null>(null);
+  const [pickerDrag, setPickerDrag] = useState(false);
   const pickerFileRef = useRef<HTMLInputElement>(null);
 
   const setGroups = (next: OptionGroup[]) => {
@@ -927,20 +928,44 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
               <p className="m-0 text-sm text-muted">{t('seller-products.variants.picker_empty')}</p>
             )}
           </div>
-          <div className="pt-3 border-0 border-t border-solid border-line-subtle flex flex-col gap-1.5">
-            <Button
-              variant="outline"
-              iconLeft="upload"
-              loading={uploading !== null}
+          <div className="pt-3 border-0 border-t border-solid border-line-subtle">
+            <button
+              type="button"
+              disabled={uploading !== null}
               onClick={() => pickerFileRef.current?.click()}
+              onDragOver={(e) => {
+                if (uploading !== null || !Array.from(e.dataTransfer.types).includes('Files')) {
+                  return;
+                }
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (!pickerDrag) setPickerDrag(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setPickerDrag(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+                e.preventDefault();
+                setPickerDrag(false);
+                if (uploading !== null || !picker) return;
+                const f = e.dataTransfer.files?.[0];
+                if (f) void pickValueImage(picker.gi, picker.value, f);
+              }}
+              className={cn(
+                'w-full min-h-[88px] px-4 py-4 rounded-md border-[1.5px] border-dashed cursor-pointer flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-default',
+                pickerDrag
+                  ? 'border-primary bg-primary-tint/40 text-brand-600'
+                  : 'border-line-strong bg-gray-50 text-strong hover:bg-gray-100 hover:border-primary',
+              )}
             >
-              {t('seller-products.variants.picker_upload')}
-            </Button>
-            {productImages.length < MAX_IMAGES && (
-              <p className="m-0 text-xs text-subtle">
-                {t('seller-products.variants.picker_sync_hint')}
-              </p>
-            )}
+              {uploading !== null ? <Spinner size={20} /> : <Icon name="upload" size={22} />}
+              <span className="text-sm font-medium">
+                {t('seller-products.variants.picker_upload')}
+              </span>
+            </button>
           </div>
         </div>
       </Modal>
