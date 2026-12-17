@@ -2655,7 +2655,8 @@
       "move_hint": "Drag to reorder (or focus it and use the ↑ ↓ keys)",
       "required": "Required for this category: {list}",
       "missing": "(missing {list})",
-      "hint": "Specifications appear under \"Product details\" on the product page."
+      "pasted": "Pasted {n} specification rows.",
+      "hint": "Specifications appear under \"Product details\" on the product page. You can copy a 2-column table (Excel, web…) and paste directly into a Name cell."
     },
     "desc": {
       "title": "Product description",

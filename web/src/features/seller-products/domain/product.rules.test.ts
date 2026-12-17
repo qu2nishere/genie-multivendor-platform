@@ -4,6 +4,7 @@ import {
   combos,
   emptyForm,
   missingSpecs,
+  parseSpecPaste,
   publishIssues,
   requiresReview,
   skuPreview,
@@ -159,5 +160,43 @@ describe('lược đồ', () => {
     expect(proposalSchema.safeParse({ name: 'Đồng hồ', parentId: 1, reason: '' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('parseSpecPaste — dán bảng 2 cột vào thông số kỹ thuật', () => {
+  it('tách dữ liệu TSV từ Excel / Google Sheets (gồm ô bọc ngoặc kép nhiều dòng)', () => {
+    const tsv = [
+      'Tên thông số\tGiá trị',
+      'Công suất:\t1400W',
+      'Tính năng\t"Hẹn giờ 60 phút\nChống dính cao cấp"',
+    ].join('\n');
+    expect(parseSpecPaste(tsv)).toEqual([
+      { name: 'Công suất', value: '1400W' },
+      { name: 'Tính năng', value: 'Hẹn giờ 60 phút\nChống dính cao cấp' },
+    ]);
+  });
+
+  it('tách văn bản nhiều dòng dạng Tên: Giá trị và bỏ qua URL', () => {
+    const text = 'Bảo hành: 12 tháng\nXuất xứ: Việt Nam\nhttps://example.com';
+    expect(parseSpecPaste(text)).toEqual([
+      { name: 'Bảo hành', value: '12 tháng' },
+      { name: 'Xuất xứ', value: 'Việt Nam' },
+    ]);
+  });
+
+  it('tách bảng HTML <table> giữ xuống dòng ở cột giá trị', () => {
+    const html =
+      '<table><tr><th>Tên thông số</th><th>Giá trị</th></tr>' +
+      '<tr><td>Màn hình:</td><td>6.7 inch<br>OLED 120Hz</td></tr>' +
+      '<tr><td>Pin</td><td><p>5000 mAh</p><p>Sạc nhanh 67W</p></td></tr></table>';
+    expect(parseSpecPaste('', html)).toEqual([
+      { name: 'Màn hình', value: '6.7 inch\nOLED 120Hz' },
+      { name: 'Pin', value: '5000 mAh\nSạc nhanh 67W' },
+    ]);
+  });
+
+  it('trả mảng rỗng khi chỉ dán 1 chuỗi đơn bình thường', () => {
+    expect(parseSpecPaste('Bảo hành chính hãng')).toEqual([]);
+    expect(parseSpecPaste('Màu sắc: Đen')).toEqual([]);
   });
 });

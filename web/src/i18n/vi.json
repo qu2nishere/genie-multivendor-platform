@@ -2655,7 +2655,8 @@
       "move_hint": "Kéo để đổi thứ tự (hoặc bấm vào rồi dùng phím ↑ ↓)",
       "required": "Bắt buộc với ngành này: {list}",
       "missing": "(còn thiếu {list})",
-      "hint": "Thông số sẽ hiển thị trong mục \"Chi tiết sản phẩm\" trên trang sản phẩm cho khách hàng xem."
+      "pasted": "Đã dán {n} dòng thông số.",
+      "hint": "Thông số sẽ hiển thị trong mục \"Chi tiết sản phẩm\" trên trang sản phẩm cho khách hàng xem. Có thể sao chép bảng 2 cột (Excel, web…) rồi dán trực tiếp vào ô Tên thông số."
     },
     "desc": {
       "title": "Mô tả chi tiết sản phẩm",
