@@ -19,6 +19,8 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
   const videoRef = useRef<HTMLInputElement>(null);
   const dragFrom = useRef<number | null>(null);
   const dragDepth = useRef(0);
+  const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -105,12 +107,15 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
       id="sec-images"
       icon="image"
       title={t('seller-products.images.title')}
+      required
       error={issues.includes('images')}
       right={
         <>
-          {images.length === 0 && <Badge variant="danger">{t('seller-products.images.min')}</Badge>}
-          <Badge variant="neutral" className="ml-auto">
-            {t('seller-products.images.rule')}
+          {images.length === 0 && issues.includes('images') && (
+            <Badge variant="danger">{t('seller-products.images.min')}</Badge>
+          )}
+          <Badge variant="neutral" className="ml-auto tabular-nums">
+            {images.length}/{MAX_IMAGES}
           </Badge>
         </>
       }
@@ -129,6 +134,8 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
       >
         {images.map((img, i) => {
           const main = i === 0;
+          const isDragging = draggingIdx === i;
+          const isDropTarget = draggingIdx !== null && dragOverIdx === i && draggingIdx !== i;
           const dim = main
             ? 'w-[200px] h-[200px] max-sm:w-[140px] max-sm:h-[140px]'
             : 'w-[120px] h-[120px] max-sm:w-[96px] max-sm:h-[96px]';
@@ -141,23 +148,53 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
                 main ? 'seller-products.images.slot_main' : 'seller-products.images.slot',
                 { n: i + 1 },
               )}
-              onDragStart={() => (dragFrom.current = i)}
-              onDragEnd={() => (dragFrom.current = null)}
-              onDragOver={(e) => e.preventDefault()}
+              onDragStart={() => {
+                dragFrom.current = i;
+                setDraggingIdx(i);
+              }}
+              onDragEnter={() => {
+                if (dragFrom.current !== null && dragFrom.current !== i) {
+                  setDragOverIdx(i);
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragFrom.current !== null && dragFrom.current !== i && dragOverIdx !== i) {
+                  setDragOverIdx(i);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (
+                  !e.currentTarget.contains(e.relatedTarget as Node | null) &&
+                  dragOverIdx === i
+                ) {
+                  setDragOverIdx(null);
+                }
+              }}
+              onDragEnd={() => {
+                dragFrom.current = null;
+                setDraggingIdx(null);
+                setDragOverIdx(null);
+              }}
               onDrop={(e) => {
                 if (dragFrom.current === null) return;
                 e.preventDefault();
                 move(dragFrom.current, i);
                 dragFrom.current = null;
+                setDraggingIdx(null);
+                setDragOverIdx(null);
               }}
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
-                'relative flex-none rounded-md overflow-hidden focus-visible:outline-none focus-visible:shadow-focus',
+                'relative flex-none rounded-md overflow-hidden transition-all focus-visible:outline-none focus-visible:shadow-focus',
                 dim,
-                !readOnly && 'cursor-grab',
-                main
-                  ? 'border-2 border-dashed border-primary'
-                  : 'border-[1.5px] border-dashed border-line-strong',
+                !readOnly && 'cursor-grab active:cursor-grabbing',
+                isDragging && 'opacity-50 scale-[0.98]',
+                isDropTarget
+                  ? 'border-2 border-solid border-primary ring-2 ring-primary ring-offset-2 scale-[1.03] shadow-md'
+                  : main
+                    ? 'border-2 border-dashed border-primary'
+                    : 'border-[1.5px] border-dashed border-line-strong',
               )}
             >
               {img.url ? (
@@ -166,6 +203,12 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
                 <div className="w-full h-full grid place-items-center bg-gray-100">
                   <Icon name="image" size={main ? 40 : 26} className="text-black/30" />
                 </div>
+              )}
+              {isDropTarget && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-primary/15"
+                />
               )}
               {main && (
                 <span className="absolute top-1.5 left-1.5 text-[10px] font-bold text-white bg-primary rounded-full px-2 py-[3px] inline-flex items-center gap-[3px]">
@@ -223,8 +266,7 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
           void pickVideo(f);
         }}
       />
-      <p className={hintCls}>{t('seller-products.images.hint')}</p>
-      <div className="flex items-center gap-2.5 mt-2.5 flex-wrap">
+      <div className="flex items-center gap-2.5 mt-3.5 flex-wrap">
         {!readOnly && (
           <Button
             size="sm"
@@ -300,6 +342,7 @@ export function LegalDocs({ form, readOnly, rules, issues }: SectionProps) {
       id="sec-docs"
       icon="file-text"
       title={t('seller-products.docs.title')}
+      required={required}
       error={bad}
       right={
         <>

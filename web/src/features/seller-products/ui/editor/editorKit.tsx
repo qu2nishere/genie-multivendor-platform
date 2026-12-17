@@ -18,6 +18,7 @@ export function SectionCard({
   id,
   icon,
   title,
+  required,
   right,
   error,
   children,
@@ -25,6 +26,7 @@ export function SectionCard({
   id: string;
   icon: IconName;
   title: ReactNode;
+  required?: boolean;
   right?: ReactNode;
   error?: boolean;
   children: ReactNode;
@@ -45,6 +47,11 @@ export function SectionCard({
           className={cn('m-0 font-bold text-base', error ? 'text-red-600' : 'text-strong')}
         >
           {title}
+          {required && (
+            <span className="text-flash-500 ml-0.5" aria-hidden="true">
+              *
+            </span>
+          )}
         </h2>
         {right}
       </div>
