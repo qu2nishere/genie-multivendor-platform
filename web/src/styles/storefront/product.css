@@ -105,6 +105,13 @@
     border-top: 1px solid var(--border-subtle);
     margin: 16px 0;
   }
+  .tr-desc img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 12px auto;
+    border-radius: var(--radius-sm);
+  }
   .tr-descbox[data-clamp]:not([data-open]) .tr-desc {
     max-height: 480px;
     overflow: hidden;
