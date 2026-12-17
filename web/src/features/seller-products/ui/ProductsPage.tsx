@@ -128,6 +128,7 @@ export default function ProductsPage() {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [del, setDel] = useState<SellerProductRow | null>(null);
+  const [toHide, setToHide] = useState<SellerProductRow | null>(null);
   useEffect(() => {
     const id = setTimeout(() => {
       setTerm(q.trim());
@@ -308,16 +309,7 @@ export default function ProductsPage() {
                               variant="ghost"
                               size="sm"
                               iconLeft="eye-off"
-                              onClick={() =>
-                                hide.mutate(
-                                  { id: p.id, hidden: true },
-                                  {
-                                    onSuccess: () =>
-                                      toast.success(t('seller-products.list.hidden')),
-                                    onError: fail,
-                                  },
-                                )
-                              }
+                              onClick={() => setToHide(p)}
                             >
                               {t('seller-products.list.hide')}
                             </Button>
@@ -362,6 +354,30 @@ export default function ProductsPage() {
       {data && (
         <Pagination page={page} total={data.totalPages} onChange={setPage} className="mt-4" />
       )}
+      <ConfirmDialog
+        open={!!toHide}
+        loading={hide.isPending}
+        title={t('seller-products.list.hide_title')}
+        message={t('seller-products.list.hide_body', { name: toHide?.name ?? '' })}
+        confirmLabel={t('seller-products.list.hide_ok')}
+        onCancel={() => setToHide(null)}
+        onConfirm={() =>
+          toHide &&
+          hide.mutate(
+            { id: toHide.id, hidden: true },
+            {
+              onSuccess: () => {
+                toast.success(t('seller-products.list.hidden'));
+                setToHide(null);
+              },
+              onError: (e) => {
+                fail(e);
+                setToHide(null);
+              },
+            },
+          )
+        }
+      />
       <ConfirmDialog
         open={!!del}
         tone="danger"
