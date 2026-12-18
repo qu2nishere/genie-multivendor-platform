@@ -1,0 +1,83 @@
+### UC-ORD-09 / 10 / 11 / 12 — Đơn mua: theo dõi, hủy, hủy nhóm, đã nhận hàng, tự hoàn tất (plan 2026-11-30 C5 mục 7)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local (PAYMENT_MODE=stub) + dữ liệu mẫu. Mật khẩu Genie@123.
+# Chưa có C4 (shop xác nhận / vận đơn / webhook): trạng thái giao hàng dựng bằng scripts/dev/c5-order-states.sql.
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập người mua — chép access_token vào @tok
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@tok = <access_token bước 1>
+@order = <id đơn>
+@session = <id phiên checkout>
+
+### 2. ĐÚNG — danh sách đơn (mọi tab) + summary.counts + pagination.next_cursor
+GET {{base}}/me/orders?limit=10
+Authorization: Bearer {{tok}}
+
+### 3. ĐÚNG — theo tab (TO_PAY, SHIPPING, TO_RECEIVE, COMPLETED, RETURN, CANCELLED)
+GET {{base}}/me/orders?status_group=SHIPPING
+Authorization: Bearer {{tok}}
+
+### 4. SAI — tab lạ → 422 GNE-VAL-4220 (status_group); cursor hỏng → 422 (cursor)
+GET {{base}}/me/orders?status_group=WRONG&cursor=@@@
+Authorization: Bearer {{tok}}
+
+### 5. ĐÚNG — chi tiết: milestones, shipment.events (trộn mốc của đơn), allowed_actions, escrow_release_at
+GET {{base}}/me/orders/{{order}}
+Authorization: Bearer {{tok}}
+
+### 6. ĐÚNG — hủy đơn COD chờ shop / online đã trả (chưa có vận đơn) → 200 {status, refund_initiated, cancelled_order_ids}
+POST {{base}}/me/orders/{{order}}/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "CHANGE_OF_MIND", "note": null }
+
+### 7. SAI — OTHER không ghi chú → 422 (note)
+POST {{base}}/me/orders/{{order}}/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "OTHER", "note": null }
+
+### 8. SAI — đơn đã có vận đơn / đang giao → 409 GNE-ORD-4092 details.hint = RETURN_AFTER_DELIVERY
+#        đơn online chưa trả trong phiên nhiều đơn → hint = CANCEL_SESSION; đã hủy → ALREADY_CANCELLED
+POST {{base}}/me/orders/{{order}}/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "CHANGE_ADDRESS", "note": null }
+
+### 9. ĐÚNG — hủy nhóm đơn chưa thanh toán (6.13) → 200 {cancelled_order_ids}; phiên CANCELLED
+POST {{base}}/me/checkout-sessions/{{session}}/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "FOUND_BETTER_PRICE", "note": null }
+
+### 10. SAI — gọi lại / phiên đã thanh toán → 409 GNE-PAY-4094; phiên của người khác → 404 GNE-PAY-4041
+POST {{base}}/me/checkout-sessions/{{session}}/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "FOUND_BETTER_PRICE", "note": null }
+
+### 11. ĐÚNG — đã nhận hàng (DELIVERED + ký quỹ HELD) → COMPLETED, escrow_released = true; COD chưa đối soát →
+#         status DELIVERED, message COD_AWAITING_REMITTANCE. Gọi lại khi đã COMPLETED → kết quả cũ (không cộng ví lần 2)
+POST {{base}}/me/orders/{{order}}/confirm-receipt
+Authorization: Bearer {{tok}}
+
+### 12. SAI — đơn chưa giao → 409 GNE-ORD-4095; có yêu cầu trả hàng đang mở → 4095 hint RETURN_IN_PROGRESS
+POST {{base}}/me/orders/{{order}}/confirm-receipt
+Authorization: Bearer {{tok}}
+
+### 13. DEV — chạy ngay một lượt tự hoàn tất (chỉ profile local) → {completed: n}
+POST {{base}}/dev/orders/auto-complete
+Authorization: Bearer {{tok}}
+
+### 14. SAI — đơn của khách khác → 404 GNE-ORD-4041 (đăng nhập tài khoản khác rồi gọi bước 5)
+GET {{base}}/me/orders/{{order}}
+Authorization: Bearer {{tok}}

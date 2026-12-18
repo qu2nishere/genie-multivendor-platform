@@ -1,7 +1,22 @@
 ---
+// Giỏ hàng (plan G10.08; prototype Cart.jsx) — khung SSR + island lớn client:load. Khách vãng lai xem
+// được giỏ tạm (middleware không chặn /cart), noindex. ?buy=<mã biến thể> từ nút "Mua ngay".
 import StorefrontLayout from '@/layouts/StorefrontLayout.astro';
+import { CartPage } from '@/features/cart';
+import { createT } from '@/shared/lib/i18n';
+
+const t = createT(Astro.locals.lang ?? 'vi');
+// ?buy=<mã biến thể> từ nút "Mua ngay" (số nguyên dương; giá trị lạ → bỏ qua)
+const buyParam = Number(Astro.url.searchParams.get('buy'));
+const buyVariantId = Number.isInteger(buyParam) && buyParam > 0 ? buyParam : null;
 ---
 
-<StorefrontLayout title="Giỏ hàng">
-  <!-- SSR khung + island client:load -->
+<StorefrontLayout
+  title={t('cart.page.title')}
+  description={t('cart.page.meta_description')}
+  noindex
+  variant="cart"
+  task
+>
+  <CartPage client:load buyVariantId={buyVariantId} />
 </StorefrontLayout>

@@ -1,0 +1,119 @@
+### UC-SOC-03 / 04 / 05, UC-AI-07 — Đánh giá, Hữu ích, báo cáo, phản hồi của shop, kiểm duyệt, cảm xúc PhoBERT (plan 2026-11-28 C7)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local (AI_WORKER_MODE=stub) + dữ liệu mẫu. Mật khẩu Genie@123.
+# Cần một đơn COMPLETED của người mua (đặt hàng → thanh toán giả lập → scripts/dev/c5-order-states.sql → "Đã nhận hàng").
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập người mua — chép access_token vào @tok
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "c7.buyer1@example.com", "password": "Genie@123" }
+
+@tok = <access_token người mua>
+@tok2 = <access_token người mua khác>
+@shop = <access_token chủ shop của sản phẩm>
+@mod = <access_token Admin yen.dh@genie.example / Moderator có MODERATE_REVIEW>
+@item = <order_items.id của đơn COMPLETED>
+@product = <products.id>
+@review = <id đánh giá vừa tạo>
+@internal = <INTERNAL_TOKEN trong .env>
+
+### 2. (tùy) Xin link tải ảnh đánh giá → PUT tệp lên upload_url → dùng object_key ở bước 3
+POST {{base}}/uploads/presigned-urls
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "purpose": "REVIEW_IMAGE", "content_type": "image/png", "content_length": 20480 }
+
+### 3. ĐÚNG — đánh giá dòng hàng đã mua → 201 {id, coins_awarded} (+50 khi có ảnh / video)
+POST {{base}}/me/reviews
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "order_item_id": {{item}}, "rating": 5, "content": "Âm thanh hay, giao nhanh", "image_object_keys": [], "video_object_key": null, "is_anonymous": true }
+
+### 4. SAI — đánh giá lần hai cùng dòng → 409 GNE-SOC-4091
+POST {{base}}/me/reviews
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "order_item_id": {{item}}, "rating": 1, "content": "lần hai" }
+
+### 5. SAI — dòng hàng của người khác → 404 GNE-ORD-4041; đơn chưa COMPLETED → 409 GNE-SOC-4092
+POST {{base}}/me/reviews
+Authorization: Bearer {{tok2}}
+Content-Type: application/json
+
+{ "order_item_id": {{item}}, "rating": 5, "content": "không phải của tôi" }
+
+### 6. ĐÚNG — danh sách công khai (lọc rating / has_media, sort HELPFUL | NEWEST, page / size) + summary
+GET {{base}}/public/products/{{product}}/reviews?sort=HELPFUL&page=1&size=10
+
+### 7. ĐÚNG — Hữu ích (idempotent) / bỏ; SAI — bấm cho đánh giá của mình → 422 (review_id)
+PUT {{base}}/reviews/{{review}}/helpful-vote
+Authorization: Bearer {{tok2}}
+
+###
+DELETE {{base}}/reviews/{{review}}/helpful-vote
+Authorization: Bearer {{tok2}}
+
+### 8. ĐÚNG — báo cáo → 201; lần hai → 409 GNE-SOC-4093; lý do lạ → 422 (reason)
+POST {{base}}/reviews/{{review}}/reports
+Authorization: Bearer {{tok2}}
+Content-Type: application/json
+
+{ "reason": "SPAM", "note": "quảng cáo" }
+
+### 9. ĐÚNG — Seller › Đánh giá (filter ALL | UNREPLIED | LOW_RATING) + summary + sentiment
+GET {{base}}/seller/reviews?filter=UNREPLIED&page=1&size=20
+Authorization: Bearer {{shop}}
+
+### 10. SAI — phản hồi có SĐT → 422 GNE-SOC-4221
+PUT {{base}}/seller/reviews/{{review}}/reply
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "content": "Gọi shop 0912 345 678 để được hỗ trợ" }
+
+### 11. ĐÚNG — phản hồi (mã đơn không bị chặn) → 200; lần hai → 409 GNE-SOC-4094; khách nhận thông báo REVIEW_REPLIED
+PUT {{base}}/seller/reviews/{{review}}/reply
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "content": "Cảm ơn bạn! Đơn TR-20260608-000141 shop đã ghi nhận." }
+
+### 12. ĐÚNG — hàng chờ kiểm duyệt (state PENDING | HIDDEN | RESOLVED) + summary.counts
+GET {{base}}/admin/review-reports?state=PENDING&page=1&size=20
+Authorization: Bearer {{mod}}
+
+### 13. ĐÚNG — Ẩn (REVIEW_HIDDEN, điểm sản phẩm giảm) / Hiện lại (REVIEW_RESTORED) / Giữ hiển thị
+PATCH {{base}}/admin/reviews/{{review}}
+Authorization: Bearer {{mod}}
+Content-Type: application/json
+
+{ "is_visible": false, "reason": "OFFENSIVE", "note": "ngôn từ xúc phạm" }
+
+###
+PATCH {{base}}/admin/reviews/{{review}}
+Authorization: Bearer {{mod}}
+Content-Type: application/json
+
+{ "is_visible": true }
+
+### 14. ĐÚNG — AI Worker gọi lại kết quả PhoBERT (máy dev stub tự gọi; đây là gọi tay như AI Worker thật)
+PATCH {{base}}/internal/reviews/{{review}}/sentiment
+X-Internal-Token: {{internal}}
+Content-Type: application/json
+
+{ "label": "NEGATIVE", "score": 0.91, "model": "phobert-genie-v1" }
+
+### 15. SAI — thiếu / sai token → 401; nhãn lạ → 422 (label); score > 1 → 422 (score)
+PATCH {{base}}/internal/reviews/{{review}}/sentiment
+X-Internal-Token: sai-token
+Content-Type: application/json
+
+{ "label": "HAPPY", "score": 1.5, "model": "x" }
+
+### 16. ĐÚNG — thống kê cảm xúc của shop (range today | 7d | 30d | 90d | custom&from&to)
+GET {{base}}/seller/analytics/sentiment?range=30d
+Authorization: Bearer {{shop}}

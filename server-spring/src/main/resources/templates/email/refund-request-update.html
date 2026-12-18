@@ -1,0 +1,29 @@
+<!doctype html>
+<!--/*
+  REFUND_REQUEST_UPDATE — shop xử lý yêu cầu trả hàng (UC-SUP-02; plan 2026-12-06 C11 D7).
+  Biến: name, code, orderCode, action (EVIDENCE_REQUESTED | APPROVED | REJECTED | ESCALATED | RETURN_RECEIVED | CLOSED),
+        message (chi tiết bước — có lý do / lời nhắn của shop), requestUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Update on return request ' + ${code}) : ('Cập nhật yêu cầu trả hàng ' + ${code}),
+                   ${lang == 'en'} ? ('Order ' + ${orderCode}) : ('Đơn ' + ${orderCode}),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:switch="${action}">
+    <th:block th:case="'EVIDENCE_REQUESTED'" th:text="${en} ? 'The shop needs more evidence (photos / video) for your request. Please add it in the request page before the deadline.' : 'Shop cần thêm bằng chứng (ảnh / video) cho yêu cầu của bạn. Vui lòng bổ sung ở trang yêu cầu trước hạn.'">Bổ sung</th:block>
+    <th:block th:case="'APPROVED'" th:text="${en} ? 'Good news — the shop approved your return / refund request.' : 'Tin vui — shop đã đồng ý yêu cầu trả hàng / hoàn tiền của bạn.'">Đồng ý</th:block>
+    <th:block th:case="'REJECTED'" th:text="${en} ? 'The shop rejected your request. If you disagree, you can ask Genie to review it (open a dispute) from the request page.' : 'Shop đã từ chối yêu cầu. Nếu không đồng ý, bạn có thể đề nghị Genie phân xử (khiếu nại) ở trang yêu cầu.'">Từ chối</th:block>
+    <th:block th:case="'ESCALATED'" th:text="${en} ? 'Your request has been sent to Genie for review. We will email you the decision.' : 'Yêu cầu đã được chuyển cho Genie phân xử. Bạn sẽ nhận email khi có kết quả.'">Chuyển sàn</th:block>
+    <th:block th:case="'RETURN_RECEIVED'" th:text="${en} ? 'The shop has received your returned item. Your refund is being processed.' : 'Shop đã nhận được hàng hoàn. Tiền hoàn đang được xử lý.'">Đã nhận hàng</th:block>
+    <th:block th:case="*" th:text="${en} ? 'Your return request has been closed.' : 'Yêu cầu trả hàng của bạn đã đóng.'">Đóng</th:block>
+  </p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Request' : 'Mã yêu cầu', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${orderCode})}"></tr>
+  </table>
+  <th:block th:if="${message != null and message != ''}"><table th:replace="~{email/fragments/blocks :: note((${en} ? 'Details: ' : 'Chi tiết: ') + ${message})}"></table></th:block>
+  <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'View request' : 'Xem yêu cầu')}"></table>
+</th:block>
+</body>
+</html>

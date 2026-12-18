@@ -1,0 +1,40 @@
+<!doctype html>
+<!--/*
+  ORDER_CANCELLED — shop từ chối / khách hủy / tự hủy quá hạn thanh toán (UC-LOG-16, UC-ORD-08, UC-ORD-10; plan 2026-12-06 C11 D7).
+  Biến: name, code (mã đơn), cancelledBy (SHOP | CUSTOMER | SYSTEM), reason, refundAmount, refundCoins, voucherRestored,
+        forShop (true = thư báo shop khi khách hủy), orderUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Order ' + ${code} + ' has been cancelled') : ('Đơn hàng ' + ${code} + ' đã bị hủy'),
+                   ${lang == 'en'} ? 'See the reason and what has been returned.' : 'Xem lý do và phần tiền / Điểm / voucher đã hoàn.',
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:if="${forShop}">
+    <th:block th:if="${en}">The customer cancelled order <b th:text="${code}">TR</b>. You no longer need to prepare or ship it.</th:block>
+    <th:block th:unless="${en}">Khách hàng đã hủy đơn <b th:text="${code}">TR</b>. Shop không cần chuẩn bị hay giao đơn này nữa.</th:block>
+  </p>
+  <p style="margin:0 0 8px 0;" th:unless="${forShop}">
+    <th:block th:if="${en}">
+      <th:block th:if="${cancelledBy == 'SHOP'}">Sorry — the shop could not fulfil order <b th:text="${code}">TR</b> and has cancelled it.</th:block>
+      <th:block th:if="${cancelledBy == 'CUSTOMER'}">Your cancellation of order <b th:text="${code}">TR</b> has been completed.</th:block>
+      <th:block th:if="${cancelledBy == 'SYSTEM'}">Order <b th:text="${code}">TR</b> was cancelled automatically because payment was not received in time.</th:block>
+    </th:block>
+    <th:block th:unless="${en}">
+      <th:block th:if="${cancelledBy == 'SHOP'}">Rất tiếc — shop không thể thực hiện đơn <b th:text="${code}">TR</b> nên đã từ chối đơn.</th:block>
+      <th:block th:if="${cancelledBy == 'CUSTOMER'}">Yêu cầu hủy đơn <b th:text="${code}">TR</b> của bạn đã hoàn tất.</th:block>
+      <th:block th:if="${cancelledBy == 'SYSTEM'}">Đơn <b th:text="${code}">TR</b> đã tự hủy vì quá hạn thanh toán.</th:block>
+    </th:block>
+  </p>
+  <th:block th:if="${reason != null and reason != ''}"><table th:replace="~{email/fragments/blocks :: note((${en} ? 'Reason: ' : 'Lý do: ') + ${reason})}"></table></th:block>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;" th:unless="${forShop}">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Refund' : 'Hoàn tiền', ${refundAmount})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Genie Points returned' : 'Điểm Genie hoàn lại', ${refundCoins})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Voucher' : 'Voucher', ${voucherRestored} ? (${en} ? 'Returned to your wallet' : 'Đã trả lại ví voucher') : '')}"></tr>
+  </table>
+  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;" th:if="${!forShop and refundAmount != null and refundAmount != ''}"
+     th:text="${en} ? 'Online payments are refunded to the original method within 1–7 working days depending on your bank.' : 'Tiền thanh toán online được hoàn về phương thức đã dùng trong 1–7 ngày làm việc tùy ngân hàng.'">Ghi chú hoàn tiền</p>
+  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'View order' : 'Xem đơn hàng')}"></table>
+</th:block>
+</body>
+</html>

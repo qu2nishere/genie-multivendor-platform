@@ -1,0 +1,26 @@
+<!doctype html>
+<!--/*
+  NEW_ORDER_FOR_VENDOR — shop có đơn mới cần xác nhận trong 24 giờ (UC-LOG-16, UC-NOT-03; plan 2026-12-06 C11 D7).
+  Biến: name, storeName, code, total, paymentMethod (COD | VNPAY | VIETQR), confirmBy, items[{name, variant, quantity, total}], orderUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('New order ' + ${code}) : ('Đơn hàng mới ' + ${code}),
+                   ${lang == 'en'} ? ('Please confirm before ' + ${confirmBy} + '.') : ('Vui lòng xác nhận trước ' + ${confirmBy} + '.'),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;">
+    <th:block th:if="${en}">Your shop <b th:text="${storeName}">TechZone</b> has a new order. Please confirm it within 24 hours — unconfirmed orders are confirmed automatically after the deadline.</th:block>
+    <th:block th:unless="${en}">Shop <b th:text="${storeName}">TechZone</b> vừa có đơn hàng mới. Vui lòng xác nhận trong 24 giờ — quá hạn hệ thống sẽ tự xác nhận đơn.</th:block>
+  </p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order total' : 'Tổng đơn', ${total})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Payment' : 'Thanh toán', ${paymentMethod == 'COD'} ? (${en} ? 'Cash on delivery' : 'Thu hộ khi giao (COD)') : (${en} ? 'Paid online' : 'Đã thanh toán online'))}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Confirm before' : 'Xác nhận trước', ${confirmBy})}"></tr>
+  </table>
+  <th:block th:if="${items != null and !items.isEmpty()}"><table th:replace="~{email/fragments/blocks :: items(${items})}"></table></th:block>
+  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'Open order in Seller Center' : 'Xử lý đơn ở Seller Center')}"></table>
+</th:block>
+</body>
+</html>

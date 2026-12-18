@@ -1,0 +1,56 @@
+// Tách mã nghiệp vụ trong nội dung chuyển khoản (UC-PAY-03 nhánh SePay; ENTITY 6.9; plan C3 D9, E06.03)
+package com.genie.payment.sepay.application;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Ngân hàng hay chèn thêm chữ / dấu cách / dấu chấm vào nội dung ("TR 123", "tr.123 Nguyen Van A") — chuẩn hóa chữ HOA, bỏ
+ * mọi ký tự không phải chữ / số, rồi thử lần lượt {@code TRRF\d+} (hoàn tiền — C8) → {@code TRWD\d+} (rút tiền — C9) →
+ * {@code TR\d+} (thanh toán — C3) để {@code TRRF12} không bị hiểu là {@code TR}.
+ */
+public final class ContentCodeParser {
+
+    public static final String PAYMENT = "TR";
+    public static final String REFUND = "TRRF";
+    public static final String WITHDRAWAL = "TRWD";
+
+    /** Mã đã tách: tiền tố + id. */
+    public record ParsedCode(String prefix, long id) {
+        public String text() {
+            return prefix + id;
+        }
+    }
+
+    private static final Pattern REFUND_RE = Pattern.compile("TRRF(\\d{1,18})");
+    private static final Pattern WITHDRAWAL_RE = Pattern.compile("TRWD(\\d{1,18})");
+    private static final Pattern PAYMENT_RE = Pattern.compile("TR(\\d{1,18})");
+
+    private ContentCodeParser() {
+    }
+
+    /** Thử {@code content} trước, rồi {@code code} (SePay tự nhận diện) — rỗng khi không có mã nào. */
+    public static Optional<ParsedCode> parse(String content, String code) {
+        return first(content).or(() -> first(code));
+    }
+
+    private static Optional<ParsedCode> first(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        String s = raw.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        for (var entry : new Object[][] {{REFUND, REFUND_RE}, {WITHDRAWAL, WITHDRAWAL_RE}, {PAYMENT, PAYMENT_RE}}) {
+            Matcher m = ((Pattern) entry[1]).matcher(s);
+            if (m.find()) {
+                try {
+                    return Optional.of(new ParsedCode((String) entry[0], Long.parseLong(m.group(1))));
+                } catch (NumberFormatException e) {
+                    return Optional.empty();
+                }
+            }
+        }
+        return Optional.empty();
+    }
+}

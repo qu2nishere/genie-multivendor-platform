@@ -1,0 +1,145 @@
+@base = http://localhost:8080/api/v1
+@seller = replace-with-vendor-access-token
+@finance = replace-with-finance-access-token
+@id = 1
+@remittance = 1
+@secret = replace-with-local-webhook-secret
+@tracking = GHN-TR-20261130-000001
+
+### Danh sách và số đơn mới
+GET {{base}}/seller/orders?tab=NEW&page=1&size=20
+Authorization: Bearer {{seller}}
+
+### Chi tiết đơn
+GET {{base}}/seller/orders/{{id}}
+Authorization: Bearer {{seller}}
+
+### Xác nhận
+POST {{base}}/seller/orders/{{id}}/confirm
+Authorization: Bearer {{seller}}
+
+### Từ chối (chọn một đơn riêng)
+POST {{base}}/seller/orders/{{id}}/reject
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{"reason_code":"OUT_OF_STOCK","note":null}
+
+### Chuẩn bị
+POST {{base}}/seller/orders/{{id}}/prepare
+Authorization: Bearer {{seller}}
+
+### Báo giá
+GET {{base}}/seller/orders/{{id}}/shipping-quotes
+Authorization: Bearer {{seller}}
+
+### Bàn giao
+POST {{base}}/seller/orders/{{id}}/shipments
+Authorization: Bearer {{seller}}
+Idempotency-Key: ship-{{id}}
+Content-Type: application/json
+
+{"carrier":"GHN"}
+
+### Phiếu PDF
+GET {{base}}/seller/orders/{{id}}/shipping-label
+Authorization: Bearer {{seller}}
+Accept: application/pdf
+
+### Sai secret
+POST {{base}}/shipping/ghn/webhook/invalid
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"picked","Time":"2026-11-30T08:00:00+07:00"}
+
+### Chờ lấy hàng
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"ready_to_pick","Time":"2026-11-30T08:01:00+07:00"}
+
+### Đã lấy
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"picked","Time":"2026-11-30T08:02:00+07:00"}
+
+### Lặp
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"picked","Time":"2026-11-30T08:02:00+07:00"}
+
+### Trung chuyển
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"transporting","Time":"2026-11-30T08:03:00+07:00"}
+
+### Đang giao
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"delivering","Time":"2026-11-30T08:04:00+07:00"}
+
+### Thất bại
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"delivery_fail","Time":"2026-11-30T08:05:00+07:00"}
+
+### Giao lại
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"delivering","Time":"2026-11-30T08:06:00+07:00"}
+
+### Giao xong
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"delivered","Time":"2026-11-30T08:07:00+07:00"}
+
+### Hoàn về (dùng mã vận đơn riêng)
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"returning","Time":"2026-11-30T08:08:00+07:00"}
+
+### Shop đã nhận hoàn
+POST {{base}}/shipping/ghn/webhook/{{secret}}
+Content-Type: application/json
+
+{"OrderCode":"{{tracking}}","Status":"returned","Time":"2026-11-30T08:09:00+07:00"}
+
+### SePay báo tiền hãng chuyển (demo local, COD 115000 trừ phí 1000)
+POST {{base}}/payments/sepay/webhook
+Authorization: Apikey local-sepay-key
+Content-Type: application/json
+
+{"id":904001,"gateway":"MBBank","transactionDate":"2026-11-30 09:30:00","accountNumber":"0001234567890","content":"GHN COD","transferType":"in","transferAmount":114000,"referenceCode":"FT904001","accumulated":0}
+
+### Danh sách phiên tiền vào từ SePay
+GET {{base}}/admin/cod-remittances
+Authorization: Bearer {{finance}}
+
+### Preview multipart
+POST {{base}}/admin/cod-remittances/{{remittance}}/reconciliation-preview
+Authorization: Bearer {{finance}}
+Content-Type: multipart/form-data; boundary=cod
+
+--cod
+Content-Disposition: form-data; name="file"; filename="cod.csv"
+Content-Type: text/csv
+
+tracking_code,cod_amount,fee
+{{tracking}},115000,1000
+--cod--
+
+### Xác nhận cùng số liệu và đối chiếu bút toán
+POST {{base}}/admin/cod-remittances/{{remittance}}/confirm
+Authorization: Bearer {{finance}}
+Idempotency-Key: reconcile-{{remittance}}
+Content-Type: application/json
+
+{"statement_file_name":"cod.csv","lines":[{"tracking_code":"{{tracking}}","amount":115000,"fee":1000}]}

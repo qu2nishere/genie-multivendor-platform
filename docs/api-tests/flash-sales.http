@@ -1,0 +1,98 @@
+### UC-PRO-05 · UC-PRO-06 — Flash Sale: Admin tạo / duyệt / lên lịch, shop đăng ký, công khai, mua (API_SPEC 5.16, 10.7, 11.15;
+### plan C6 X10.02). Backend profile local + dữ liệu mẫu (R__seed_demo_55: 1 chiến dịch SCHEDULED mở sau 10 phút + 1 DRAFT mở
+### đăng ký). Cron mở / đóng chạy mỗi phút (GENIE_SCHEDULING_ENABLED khác false).
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập Admin (MANAGE_VOUCHER) — chép token vào @admin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "yen.dh@genie.example", "password": "Genie@123" }
+
+@admin = <access_token Admin>
+
+### 2. Đăng nhập chủ shop TechZone — chép token vào @seller
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@seller = <access_token chủ shop>
+
+### 3. ĐÚNG — Admin tạo chiến dịch (DRAFT). Đổi giờ về tương lai, ≤ 24 giờ; hạn đăng ký ≤ ngày bắt đầu
+POST {{base}}/admin/flash-sales
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "name": "FLASH SALE 12.12", "starts_at": "2026-12-12T20:00:00+07:00", "ends_at": "2026-12-12T22:00:00+07:00",
+  "max_items_per_shop": 5, "registration_deadline": "2026-12-11" }
+
+@fs = <id chiến dịch bước 3>
+
+### 4. SAI — trùng khung giờ → 409 GNE-PRO-4094
+POST {{base}}/admin/flash-sales
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "name": "Trùng giờ", "starts_at": "2026-12-12T21:00:00+07:00", "ends_at": "2026-12-12T23:00:00+07:00",
+  "max_items_per_shop": 5, "registration_deadline": "2026-12-11" }
+
+### 5. SAI — lên lịch khi chưa có sản phẩm duyệt → 422 GNE-PRO-4224
+POST {{base}}/admin/flash-sales/{{fs}}/schedule
+Authorization: Bearer {{admin}}
+
+### 6. ĐÚNG — shop xem chiến dịch mở đăng ký + SKU đăng ký được (reference_price, max_flash_price = 85%, stock)
+GET {{base}}/seller/flash-sales?registrable=true
+Authorization: Bearer {{seller}}
+
+###
+GET {{base}}/seller/flash-sales/{{fs}}/eligible-products
+Authorization: Bearer {{seller}}
+
+@variant = <variant_id ở bước 6>
+
+### 7. SAI — giá Flash > 85% giá bán → 422 GNE-PRO-4221 (details.max_flash_price)
+POST {{base}}/seller/flash-sales/{{fs}}/items
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "variant_id": {{variant}}, "flash_price": 999999999, "flash_stock": 1 }
+
+### 8. ĐÚNG — đăng ký (PENDING); gửi lại cùng SKU = ghi đè
+POST {{base}}/seller/flash-sales/{{fs}}/items
+Authorization: Bearer {{seller}}
+Content-Type: application/json
+
+{ "variant_id": {{variant}}, "flash_price": <≤ max_flash_price>, "flash_stock": 5 }
+
+@item = <id item bước 8>
+
+### 9. ĐÚNG — Admin xem chi tiết + duyệt (meets_discount_rule = true)
+GET {{base}}/admin/flash-sales/{{fs}}
+Authorization: Bearer {{admin}}
+
+###
+PATCH {{base}}/admin/flash-sales/{{fs}}/items/{{item}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "status": "APPROVED", "note": "Đạt điều kiện giảm ≥ 15%" }
+
+### 10. ĐÚNG — lên lịch (SCHEDULED); tới giờ cron chuyển ACTIVE và nhắc người theo dõi shop
+POST {{base}}/admin/flash-sales/{{fs}}/schedule
+Authorization: Bearer {{admin}}
+
+### 11. ĐÚNG — khối Flash Sale trang chủ (chiến dịch đang chạy, hoặc sắp mở trong 24 giờ → upcoming = true)
+GET {{base}}/public/flash-sales/current?limit=6
+
+### 12. ĐÚNG — khi chiến dịch đang chạy: xem trước giỏ có dòng Flash → items[].flash_sale.flash_price, line_total = 1 đơn vị
+###     giá Flash + phần còn lại giá thường (dùng tài khoản khách, KHÔNG phải chủ shop)
+POST {{base}}/me/checkout/preview
+Authorization: Bearer <token khách>
+Content-Type: application/json
+
+{ "cart_item_ids": [<dòng giỏ của biến thể Flash>], "vouchers": {} }
+
+### 13. ĐÚNG — Admin kết thúc sớm
+POST {{base}}/admin/flash-sales/{{fs}}/end
+Authorization: Bearer {{admin}}

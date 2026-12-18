@@ -1,0 +1,118 @@
+### UC-VND-19 / UC-VND-08 / UC-ADM-06 — Chế độ nghỉ, báo cáo shop, dashboard sàn + sổ cái (plan 2026-11-28 C10)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local + dữ liệu mẫu. Mật khẩu chung Genie@123.
+# Muốn số liệu dày: docker exec -i genie-local-postgres-1 psql -U genie -d genie < scripts/dev/seed-orders-bulk.sql
+# (10.000 đơn giả 365 ngày, chỉ máy dev). Cache báo cáo 5 phút (Redis khóa cache:analytics:* / cache:dashboard:admin:*).
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập — chép access_token của từng vai
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+@shop = <access_token chủ shop TechZone mai.tran@gmail.com>
+@admin = <access_token Admin yen.dh@genie.example>
+@finance = <access_token Finance Officer linh.tm@genie.example>
+@mod = <access_token Moderator phat.nt@genie.example — có VIEW_DASHBOARD, không VIEW_FINANCE>
+
+# ---------------- UC-VND-19 Chế độ nghỉ (API 10.11) ----------------
+
+### 2. SAI — còn đơn chưa bàn giao → 409 GNE-VND-4092, details.pending_order_codes = mảng ≤ 20 mã
+PUT {{base}}/seller/vacation
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "ends_at": "2026-12-11T00:00:00+07:00", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
+
+### 3. SAI — ends_at trong quá khứ hoặc quá 30 ngày → 422 GNE-VND-4224; message > 300 ký tự → 422 GNE-VAL-4220
+PUT {{base}}/seller/vacation
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "ends_at": "2030-01-01T00:00:00+07:00", "message": "quá xa" }
+
+### 4. ĐÚNG — hết đơn chặn → 200 { ends_at, message }; trang sản phẩm / trang shop hiện "Shop đang tạm nghỉ",
+#    checkout đơn của shop → 409 GNE-ORD-4093, voucher shop ẩn khỏi /public/vouchers
+PUT {{base}}/seller/vacation
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "ends_at": "2026-12-11T00:00:00+07:00", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
+
+### 5. ĐÚNG — tắt nghỉ sớm → 204 (gọi lại khi đã tắt vẫn 204)
+DELETE {{base}}/seller/vacation
+Authorization: Bearer {{shop}}
+
+# ---------------- UC-VND-08 Báo cáo shop (API 10.2, 10.9) — chỉ shop VERIFIED (khác → 403 GNE-VND-4031) ----------------
+
+### 6. Tổng quan Seller Center — việc cần làm, tiền, đơn 30 ngày, sản phẩm
+GET {{base}}/seller/dashboard
+Authorization: Bearer {{shop}}
+
+### 7. Biểu đồ doanh thu — range ∈ 7d, 30d, 12m (12m không có previous_total)
+GET {{base}}/seller/analytics/revenue?range=12m
+Authorization: Bearer {{shop}}
+
+### 8. Phân tích — range ∈ today (theo giờ), 7d, 30d, custom (from / to ≤ 365 ngày)
+GET {{base}}/seller/analytics/overview?range=custom&from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{shop}}
+
+### 9. SAI — from > to hoặc quá 365 ngày → 422 GNE-VAL-4220
+GET {{base}}/seller/analytics/overview?range=custom&from=2026-12-01&to=2026-11-01
+Authorization: Bearer {{shop}}
+
+### 10. Nguồn truy cập — 4 kênh SEARCH, HOME, PROMOTION, EXTERNAL; conversion_rate = null (chưa đo theo nguồn)
+GET {{base}}/seller/analytics/traffic-sources?range=30d
+Authorization: Bearer {{shop}}
+
+### 11. Sản phẩm bán chạy — summary.total_revenue = doanh thu gộp của kỳ
+GET {{base}}/seller/analytics/top-products?range=30d&limit=5
+Authorization: Bearer {{shop}}
+
+# ---------------- UC-ADM-06 Dashboard sàn (API 11.1, 11.2) ----------------
+
+### 12. Hàng chờ việc — chỉ khóa thuộc quyền người gọi (Finance: withdrawals_* + cod_remittances_waiting)
+GET {{base}}/admin/queues
+Authorization: Bearer {{finance}}
+
+### 13. Doanh thu & ký quỹ theo tháng (VIEW_FINANCE) — month mặc định tháng hiện tại; tháng tương lai / sai định dạng → 422
+GET {{base}}/admin/dashboard/finance?month=2026-11
+Authorization: Bearer {{finance}}
+
+### 14. SAI — Moderator (chỉ VIEW_DASHBOARD) xem khối tiền → 403 GNE-SEC-4030
+GET {{base}}/admin/dashboard/finance
+Authorization: Bearer {{mod}}
+
+### 15. Biểu đồ GMV — range ∈ 7d, weekly (các tuần của month), 6m
+GET {{base}}/admin/dashboard/gmv-chart?range=weekly&month=2026-11
+Authorization: Bearer {{finance}}
+
+### 16. Vận hành (VIEW_DASHBOARD) — đơn đang chạy 5 nhóm, đơn kết thúc 30 ngày, sản phẩm bán chạy
+GET {{base}}/admin/dashboard/operations
+Authorization: Bearer {{mod}}
+
+### 17. Shop tăng trưởng — lọc ngành (gồm ngành con), tìm tên không dấu; gmv chỉ có khi có VIEW_FINANCE
+GET {{base}}/admin/dashboard/growing-shops?q=techzone&page=1&size=5
+Authorization: Bearer {{mod}}
+
+### 18. Xuất báo cáo tháng (VIEW_FINANCE) → text/csv bao-cao-MM-YYYY.csv (các khối + chi tiết đơn đã giao); 5 lần / phút
+GET {{base}}/admin/dashboard/export?month=2026-11
+Authorization: Bearer {{finance}}
+
+# ---------------- Sổ cái tài chính (API 11.9) — VIEW_FINANCE ----------------
+
+### 19. Tra cứu — seq giảm dần, cursor; summary.debit_total / credit_total của cả bộ lọc
+GET {{base}}/admin/ledger-entries?event_type=ESCROW_IN&q=TR-&limit=50
+Authorization: Bearer {{finance}}
+
+### 20. Trang sau — dán pagination.next_cursor của bước 19
+GET {{base}}/admin/ledger-entries?event_type=ESCROW_IN&q=TR-&limit=50&cursor=<next_cursor>
+Authorization: Bearer {{finance}}
+
+### 21. SAI — event_type lạ / limit 101 / cursor hỏng / from > to → 422 GNE-VAL-4220
+GET {{base}}/admin/ledger-entries?event_type=NOPE
+Authorization: Bearer {{finance}}
+
+### 22. Xuất sổ cái → so-cai-tai-chinh.csv (≤ 100.000 dòng, quá thì header X-Truncated: true); 5 lần / phút
+GET {{base}}/admin/ledger-entries/export?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{finance}}

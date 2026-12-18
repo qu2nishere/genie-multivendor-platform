@@ -1,0 +1,119 @@
+### UC-PRO-04 · UC-PRO-10 — Voucher 3 tầng + Điểm khi Giỏ / Thanh toán (API_SPEC 6.8, 6.9, 6.10; plan C6 X10.02)
+# REST Client (VS Code) / IntelliJ HTTP Client; backend profile local + dữ liệu mẫu (GENIE_SEED_DEMO=true). Mật khẩu Genie@123.
+# Người mua phải KHÔNG phải chủ shop của sản phẩm (mai.tran@gmail.com là chủ TechZone → mua của shop khác, hoặc dùng khách mới).
+# Voucher mẫu (R__seed_demo_50): GENIE10 (10% tối đa 100k đơn từ 500k), GENIE50K (50k đơn từ 300k), FREESHIP30K,
+# TECHZONE5 / TECHZONE100K / TECHSHIP25 (của TechZone). Tra id: SELECT id, code FROM vouchers ORDER BY id;
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập — chép access_token vào @tok
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "<email khách>", "password": "Genie@123" }
+
+@tok = <access_token bước 1>
+@a = <cart_item_id dòng shop A (vd TechZone)>
+@b = <cart_item_id dòng shop B>
+@shopA = <shop_id (vendor_profiles.id) của shop A>
+@voucherShopA = <id voucher shop A, vd TECHZONE5>
+@platform = <id GENIE50K>
+@freeship = <id FREESHIP30K>
+
+### 2. ĐÚNG — để server tự chọn bộ mã tốt nhất (không gửi vouchers) + dùng Điểm
+POST {{base}}/me/checkout/preview
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}, {{b}}], "use_coins": true }
+
+### 3. ĐÚNG — chọn tay 3 tầng: shop A + sàn + freeship (xem shops[].shop_voucher, items[].platform_discount, coins)
+POST {{base}}/me/checkout/preview
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{
+  "cart_item_ids": [{{a}}, {{b}}],
+  "vouchers": {
+    "platform_voucher_id": {{platform}},
+    "freeship_voucher_id": {{freeship}},
+    "shop_vouchers": [ { "shop_id": {{shopA}}, "voucher_id": {{voucherShopA}} } ]
+  },
+  "use_coins": true
+}
+
+### 4. ĐÚNG — Voucher Picker nhóm sàn + freeship (is_eligible / ineligible_reason / estimated_discount / is_best)
+POST {{base}}/me/checkout/applicable-vouchers
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}, {{b}}], "scope": "PLATFORM", "current_selection": null }
+
+### 5. ĐÚNG — Picker voucher của shop A
+POST {{base}}/me/checkout/applicable-vouchers
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}, {{b}}], "scope": "SHOP", "shop_id": {{shopA}} }
+
+### 6. ĐÚNG — nhập mã (chữ thường vẫn nhận)
+POST {{base}}/me/checkout/applicable-vouchers
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}], "code": "genie50k" }
+
+### 7. SAI — mã không tồn tại → 404 GNE-VCH-4041
+POST {{base}}/me/checkout/applicable-vouchers
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}], "code": "KHONGCOMA" }
+
+### 8. SAI — mã chưa đạt tối thiểu: preview vẫn 200, warnings[0].reason = MIN_ORDER_NOT_MET, mã bị bỏ
+POST {{base}}/me/checkout/preview
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "cart_item_ids": [{{a}}], "vouchers": { "platform_voucher_id": <id GENIE10>, "freeship_voucher_id": null, "shop_vouchers": [] } }
+
+### 9. ĐÚNG — đặt hàng COD với bộ mã ở bước 3 (sau đó: SELECT used_count FROM vouchers …; SELECT * FROM voucher_usages
+###     WHERE checkout_session_id = …; SELECT * FROM order_discounts …; coin_transactions USED_AT_CHECKOUT)
+POST {{base}}/me/checkout-sessions
+Authorization: Bearer {{tok}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "cart_item_ids": [{{a}}, {{b}}],
+  "address_id": <id địa chỉ>,
+  "vouchers": {
+    "platform_voucher_id": {{platform}},
+    "freeship_voucher_id": {{freeship}},
+    "shop_vouchers": [ { "shop_id": {{shopA}}, "voucher_id": {{voucherShopA}} } ]
+  },
+  "use_coins": true,
+  "payment_method": "COD"
+}
+
+### 10. SAI — mã vừa hết lượt giữa xem trước và đặt: trước khi gửi chạy
+###      UPDATE vouchers SET used_count = usage_limit WHERE id = {{platform}};
+###      → 422 GNE-VCH-4221 details{voucher_id, reason: OUT_OF_QUOTA}; giỏ không đổi (rollback cả phiên)
+POST {{base}}/me/checkout-sessions
+Authorization: Bearer {{tok}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "cart_item_ids": [{{a}}],
+  "address_id": <id địa chỉ>,
+  "vouchers": { "platform_voucher_id": {{platform}}, "freeship_voucher_id": null, "shop_vouchers": [] },
+  "use_coins": false,
+  "payment_method": "COD"
+}
+
+### 11. ĐÚNG — hủy 1 đơn con của phiên bước 9 (hoàn voucher shop + Điểm của đơn đó; voucher sàn chỉ hoàn khi hủy nốt đơn còn lại)
+POST {{base}}/me/orders/<order_id>/cancel
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "reason_code": "CHANGE_OF_MIND", "note": null }

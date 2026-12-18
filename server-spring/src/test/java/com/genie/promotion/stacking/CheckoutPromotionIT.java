@@ -1,0 +1,267 @@
+package com.genie.promotion.stacking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.genie.order.reservation.application.ExpiredSessionSweeper;
+import com.genie.support.OrderTestData.Sku;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/**
+ * Voucher 3 tầng + Điểm khi xem trước / đặt hàng / hoàn (plan C6 X03.04, X04.04, X05.03 — UC-PRO-04, UC-PRO-10).
+ * Giỏ chuẩn: shop A (cùng tỉnh, ship 15k) 2 × 200k; shop B (khác tỉnh, ship 30k) 1 × 150k.
+ */
+class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
+
+    @Autowired
+    private ExpiredSessionSweeper sweeper;
+
+    private record Cart(long user, long address, long vendorA, long vendorB, long shopA, long shopB, long lineA,
+                        long lineB) {
+    }
+
+    private Cart cart() throws Exception {
+        long u = customer();
+        long addr = data.address(u, 79, "26740", true);
+        long a = data.shop();
+        data.pickup(a, 79, "26740");
+        long b = data.shop();
+        data.pickup(b, 1, "00001");
+        Sku sa = data.sku(a, 200_000, 20);
+        Sku sb = data.sku(b, 150_000, 20);
+        return new Cart(u, addr, a, b, data.base().shopIdOf(a), data.base().shopIdOf(b), addLine(u, sa.variantId(), 2),
+                addLine(u, sb.variantId(), 1));
+    }
+
+    private String body(Cart c, String vouchers, boolean coins, String extra) {
+        return "{\"cart_item_ids\":" + ids(c.lineA(), c.lineB()) + ",\"address_id\":" + c.address() + ",\"vouchers\":"
+                + vouchers + ",\"use_coins\":" + coins + extra + "}";
+    }
+
+    @Test
+    void previewAppliesShopPlatformFreeshipAndCoins() throws Exception {
+        Cart c = cart();
+        long shopV = shopFixed(c.vendorA(), 50_000);
+        long platV = platformFixed(30_000, 100);
+        long shipV = freeship(30_000L);
+        coins(c.user(), 1_000);
+
+        previewBody(c.user(), body(c, vouchers(platV, shipV, c.shopA(), shopV), true, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.summary.subtotal").value(550_000))
+                .andExpect(jsonPath("$.data.summary.shipping_total").value(45_000))
+                .andExpect(jsonPath("$.data.summary.shop_discount").value(50_000))
+                .andExpect(jsonPath("$.data.summary.platform_discount").value(30_000))
+                .andExpect(jsonPath("$.data.summary.freeship_discount").value(30_000))
+                .andExpect(jsonPath("$.data.summary.coin_discount").value(1_000))
+                .andExpect(jsonPath("$.data.summary.grand_total").value(484_000))
+                .andExpect(jsonPath("$.data.vouchers_applied.platform.id").value((int) platV))
+                .andExpect(jsonPath("$.data.vouchers_applied.freeship.discount").value(30_000))
+                .andExpect(jsonPath("$.data.coins.balance").value(1_000))
+                .andExpect(jsonPath("$.data.coins.max_usable").value(235_000))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].shop_voucher.id".formatted(c.shopA())).value(
+                        (int) shopV))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].platform_discount".formatted(c.shopA()))
+                        .value(21_000))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].freeship_discount".formatted(c.shopB()))
+                        .value(20_000))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].coin_discount".formatted(c.shopA())).value(700))
+                .andExpect(jsonPath("$.data.warnings.length()").value(0));
+    }
+
+    @Test
+    void autoModePicksTheBestShopVoucher() throws Exception {
+        Cart c = cart();
+        shopFixed(c.vendorA(), 20_000);
+        long better = shopFixed(c.vendorA(), 60_000);
+        previewBody(c.user(), "{\"cart_item_ids\":" + ids(c.lineA(), c.lineB()) + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].shop_voucher.id".formatted(c.shopA())).value(
+                        (int) better))
+                .andExpect(jsonPath("$.data.best_selection.is_current_best").value(true));
+    }
+
+    @Test
+    void manualSelectionReportsDroppedVoucherAndBetterCombo() throws Exception {
+        Cart c = cart();
+        long tooHigh = voucher("SHOP", c.vendorA(), "FIXED_AMOUNT", 50_000, null, 1_000_000, 100, 1, "VENDOR");
+        long good = shopFixed(c.vendorA(), 40_000);
+        previewBody(c.user(), body(c, vouchers(null, null, c.shopA(), tooHigh), false, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.warnings[0].voucher_id").value((int) tooHigh))
+                .andExpect(jsonPath("$.data.warnings[0].reason").value("MIN_ORDER_NOT_MET"))
+                .andExpect(jsonPath("$.data.summary.shop_discount").value(0))
+                .andExpect(jsonPath("$.data.best_selection.is_current_best").value(false));
+        assertThat(good).isPositive();
+    }
+
+    @Test
+    void placingConsumesVouchersWritesAllocationsAndSpendsCoins() throws Exception {
+        Cart c = cart();
+        long shopV = shopFixed(c.vendorA(), 50_000);
+        long platV = platformFixed(30_000, 100);
+        long shipV = freeship(30_000L);
+        coins(c.user(), 1_000);
+
+        long session = Long.parseLong(json(placeBody(c.user(),
+                body(c, vouchers(platV, shipV, c.shopA(), shopV), true, ",\"payment_method\":\"COD\""))
+                .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+
+        assertThat(usedCount(shopV)).isEqualTo(1);
+        assertThat(usedCount(platV)).isEqualTo(1);
+        assertThat(usedCount(shipV)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM voucher_usages WHERE checkout_session_id = ?", Long.class,
+                session)).isEqualTo(3);
+        Long shopUsageOrder = jdbc.queryForObject("SELECT order_id FROM voucher_usages WHERE checkout_session_id = ? "
+                + "AND voucher_id = ?", Long.class, session, shopV);
+        Long orderA = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ? AND vendor_id = ?",
+                Long.class, session, c.vendorA());
+        assertThat(shopUsageOrder).isEqualTo(orderA);
+
+        Map<String, Object> a = jdbc.queryForMap("SELECT discount_amount, platform_discount_amount, shipping_discount_amount, "
+                + "coin_used_count, grand_total FROM orders WHERE id = ?", orderA);
+        assertThat(((Number) a.get("discount_amount")).longValue()).isEqualTo(50_000);
+        assertThat(((Number) a.get("platform_discount_amount")).longValue()).isEqualTo(21_000);
+        assertThat(((Number) a.get("shipping_discount_amount")).longValue()).isEqualTo(10_000);
+        assertThat(((Number) a.get("coin_used_count")).intValue()).isEqualTo(700);
+        assertThat(((Number) a.get("grand_total")).longValue()).isEqualTo(400_000 + 15_000 - 50_000 - 21_000 - 10_000 - 700);
+        assertThat(jdbc.queryForObject("SELECT sum(shop_discount) FROM order_items WHERE order_id = ?", Long.class, orderA))
+                .isEqualTo(50_000);
+        assertThat(jdbc.queryForObject("SELECT sum(gross_amount) FROM order_items WHERE order_id = ?", Long.class, orderA))
+                .isEqualTo(350_000);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM order_discounts od JOIN orders o ON o.id = od.order_id "
+                + "WHERE o.checkout_session_id = ? AND od.voucher_id IS NOT NULL", Long.class, session)).isEqualTo(5);
+        assertThat(coinBalance(c.user())).isZero();
+        assertThat(jdbc.queryForObject("SELECT amount FROM coin_transactions WHERE user_id = ? AND type = 'USED_AT_CHECKOUT'",
+                Integer.class, c.user())).isEqualTo(-1_000);
+    }
+
+    @Test
+    void voucherExhaustedBetweenPreviewAndPlaceIs4221() throws Exception {
+        Cart c = cart();
+        long platV = platformFixed(30_000, 1);
+        previewBody(c.user(), body(c, vouchers(platV, null, null, null), false, ""))
+                .andExpect(jsonPath("$.data.vouchers_applied.platform.id").value((int) platV));
+        jdbc.update("UPDATE vouchers SET used_count = 1 WHERE id = ?", platV);   // người khác vừa dùng lượt cuối
+        placeBody(c.user(), body(c, vouchers(platV, null, null, null), false, ",\"payment_method\":\"COD\""))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("GNE-VCH-4221"))
+                .andExpect(jsonPath("$.details.voucher_id").value((int) platV))
+                .andExpect(jsonPath("$.details.reason").value("OUT_OF_QUOTA"));
+        assertThat(data.cartLines(c.user())).isEqualTo(2);   // rollback cả phiên
+    }
+
+    @Test
+    void cancellingOrdersRestoresShopVoucherFirstAndPlatformWhenAllCancelled() throws Exception {
+        Cart c = cart();
+        long shopV = shopFixed(c.vendorA(), 50_000);
+        long platV = platformFixed(30_000, 100);
+        coins(c.user(), 1_000);
+        long session = Long.parseLong(json(placeBody(c.user(),
+                body(c, vouchers(platV, null, c.shopA(), shopV), true, ",\"payment_method\":\"COD\""))
+                .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+        long orderA = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ? AND vendor_id = ?",
+                Long.class, session, c.vendorA());
+        long orderB = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ? AND vendor_id = ?",
+                Long.class, session, c.vendorB());
+        int coinA = jdbc.queryForObject("SELECT coin_used_count FROM orders WHERE id = ?", Integer.class, orderA);
+
+        cancelOrder(c.user(), orderA).andExpect(status().isOk());
+        assertThat(usedCount(shopV)).isZero();
+        assertThat(usedCount(platV)).isEqualTo(1);              // còn đơn B → voucher sàn chưa hoàn
+        assertThat(coinBalance(c.user())).isEqualTo(coinA);
+
+        cancelOrder(c.user(), orderB).andExpect(status().isOk());
+        assertThat(usedCount(platV)).isZero();
+        assertThat(coinBalance(c.user())).isEqualTo(1_000);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM voucher_usages WHERE checkout_session_id = ?", Long.class,
+                session)).isZero();
+        // hoàn giữ hạn lô gốc
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM coin_transactions WHERE user_id = ? AND type = 'ORDER_REFUND' "
+                + "AND expires_at IS NOT NULL", Long.class, c.user())).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void expiredSessionRestoresEverything() throws Exception {
+        Cart c = cart();
+        long shopV = shopFixed(c.vendorA(), 50_000);
+        long platV = platformFixed(30_000, 100);
+        coins(c.user(), 600);
+        placeBody(c.user(), body(c, vouchers(platV, null, c.shopA(), shopV), true,
+                ",\"payment_method\":\"VNPAY\",\"return_url\":\"http://localhost:4321/checkout/result\""))
+                .andExpect(status().isCreated());
+        assertThat(coinBalance(c.user())).isZero();
+        clock.advance(Duration.ofMinutes(16));
+        sweeper.run();
+        assertThat(usedCount(shopV)).isZero();
+        assertThat(usedCount(platV)).isZero();
+        assertThat(coinBalance(c.user())).isEqualTo(600);
+        sweeper.run();   // chạy lại không hoàn hai lần
+        assertThat(coinBalance(c.user())).isEqualTo(600);
+    }
+
+    @Test
+    void lastVoucherUseIsGrantedToExactlyOneConcurrentBuyer() throws Exception {
+        long platV = platformFixed(30_000, 1);
+        int buyers = 6;
+        List<Cart> carts = new ArrayList<>();
+        for (int i = 0; i < buyers; i++) {
+            carts.add(cart());
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(buyers);
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (Cart c : carts) {
+            Callable<Integer> job = () -> {
+                go.await();
+                return placeBody(c.user(), body(c, vouchers(platV, null, null, null), false,
+                        ",\"payment_method\":\"COD\"")).andReturn().getResponse().getStatus();
+            };
+            results.add(pool.submit(job));
+        }
+        go.countDown();
+        int ok = 0;
+        int rejected = 0;
+        for (Future<Integer> f : results) {
+            int st = f.get();
+            if (st == 201) ok++;
+            else if (st == 422) rejected++;
+        }
+        pool.shutdown();
+        assertThat(ok).isEqualTo(1);
+        assertThat(rejected).isEqualTo(buyers - 1);
+        assertThat(usedCount(platV)).isEqualTo(1);
+    }
+
+    @Test
+    void pickerListsShopVouchersWithReasons() throws Exception {
+        Cart c = cart();
+        long ok = shopFixed(c.vendorA(), 20_000);
+        long far = voucher("SHOP", c.vendorA(), "FIXED_AMOUNT", 90_000, null, 900_000, 100, 1, "VENDOR");
+        picker(c.user(), "{\"cart_item_ids\":" + ids(c.lineA(), c.lineB()) + ",\"scope\":\"SHOP\",\"shop_id\":"
+                + c.shopA() + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.voucher.id == %d)].is_eligible".formatted(ok)).value(true))
+                .andExpect(jsonPath("$.data[?(@.voucher.id == %d)].estimated_discount".formatted(ok)).value(20_000))
+                .andExpect(jsonPath("$.data[?(@.voucher.id == %d)].ineligible_reason".formatted(far))
+                        .value("MIN_ORDER_NOT_MET"));
+        String code = jdbc.queryForObject("SELECT code FROM vouchers WHERE id = ?", String.class, ok);
+        picker(c.user(), "{\"cart_item_ids\":" + ids(c.lineA()) + ",\"code\":\"" + code.toLowerCase() + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
+        picker(c.user(), "{\"cart_item_ids\":" + ids(c.lineA()) + ",\"code\":\"KHONGCOMA\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("GNE-VCH-4041"));
+    }
+}

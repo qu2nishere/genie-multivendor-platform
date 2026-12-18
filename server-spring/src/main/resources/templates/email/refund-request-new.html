@@ -1,0 +1,25 @@
+<!doctype html>
+<!--/*
+  REFUND_REQUEST_NEW — shop nhận yêu cầu trả hàng / hoàn tiền mới, hạn phản hồi 48 giờ (UC-SUP-01, 02; plan 2026-12-06 C11 D7).
+  Biến: name, storeName, code (mã yêu cầu), orderCode, amount, deadline, requestUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('New return request ' + ${code}) : ('Yêu cầu trả hàng mới ' + ${code}),
+                   ${lang == 'en'} ? ('Respond before ' + ${deadline} + '.') : ('Phản hồi trước ' + ${deadline} + '.'),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;">
+    <th:block th:if="${en}">A customer has requested a return / refund for an order of <b th:text="${storeName}">TechZone</b>. Please respond within 48 hours — after the deadline the request is approved automatically.</th:block>
+    <th:block th:unless="${en}">Khách hàng vừa gửi yêu cầu trả hàng / hoàn tiền cho một đơn của shop <b th:text="${storeName}">TechZone</b>. Vui lòng phản hồi trong 48 giờ — quá hạn hệ thống sẽ tự đồng ý yêu cầu.</th:block>
+  </p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Request' : 'Mã yêu cầu', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${orderCode})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Requested refund' : 'Số tiền yêu cầu hoàn', ${amount})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Respond before' : 'Hạn phản hồi', ${deadline})}"></tr>
+  </table>
+  <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'Review the request' : 'Xem yêu cầu')}"></table>
+</th:block>
+</body>
+</html>

@@ -12,9 +12,12 @@ dependencies = [
     "minio>=7.2",
     "numpy>=1.26",
     "opencv-python-headless>=4.10",
+    "zxing-cpp>=2.2",           # đọc QR CCCD trên ảnh điện thoại thật (OpenCV làm dự phòng)
     "onnxruntime>=1.19",
-    "transformers>=4.45",       # tokenizer PhoBERT
-    "python-json-logger>=2.0",
+    "transformers>=4.45",       # tokenizer PhoBERT (PhobertTokenizer thuần Python — không cần torch)
+    "underthesea>=9.5,<10",     # tách từ tiếng Việt trước PhoBERT (plan cảm xúc đánh giá D1 — Python thuần, không Java)
+    "python-json-logger>=2.0",  # MRZ dùng binary tesseract-ocr của hệ thống (Y-D2) qua stdin — không thư viện Python
+    "pillow>=10.4",             # giải mã ảnh + sửa hướng EXIF (core/images.py)
 ]
 
 [project.optional-dependencies]
@@ -22,6 +25,12 @@ dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "ruff>=0.7",
+    "respx>=0.21",
+    "qrcode>=7.4",              # dựng thẻ mẫu cho test (N10)
+]
+eval = [
+    "pandas>=2.2",              # scripts/eval_sentiment.py tải tập kiểm thử công khai (plan cảm xúc đánh giá D8)
+    "pyarrow>=17",
 ]
 
 [build-system]
@@ -40,3 +49,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = ["models: cần models/*.onnx (scripts/fetch-models.sh) — tự bỏ qua khi thiếu"]

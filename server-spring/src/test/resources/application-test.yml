@@ -1,0 +1,43 @@
+# Profile test cho *IT dùng IntegrationTestBase (PostgreSQL + Redis Testcontainers — địa chỉ nạp ở @DynamicPropertySource)
+spring:
+  flyway:
+    placeholders:
+      bootstrap_admin_email: bootstrap@genie.test
+      bootstrap_admin_password_hash: '$argon2id$v=19$m=19456,t=2,p=1$ZebNGoJ3c4LESBr+rpyuLQ$9pb9gk4E8gkfmpVrHDFU7QHxJBsSLf1b8ysu6AWoH4M'    # mật khẩu Genie@123
+      seed_demo: true                            # có sẵn tài khoản mẫu R__seed_demo.sql cho test đăng nhập
+  mail:
+    host: localhost
+    port: 3025                                   # không dùng — FakeEmailSender thay SMTP
+
+genie:
+  version: test
+  seed:
+    demo-data: false                             # test tự dựng dữ liệu (TestDataBuilder); SeedDataIT tự nạp db/seed
+  security:
+    jwt-secret: test-secret-0123456789-test-secret-0123456789
+    internal-token: test-internal-token
+    otp-pepper: test-otp-pepper
+    wallet-hmac-secret: test-wallet-secret       # băm số dư ví shop / Điểm (CoinBalanceHasher)
+    kyc-aes-key: dGVzdC1reWMtYWVzLWtleS0zMi1ieXRlcy0wMDAwMDA=   # base64 32 byte — mã hóa giấy tờ KYC (AesGcmCipher)
+    cookie-secure: false
+    cors-origins: http://localhost:4321
+  scheduling:
+    enabled: false
+  payment:
+    mode: stub                                   # trang giả lập VNPay + giả lập SePay (plan C3 D3)
+    api-base-url: http://localhost:8080
+    vnpay:
+      tmn-code: TESTTMN
+      hash-secret: test-vnpay-secret
+      return-url: http://localhost:8080/api/v1/payments/vnpay/return
+    sepay:
+      api-key: test-sepay-key
+      account-number: "0001234567890"
+  ai-worker:
+    mode: stub                                   # test thay client bằng FakeKycVerificationClient / FakeSentimentClient (@Primary)
+  sentiment:
+    retry-delays: PT0.01S,PT0.01S,PT0.01S        # thử lại gửi PhoBERT không chờ 2 / 8 / 30 giây (plan C7 D16)
+
+logging:
+  level:
+    com.genie: INFO

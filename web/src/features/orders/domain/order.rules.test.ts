@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import {
+  allowedActions,
+  countByGroup,
+  groupOrders,
+  statusGroupOf,
+  statusTone,
+  stepOf,
+  sumOrders,
+  timelineOf,
+} from './order.rules';
+import type { OrderSummary } from './order.types';
+
+const o = (over: Partial<OrderSummary> = {}): OrderSummary => ({
+  id: 1,
+  code: 'TR-20260608-000001',
+  sessionId: null,
+  status: 'DELIVERING',
+  paymentMethod: 'VNPAY',
+  shop: { id: 1, name: 'TechZone', authentic: true },
+  items: [],
+  subtotal: 100,
+  shippingFee: 10,
+  discountTotal: 5,
+  grandTotal: 105,
+  paymentExpiresAt: null,
+  deliveredAt: null,
+  reviewed: false,
+  actions: [],
+  ...over,
+});
+
+describe('order.rules', () => {
+  it('ánh xạ tab theo 16.3', () => {
+    expect(statusGroupOf(o({ status: 'PENDING_PAYMENT' }))).toBe('TO_PAY');
+    expect(statusGroupOf(o({ status: 'PREPARING' }))).toBe('SHIPPING');
+    expect(statusGroupOf(o({ status: 'DELIVERED' }))).toBe('TO_RECEIVE');
+    expect(
+      statusGroupOf(o({ status: 'PAID', paymentMethod: 'COD', deliveredAt: '2026-06-01' })),
+    ).toBe('TO_RECEIVE');
+    expect(statusGroupOf(o({ status: 'PAID' }))).toBe('SHIPPING');
+    expect(statusGroupOf(o({ status: 'REFUNDED' }))).toBe('RETURN');
+    expect(statusGroupOf(o({ status: 'AUTO_CANCELLED' }))).toBe('CANCELLED');
+    const c = countByGroup([o(), o({ status: 'COMPLETED' }), o({ status: 'CANCELLED' })]);
+    expect(c).toMatchObject({ SHIPPING: 1, COMPLETED: 1, CANCELLED: 1, TO_PAY: 0 });
+  });
+
+  it('bước tiến trình và tông màu', () => {
+    expect(stepOf('PENDING_PAYMENT')).toBe(0);
+    expect(stepOf('DELIVERING')).toBe(4);
+    expect(stepOf('COMPLETED')).toBe(6);
+    expect(stepOf('RETURN_REQUESTED')).toBe(5);
+    expect(statusTone('PREPARING')).toBe('PENDING');
+    expect(statusTone('REFUNDED')).toBe('PENDING');
+    expect(statusTone('DELIVERING')).toBe('SHIPPED');
+    expect(statusTone('AUTO_CANCELLED')).toBe('CANCELLED');
+  });
+
+  it('nút hợp lệ theo trạng thái', () => {
+    const a = (over: Partial<Parameters<typeof allowedActions>[0]>) =>
+      allowedActions({
+        status: 'PAID',
+        paymentMethod: 'VNPAY',
+        deliveredAt: null,
+        reviewed: false,
+        ...over,
+      });
+    expect(a({ status: 'PENDING_PAYMENT' })).toEqual(['PAY', 'CANCEL']);
+    expect(a({ status: 'PENDING_PAYMENT', paymentMethod: 'COD' })).toEqual([
+      'TRACK',
+      'CHAT',
+      'CANCEL',
+    ]);
+    expect(a({ status: 'PREPARING' })).toContain('CANCEL');
+    expect(a({ status: 'READY_FOR_PICKUP' })).not.toContain('CANCEL');
+    expect(a({ status: 'DELIVERED' })).toEqual([
+      'CONFIRM_RECEIPT',
+      'REQUEST_RETURN',
+      'TRACK',
+      'CHAT',
+    ]);
+    expect(a({ status: 'DELIVERED', returnWindowClosed: true })).not.toContain('REQUEST_RETURN');
+    expect(a({ status: 'COMPLETED' })).toEqual(['REVIEW', 'BUY_AGAIN', 'CHAT']);
+    expect(a({ status: 'COMPLETED', reviewed: true })).toEqual(['BUY_AGAIN', 'CHAT']);
+    expect(a({ status: 'RETURN_REQUESTED' })).toEqual(['VIEW_RETURN', 'CHAT']);
+    expect(a({ status: 'CANCELLED' })).toEqual(['BUY_AGAIN', 'CHAT']);
+  });
+
+  it('nút hợp lệ khớp bảng OrderActions của server (plan C5 mục 3.2)', () => {
+    const a = (over: Partial<Parameters<typeof allowedActions>[0]>) =>
+      allowedActions({
+        status: 'PAID',
+        paymentMethod: 'VNPAY',
+        deliveredAt: null,
+        reviewed: false,
+        ...over,
+      });
+    // đã có vận đơn → hết hủy
+    expect(a({ status: 'PREPARING', hasShipment: true })).toEqual(['TRACK', 'CHAT']);
+    expect(a({ status: 'PENDING_PAYMENT', paymentMethod: 'COD', hasShipment: true })).toEqual([
+      'TRACK',
+      'CHAT',
+    ]);
+    // COD đã xác nhận, chờ đối soát
+    expect(
+      a({
+        status: 'DELIVERED',
+        paymentMethod: 'COD',
+        deliveredAt: '2026-06-01T10:00:00+07:00',
+        customerConfirmedAt: '2026-06-01T12:00:00+07:00',
+      }),
+    ).toEqual(['REQUEST_RETURN', 'TRACK', 'CHAT']);
+    // COD đã đối soát (PAID + đã giao)
+    expect(
+      a({ status: 'PAID', paymentMethod: 'COD', deliveredAt: '2026-06-01T10:00:00+07:00' }),
+    ).toEqual(['CONFIRM_RECEIPT', 'REQUEST_RETURN', 'TRACK', 'CHAT']);
+    // có yêu cầu trả hàng đang mở
+    expect(a({ status: 'DELIVERED', openRefund: true })).toEqual(['VIEW_RETURN', 'TRACK', 'CHAT']);
+    expect(a({ status: 'RETURNING', hasRefund: false })).toEqual(['TRACK', 'CHAT']);
+  });
+
+  it('dòng hành trình: vận đơn (đã trộn) hoặc mốc của đơn, mới nhất trước', () => {
+    const ev = (status: string, at: string, source: 'ORDER' | 'CARRIER' = 'ORDER') => ({
+      status,
+      source,
+      description: null,
+      location: null,
+      occurredAt: at,
+    });
+    const milestones = [
+      ev('PLACED', '2026-06-01T08:00:00+07:00'),
+      ev('PAID', '2026-06-01T09:00:00+07:00'),
+    ];
+    expect(timelineOf({ shipment: null, milestones }).map((e) => e.status)).toEqual([
+      'PAID',
+      'PLACED',
+    ]);
+    const shipment = {
+      events: [ev('PICKED_UP', '2026-06-02T03:00:00Z', 'CARRIER'), ...milestones],
+    };
+    expect(timelineOf({ shipment, milestones }).map((e) => e.status)).toEqual([
+      'PICKED_UP',
+      'PAID',
+      'PLACED',
+    ]);
+  });
+
+  it('gộp nhóm đơn cùng phiên chờ thanh toán', () => {
+    const rows = groupOrders([
+      o({ id: 1 }),
+      o({ id: 2, sessionId: 9, status: 'PENDING_PAYMENT' }),
+      o({ id: 3, sessionId: 9, status: 'PENDING_PAYMENT' }),
+      o({ id: 4, sessionId: 9, status: 'PENDING_PAYMENT', paymentMethod: 'COD' }),
+      o({ id: 5, sessionId: 7, status: 'CANCELLED' }),
+    ]);
+    expect(rows.map((r) => r.kind)).toEqual(['single', 'group', 'single', 'single']);
+    const g = rows[1];
+    expect(g.kind === 'group' && g.orders.map((x) => x.id)).toEqual([2, 3]);
+    expect(sumOrders([o(), o()], 'grandTotal')).toBe(210);
+  });
+});

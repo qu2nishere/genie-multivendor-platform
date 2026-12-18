@@ -1,0 +1,28 @@
+<!doctype html>
+<!--/*
+  WITHDRAWAL_COMPLETED — lệnh rút tiền của shop (UC-ADM-04, UC-ADM-05; plan 2026-12-06 C11 D7). Số tài khoản luôn che giữa (N5).
+  Biến: name, storeName, code (TRWD…), amount, bankName, accountMasked, reason, bankReference, completedAt, walletUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Withdrawal ' + ${code} + ' completed') : ('Lệnh rút tiền ' + ${code} + ' đã hoàn tất'),
+                   ${lang == 'en'} ? 'The money has been sent to your account.' : 'Tiền đã được chuyển tới tài khoản của bạn.',
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;">
+    <th:block th:if="${en}">Your withdrawal is complete — the money has been transferred to your payout account.</th:block>
+    <th:block th:unless="${en}">Lệnh rút tiền đã hoàn tất — tiền đã được chuyển tới tài khoản nhận tiền của shop.</th:block>
+  </p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Shop' : 'Shop', ${storeName})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Withdrawal' : 'Mã lệnh rút', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Amount' : 'Số tiền', ${amount})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Receiving account' : 'Tài khoản nhận', ${bankName} + ' · ' + ${accountMasked})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Bank reference' : 'Mã giao dịch ngân hàng', ${bankReference})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Completed at' : 'Thời điểm chuyển', ${completedAt})}"></tr>
+  </table>
+
+  <table th:replace="~{email/fragments/blocks :: button(${walletUrl}, ${en} ? 'Open shop wallet' : 'Xem ví shop')}"></table>
+</th:block>
+</body>
+</html>

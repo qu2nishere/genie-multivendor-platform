@@ -1,7 +1,4741 @@
 {
+  "_meta": {
+    "convention": "Keys: <feature>.<screen>.<meaning> (TS 11). Shared: common.action.*, common.state.*, common.label.*; API errors: errors.GNE-*; page chrome: layout.*. Every key added to vi.json must also be added to en.json (scripts/check-i18n.mjs)."
+  },
   "common": {
     "app_name": "Genie",
     "points": "Genie Points",
-    "authentic": "Authentic"
+    "points_short": "Points",
+    "authentic": "Authentic",
+    "authentic_shops": "Authentic Shops",
+    "action": {
+      "all": "All",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "close": "Close",
+      "confirm": "Confirm",
+      "add": "Add",
+      "detail": "Details",
+      "back": "Back",
+      "next": "Continue",
+      "submit": "Submit",
+      "search": "Search",
+      "apply": "Apply",
+      "reset": "Reset",
+      "retry": "Try again",
+      "view_all": "View all",
+      "view_more": "See more",
+      "copy": "Copy",
+      "copied": "Copied",
+      "show": "Show",
+      "hide": "Hide",
+      "select_all": "Select all",
+      "upload": "Upload",
+      "download": "Download",
+      "export_csv": "Export CSV",
+      "send": "Send",
+      "share": "Share",
+      "follow": "Follow",
+      "following": "Following",
+      "chat": "Chat",
+      "login": "Sign in",
+      "register": "Sign up",
+      "logout": "Sign out"
+    },
+    "state": {
+      "loading": "Loading...",
+      "saving": "Saving...",
+      "empty": "Nothing here yet",
+      "error": "Something went wrong",
+      "no_results": "No matching results",
+      "out_of_stock": "Out of stock",
+      "preorder": "Pre-order",
+      "required": "Required",
+      "optional": "Optional"
+    },
+    "label": {
+      "page": "Page {page}",
+      "prev_page": "Previous page",
+      "next_page": "Next page",
+      "sold": "{count} sold",
+      "free_ship": "Free shipping",
+      "quantity": "Quantity",
+      "price": "Price",
+      "total": "Total",
+      "skip_to_content": "Skip to main content"
+    },
+    "placeholder": {
+      "person_name": "John Smith"
+    }
+  },
+  "errors": {
+    "unknown": "Something went wrong, please try again.",
+    "network": "Can't reach the server. Check your connection and try again.",
+    "timeout": "The server took too long to respond. Please try again.",
+    "not_found": "We couldn't find what you were looking for.",
+    "GNE-SEC-4010": "Your session has expired. Please sign in again.",
+    "GNE-SEC-4030": "You don't have permission to do this.",
+    "GNE-SEC-4031": "This permission can't be granted (role management is Admin-only).",
+    "GNE-VAL-4220": "Some fields are invalid. Please check the highlighted fields.",
+    "GNE-INV-4090": "This item just sold out. Your cart has been refreshed.",
+    "GNE-INV-4091": "Flash Sale slots are gone; you can still buy at the regular price.",
+    "GNE-INV-4093": "The 15-minute hold has expired. Please check your cart again.",
+    "GNE-INV-4094": "The quantity exceeds available stock.",
+    "GNE-ORD-4041": "Order not found.",
+    "GNE-ORD-4092": "This order is already being processed and can't be cancelled.",
+    "GNE-ORD-4093": "The shop is on a break or has rejected the order.",
+    "GNE-ORD-4094": "You can't buy products from your own shop.",
+    "GNE-ORD-4095": "The order hasn't been delivered yet, so it can't be marked as received.",
+    "GNE-WAL-4001": "Your available balance isn't enough for this withdrawal.",
+    "GNE-WAL-4032": "The payout account hasn't been verified as yours.",
+    "GNE-WAL-4091": "A withdrawal is pending, so the payout account can't be removed.",
+    "GNE-WAL-4041": "Withdrawal not found.",
+    "GNE-WAL-4092": "The shop isn't verified yet, so the payout can't be approved.",
+    "GNE-WAL-4093": "The shop already has a withdrawal waiting. Please wait until it is processed.",
+    "GNE-WAL-4094": "This withdrawal is no longer at a step that allows this action. Please reload the page.",
+    "GNE-WAL-4095": "The wallet is locked for review. Please contact support.",
+    "GNE-WAL-4221": "The minimum withdrawal is 100,000₫.",
+    "GNE-WAL-4222": "The account holder name doesn't match the ID card.",
+    "GNE-RAT-4290": "Too many attempts. Please try again in a moment.",
+    "GNE-AUTH-4001": "The social sign-in session is invalid. Please try again.",
+    "GNE-AUTH-4011": "Incorrect account or password.",
+    "GNE-AUTH-4012": "Incorrect account or password.",
+    "GNE-AUTH-4031": "This account is suspended.",
+    "GNE-AUTH-4032": "The Google account email isn't verified.",
+    "GNE-AUTH-4033": "This account can't continue with {provider} right now. Please choose another account or try signing in with your password.",
+    "GNE-AUTH-4091": "This email is already registered. Sign in or reset your password.",
+    "GNE-AUTH-4098": "The Google account you chose uses a different email from your Genie account. Please choose the Google account with the same email.",
+    "GNE-AUTH-4092": "This social account is linked to another user, or your account already links another social account.",
+    "GNE-AUTH-4093": "You can't remove the account's only sign-in method.",
+    "GNE-AUTH-4094": "The new email belongs to another account.",
+    "GNE-AUTH-4101": "The code has expired. Please request a new one.",
+    "GNE-AUTH-4102": "The password reset link has expired.",
+    "GNE-AUTH-4103": "The staff invitation has expired.",
+    "GNE-AUTH-4221": "Too many wrong codes. Please request a new one.",
+    "GNE-AUTH-4222": "Incorrect code. {remaining_attempts} attempts left.",
+    "GNE-AUTH-4223": "The new password can't match a recent password.",
+    "GNE-AUTH-4230": "Sign-in is locked for 15 minutes after 5 wrong passwords.",
+    "GNE-PAY-4021": "The payment was declined. Try again or choose COD.",
+    "GNE-PAY-4041": "Payment session not found.",
+    "GNE-PAY-4092": "This transaction was already processed.",
+    "GNE-PAY-4093": "The escrow was already released or refunded.",
+    "GNE-PAY-4094": "This session is no longer awaiting payment — please check your order.",
+    "GNE-VCH-4041": "This voucher code doesn't exist or has expired.",
+    "GNE-VCH-4091": "You've already saved this voucher.",
+    "GNE-VCH-4092": "This voucher code already exists.",
+    "GNE-VCH-4093": "This voucher has been used and can't be deleted.",
+    "GNE-VCH-4094": "This voucher cannot be changed or deleted in its current state.",
+    "GNE-VCH-4221": "This voucher can't be applied to this order.",
+    "GNE-USR-4091": "You have orders in progress, so the account can't be deleted yet.",
+    "GNE-USR-4092": "The default address can't be deleted.",
+    "GNE-USR-4093": "This address is already in your address book.",
+    "GNE-CAT-4041": "This category doesn't exist or is hidden.",
+    "GNE-CAT-4042": "This product is no longer available.",
+    "GNE-CAT-4091": "A category with this name or slug already exists.",
+    "GNE-CAT-4092": "This category still has products or subcategories.",
+    "GNE-CAT-4093": "This product is locked by the platform.",
+    "GNE-CAT-4094": "This product still has orders in progress.",
+    "GNE-CAT-4095": "This attribute code already exists in the category.",
+    "GNE-CAT-4096": "This product is awaiting review. You can only view it until the result is in.",
+    "GNE-CAT-4097": "This action is not allowed in the current status.",
+    "GNE-CAT-4221": "You already have 5 category proposals awaiting review.",
+    "GNE-CAT-4222": "This category requires proof documents.",
+    "GNE-CAT-4223": "Required category specifications are missing.",
+    "GNE-CAT-4224": "Your shop has no pickup address yet — go to Settings › Pickup address (GHN) before submitting.",
+    "GNE-PRO-4091": "You've already checked in today.",
+    "GNE-PRO-4092": "This voucher is already in your voucher wallet (or you have used up its uses).",
+    "GNE-PRO-4221": "Flash Sale price must be at least 15% lower with a valid number of slots.",
+    "GNE-PRO-4222": "You don't have enough Points.",
+    "GNE-PRO-4223": "Too many products or the Flash Sale registration has closed.",
+    "GNE-PRO-4224": "No approved products to schedule for the Flash Sale.",
+    "GNE-SUP-4041": "Return request not found.",
+    "GNE-SUP-4091": "Additional evidence has already been requested once.",
+    "GNE-SUP-4092": "The 7-day window has passed or a return is already open.",
+    "GNE-SUP-4093": "This return request is not at a step that allows this action.",
+    "GNE-SUP-4221": "Photo or video evidence is required.",
+    "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
+    "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
+    "GNE-SOC-4091": "You've already reviewed this item.",
+    "GNE-SOC-4092": "The order isn't complete yet, so it can't be reviewed.",
+    "GNE-SOC-4093": "You've already reported this review.",
+    "GNE-SOC-4094": "The shop has already replied to this review.",
+    "GNE-SOC-4095": "You cannot follow your own shop.",
+    "GNE-SOC-4096": "You cannot message your own shop.",
+    "GNE-SOC-4221": "Replies can't contain phone numbers.",
+    "GNE-VND-4031": "The shop isn't verified (KYC) yet.",
+    "GNE-VND-4041": "This shop doesn't exist or is no longer active.",
+    "GNE-VND-4091": "The shop name can be changed once every 30 days.",
+    "GNE-VND-4092": "Orders are still awaiting handover, so break mode can't be turned on.",
+    "GNE-VND-4093": "This account already has a shop.",
+    "GNE-VND-4094": "This shop name is taken.",
+    "GNE-VND-4095": "The KYC file is being processed or already approved.",
+    "GNE-VND-4096": "You've already asked staff to review the KYC file.",
+    "GNE-VND-4221": "Turn on at least one carrier.",
+    "GNE-VND-4222": "Auto-reply needs a message.",
+    "GNE-VND-4223": "The KYC file is missing documents.",
+    "GNE-VND-4224": "The reopening date must be within the next 30 days.",
+    "GNE-LOG-4091": "This order already has a waybill.",
+    "GNE-LOG-4092": "No carrier serves this route.",
+    "GNE-LOG-4221": "The COD statement doesn't balance.",
+    "GNE-LOG-5021": "The carrier failed to create the waybill. Please try again.",
+    "GNE-LOG-5022": "GHN failed to sync the pickup address. Please try again.",
+    "GNE-BNR-4091": "Banners that are live or scheduled cannot be deleted — turn the banner off first.",
+    "GNE-BNR-4221": "This position already has 8 active banners.",
+    "GNE-BNR-4222": "Banner links must point to the platform's domain.",
+    "GNE-NOT-4091": "This notification has been sent and can't be edited.",
+    "GNE-NOT-4221": "The recipient list is empty or has unknown emails.",
+    "GNE-ADM-4091": "This staff email is already in use.",
+    "GNE-ADM-4092": "You cannot do this on your own account or on the last administrator.",
+    "GNE-ADM-4093": "This staff member has already activated their account; no need to resend the invitation.",
+    "GNE-ADM-4221": "This email domain is not allowed for staff accounts.",
+    "GNE-SYS-5030": "The system is busy. Please try again shortly.",
+    "GNE-DB-5002": "The system is busy. Please try again in a few seconds.",
+    "GNE-MINIO-5003": "The upload link expired. Please upload again.",
+    "GNE-CMP-4041": "This campaign doesn't exist or has ended.",
+    "GNE-ORD-4031": "Staff / admin accounts cannot place orders — please use a personal customer account.",
+    "GNE-PRO-4093": "You have already bought the Flash Sale slot for this product.",
+    "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
+    "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
+    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order."
+  },
+  "ui": {
+    "close": "Close",
+    "remove": "Remove",
+    "required_mark": "required",
+    "qty": {
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "label": "Quantity"
+    },
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password",
+      "strength": {
+        "0": "Very weak",
+        "1": "Weak",
+        "2": "Fair",
+        "3": "Strong",
+        "4": "Very strong"
+      },
+      "match": "Passwords match",
+      "mismatch": "Passwords don't match",
+      "issue": {
+        "length": "Use at least 8 characters",
+        "upper": "Add at least 1 uppercase letter",
+        "lower": "Add at least 1 lowercase letter",
+        "digit": "Add at least 1 number",
+        "special": "Add at least 1 special character"
+      }
+    },
+    "select": {
+      "placeholder": "Select..."
+    },
+    "status": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "SHIPPED": "Shipping",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "ERROR": "Error",
+      "VERIFIED": "Verified",
+      "REJECTED": "Rejected",
+      "HELD": "Held",
+      "AVAILABLE": "Available"
+    },
+    "char_count": "{count}/{max}",
+    "otp": {
+      "group": "{length}-digit verification code",
+      "digit": "Digit {n}"
+    },
+    "countdown": {
+      "ends_in": "Ends in",
+      "ends_midnight": "Ends at midnight today"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "price": {
+      "original": "original price"
+    },
+    "rating": {
+      "value": "Rated {value} out of 5",
+      "choose": "Choose a rating",
+      "stars": "{n} stars"
+    },
+    "seal": {
+      "label": "Verified seal of {name}"
+    },
+    "voucher": {
+      "kind": {
+        "platform": "Genie",
+        "shop": "Shop",
+        "freeship": "Free ship"
+      },
+      "ticket": {
+        "platform": "Genie voucher",
+        "shop": "Shop voucher",
+        "freeship": "Free shipping"
+      },
+      "save": "Save",
+      "save_aria": "Save voucher {label}",
+      "saved_aria": "{label} saved to your Voucher wallet",
+      "saved_title": "Saved to your Voucher wallet"
+    },
+    "qr": {
+      "mock": "Simulated QR code"
+    },
+    "flash": {
+      "progress": "Flash Sale progress",
+      "sold": "{sold}/{total} sold",
+      "sold_out": "Sold out"
+    },
+    "wishlist": {
+      "add": "Add to wishlist",
+      "remove": "Remove from wishlist"
+    },
+    "dash": {
+      "no_data": "No data to compare yet",
+      "no_data_against": "No data {against} yet",
+      "waiting": "{count} tasks waiting for you",
+      "no_backlog": "Nothing waiting",
+      "moving": "{count} orders in progress",
+      "outcomes": "How finished orders ended",
+      "chart_aria": "{name}. Peak {max} on {at}. Use the arrow keys to read each point.",
+      "as_table": "View as table",
+      "point": "Point"
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb"
+    },
+    "media": {
+      "drop": "Drag & drop or click to upload",
+      "remove": "Remove file {name}",
+      "too_many": "Up to {max} files",
+      "type": "{name}: unsupported format",
+      "size": "{name}: max {mb} MB",
+      "failed": "Could not upload {name}, please try again"
+    },
+    "pager": {
+      "showing": "Showing {from} - {to} of {total} {unit}",
+      "prev": "Previous",
+      "next": "Next",
+      "page": "Page {page} / {pages}"
+    }
+  },
+  "layout": {
+    "header": {
+      "home": "Genie — Home",
+      "sell": "Sell",
+      "language": "Language",
+      "help": "Help",
+      "notifications": "Notifications",
+      "notifications_unread": "Notifications, {count} unread",
+      "cart": "Cart",
+      "cart_count": "Cart, {count} items",
+      "categories": "Categories",
+      "all_categories": "All categories",
+      "theme": "Theme",
+      "internal_no_buy": "Staff / admin accounts can only browse the store — no cart or orders. Please shop with a personal customer account."
+    },
+    "notfound": {
+      "title": "Page not found",
+      "text": "The page you're looking for may have been removed, moved, or never existed.",
+      "home": "Back to home",
+      "search": "Search products"
+    },
+    "auth": {
+      "brand_label": "Genie's promise",
+      "promise_1": "You receive it,",
+      "promise_2": "then the shop gets paid.",
+      "lead": "Every shop is identity-verified. Genie holds your money until you receive your order.",
+      "hold": {
+        "title": "Money held until delivery",
+        "text": "The shop is paid only after you confirm you've received it."
+      },
+      "return": {
+        "title": "7-day returns",
+        "text": "Faulty or not-as-described items are refunded."
+      },
+      "freeship": {
+        "title": "Free shipping",
+        "text": "Apply a free-shipping code right at checkout."
+      }
+    },
+    "footer": {
+      "tagline": "A multi-seller marketplace that holds your money until you receive your order, with 7-day returns.",
+      "selling": "Selling",
+      "become_seller": "Become a seller",
+      "seller_center": "Seller Center",
+      "app_soon": "Mobile app (coming soon)",
+      "legal": "© 2026 Genie (working name). Student project prototype with sample data. Prices in VND (₫)."
+    },
+    "nav": {
+      "home": "Home"
+    }
+  },
+  "notifications": {
+    "panel": {
+      "title": "Notifications",
+      "mark_all": "Mark all as read",
+      "empty": "No notifications yet",
+      "see_all": "See all notifications"
+    },
+    "page": {
+      "unread": "You have {count} unread notification(s)",
+      "all_read": "You're all caught up",
+      "mark_all": "Mark all as read",
+      "empty": "No notifications in this tab",
+      "more": "Load more",
+      "detail": "Notification details",
+      "new": "Unread",
+      "tab": {
+        "all": "All",
+        "order": "Orders",
+        "promo": "Promotions",
+        "system": "System",
+        "chat": "Chat"
+      }
+    }
+  },
+  "cart": {
+    "merge": {
+      "done": "Merged {count} item(s) from your guest cart into your account",
+      "skipped": "{count} item(s) no longer available (sold out, shop on vacation…) were skipped",
+      "adjusted": "{count} item(s) were reduced to the available stock"
+    },
+    "mini": {
+      "empty_title": "Your cart is empty",
+      "empty_text": "Add products to your cart to keep shopping",
+      "recent": "Recently added",
+      "more": "{count} more items in your cart",
+      "view": "View cart"
+    },
+    "add": {
+      "added": "Added to cart",
+      "guest_full": "Your cart already has 50 items. Log in to add more."
+    },
+    "page": {
+      "title": "Cart",
+      "meta_description": "Your multi-shop cart on Genie: each shop ships as its own order, and Genie holds your money until you receive it.",
+      "count": "({count} items)",
+      "empty_title": "Your cart is empty",
+      "empty_text": "Discover millions of products at the best prices.",
+      "continue": "Continue shopping",
+      "guest_notice": "You are viewing a temporary cart saved in this browser. Log in to check out — it will be merged into your account."
+    },
+    "group": {
+      "select_all": "Select all items from {shop}",
+      "separate": "Separate order",
+      "ship_free": "Free shipping by shop",
+      "ship_fee": "Shipping {fee}",
+      "subtotal": "Subtotal ({count}):",
+      "voucher": "Add shop voucher"
+    },
+    "line": {
+      "select": "Select {title}",
+      "variant": "Variant: {variant}",
+      "price_up": "Price went up since you added it",
+      "price_down": "Price went down since you added it",
+      "price_at_add": "Price when added",
+      "qty": "Quantity of {title}",
+      "remove": "Remove {title}",
+      "unavailable": {
+        "OUT_OF_STOCK": "Out of stock",
+        "SHOP_ON_VACATION": "Shop is on vacation",
+        "PRODUCT_UNAVAILABLE": "No longer available",
+        "FLASH_SALE_SOLD_OUT": "Flash Sale sold out"
+      }
+    },
+    "confirm": {
+      "remove_title": "Remove item",
+      "remove_one": "Are you sure you want to remove this item from your cart?",
+      "remove_zero": "Do you want to remove this item from your cart?",
+      "remove_many": "Are you sure you want to remove the {count} selected items from your cart?",
+      "over_title": "Quantity limit reached",
+      "over_text": "Only {stock} left in stock.",
+      "ok": "OK"
+    },
+    "bar": {
+      "select_all": "Select all ({count})",
+      "remove_selected": "Remove {count} items",
+      "hold": "Genie holds {amount} until you receive your order",
+      "hold_short": "Genie holds your money until you receive your order",
+      "orders": "{orders} orders",
+      "info": "{orders} orders · incl. {ship} shipping",
+      "info_discount": " · {amount} off",
+      "total": "Total",
+      "total_count": "({count} items):",
+      "checkout": "Check out ({count})",
+      "voucher": "Genie voucher",
+      "freeship": "+ Free shipping",
+      "points": "Use {points} Points",
+      "points_toggle": "Use Genie Points for a discount"
+    },
+    "variant": {
+      "title": "Choose variant",
+      "stock": "Stock: {stock}",
+      "back": "Back",
+      "confirm": "Confirm"
+    },
+    "picker": {
+      "platform_title": "Choose a Genie voucher",
+      "shop_title": "Choose a shop voucher"
+    }
+  },
+  "auth": {
+    "prompt": {
+      "title": "Please sign in",
+      "text": "You need to sign in to use this feature.",
+      "later": "Later"
+    },
+    "menu": {
+      "label": "Account",
+      "profile": "My account",
+      "orders": "My orders",
+      "seller": "Seller Center",
+      "switch": "Switch to Seller Center",
+      "admin": "Admin portal",
+      "admin_switch": "Switch to Admin Console",
+      "logout_confirm": "Are you sure you want to sign out of {name}?"
+    },
+    "meta": {
+      "description": "Log in or create a Genie account — the marketplace that holds your money until you receive your order."
+    },
+    "err": {
+      "email_required": "Enter your email",
+      "email_invalid": "Invalid email address",
+      "password_required": "Enter your password",
+      "name_required": "Enter your full name",
+      "name_long": "Full name can be at most 100 characters",
+      "phone_invalid": "Invalid phone number",
+      "agree": "You need to accept the Terms of Service and Privacy Policy"
+    },
+    "field": {
+      "email": "Email",
+      "email_ph": "e.g. you@email.com",
+      "password": "Password",
+      "password_ph": "Your password",
+      "password_rule": "8+ characters with upper, lower, digit and symbol",
+      "password_min": "At least 8 characters",
+      "name": "Full name",
+      "name_ph": "Nguyen Van A",
+      "phone": "Phone number",
+      "phone_ph": "0901 234 567",
+      "confirm": "Confirm password",
+      "confirm_ph": "Re-enter password",
+      "new_password": "New password",
+      "confirm_new": "Confirm new password"
+    },
+    "login": {
+      "title": "Log in",
+      "lead_password": "Log in with your email and password.",
+      "lead_otp": "Enter your email to receive an OTP.",
+      "mode": "Login method",
+      "mode_password": "Password",
+      "mode_otp": "OTP code",
+      "submit": "Log in",
+      "send_otp": "Send OTP",
+      "remaining": "{n} attempts left.",
+      "demo": "Demo: password {password}",
+      "forgot": "Forgot password?",
+      "or": "OR",
+      "no_account": "No account yet?",
+      "register": "Sign up as a buyer",
+      "open_shop": "Open a shop"
+    },
+    "otp": {
+      "title": "Enter OTP",
+      "unlock_title": "Unlock your account",
+      "change_email": "Change email",
+      "sent_a": "A 6-digit code was sent to",
+      "demo": "(demo: {code})",
+      "expires_in": "Code expires in",
+      "expired": "The OTP has expired. Please request a new one.",
+      "resend_in": "Resend code in",
+      "resend": "Resend OTP"
+    },
+    "locked": {
+      "title": "Account temporarily locked",
+      "text_a": "You entered the wrong {by}",
+      "times": "5 times",
+      "text_b": "For your security, the account is locked for a while.",
+      "by_password": "password",
+      "by_otp": "OTP code",
+      "retry_in": "Try again in",
+      "unlock": "Verify by email",
+      "support": "Contact support"
+    },
+    "register": {
+      "title": "Create an account",
+      "lead": "Create a free Genie buyer account.",
+      "agree_a": "I agree to the",
+      "terms": "Terms of Service",
+      "agree_b": "and the",
+      "privacy": "Privacy Policy",
+      "submit": "Sign up",
+      "or": "Or sign up with",
+      "have_account": "Already have an account?",
+      "go_login": "Go to sign in",
+      "taken_title": "This email is already registered.",
+      "taken_text": "Please sign in with this email to keep shopping with Genie.",
+      "failed_title": "Sign-up failed",
+      "failed_text": "You entered the wrong OTP more than 5 times. Please sign up again."
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "lead": "Enter your registered email to get a verification code.",
+      "back": "Back to log in",
+      "send": "Send code",
+      "otp_title": "Verify your email",
+      "reset_title": "Set a new password",
+      "reset_lead": "At least 8 characters with an upper-case letter, a lower-case letter, a digit and a symbol.",
+      "update": "Update password",
+      "blocked_title": "Password recovery locked",
+      "blocked_text": "You entered the wrong OTP 5 times. Please try again in 30 minutes.",
+      "done_title": "Password reset",
+      "done_text": "You can now log in with your new password.",
+      "login_now": "Log in now"
+    },
+    "social": {
+      "title": "Continue with {provider}",
+      "continue": "Continue",
+      "text": "Simulated {provider} sign-in window. Genie will receive the name, email and profile picture of {email}. If the email has no account yet, a new one is created.",
+      "text_zalo": "Simulated Zalo sign-in window. Zalo doesn't share an email, so the first time you'll enter your email and verify it with a code."
+    },
+    "oauth": {
+      "processing": "Finishing sign-in…",
+      "error_title": "Couldn't sign you in",
+      "denied": "Sign-in was cancelled or refused by the provider. Please try again.",
+      "link_error_title": "Couldn't link the account",
+      "back_logins": "Back to sign-in methods"
+    },
+    "social_signup": {
+      "title": "Finish signing up",
+      "title_named": "Hi {name}!",
+      "lead": "{provider} doesn't share your email. Enter your email to get a verification code and create your Genie account.",
+      "submit": "Send verification code",
+      "hint": "Your email is used for order updates and password recovery. Next time just tap {provider} to sign in.",
+      "taken_title": "This email already has an account",
+      "taken_text": "Sign in with this email, then link {provider} under Account › Sign-in methods.",
+      "expired_title": "Sign-up session expired",
+      "expired_text": "Please sign in with {provider} again."
+    },
+    "staff_activation": {
+      "title": "Activate your account",
+      "lead": "Complete 2 steps to start working at Genie",
+      "sent_to": "A 6-digit code was sent to",
+      "step_otp": "Enter the verification code",
+      "step_password": "Set your sign-in password",
+      "resend": "Resend code",
+      "resend_in": "Resend in {time}",
+      "err_otp": "Please enter all 6 digits.",
+      "submit": "Activate and sign in",
+      "sending": "Sending a verification code to the invited email…",
+      "signing_in": "Activated, taking you to the admin portal…",
+      "expired_title": "This invitation has expired",
+      "expired_text": "The activation link is no longer valid (older than 48 hours, already used or replaced by a newer invitation). Please ask an administrator to resend the invitation.",
+      "blocked_title": "Too many wrong codes",
+      "blocked_text": "This verification code has been cancelled. Tap below to get a new code by email.",
+      "error_title": "Could not send the verification code",
+      "new_code": "Send a new code"
+    },
+    "forced_logout": {
+      "title": "You have been signed out",
+      "SUSPENDED": "Your account has just been locked. Contact support if you need more details.",
+      "ACCOUNT_DELETED": "Your account has been deleted.",
+      "ROLE_CHANGED": "Your access has just changed. Please sign in again.",
+      "PASSWORD_CHANGED": "Your password was just reset. Please sign in with the new password.",
+      "DEFAULT": "Your session has ended. Please sign in again."
+    }
+  },
+  "search": {
+    "box": {
+      "placeholder": "Search products, brands, verified shops…",
+      "submit": "Search"
+    },
+    "suggest": {
+      "label": "Search suggestions",
+      "trending": "Trending",
+      "category": "Category",
+      "shop": "Shop"
+    },
+    "meta": {
+      "title": "Search results for “{q}”",
+      "title_all": "Search products",
+      "description": "Find products, brands and verified shops on Genie."
+    },
+    "result": {
+      "for": "Results for",
+      "products": "products",
+      "list": "Search results"
+    },
+    "scope": {
+      "label": "Search scope",
+      "all": "Whole marketplace",
+      "shop": "In shop",
+      "in_shop": "In {shop}"
+    },
+    "shop": {
+      "filtering": "Filtering in this shop · {rating} stars · {followers} followers",
+      "visit": "Visit shop",
+      "matched": "Shops matching your search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "rel": "Relevance",
+      "hot": "Best selling",
+      "new": "Newest",
+      "price": "Price",
+      "price_asc": "low to high",
+      "price_desc": "high to low"
+    },
+    "band": {
+      "under": "Under {max}",
+      "over": "Over {min}",
+      "from": "From {min}",
+      "to": "Up to {max}"
+    },
+    "filter": {
+      "title": "Search filters",
+      "button": "Filters",
+      "close": "Close filters",
+      "active": "Active filters",
+      "remove": "Remove filter {label}",
+      "clear": "Clear filters",
+      "clear_all": "Clear all",
+      "apply": "Apply",
+      "show_n": "Show {n} products",
+      "service": "Seller & services",
+      "service_more": "Services & more",
+      "category": "By category",
+      "brand": "Brand",
+      "brand_verified": "Verified brand",
+      "place": "Ships from",
+      "price": "Price range",
+      "price_from": "FROM",
+      "price_to": "TO",
+      "price_min": "Minimum price",
+      "price_max": "Maximum price",
+      "rating": "Rating",
+      "and_up": "& up",
+      "rating_up": "{n} stars & up",
+      "authentic": "Authentic",
+      "authentic_shop": "Authentic shops",
+      "freeship": "Free shipping",
+      "freeship_long": "Free shipping",
+      "voucher": "Shops with vouchers"
+    },
+    "empty": {
+      "filtered": "No products match these filters",
+      "none": "No matching products found",
+      "in_shop": "in this shop",
+      "hint": "Try a shorter keyword, check the spelling or remove some filters.",
+      "widen": "Search the whole marketplace",
+      "suggest": "You may also like"
+    }
+  },
+  "theme": {
+    "picker": {
+      "title": "Choose a theme",
+      "saved_here": "Saved in this browser",
+      "change": "Change theme"
+    },
+    "genie": {
+      "name": "Magic lamp",
+      "note": "True to the name: a brass lamp, teal smoke behind glass"
+    },
+    "hoian": {
+      "name": "Hội An",
+      "note": "Hội An's yellow walls, silk lanterns, green shutters, curved tiles"
+    },
+    "dongho": {
+      "name": "Điệp paper",
+      "note": "Đông Hồ prints: vermilion, sophora yellow, charcoal ink"
+    },
+    "dongson": {
+      "name": "Bronze drum",
+      "note": "The Đông Sơn drum face: brass, bronze gold, verdigris green"
+    },
+    "polymer": {
+      "name": "Polymer notes",
+      "note": "Jade, pink, a clear window and guilloche patterns"
+    },
+    "buudien": {
+      "name": "Postage stamp",
+      "note": "Post-office yellow, navy ink, perforated stamps and postmarks"
+    },
+    "saigon": {
+      "name": "Saigon awning",
+      "note": "Hand-painted signs: green, sunflower yellow, striped awnings"
+    },
+    "sleeve": {
+      "name": "Record sleeve",
+      "note": "One flat purple field, duotone photos, slanted capitals"
+    },
+    "classic": {
+      "name": "Ink & marigold",
+      "note": "Genie's original: navy ink, royal blue and marigold"
+    }
+  },
+  "home": {
+    "meta": {
+      "title": "You get the goods first, then the shop gets paid",
+      "description": "A multi-shop marketplace: Genie holds your money until you receive your order, and every shop verifies its identity. Daily Flash Sale, vouchers and free shipping."
+    },
+    "hero": {
+      "title_a": "You get the goods, ",
+      "title_mark": "then the shop gets paid.",
+      "lead": "Genie holds your money until you receive your order. Every shop must verify its identity before selling.",
+      "shelf": "Featured products"
+    },
+    "feed": {
+      "title": "Picked for you",
+      "more": "See more products",
+      "see_more": "See more"
+    },
+    "flash": {
+      "title": "Flash Sale",
+      "see_all": "See all",
+      "list": "Flash Sale products",
+      "starts_in": "Starts in",
+      "ends_in": "Ends in",
+      "none": "No Flash Sale right now — check back soon!"
+    },
+    "vouchers": {
+      "title": "Save vouchers, use them at checkout",
+      "min_order": "Orders from {amount}",
+      "max_off": "Up to {amount}",
+      "freeship": "Free shipping",
+      "sale_1212": "12.12 mega sale"
+    },
+    "shops": {
+      "title": "Verified shops",
+      "meta": "{rating} stars · {followers} followers · {location}"
+    }
+  },
+  "promotions": {
+    "banner": {
+      "carousel": "carousel",
+      "label": "Banner",
+      "prev": "Previous banner",
+      "next": "Next banner",
+      "go": "Banner {n}"
+    },
+    "popup": {
+      "label_many": "{title}, 1 of {count} banners",
+      "next": "Next card",
+      "back": "Previous card",
+      "go": "View banner {n}: {title}"
+    },
+    "voucher": {
+      "saved_toast": "Voucher saved",
+      "already_saved": "This voucher is already in your wallet."
+    },
+    "flash": {
+      "meta_title": "Today's Flash Sale",
+      "meta_description": "Daily Flash Sale on Genie: deep discounts by time slot, limited quantities, with Genie holding your money until you receive your order.",
+      "slots": "Flash Sale time slots",
+      "live": "Live now",
+      "upcoming": "Coming up",
+      "ended": "Ended",
+      "ends_in": "Ends in",
+      "starts_in": "Starts in",
+      "ends_at": "This slot ends at {time}",
+      "starts_at": "This slot opens at {time}",
+      "upcoming_note": "The products below go on Flash Sale at {time} today."
+    },
+    "campaign": {
+      "count": "{n} products taking part",
+      "gone_title": "This campaign doesn't exist or has ended",
+      "gone_text": "The link \"/{slug}\" doesn't match any running campaign."
+    },
+    "picker": {
+      "code_label": "Voucher code",
+      "code_placeholder": "Enter voucher code",
+      "empty": "No matching vouchers yet",
+      "platform_group": "Discounts",
+      "freeship_group": "Free shipping",
+      "shop_group": "Shop vouchers",
+      "only": "Only for: {list}",
+      "except": "Except: {list}",
+      "expiry": "Expires: {date}",
+      "none": "No voucher selected",
+      "chosen": "{count} voucher(s) selected.",
+      "saving": "You save",
+      "shipping_fee": "shipping fee",
+      "applied": "Voucher applied!",
+      "not_eligible": "This voucher does not apply to this order yet.",
+      "reason": {
+        "no_items": "No matching items in your cart",
+        "min_order": "Minimum order of {amount} not reached",
+        "not_active": "This voucher is not active yet"
+      },
+      "best": "Best"
+    },
+    "wallet": {
+      "sub": "You have {count} usable voucher(s)",
+      "history": "Voucher history",
+      "history_sub": "Used or expired vouchers",
+      "view_history": "View voucher history",
+      "code_placeholder": "Enter a voucher code",
+      "saved": "Voucher saved!",
+      "platform": "Platform vouchers",
+      "shop": "Shop vouchers",
+      "expired": "Expired",
+      "used": "Used",
+      "used_tag": "Used",
+      "expired_tag": "Expired",
+      "empty": "No vouchers in this tab yet",
+      "only": "Only for {list}",
+      "except": "Except {list}",
+      "from": "Valid from: {date}",
+      "not_yet": "Not started",
+      "use": "Use now",
+      "usage": "{used}/{limit} used",
+      "remove": "Remove voucher {label}",
+      "remove_title": "Confirm removal",
+      "remove_text": "Remove voucher {label} from your wallet?",
+      "removed": "Voucher removed from wallet",
+      "detail": "Voucher details",
+      "detail_of": "Details of voucher {label}",
+      "got_it": "Got it",
+      "field": {
+        "code": "Code",
+        "offer": "Offer",
+        "sponsor": "Sponsor",
+        "condition": "Condition",
+        "scope": "Scope",
+        "valid": "Valid",
+        "content": "Details"
+      },
+      "used_on_order": "Used on order {code}"
+    }
+  },
+  "payment": {
+    "rail": {
+      "example": "Example:",
+      "yours": "Your order:",
+      "at": "at {shop}",
+      "hint": "Tap each step to see where the money goes",
+      "step": {
+        "pay": "You pay",
+        "hold": "Genie holds it",
+        "receive": "You receive",
+        "release": "Shop gets paid"
+      },
+      "note": {
+        "pay": "Pay with VNPay or VietQR. Choose COD to pay on delivery.",
+        "hold": "The money stays with the marketplace; the shop has received nothing yet.",
+        "receive": "You have 7 days to check the item and request a return if something is wrong.",
+        "release": "Once you confirm, or after 7 days, the marketplace pays the shop."
+      }
+    },
+    "chip": {
+      "cod": "Pay on delivery",
+      "released": "Genie has paid the shop",
+      "return": "Genie holds the money while the return is processed",
+      "holding": "Genie is holding your money"
+    },
+    "qr": {
+      "bank": "Bank",
+      "account": "Account number",
+      "holder": "Account holder",
+      "amount": "Amount",
+      "content": "Transfer note",
+      "copy": "Copy {what}",
+      "valid": "Code valid for",
+      "expired": "The QR code has expired; the order was cancelled and stock released.",
+      "note": "Transfer the exact amount and note so SePay can confirm automatically. A wrong note needs manual reconciliation.",
+      "waiting": "Waiting for SePay to confirm the transfer…",
+      "change": "Change method",
+      "image_alt": "VietQR code for transfer {content}",
+      "simulate": "Simulate the bank transfer (dev only)"
+    },
+    "modal": {
+      "pick_title": "Choose a payment method",
+      "qr_title": "Pay with VietQR",
+      "pay": "Pay {amount}",
+      "cod": "Confirm COD {amount}",
+      "cod_meta": "Awaiting shop confirmation"
+    },
+    "gateway": {
+      "title": "VNPAY gateway (simulated)",
+      "back": "Back to order",
+      "moving": "Transferring...",
+      "payee": "Payee:",
+      "escrow": "Genie escrow account",
+      "orders": "{count} orders",
+      "note": "Money goes to Genie's escrow account, not to the shop yet. No real transaction happens in this prototype."
+    },
+    "result": {
+      "title": "Payment result"
+    },
+    "done": {
+      "title": "Payment successful!",
+      "title_cod": "Order placed!",
+      "text": "Thank you for shopping at Genie.",
+      "text_split": "Your order has been split by seller.",
+      "text_cod": "Pay the courier in cash when you receive your order.",
+      "code": "Transaction ID",
+      "date": "Order date",
+      "order": "Order {code}",
+      "by": "Sold by: {shop}",
+      "track": "Track",
+      "subtotal": "Goods total (subtotal)",
+      "shipping": "Shipping",
+      "discount": "Discounts (vouchers & promotions)",
+      "points": "Genie Points used",
+      "collect": "Collect on delivery",
+      "home": "Back to home",
+      "orders": "View my orders"
+    },
+    "failed": {
+      "title": "Payment failed",
+      "text": "The bank or payment gateway did not confirm the transaction — the card may have been declined or it timed out.",
+      "not_charged": "You have not been charged.",
+      "waiting": "Order {code} is still waiting for payment.",
+      "hold_before": "Stock is still held for",
+      "hold_after": ". Try again before it expires so you don't lose the items.",
+      "expired": "The 15-minute stock hold has expired — the order was cancelled and stock released.",
+      "retry": "Retry payment",
+      "change": "Change method",
+      "cart": "Back to cart"
+    },
+    "pending": {
+      "title": "Waiting for payment confirmation",
+      "text": "Transaction {code} is waiting for the gateway to confirm. This page updates automatically.",
+      "show_qr": "Show QR code again"
+    },
+    "missing": {
+      "title": "Transaction not found",
+      "text": "The link has no transaction ID or it does not belong to your account. Check its status in My orders."
+    }
+  },
+  "product": {
+    "card": {
+      "vacation": "Shop is on vacation"
+    },
+    "wishlist": {
+      "added": "Added to your wishlist",
+      "removed": "Removed from your wishlist",
+      "on": "In wishlist",
+      "off": "Wishlist",
+      "title": "Wishlist ({count})",
+      "sub": "Tap the heart on a product to save it for later",
+      "empty": "Your wishlist is empty.",
+      "remove": "Unlike",
+      "add": "Add to cart",
+      "unavailable": "No variant of this product is in stock"
+    },
+    "promise": {
+      "label": "When you buy on Genie",
+      "hold_title": "Genie holds the money until you receive it",
+      "hold_text": "Pay upfront with VNPay or VietQR; the shop gets nothing until you confirm.",
+      "return_title": "7 days to request a return",
+      "return_text": "Faulty or not as described? Send photo and video evidence right in the order.",
+      "verified_title": "{shop} has verified its identity",
+      "verified_text": "Selling on Genie since {year}, shop rating {rating} stars."
+    },
+    "sold": "Sold",
+    "badge": {
+      "authentic": "Authentic",
+      "flash": "FLASH SALE",
+      "genuine": "100% genuine"
+    },
+    "buy": {
+      "add": "Add to cart",
+      "now": "Buy now",
+      "preorder": "Pre-order",
+      "pick_variant": "Please choose a variation",
+      "pick_all": "Please choose all variations",
+      "flash_out": "This Flash Sale is sold out",
+      "flash_limit": "Flash Sale price is limited to 1 item per account",
+      "preorder_note": "Pre-order item: the shop prepares it within {days} days before shipping.",
+      "vacation": "The shop is on vacation until {until}. You can't order this product yet.",
+      "stock_a": "Only",
+      "stock_b": "left",
+      "low": "Almost gone",
+      "hold_a": "When you order, Genie reserves the item for",
+      "hold_b": "15 minutes",
+      "hold_c": "while you pay.",
+      "hold_note_a": "When you prepay with VNPay or VietQR, Genie holds your money and only pays",
+      "hold_note_b": "after you receive your order.",
+      "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop.",
+      "flash_price_note": "Flash price for 1 item per customer"
+    },
+    "gallery": {
+      "zoom": "Enlarge image of {title}",
+      "thumbs": "Product images",
+      "thumb": "Image {n}",
+      "lightbox": "Images of {title}",
+      "image_of": "{title} — image {n}/{total}",
+      "position": "Image {n} of {total}",
+      "prev": "Previous image",
+      "next": "Next image"
+    },
+    "share": {
+      "copied": "Product link copied",
+      "failed": "Couldn't copy the link"
+    },
+    "specs": {
+      "title": "Product details",
+      "category": "Category",
+      "brand": "Brand",
+      "shop": "Shop"
+    },
+    "desc": {
+      "title": "Description",
+      "less": "Show less"
+    },
+    "related": {
+      "title": "Similar products",
+      "empty": "No similar products."
+    },
+    "gone": {
+      "title": "This product is no longer for sale",
+      "home": "Back to home"
+    }
+  },
+  "catalog": {
+    "meta": {
+      "title_page": "{name} — Page {page}"
+    },
+    "sub": {
+      "label": "Subcategories"
+    },
+    "empty": {
+      "filtered": "No products match these filters",
+      "none": "This category has no products yet"
+    }
+  },
+  "discover": {
+    "title": "Today's picks",
+    "lead": "Best sellers and new arrivals from categories you viewed recently · {n} products",
+    "page_of": "Page {page}/{total}",
+    "meta": {
+      "title_page": "Today's picks — Page {page}",
+      "description": "Today's picks on Genie: best sellers and new arrivals from verified shops, with Genie holding your money until you receive your order."
+    }
+  },
+  "reviews": {
+    "title": "Product reviews",
+    "summary": "/ 5 · {n} reviews",
+    "empty": "No reviews in this section yet",
+    "filter": {
+      "3": "3 stars",
+      "4": "4 stars",
+      "5": "5 stars",
+      "label": "Filter reviews",
+      "all": "All",
+      "img": "With photos",
+      "buy": "Verified purchase"
+    },
+    "item": {
+      "anonymous": "Anonymous review",
+      "verified": "Verified purchase",
+      "variant": "Variation: {variant}",
+      "photo": "Customer photo {n}",
+      "reply": "Seller's reply",
+      "helpful": "Helpful ({n})"
+    },
+    "report": {
+      "action": "Report",
+      "done": "Reported",
+      "title": "Report review",
+      "reason": "Reason",
+      "note": "Note",
+      "note_ph": "Additional note (optional)",
+      "submit": "Send report",
+      "sent": "Report sent to the moderation team",
+      "reasons": {
+        "SPAM": "Spam / moving the deal off-platform",
+        "OFFENSIVE": "Vulgar or abusive language",
+        "FAKE_PURCHASE": "Fake purchase, not a real buyer"
+      }
+    },
+    "form": {
+      "title": "Review products",
+      "step": "Product {n}/{count}",
+      "stars": "Rating",
+      "content": "Your review",
+      "placeholder": "Share what you think about this product...",
+      "images": "Photos ({n}/5)",
+      "images_hint": "Reviews with photos earn 50 Points. JPG, PNG up to 5 MB.",
+      "video": "Video (optional)",
+      "video_hint": "1 MP4 video, up to 30 MB.",
+      "name": "Name display",
+      "public": "Show my name",
+      "anonymous": "Review anonymously",
+      "submit": "Submit review",
+      "submit_next": "Submit and review next product",
+      "done": "Thanks for your review!",
+      "done_points": "Thanks for your review! You earned {points} Points."
+    }
+  },
+  "shop": {
+    "badge": {
+      "favorite": "Preferred shop"
+    },
+    "state": {
+      "online": "Online",
+      "vacation": "On vacation"
+    },
+    "strip": {
+      "label": "About {shop}",
+      "visit": "Visit {shop}",
+      "meta": "{followers} followers · {location} · Shop rating {rating} stars",
+      "chat": "Chat now",
+      "view": "View shop"
+    },
+    "follow": {
+      "gone": "This shop is no longer active.",
+      "done": "Following {shop}",
+      "undone": "Unfollowed {shop}",
+      "confirm_title": "Unfollow this shop?",
+      "confirm_text": "You won't get promotions from {shop} anymore.",
+      "confirm": "Unfollow",
+      "cancel": "No"
+    },
+    "empty": "This shop has no products in this section yet.",
+    "head": {
+      "meta": "Online · Joined {year} · Replies {time}",
+      "response_minutes": "within minutes",
+      "response_hours": "within hours",
+      "reopen": "Expected to reopen on {until}."
+    },
+    "stat": {
+      "rating": "Rating",
+      "followers": "Followers",
+      "products": "Products",
+      "response": "Chat response"
+    },
+    "search": {
+      "label": "Search this shop",
+      "placeholder": "Search products in {shop}…",
+      "submit": "Search in shop",
+      "all": "Search everywhere"
+    },
+    "tab": {
+      "label": "Shop categories",
+      "all": "All products",
+      "new": "Newest",
+      "hot": "Best selling"
+    },
+    "follows": {
+      "title": "Followed shops ({count})",
+      "sub": "Get promotions from your favourite shops",
+      "empty": "You are not following any shop yet.",
+      "followers": "{count} followers",
+      "visit": "Visit shop",
+      "unfollow": "Unfollow",
+      "unfollow_title": "Unfollow shop?",
+      "unfollow_text": "You will no longer get promotions from {shop}."
+    }
+  },
+  "policies": {
+    "menu": "Help & policies",
+    "menu_mobile": "Help & policies (page list)",
+    "pager": "Previous and next page",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "meta_description": "Check out a multi-shop order on Genie — Genie holds your money until you receive it.",
+    "empty": {
+      "title": "Nothing to check out",
+      "text": "Select items in your cart, then tap Check out.",
+      "cta": "Back to cart"
+    },
+    "address": {
+      "title": "Delivery address",
+      "change": "Change",
+      "add": "Add address",
+      "none": "No delivery address yet. Add one to place your order."
+    },
+    "order": {
+      "separate": "Separate order",
+      "index": "Order {n}/{count}",
+      "oos": "This item just sold out — removed from the order.",
+      "drop": "Remove",
+      "edit_qty": "Edit quantity in cart",
+      "more": "Show {count} more items",
+      "shop_voucher": "Choose a shop voucher",
+      "shop_voucher_on": "Shop voucher −{amount}",
+      "note": "Message to shop…",
+      "note_label": "Message to {shop}",
+      "platform_cut": "Platform voucher share:",
+      "ship": "Fast delivery",
+      "ship_estimated": "estimated fee",
+      "freeship": "Free shipping −{amount}",
+      "total": "Order total ({count} items):",
+      "flash": "Flash Sale · 1 item at {price}"
+    },
+    "voucher": {
+      "one_each": "Max 1 of each type",
+      "chosen": "Genie vouchers selected",
+      "choose": "Choose a discount code",
+      "platform": "Platform",
+      "off": "{amount} off",
+      "ship_off": "{amount} off shipping",
+      "extra": "A better combination saves {amount} more",
+      "apply_best": "Use best combination",
+      "is_best": "You are using the best combination",
+      "reason": {
+        "NO_MATCHING_ITEMS": "No item in this order qualifies for this voucher",
+        "MIN_ORDER_NOT_MET": "Minimum order value not reached",
+        "NOT_STARTED": "This voucher is not active yet",
+        "EXPIRED": "This voucher has expired",
+        "DISABLED": "This voucher is no longer available",
+        "OUT_OF_QUOTA": "This voucher has been fully redeemed",
+        "USER_LIMIT_REACHED": "You have used up this voucher",
+        "BUDGET_EXHAUSTED": "This voucher has run out of budget",
+        "NOT_IN_WALLET": "Coin reward voucher — must be in your Voucher Wallet",
+        "SHOP_MISMATCH": "This voucher belongs to another shop",
+        "NO_SHIPPING_FEE": "Shipping is already free for this order",
+        "STACKING_LIMIT": "Maximum discount of 85% of the item value reached"
+      }
+    },
+    "points": {
+      "title": "Use Genie Points",
+      "rate": "1 Point = ₫1",
+      "have": "You have {points} Points",
+      "cap": "Up to 50% of the goods amount ({amount})",
+      "applied": "{points} Points applied, {amount} off your order."
+    },
+    "pay": {
+      "title": "Payment method",
+      "note": "With VNPAY and VietQR, Genie holds your money until you receive your order before paying the shop. With COD, you pay the courier.",
+      "VNPAY": {
+        "name": "VNPAY gateway",
+        "meta": "ATM card / QR code"
+      },
+      "VIETQR": {
+        "name": "VietQR bank transfer",
+        "meta": "Auto-confirmed via SePay"
+      },
+      "COD": {
+        "name": "Cash on delivery (COD)",
+        "meta": "Pay when you receive it"
+      }
+    },
+    "hold": {
+      "left": "Stock is held for",
+      "expired": "The 15-minute stock hold has expired.",
+      "renew": "Hold again",
+      "notice": "After you place the order, items are held for {minutes} minutes for payment."
+    },
+    "summary": {
+      "title": "Payment details",
+      "subtotal": "Goods total",
+      "shipping": "Shipping total",
+      "platform": "Platform voucher",
+      "freeship": "Shipping discount",
+      "shop": "Shop vouchers",
+      "points": "Genie Points used",
+      "count": "{orders} orders · {items} items",
+      "hold": "Genie holds {amount} until you receive your order.",
+      "terms_before": "By tapping \"Place order\" you agree to the",
+      "terms_link": "Genie Terms"
+    },
+    "place": {
+      "vnpay": "Place order & pay with VNPAY",
+      "vietqr": "Place order & get QR code",
+      "cod": "Place order",
+      "short": "Place order",
+      "processing": "Processing...",
+      "stale_items": "Some items were already ordered or are no longer in your cart — your cart has been refreshed."
+    }
+  },
+  "account": {
+    "address": {
+      "modal_title": "My addresses",
+      "edit_title": "Edit address",
+      "add_title": "Add a new address",
+      "add": "Add a new address",
+      "default": "Default",
+      "set_default": "Set as default",
+      "make_default": "Set as default address",
+      "recipient": "Full name",
+      "phone": "Phone number",
+      "line": "Street address",
+      "note": "Note for the courier (optional)",
+      "note_placeholder": "E.g. Near the university gate, leave at the security desk",
+      "note_hint": "The courier will see this note. Don't include door codes or passwords.",
+      "label_type": "Address type",
+      "label": {
+        "HOME": "Home",
+        "OFFICE": "Office",
+        "SCHOOL": "School",
+        "APARTMENT": "Apartment",
+        "OTHER": "Other"
+      },
+      "save": "Save address",
+      "saved": "Address saved",
+      "gps": {
+        "idle": "Use current location (GPS)",
+        "locating": "Locating…",
+        "done": "Current location found",
+        "hint": "Fill in the address from your device location.",
+        "done_hint": "Province/Ward filled in — you can adjust below.",
+        "partial_hint": "Province filled from your location — please pick the ward.",
+        "not_found": "Couldn't find an address at this location, please choose it manually.",
+        "denied": "Couldn't get your location — allow location access in the browser or choose manually."
+      },
+      "region": {
+        "label": "Province / City, Ward",
+        "placeholder": "Choose Province / Ward",
+        "province": "Province",
+        "ward": "Ward",
+        "search": "Quick search…",
+        "none": "No results"
+      },
+      "err": {
+        "recipient": "Enter the recipient's name",
+        "recipient_long": "Name can be at most 100 characters",
+        "phone": "Invalid phone number",
+        "region": "Choose Province and Ward",
+        "line": "Enter the street address",
+        "line_long": "Address can be at most 255 characters",
+        "note_long": "Note can be at most 200 characters"
+      },
+      "book": "Address book",
+      "book_sub": "Manage your delivery addresses",
+      "empty": "No addresses yet",
+      "remove_title": "Delete address",
+      "remove_text": "Are you sure you want to delete this address?",
+      "line_placeholder": "25 Nguyen Hue St, Apt 12A"
+    },
+    "menu": {
+      "label": "Account",
+      "mine": "My account",
+      "profile": "Profile",
+      "address": "Addresses",
+      "password": "Change password",
+      "password_set": "Set a password",
+      "logins": "Linked logins",
+      "devices": "Signed-in devices",
+      "orders": "My orders",
+      "notifications": "Notifications",
+      "vouchers": "Voucher wallet",
+      "points": "Genie Points",
+      "wishlist": "Wishlist",
+      "following": "Followed shops",
+      "logout_confirm": "Log out of {name} on this device?",
+      "kind_both": "Email and Google",
+      "kind_google": "Google account",
+      "kind_email": "Email account"
+    },
+    "otp": {
+      "sent": "A verification code was sent to {email}",
+      "demo": "test code: 123456",
+      "resend": "Resend code",
+      "resend_in": "Resend code in {s}s",
+      "resent": "Code resent"
+    },
+    "profile": {
+      "title": "My profile",
+      "sub": "Manage your details to keep your account secure",
+      "verified": "Verified",
+      "linked_google": "Linked to Google",
+      "email_need_password_before": "Changing to another email requires you to",
+      "email_need_password_after": "first. Then you can sign in with Google (old email) or Email + password (new email).",
+      "phone_empty": "No phone number yet",
+      "gender": "Gender",
+      "genders": {
+        "MALE": "Male",
+        "FEMALE": "Female",
+        "OTHER": "Other",
+        "PREFER_NOT_TO_SAY": "Prefer not to say"
+      },
+      "dob": "Date of birth",
+      "dob_empty": "Not set — pick a date to update.",
+      "bio": "Bio",
+      "language": "Language",
+      "lang": {
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "save": "Save changes",
+      "saved": "Profile saved",
+      "avatar_pick": "Choose photo",
+      "avatar_hint": "JPG, PNG. Max 1 MB.",
+      "avatar_saved": "Profile photo updated",
+      "avatar_invalid": "Photo must be JPG / PNG and at most 1 MB.",
+      "err": {
+        "name": "Please enter your full name",
+        "name_long": "Name can be at most 100 characters",
+        "dob": "Invalid date of birth",
+        "bio": "Bio can be at most 200 characters"
+      },
+      "change": "Change"
+    },
+    "email": {
+      "title": "Change login email",
+      "current": "Current email:",
+      "new": "New email",
+      "note": "Genie sends a 6-digit code to the new email. After the change you sign in with the new email; your Google link stays.",
+      "send": "Send code",
+      "other": "Use another email",
+      "done": "Login email changed to {email}",
+      "err": {
+        "same": "The new email must differ from the current one"
+      }
+    },
+    "delete": {
+      "open": "Delete account",
+      "title": "Delete account",
+      "text": "This cannot be undone after 30 days. {name}'s profile will be anonymised and vouchers and Points cancelled. Within 30 days, log in and tap \"Cancel deletion\" to keep the account.",
+      "blocked": "You still have orders in progress. Complete them before deleting your account:",
+      "send_otp": "Send OTP",
+      "confirm": "Confirm deletion",
+      "done": "Deletion request received. A confirmation email with the 30-day deadline has been sent.",
+      "pending": "Your account will be anonymised on {date}. You can cancel the request until then.",
+      "cancel": "Cancel deletion",
+      "cancelled": "Deletion cancelled, your account is back to normal"
+    },
+    "password": {
+      "sub": "Secure your account with a strong password",
+      "sub_set": "Your account only uses Google. No old password is needed because you signed in with Google; afterwards you can sign in with either email or Google.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least 8 characters with upper- and lowercase letters, a number and a symbol",
+      "check": {
+        "checking": "Checking...",
+        "ok": "Correct",
+        "bad": "Incorrect"
+      },
+      "submit": "Update password",
+      "set_submit": "Set password",
+      "confirm_otp": "Confirm password change",
+      "changed": "Password changed",
+      "set_done": "Password set",
+      "done_note": "Password updated. Other devices have been signed out.",
+      "tips_title": "Security tips",
+      "tips": {
+        "1": "Don't reuse the same password on many sites",
+        "2": "Mix uppercase letters, numbers and symbols",
+        "3": "Avoid personal info (name, birthday)",
+        "4": "Change your password every 3–6 months"
+      },
+      "err": {
+        "current": "Enter your current password",
+        "same": "The new password must differ from the current one",
+        "wrong": "Current password is incorrect"
+      }
+    },
+    "logins": {
+      "sub": "Ways to sign in to the same account",
+      "password": "Email and password",
+      "has_pw": "Password set",
+      "no_pw": "No password",
+      "linked": "Linked",
+      "not_linked": "Not linked",
+      "only_way": "This is your only way to sign in. Set a password first if you want to unlink {provider}.",
+      "link": "Link",
+      "unlink": "Unlink",
+      "keep": "Keep linked",
+      "count": "{count} sign-in method(s) enabled",
+      "since": "{provider} linked {when}",
+      "link_dialog_title": "Link your {provider} account",
+      "link_dialog_text": "Please choose the Google account that uses the same email as your Genie account:",
+      "link_continue": "Continue with {provider}",
+      "unlink_title": "Unlink {provider}?",
+      "unlink_text": "After unlinking, signing in with {provider} will no longer open this account until you link it again. You can still sign in with email and password.",
+      "linked_toast": "Linked. Next time, signing in with this social account opens this account",
+      "unlinked_toast": "Unlinked. Sign in with email and password",
+      "link_zalo_text": "Zalo doesn't share an email to match, so enter your Genie password to confirm this is your account.",
+      "one_social": "Each account can link one social account. Unlink {provider} first to switch."
+    },
+    "devices": {
+      "sub": "Sessions currently signed in to your account",
+      "logout_others": "Sign out all other devices",
+      "tip_before": "If you see an unknown device, sign it out right away and",
+      "tip_link": "change your password",
+      "count": "You are signed in on {count} device(s).",
+      "current": "This device",
+      "active": "Active now",
+      "this": "This session",
+      "out_one": "Device signed out",
+      "out_all": "All other devices signed out"
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "No orders in this tab yet",
+    "tab": {
+      "TO_PAY": "To pay",
+      "SHIPPING": "Shipping",
+      "TO_RECEIVE": "To receive",
+      "COMPLETED": "Completed",
+      "RETURN": "Returns / Refunds",
+      "CANCELLED": "Cancelled"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Awaiting payment",
+      "PAID": "Paid",
+      "CONFIRMED": "Confirmed",
+      "PREPARING": "Preparing",
+      "READY_FOR_PICKUP": "Awaiting pickup",
+      "DELIVERING": "Delivering",
+      "DELIVERY_FAILED": "Delivery failed",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "RETURN_REQUESTED": "Return / refund in progress",
+      "RETURN_APPROVED": "Return approved",
+      "RETURN_REJECTED": "Return rejected by shop",
+      "RETURNING": "Return in transit",
+      "RETURNED_TO_VENDOR": "Return received by shop",
+      "PARTIALLY_REFUNDED": "Partially refunded",
+      "REFUNDED": "Refunded",
+      "CANCELLED": "Cancelled",
+      "CANCELLED_BY_VENDOR": "Cancelled by shop",
+      "AUTO_CANCELLED": "Auto-cancelled (payment timeout)"
+    },
+    "pay": {
+      "VNPAY": "VNPay",
+      "VIETQR": "VietQR",
+      "COD": "COD"
+    },
+    "card": {
+      "label": "Order {code}",
+      "total": "Order total:",
+      "delivered": "Delivered"
+    },
+    "group": {
+      "pending": "Order group awaiting payment",
+      "cancelled": "Cancelled order group",
+      "goods": "Goods",
+      "shipping": "Shipping",
+      "discount": "Discount (vouchers + Points)",
+      "total": "Total ({count} orders):",
+      "again_all": "Buy all again",
+      "cancel": "Cancel group"
+    },
+    "action": {
+      "pay": "Pay now",
+      "await_shop": "Awaiting shop confirmation",
+      "cancel": "Cancel order",
+      "track": "Track order",
+      "chat": "Contact shop",
+      "again": "Buy again",
+      "received": "Order received",
+      "return": "Return",
+      "view_return": "View return request",
+      "review": "Review",
+      "reviewed": "Reviewed"
+    },
+    "again": {
+      "added": "Items added to your cart",
+      "partial": "Available items added; discontinued or sold-out items skipped",
+      "none": "These items are no longer available"
+    },
+    "cancel": {
+      "title": "Cancel order",
+      "text": "Are you sure you want to cancel this order? This cannot be undone; Points and vouchers (if any) will be returned.",
+      "text_group": "Are you sure you want to cancel this group of {count} orders? This cannot be undone; Points and vouchers (if any) will be returned.",
+      "refund_note": "The amount paid will be refunded to the original method.",
+      "reason": "Reason for cancelling",
+      "note": "More details",
+      "note_required": "Please describe your reason",
+      "confirm": "Cancel order",
+      "keep": "Keep order",
+      "done": "Order cancelled",
+      "done_group": "Order group cancelled",
+      "refund": ". The amount will be refunded to your payment method.",
+      "reasons": {
+        "CHANGE_OF_MIND": "Changed my mind",
+        "CHANGE_ADDRESS": "Want to change the delivery address",
+        "CHANGE_VARIANT": "Want a different product / variant",
+        "FOUND_BETTER_PRICE": "Found a better price",
+        "OTHER": "Other reason"
+      },
+      "hint": {
+        "RETURN_AFTER_DELIVERY": "The order has been handed to the carrier and can no longer be cancelled. Receive it, then request a return / refund if needed.",
+        "CANCEL_SESSION": "This order belongs to an unpaid order group — please cancel the whole group.",
+        "ALREADY_CANCELLED": "This order was already cancelled."
+      }
+    },
+    "receipt": {
+      "title": "Confirm you received the order?",
+      "text": "Genie will pay {amount} to {shop}. After confirming you can no longer request a return for this order.",
+      "confirm": "Received — pay the shop",
+      "done": "Thank you! The order is completed.",
+      "done_cod": "Noted! The order completes once Genie receives the cash collected by the carrier.",
+      "done_hold": "Your confirmation has been recorded."
+    },
+    "step": {
+      "label": "Order progress",
+      "now": "Step {n}/{count}:",
+      "placed": "Placed",
+      "paid": "Paid",
+      "paid_cod": "Pay on delivery",
+      "confirmed": "Shop confirmed",
+      "prep": "Awaiting pickup",
+      "ship": "In transit",
+      "delivered": "Delivered",
+      "completed": "Completed"
+    },
+    "escrow": {
+      "done": "Order completed. Genie has paid the shop.",
+      "cod": "You pay the courier in cash. The carrier transfers it to Genie before Genie pays the shop.",
+      "delivered": "Genie is holding your money. Tap \"Order received\" to pay the shop, or it is paid automatically after 7 days ({date}) if there is no return request.",
+      "after_7": "after 7 days",
+      "holding": "Genie is holding your money and only pays the shop after you confirm receipt.",
+      "cod_confirmed": "You confirmed receipt. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
+    },
+    "carrier": {
+      "label": "Carrier",
+      "code": "Tracking no.:",
+      "eta": "Estimated delivery",
+      "delivered_at": "Delivered at",
+      "GHN": "Giao Hang Nhanh",
+      "GHTK": "Giao Hang Tiet Kiem",
+      "VIETTEL_POST": "ViettelPost",
+      "JNT_EXPRESS": "J&T Express",
+      "GENIE_EXPRESS": "Genie Express"
+    },
+    "journey": "Shipping journey",
+    "detail": {
+      "title": "Track order",
+      "code": "Order",
+      "discount": "Voucher discount",
+      "return_closed": "The 7-day protection period for this order has ended",
+      "on_the_way": "On its way to you",
+      "preparing": "The seller is preparing your order",
+      "request_return": "Request return / refund",
+      "review": "Review products"
+    },
+    "timeline": {
+      "PLACED": "Order placed",
+      "PAID": "Paid — Genie holds the money until you receive the order",
+      "CONFIRMED": "Shop confirmed the order",
+      "READY_FOR_PICKUP": "Packed, waiting for the carrier to pick up",
+      "DELIVERED": "Delivered",
+      "CUSTOMER_CONFIRMED": "You confirmed receipt",
+      "COMPLETED": "Order completed",
+      "CANCELLED": "Order cancelled"
+    },
+    "load_more": "Load more orders"
+  },
+  "refunds": {
+    "form": {
+      "title": "Request return / refund",
+      "type": "What would you like?",
+      "items": "Items to return",
+      "reason": "Reason",
+      "evidence": "Evidence: at least 1 photo showing the shipping label and 1 unboxing video",
+      "evidence_hint": "Max 10 MB per file (JPG, PNG, MP4). Photos are compressed before upload.",
+      "missing": "Still missing {what}.",
+      "missing_IMAGE": "1 photo",
+      "missing_VIDEO": "1 unboxing video",
+      "bank": "Bank account for the refund",
+      "bank_hint": "{method} orders are refunded by bank transfer; staff transfer it within 3 working days after the decision.",
+      "bank_name": "Bank",
+      "account": "Account number",
+      "holder": "Account holder",
+      "amount": "Estimated refund",
+      "note": "The shop has 48 hours to respond. Meanwhile Genie keeps holding the money.",
+      "submit": "Send request",
+      "sent": "Return request sent. The shop has 48 hours to respond."
+    },
+    "type": {
+      "RETURN_AND_REFUND": "Return and refund",
+      "REFUND_ONLY": "Refund only, no return"
+    },
+    "type_hint": {
+      "RETURN_AND_REFUND": "Ship the item back, then get your money back",
+      "REFUND_ONLY": "When items are missing or partly damaged"
+    },
+    "reason": {
+      "DAMAGED_IN_TRANSIT": "Damaged in transit",
+      "WRONG_SIZE_COLOR": "Wrong size / colour",
+      "COUNTERFEIT": "Counterfeit",
+      "MISSING_ACCESSORIES": "Missing accessories",
+      "NOT_RECEIVED": "Not received",
+      "NOT_AS_DESCRIBED": "Not as described",
+      "DEFECTIVE": "Defective"
+    },
+    "status": {
+      "REQUESTED": {
+        "label": "Awaiting shop response",
+        "note": "The shop has 48 hours to respond. If it doesn't, your request is approved automatically."
+      },
+      "AWAITING_EVIDENCE": {
+        "label": "Shop needs more evidence",
+        "note": "You have 48 hours to add photos / videos or escalate to Genie."
+      },
+      "SHOP_REJECTED": {
+        "label": "Rejected by shop",
+        "note": "You have 48 hours to accept or escalate to Genie. Otherwise the request closes."
+      },
+      "AWAITING_RETURN_SHIPMENT": {
+        "label": "Awaiting return shipment",
+        "note": "The shop accepted the return. Hand the parcel to the carrier within 7 days."
+      },
+      "DISPUTED": {
+        "label": "Under Genie review",
+        "note": "Genie staff are reviewing evidence from both sides."
+      },
+      "REFUNDED": {
+        "label": "Refunded",
+        "note": "The money has been refunded to you."
+      },
+      "REJECTED": {
+        "label": "Closed",
+        "note": "You accepted the shop's rejection. The order is completed."
+      }
+    },
+    "block": {
+      "title": "Request {code}",
+      "plan": "Option:",
+      "reason": "Reason:",
+      "shop_said": "Shop says:",
+      "deadline": "Deadline for this step: {date}",
+      "bank": "{method} orders have no card transaction to reverse: after approval, staff transfer the refund to the bank account you provided.",
+      "resolved": "Resolved at {date}",
+      "more": "Add photos / videos",
+      "send_more": "Send evidence",
+      "more_sent": "Additional evidence sent",
+      "escalate": "Escalate to Genie",
+      "accept": "Accept"
+    },
+    "err": {
+      "bank": "Choose a bank",
+      "account": "Account number must be 6–20 digits",
+      "holder": "Enter the account holder's name"
+    }
+  },
+  "coins": {
+    "balance": "Genie Points balance",
+    "balance_short": "Balance:",
+    "rule": "1 Point = ₫1 at checkout · Points expire after 12 months",
+    "expiring": "{amount} Points expire within {days} days",
+    "redeem": "Redeem",
+    "redeem_title": "Redeem Points for a voucher",
+    "voucher": "{amount} off voucher",
+    "cost": "{points} Points · Orders from {min}",
+    "swap": "Redeem",
+    "not_enough": "Not enough Points",
+    "missing": "You need {points} more points for this reward.",
+    "redeemed": "Redeemed voucher {code} — see it in your Voucher wallet",
+    "history": "Points history",
+    "checkin": {
+      "title": "Daily check-in",
+      "cta": "Check in for Points",
+      "checked": "Checked in",
+      "again": "Next check-in in",
+      "day": "Day {n}",
+      "done": "Checked in! +{points} Points"
+    }
+  },
+  "chat": {
+    "title": "Chat with shops",
+    "empty": "No conversations yet. Tap \"Chat now\" on a product page to ask the shop.",
+    "pick": "Pick a conversation to view messages",
+    "preview": {
+      "image": "[Image]",
+      "product": "[Product]",
+      "order": "[Order]"
+    },
+    "status": {
+      "SENDING": "Sending…",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "SEEN": "Seen",
+      "FAILED": "Failed to send"
+    },
+    "quick": {
+      "stock": "Is this item in stock?",
+      "eta": "When will it arrive?",
+      "discount": "Any extra discount?",
+      "photo": "Can I see real photos?"
+    },
+    "order": "Order",
+    "view_product": "View product",
+    "image_alt": "Image sent in the conversation",
+    "image_invalid": "Images must be JPG / PNG / WEBP, up to 5 MB.",
+    "typing": "Shop is typing…",
+    "send_image": "Send image",
+    "send_order": "Send order",
+    "no_orders": "No orders with this shop yet",
+    "placeholder": "Type a message…",
+    "send": "Send",
+    "online": "Online",
+    "offline": "Offline",
+    "open_full": "Open full page",
+    "launcher": "Chat with shops",
+    "launcher_unread": "Chat with shops, {count} unread",
+    "response": "Replies {rate}% · within about {minutes} min",
+    "response_rate": "Replies {rate}%",
+    "active_ago": "Active {time}",
+    "product_unavailable": "No longer available",
+    "auto_reply": "Automatic message",
+    "retry": "Retry",
+    "load_older": "Load older messages"
+  },
+  "seller-onboarding": {
+    "landing": {
+      "page_title": "Become a seller",
+      "meta_description": "Open a free shop on Genie: escrow payments, built-in shipping, marketing tools and sales reports.",
+      "badge": "Genie seller channel",
+      "title": "Grow your business with millions of shoppers",
+      "lead": "Open a shop for free, manage orders, your shop wallet and payouts — all in one place.",
+      "stats": {
+        "fee": {
+          "value": "0₫",
+          "label": "Shop opening fee"
+        },
+        "sellers": {
+          "value": "2.8M+",
+          "label": "Sellers"
+        },
+        "commission": {
+          "value": "5%",
+          "label": "Commission from"
+        }
+      },
+      "need_login_a": "You need to",
+      "login": "sign in",
+      "need_login_b": "before opening a shop.",
+      "form_title": "Open your shop",
+      "form_sub": "It only takes 2 minutes.",
+      "shop_name": "Shop name",
+      "owner": "Owner's full name",
+      "email_locked": "Uses your account email — the shop OTP is sent here.",
+      "phone": "Phone number",
+      "category": "Main category",
+      "type": "Business type",
+      "types": {
+        "INDIVIDUAL": "Individual",
+        "HOUSEHOLD": "Household business",
+        "BUSINESS": "Company"
+      },
+      "terms_a": "I agree to Genie's",
+      "terms_link": "Seller Terms",
+      "terms_b": "and",
+      "commission_link": "Commission Policy",
+      "terms_c": ".",
+      "submit": "Open my shop",
+      "login_cta": "Sign in to open a shop",
+      "already": "Already a seller?",
+      "seller_center": "Sign in to Seller Center",
+      "otp_title": "Verify your email",
+      "otp_sent": "A 6-digit code was sent to {email}",
+      "done": "Shop created. Next: KYC verification.",
+      "err": {
+        "shop": "Shop name needs at least 3 characters",
+        "shop_long": "Shop name can be at most 60 characters",
+        "owner": "Enter the owner's full name",
+        "category": "Choose a category",
+        "terms": "You need to accept the Seller Terms"
+      },
+      "why_title": "Why sell on Genie?",
+      "why_sub": "A complete ecosystem to run your shop efficiently.",
+      "benefits": {
+        "escrow": {
+          "title": "Escrow payments",
+          "desc": "Money is held safely and released to your wallet when the order completes."
+        },
+        "logistics": {
+          "title": "3PL shipping partners",
+          "desc": "GHN, GHTK, ViettelPost and J&T Express built in — print waybills in seconds. Genie Express for same-city orders."
+        },
+        "marketing": {
+          "title": "Marketing tools",
+          "desc": "Create shop vouchers, join Flash Sales and platform campaigns."
+        },
+        "analytics": {
+          "title": "Reports & analytics",
+          "desc": "Track revenue, orders and conversion rate in real time."
+        }
+      },
+      "steps_title": "3 steps to start selling",
+      "steps": {
+        "register": {
+          "title": "Register your shop",
+          "desc": "Enter your shop name, category and contact details."
+        },
+        "kyc": {
+          "title": "KYC verification",
+          "desc": "Upload your ID / business licence. AI reviews instantly; flagged files are reviewed within 24 working hours."
+        },
+        "sell": {
+          "title": "List & get orders",
+          "desc": "Once VERIFIED, list products and start selling."
+        }
+      }
+    },
+    "kyc": {
+      "banner": {
+        "NOT_SUBMITTED": {
+          "title": "KYC not submitted",
+          "chip": "Not submitted",
+          "desc": "Complete the form below to unlock listings, orders and your wallet."
+        },
+        "PENDING": {
+          "title": "Your KYC is under review",
+          "chip": "Pending",
+          "desc": "AI is checking your file; flagged files are handled by staff within 24 working hours. You cannot sell until it is approved."
+        },
+        "VERIFIED": {
+          "title": "Your KYC is verified",
+          "chip": "Verified",
+          "desc": "Your account is verified — you can list products and receive payments."
+        },
+        "REJECTED": {
+          "title": "KYC rejected",
+          "chip": "Rejected",
+          "desc": "Reason: {reason}. Please upload again and resubmit."
+        },
+        "SUPPLEMENT_REQUESTED": {
+          "title": "More documents needed",
+          "chip": "Needs documents",
+          "desc": "Please add the requested documents so we can verify your identity.",
+          "deadline": "Deadline: {date}"
+        }
+      },
+      "review": "Ask staff to review",
+      "review_done": "Staff review requested",
+      "review_sent": "Request sent — staff will review your file",
+      "info": "Seller information",
+      "cccd": "Citizen ID number",
+      "cccd_placeholder": "12 digits",
+      "tax": "Tax code (Company / Household)",
+      "rep": "Legal representative",
+      "hint_individual": "Individuals: enter your citizen ID to match the QR code and MRZ on the card.",
+      "hint_business": "Companies / households: enter the representative's citizen ID and the tax code.",
+      "docs_title": "Identity documents",
+      "docs_rule": "PDF / JPG / PNG · < 10MB",
+      "docs": {
+        "ID_FRONT": "Citizen ID front",
+        "ID_BACK": "Citizen ID back",
+        "BUSINESS_LICENSE": "Business registration certificate",
+        "SELFIE": "Portrait photo (selfie)"
+      },
+      "docs_long": {
+        "ID_FRONT": "Chip citizen ID — front (QR code and photo clearly visible)",
+        "ID_BACK": "Chip citizen ID — back (3 MRZ lines clearly visible)",
+        "BUSINESS_LICENSE": "Business registration certificate",
+        "SELFIE": "Portrait photo (selfie)"
+      },
+      "pick_hint": "Click to upload",
+      "upload_for": "Upload {doc}",
+      "choose": "Choose file",
+      "change": "Change",
+      "selfie_hint": "A clear, well-lit photo of your face, no hat or dark glasses",
+      "selfie_done": "Uploaded (encrypted)",
+      "selfie_empty": "Upload a photo or take one with your camera",
+      "consent": "I agree that Genie may process my biometric data for KYC. If I do not agree, automatic face matching is skipped and staff compare the photos manually.",
+      "save_draft": "Save draft",
+      "draft_saved": "Draft saved",
+      "submit": "Submit KYC",
+      "resubmit": "Resubmit",
+      "sent": "Your file was received and is being checked automatically",
+      "sent_manual": "Your file was received. Because you declined biometric processing, staff will compare the photos manually",
+      "sent_toast": "KYC submitted",
+      "err": {
+        "cccd": "The citizen ID must be 12 digits",
+        "tax": "Enter the tax code (10 digits, or 10 + 3 branch digits)",
+        "rep": "Enter the representative's name",
+        "info": "Check the seller information",
+        "missing": "Your file is incomplete: missing {list}.",
+        "file_type": "Wrong format. Only PDF, JPG, PNG (the selfie must be JPG or PNG).",
+        "file_size": "File too large (up to 10 MB)",
+        "file_blurry": "The image is too small or blurry — please take a sharper one."
+      },
+      "camera": {
+        "open": "Take photo",
+        "title": "Take a portrait photo",
+        "preview": "Camera preview",
+        "step": "Liveness check {n}/{total}: {task}",
+        "tasks": {
+          "blink": "Blink twice",
+          "left": "Turn your head left",
+          "right": "Turn your head right"
+        },
+        "did": "Done",
+        "ready": "Checks complete — press Capture to save your photo.",
+        "shoot": "Capture",
+        "err_denied": "Cannot access the camera. Allow camera access in your browser, or upload a photo.",
+        "err_none": "No camera found on this device. Please upload a portrait photo."
+      }
+    }
+  },
+  "seller": {
+    "shell": {
+      "title": "Seller Center",
+      "home": "Seller Center — Overview",
+      "nav_label": "Seller Center navigation",
+      "nav": {
+        "overview": "Overview",
+        "orders": "Orders",
+        "products": "Products",
+        "wallet": "Wallet & Escrow",
+        "kyc": "KYC profile",
+        "catalog": "Platform catalog",
+        "promo": "Promotions",
+        "chat": "Chat",
+        "reviews": "Reviews",
+        "stats": "Analytics",
+        "settings": "Settings"
+      },
+      "badge": "{count} items to handle",
+      "kyc": {
+        "VERIFIED": "Verified",
+        "WAITING": "KYC pending",
+        "NOT_SUBMITTED": "KYC not submitted",
+        "REJECTED": "KYC rejected",
+        "SUPPLEMENT": "KYC needs more documents"
+      },
+      "locked_toast": "Complete KYC verification to use this feature",
+      "sign_out": "Sign out",
+      "help": "Help",
+      "account": "Shop account",
+      "manage_shop": "Manage shop",
+      "buyer_channel": "Buyer channel",
+      "back_to_genie": "Back to Genie",
+      "search": "Search orders, products",
+      "search_placeholder": "Search orders, products…",
+      "search_empty": "No orders or products found.",
+      "search_orders": "Orders",
+      "search_products": "Products",
+      "notif_unread": "Notifications, {count} unread",
+      "notif_detail": "Notification details",
+      "notif_open": "Open related page",
+      "got_it": "Got it",
+      "gate": {
+        "cta": "Go to KYC verification",
+        "locked": {
+          "title": "Feature locked — KYC not verified",
+          "desc": "Complete identity verification (KYC) before listing products, managing orders, the Escrow wallet and other Seller Center features."
+        },
+        "waiting": {
+          "title": "Your KYC is under review",
+          "desc": "Features unlock as soon as your file is approved — usually within 24 working hours. You can still open KYC profile and Settings."
+        },
+        "rejected": {
+          "title": "KYC rejected",
+          "desc": "Your documents did not meet the requirements. Check the rejection reason and resubmit to unlock all seller features."
+        },
+        "supplement": {
+          "title": "KYC needs more documents",
+          "desc": "We need more documents to approve your file. Add them as instructed to unlock all seller features."
+        }
+      },
+      "not_found": {
+        "title": "Page not found",
+        "desc": "This path does not exist in Seller Center.",
+        "back": "Back to Overview"
+      },
+      "no_shop": {
+        "title": "This account has no shop",
+        "desc": "Open a free shop to use Seller Center.",
+        "cta": "Open a shop"
+      }
+    }
+  },
+  "seller-orders": {
+    "status": {
+      "RETURNS": "Returned orders",
+      "NEW": "To confirm",
+      "CONFIRMED": "Confirmed",
+      "PREPARING": "Preparing",
+      "DELIVERING": "Delivering",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "shipment": {
+      "PICKED_UP": "Picked up",
+      "FAILED": "Delivery failed",
+      "RETURNING": "Returning",
+      "RETURNED": "Returned",
+      "LOST": "Lost",
+      "AWAITING_PICKUP": "Awaiting pickup",
+      "IN_TRANSIT": "In transit",
+      "OUT_FOR_DELIVERY": "Out for delivery",
+      "DELIVERY_FAILED": "Delivery failed",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "when": {
+      "today": "{time} today",
+      "yesterday": "Yesterday",
+      "days": "{count} days ago"
+    },
+    "tabs": {
+      "label": "Filter orders by status",
+      "ALL": "All",
+      "RETURNS": "Returned orders",
+      "NEW": "New",
+      "TO_PREPARE": "To prepare",
+      "DELIVERING": "Delivering",
+      "DELIVERED": "Delivered",
+      "RETURN": "Returns",
+      "CANCELLED": "Cancelled"
+    },
+    "search": "Search order code, customer",
+    "search_placeholder": "Search order, customer...",
+    "sort": {
+      "label": "Sort",
+      "NEWEST": "Newest",
+      "OLDEST": "Oldest"
+    },
+    "empty": "No orders found.",
+    "card": {
+      "note": "Customer note",
+      "rejected": "Rejected by shop: {reason}",
+      "detail": "Details",
+      "waybill": "Waybill: {code}",
+      "reprint": "Reprint waybill",
+      "total": "Order total:",
+      "reject": "Reject",
+      "confirm": "Confirm",
+      "confirmed": "Order confirmed. The customer has been notified",
+      "prepare": "Prepare",
+      "prepared": "Moved to Preparing",
+      "hand_over": "Ready for the carrier"
+    },
+    "reject": {
+      "title": "Reject order {code}",
+      "reason": "Reason",
+      "reasons": {
+        "OUT_OF_STOCK": "Out of stock",
+        "WRONG_PRICE": "Wrong listed price",
+        "UNSERVICEABLE_AREA": "Cannot deliver to this area",
+        "OTHER": "Other reason"
+      },
+      "note": "Describe the reason",
+      "note_placeholder": "Describe the reason...",
+      "hint": "Rejections count towards your cancellation rate. Orders not confirmed within 24 hours are auto-confirmed and flagged as late.",
+      "submit": "Reject order",
+      "done": "Order rejected. Stock, Points and vouchers were returned and the payment refunded",
+      "done_cod": "Order rejected. Stock, Points and vouchers were returned",
+      "err": {
+        "note": "Enter a reason",
+        "note_long": "Up to 500 characters"
+      }
+    },
+    "detail": {
+      "auto_confirmed": "Automatically confirmed",
+      "title": "Order {code}",
+      "loading": "Order details",
+      "placed": "Placed",
+      "recipient": "Recipient",
+      "items": "Items",
+      "paid": "Customer paid",
+      "shipping": "Shipping",
+      "carrier_status": "Carrier status"
+    },
+    "route": {
+      "title": "Request pickup (3PL)",
+      "intro_a": "Genie compares the carriers you enabled and picks the best one for order",
+      "intro_b": ":",
+      "days": "{count} days",
+      "selected": "Selected",
+      "settings_hint": "Turn carriers on or off in Settings → Shipping.",
+      "submit": "Confirm pickup (3PL)",
+      "placing": "Processing...",
+      "done": "Waybill created, the carrier will pick up the parcel"
+    },
+    "waybill": {
+      "title": "Shipping label",
+      "print": "Print label",
+      "partner": "Genie shipping partner",
+      "prepaid": "Prepaid",
+      "cod": "Cash on delivery",
+      "recipient": "Recipient",
+      "address": "Address",
+      "parcel": "Parcel",
+      "items": "{count} items",
+      "collect": "Collect",
+      "collect_none": "0 ₫ · Paid in advance"
+    },
+    "returns": {
+      "notice": "You have 48 hours to respond. After that, Genie accepts the option the customer chose.",
+      "empty": "No return requests yet.",
+      "status": {
+        "REQUESTED": "Awaiting your response",
+        "AWAITING_EVIDENCE": "Awaiting customer evidence",
+        "AWAITING_RETURN_SHIPMENT": "Awaiting returned item",
+        "REFUNDED": "Refunded",
+        "SHOP_REJECTED": "Rejected by shop",
+        "DISPUTED": "Under platform review",
+        "APPROVED": "Refund in progress",
+        "REJECTED": "Closed",
+        "RETURN_FAILED": "Item not sent back"
+      },
+      "type": {
+        "RETURN_AND_REFUND": "Return and refund",
+        "REFUND_ONLY": "Refund only, no return"
+      },
+      "due_hours": "{hours} h left",
+      "due_return": "item on the way back",
+      "plan": "Option",
+      "reason": "Reason",
+      "evidence": "Evidence",
+      "amount": "Requested amount",
+      "act": {
+        "REQUEST_EVIDENCE": {
+          "btn": "Request more evidence",
+          "title": "Request more evidence",
+          "ask": "What should the customer add?",
+          "note": "You can only ask once. Your 48-hour clock pauses and the customer has 48 hours to submit.",
+          "done": "Request sent to the customer"
+        },
+        "REJECT": {
+          "btn": "Reject",
+          "title": "Reject request",
+          "ask": "Reason for rejecting",
+          "note": "The customer has 48 hours to accept or escalate to Genie.",
+          "done": "Request rejected"
+        },
+        "APPROVE_WITH_RETURN": {
+          "btn": "Accept return",
+          "title": "Accept return",
+          "note": "Genie creates a return waybill. If the customer does not hand over the item within 7 days, the request closes and the money is released to you.",
+          "done": "Return waybill created"
+        },
+        "APPROVE_REFUND_ONLY": {
+          "btn": "Approve refund",
+          "title": "Approve refund",
+          "note": "Refund right away without taking the item back. The money comes from the order's escrow.",
+          "done": "Refund approved"
+        },
+        "CONFIRM_RETURN_RECEIVED": {
+          "btn": "Item received",
+          "title": "Confirm returned item received",
+          "note": "The item is back in the expected condition. The customer is refunded from the order's escrow.",
+          "done": "Item received, the customer has been refunded"
+        },
+        "ESCALATE": {
+          "btn": "Ask Genie to decide",
+          "title": "Ask Genie to decide",
+          "note": "Genie staff review both sides' evidence and make the final decision.",
+          "done": "Escalated to Genie"
+        }
+      }
+    }
+  },
+  "seller-dashboard": {
+    "see_all": "See all",
+    "kyc": {
+      "waiting": {
+        "title": "Your KYC is awaiting review",
+        "desc": "Flagged files are handled by staff within 24 working hours.",
+        "cta": "View progress"
+      },
+      "rejected": {
+        "title": "KYC rejected",
+        "desc": "Please update your documents and resubmit.",
+        "cta": "Resubmit"
+      }
+    },
+    "work": {
+      "title": "To do",
+      "done": "You have cleared your backlog",
+      "new": "Orders to confirm",
+      "new_hint": "Confirm or reject orders",
+      "prep": "Orders to prepare",
+      "prep_hint": "Pack and hand over to the carrier",
+      "fail": "Failed deliveries",
+      "fail_hint": "Check and handle again",
+      "return": "Return requests",
+      "return_hint": "Nearest due in {hours} h",
+      "chat": "Unread messages",
+      "chat_hint": "Reply to customers"
+    },
+    "revenue": {
+      "title": {
+        "7d": "Revenue, last 7 days",
+        "30d": "Revenue, last 30 days",
+        "12m": "Revenue, last 12 closed months"
+      },
+      "ranges": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "12m": "12 months"
+      },
+      "against": {
+        "7d": "vs previous 7 days",
+        "30d": "vs previous 30 days",
+        "12m": "From 06/2025 to 05/2026"
+      },
+      "range": "Period",
+      "series": "Revenue"
+    },
+    "money": {
+      "title": "Shop money",
+      "available": "Withdrawable balance",
+      "withdraw": "Withdraw",
+      "parts": {
+        "available": "Withdrawable",
+        "held": "Held by Genie",
+        "held_note": "Released when the customer receives the order",
+        "payout": "Pending withdrawals",
+        "cod": "COD on the way",
+        "cod_note": "Held by the carrier"
+      }
+    },
+    "recent": {
+      "title": "Recent orders",
+      "code": "Order",
+      "customer": "Customer",
+      "items": "Items",
+      "total": "Value",
+      "time": "Time",
+      "status": "Status",
+      "action": "Action",
+      "confirm": "Confirm",
+      "detail": "Details"
+    },
+    "orders30": {
+      "title": "Orders, last 30 days",
+      "as_of": "As of {date}",
+      "analytics": "Analytics",
+      "count": "{count} orders",
+      "outcomes": "Order outcomes, last 30 days",
+      "visits": "Visits",
+      "conversion": "Conversion rate (orders per visit)"
+    },
+    "products": {
+      "title": "Products",
+      "manage": "Manage",
+      "PUBLISHED": "Live",
+      "PENDING_APPROVAL": "Pending review",
+      "DRAFT": "Draft",
+      "REJECTED": "Rejected"
+    }
+  },
+  "seller-analytics": {
+    "title": "Sales analytics",
+    "subtitle": "Shop performance {sub}",
+    "range": "Period",
+    "ranges": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "custom": "Custom dates"
+    },
+    "range_sub": {
+      "today": "today",
+      "7d": "in the last 7 days",
+      "30d": "in the last 30 days",
+      "custom": "for the selected dates"
+    },
+    "against": {
+      "today": "vs yesterday",
+      "7d": "vs previous 7 days",
+      "30d": "vs previous 30 days",
+      "custom": "vs previous period"
+    },
+    "from": "From",
+    "to": "To",
+    "pick_dates": "Pick a start and an end date to see the figures.",
+    "export": "Export CSV",
+    "period": "Period",
+    "csv": {
+      "metric": "Metric",
+      "value": "Value"
+    },
+    "tiles": {
+      "gross": "Gross revenue",
+      "orders": "Orders",
+      "visits": "Visits",
+      "conversion": "Conversion rate"
+    },
+    "chart": {
+      "daily": "Revenue by day",
+      "hourly": "Revenue by hour",
+      "series": "Revenue"
+    },
+    "net": {
+      "title": "Money to the shop",
+      "hint": "Platform vouchers and Genie Points are paid by Genie, not deducted from the shop",
+      "net": "Net revenue",
+      "bar": "Gross revenue {sub}",
+      "to_shop": "To shop",
+      "commission": "Commission {rate}%",
+      "voucher": "Shop vouchers"
+    },
+    "outcome": {
+      "COMPLETED": "Completed",
+      "CANCELLED_BY_CUSTOMER": "Cancelled by customer",
+      "REJECTED_BY_SHOP": "Rejected by shop",
+      "REFUNDED": "Returned, refunded",
+      "IN_PROGRESS": "In progress"
+    },
+    "outcomes": {
+      "title": "How orders ended",
+      "sub": "{count} orders {sub}",
+      "bar": "Order outcomes {sub}"
+    },
+    "health": {
+      "shop_cancel": "Orders cancelled or rejected by the shop",
+      "lost_disputes": "Disputes lost (30 days)",
+      "auto_confirmed": "Orders auto-confirmed after 24 hours (30 days)"
+    },
+    "sources": {
+      "title": "Traffic sources",
+      "SEARCH": "Marketplace search",
+      "HOME": "Home / Recommendations",
+      "PROMOTION": "Promotions / Flash Sale",
+      "EXTERNAL": "External links / Shares",
+      "visits": "{visits} visits · {share}%",
+      "conversion": "Order rate {rate}"
+    },
+    "sentiment": {
+      "title": "Review sentiment",
+      "sub": "AI read {count} written reviews {sub}; uncertain reviews are not counted",
+      "see": "See reviews",
+      "bar": "Review sentiment {sub}",
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "negative": "Negative",
+      "rate": "Positive rate",
+      "worst": "Most criticised product",
+      "worst_value": "{name} · {count} negative reviews",
+      "weekly": "Weekly trend",
+      "week_value": "Week of {week}: {positive} positive · {neutral} neutral · {negative} negative",
+      "top_negative": "Top 5 products by negative reviews"
+    },
+    "top": {
+      "title": "Best sellers, last 30 days",
+      "sub": "Share of {total} gross revenue",
+      "product": "Product",
+      "sold": "Sold",
+      "revenue": "Revenue",
+      "share": "Revenue share",
+      "conversion": "Conversion"
+    }
+  },
+  "seller-products": {
+    "list": {
+      "tabs": "Filter products by status",
+      "tab": {
+        "ALL": "All",
+        "PUBLISHED": "Live",
+        "DRAFT": "Drafts",
+        "PENDING_APPROVAL": "Pending review",
+        "REJECTED": "Rejected",
+        "HIDDEN": "Hidden"
+      },
+      "status": {
+        "PUBLISHED": "Live",
+        "DRAFT": "Draft",
+        "PENDING_APPROVAL": "Pending review",
+        "REJECTED": "Rejected",
+        "HIDDEN": "Hidden",
+        "LOCKED": "Locked"
+      },
+      "lock_reason_title": "Lock reason",
+      "lock_reason_empty": "This product has been locked by the platform for policy violation.",
+      "reject_reason_title": "Rejection reason",
+      "add": "Add product",
+      "search": "Search by product name",
+      "empty": "No products here yet.",
+      "col": {
+        "product": "Product",
+        "price": "Price",
+        "stock": "Stock",
+        "sold": "Sold",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "skus": "{count} variants",
+      "out": "Out",
+      "view": "View",
+      "edit": "Edit",
+      "hide": "Hide",
+      "hide_title": "Hide product?",
+      "hide_body": "Are you sure you want to temporarily hide \"{name}\"? Buyers will not see it until you make it live again.",
+      "hide_ok": "Hide product",
+      "show": "Show",
+      "hidden": "Product hidden from the marketplace",
+      "shown": "Product is live again",
+      "delete": "Delete",
+      "delete_title": "Delete product?",
+      "delete_body": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
+      "delete_ok": "Delete product",
+      "deleted": "Product deleted"
+    },
+    "editor": {
+      "title_new": "Add a new product",
+      "title_edit": "Edit: {name}",
+      "back": "Back to list",
+      "not_found": "Product not found",
+      "read_only": "This product is pending review. You can view it but not edit it.",
+      "draft_media_expired": "Images / files uploaded more than a day ago have expired — please upload them again.",
+      "stale": "This product was just updated elsewhere. Reload the page to edit the latest version.",
+      "rejected": "Product rejected",
+      "rejected_reason": "Reason: {reason}. Fix it and submit again for review.",
+      "locked": "Product locked by platform",
+      "locked_reason": "Reason: {reason}.",
+      "save_draft": "Save draft",
+      "publish": "Publish",
+      "save_submit": "Save & submit",
+      "saved_draft": "Draft saved",
+      "saved_live": "Saved. The product stays live (price / stock only).",
+      "submitted": "Product added to the review queue. Please wait within 24 business hours for the result.",
+      "fix": "{count} items need fixing before you submit",
+      "kyc_ok": "Your shop is verified and can publish",
+      "kyc_wait": "KYC under review — you cannot publish yet",
+      "kyc_bad": "KYC not approved — please resubmit",
+      "review_title": "This product will be reviewed again",
+      "review_body": "The live product goes back to review because you changed its name, images, description, category, brand or documents. Price and stock changes do not need review.",
+      "review_ok": "Continue",
+      "zero_title": "Variants without price and stock",
+      "zero_body": "{count} variants have a 0₫ price and 0 stock. Save anyway?",
+      "zero_back": "Go back",
+      "zero_ok": "Submit anyway",
+      "leave_title": "Discard changes?",
+      "leave_body": "Unsaved changes will be lost.",
+      "leave_stay": "Keep editing",
+      "leave_ok": "Discard"
+    },
+    "images": {
+      "title": "Product images",
+      "min": "At least 1 image",
+      "rule": "JPG/PNG/WEBP · ≤ 5MB · 1:1",
+      "list": "Product images — drag or use ← → to reorder, Delete to remove",
+      "slot_main": "Image {n} (main)",
+      "slot": "Image {n}",
+      "main": "Main image",
+      "remove": "Remove image",
+      "remove_title": "Remove this image?",
+      "remove_body": "Are you sure you want to remove this image from the product?",
+      "remove_confirm": "Remove image",
+      "affected_title": "Variants using this image",
+      "affected_body": "The image linked to these variants will also be removed:",
+      "add": "Add image",
+      "hint": "Up to 8 images · 1:1 recommended. The first image is shown in search results. Drag to reorder.",
+      "video_add": "Add 1 video",
+      "video_change": "Change video",
+      "video_rule": "MP4, up to 30 MB",
+      "video_remove": "Remove video",
+      "err": "Images must be JPG, PNG or WEBP, up to 5 MB.",
+      "video_err": "Video must be MP4, up to 30 MB."
+    },
+    "docs": {
+      "title": "Supporting documents",
+      "required": "Required for this category",
+      "optional": "Optional",
+      "rule": "PDF/DOC/XLS · ≤ 10 MB · Up to 4 files",
+      "formats": "Supports PDF, DOC, DOCX, XLS, XLSX · Up to 10 MB per file",
+      "add": "Add document",
+      "remove": "Remove document {name}",
+      "err_image": "Only document files (PDF, DOC, XLS) are accepted, not images.",
+      "err": "Each file must be PDF, DOC or XLS, up to 10 MB.",
+      "hint": "Invoices, brand authorisations or inspection certificates help speed up approval."
+    },
+    "basic": {
+      "title": "Basic information",
+      "name": "Product name",
+      "name_hint": "Brand + product type + key feature. E.g. Samsung Galaxy S24 Ultra 256GB Titanium",
+      "category": "Category",
+      "category_none": "No category selected",
+      "change": "Change",
+      "level": "Category level {n}",
+      "category_hint": "Pick from parent to child. The last category sets the commission and suggested specs. Nothing fits?",
+      "propose": "Propose a new category",
+      "brand": "Brand",
+      "brand_placeholder": "Search or type a brand…",
+      "brand_new": "Add \"{name}\" as a new brand",
+      "condition": "Condition",
+      "conditions": {
+        "NEW": "New",
+        "USED": "Used",
+        "REFURBISHED": "Refurbished"
+      },
+      "origin": "Origin",
+      "origin_placeholder": "E.g. Vietnam, China, Korea"
+    },
+    "specs": {
+      "title": "Specifications",
+      "suggest": "Suggested:",
+      "name": "Name",
+      "value": "Value",
+      "name_n": "Specification name, row {n}",
+      "value_n": "Value, row {n}",
+      "name_placeholder": "Enter a name…",
+      "value_placeholder": "Enter a value…",
+      "remove": "Remove {name}",
+      "move": "Reorder spec {name}",
+      "move_hint": "Drag to reorder (or focus it and use the ↑ ↓ keys)",
+      "required": "Required for this category: {list}",
+      "missing": "(missing {list})",
+      "pasted": "Pasted {n} specification rows.",
+      "hint": "Clear specs help buyers decide faster."
+    },
+    "desc": {
+      "title": "Product description",
+      "toolbar": "Description formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "h1": "Large heading",
+      "h2": "Small heading",
+      "ul": "Bulleted list",
+      "ol": "Numbered list",
+      "link": "Insert link",
+      "link_insert": "Insert",
+      "image": "Insert image",
+      "count": "Entered: {count} / {max} characters",
+      "hint": "A good description sells more — add photos, materials and guarantees."
+    },
+    "variants": {
+      "title": "Variants & price",
+      "max_groups": "Up to {n} groups",
+      "add_group": "Add group",
+      "group_n": "Group {n}",
+      "group_name": "Name of group {n}",
+      "group_placeholder": "Pick / type a group name…",
+      "custom_name": "Use custom name: \"{name}\"",
+      "remove_group": "Remove group",
+      "remove_group_n": "Remove group {n}",
+      "add_value": "Add",
+      "images_here": "Use images for this attribute group",
+      "image_add": "Add image",
+      "image_change": "Change image",
+      "image_none": "No image",
+      "image_remove": "Remove image",
+      "picker_title": "Choose image for \"{value}\"",
+      "picker_from_gallery": "Choose from Product images",
+      "picker_empty": "No images in Product images yet.",
+      "picker_upload": "Upload new image",
+      "picker_sync_hint": "Newly uploaded images are automatically added to Product images.",
+      "add_group_second": "Add a second variation group",
+      "add_group_second_hint": "E.g. already have Color? Add Size — the price table will cover every combination.",
+      "table_title": "Price & stock per variation ({count})",
+      "sku_auto": "Generated on save",
+      "group_label": "Group name",
+      "values_label": "Values",
+      "suggest": "Suggestions:",
+      "value_hint": "Type a value in the box next to the group name, then press Enter or Add — up to 30 characters each.",
+      "no_values": "No values yet — add them in the box next to the group name (e.g. Red, Blue, 128 GB).",
+      "add_group_cta": "Add a variation group",
+      "add_group_hint": "E.g. Color, Size, Storage — each combination gets its own price and stock (up to {n} groups).",
+      "need_values": "Add at least one value to build the per-variation price table. Until then, the price & stock below apply to the whole product:",
+      "values_of": "Add a value to group {name}",
+      "value_placeholder": "Type a value…",
+      "remove_value": "Remove value {value}",
+      "images_by": "Images by variant",
+      "image_for": "Choose an image for {value}",
+      "over": "Up to {max} variants per product ({count} now).",
+      "single_hint": "Add variant groups if the product comes in several options (colour, size…). Or enter a single price & stock:",
+      "price": "Price (₫)",
+      "price_short": "Price",
+      "stock": "Stock",
+      "bulk": "Filter & bulk apply",
+      "bulk_filter": "Apply to {name}",
+      "bulk_all": "Any {name}",
+      "bulk_done": "Applied to {count} variations",
+      "filtered": "Showing {shown} / {total} variations matching the Filter & bulk apply filters.",
+      "filter_clear": "Clear filters",
+      "filter_empty": "No variations match the filters.",
+      "price_by_group_hint": "Price only changes with one group (e.g. {a} or {b} — 128 GB / 512 GB) and the other group costs the same? In the Filter & bulk apply box: pick a value in the price-setting column, keep \"Any …\" in the other, enter the price and press Apply — repeat for each value. Stock is still entered per row.",
+      "bulk_price": "Price for every variation",
+      "bulk_stock": "Stock for every variation",
+      "apply": "Apply",
+      "price_of": "Price of {name}",
+      "stock_of": "Stock of {name}"
+    },
+    "shipping": {
+      "title": "Shipping",
+      "weight": "Packed weight (g)",
+      "dims": "Packed size (cm)",
+      "dim": {
+        "length": "Length (cm)",
+        "width": "Width (cm)",
+        "height": "Height (cm)"
+      },
+      "dim_short": {
+        "length": "L",
+        "width": "W",
+        "height": "H"
+      },
+      "hint": "Used to calculate shipping. Leave blank and the carrier will weigh and measure it.",
+      "from": "Ships from",
+      "from_none": "No pickup address yet — add one in Settings",
+      "from_hint": "Taken from your shop's pickup address — change it in Settings.",
+      "payer": "Shipping paid by",
+      "buyer": "Buyer (default)",
+      "seller": "Shop pays shipping",
+      "threshold_hint": "The free-shipping order minimum is set for the whole shop in Settings › Shipping.",
+      "pre_order": "Pre-order",
+      "pre_days": "Preparation days",
+      "pre_days_hint": "preparation days ({min}–{max})"
+    },
+    "err": {
+      "name": "The name needs at least 5 characters",
+      "name_long": "The name can be at most 120 characters",
+      "origin": "Origin can be at most 60 characters",
+      "weight": "Enter the packed weight (grams)",
+      "weight_max": "Weight can be at most 50,000 g",
+      "pre_order": "Preparation days must be between 7 and 30",
+      "price": "Enter a price above 0",
+      "price_short": "Price > 0",
+      "description": "Description can be at most 10,000 characters"
+    },
+    "catalog": {
+      "tree": "Category tree",
+      "tree_hint": "A product's final category sets its commission and suggested specs.",
+      "count": "{count} products",
+      "rate": "Commission {rate}%",
+      "proposals": "Your proposals",
+      "propose": "Propose a new category",
+      "none": "You have not sent any proposals.",
+      "under": "Under {parent} · {date}",
+      "root": "top level",
+      "state": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "name": "Category name",
+      "name_placeholder": "E.g. Wearables",
+      "parent": "Parent category",
+      "new_root": "— New top-level category",
+      "reason": "Why do you need it?",
+      "reason_placeholder": "Your products do not fit any category?",
+      "send": "Send proposal",
+      "sent": "Proposal sent. Genie will review it.",
+      "err": {
+        "name": "Enter a category name",
+        "name_long": "Up to 60 characters",
+        "reason": "Please explain why",
+        "dup": "\"{name}\" already exists — use that category."
+      }
+    }
+  },
+  "seller-wallet": {
+    "balance": {
+      "available": "Available balance",
+      "available_hint": "Can be withdrawn to your bank",
+      "held": "Held (Escrow)",
+      "held_hint": "Moves to your balance when the customer confirms receipt, or after 7 days",
+      "held_auto": "Released automatically after the customer confirms",
+      "revenue": "Revenue, last 30 days",
+      "revenue_against": "vs previous 30 days",
+      "cod": "COD awaiting reconciliation",
+      "cod_hint": "Goes into escrow when the carrier pays the collected cash to Genie",
+      "pending": "Withdrawing",
+      "pending_hint": "Withdrawals waiting for Genie's transfer"
+    },
+    "how": {
+      "title": "How your money is calculated",
+      "rate": "Category of the latest order: {rate}%",
+      "gross": "Order total (Gross)",
+      "commission": "Commission ({rate}%)",
+      "net": "You receive (Net) → Escrow",
+      "release": "Released on completion"
+    },
+    "ledger": {
+      "title": "Wallet ledger",
+      "append_only": "Append-only",
+      "filter": "Filter",
+      "export": "Export CSV",
+      "month": "Month",
+      "type": "Transaction type",
+      "all": "All transactions",
+      "search": "Order code, description...",
+      "empty": "No transactions this month",
+      "col": {
+        "time": "Time",
+        "ref": "Reference",
+        "type": "Type",
+        "desc": "Description",
+        "commission": "Commission",
+        "state": "Status"
+      }
+    },
+    "type": {
+      "SALE": "Sale",
+      "RELEASE": "Release",
+      "PAYOUT": "Withdrawal",
+      "REFUND": "Refund"
+    },
+    "state": {
+      "HELD": "Escrow",
+      "AVAILABLE": "Available",
+      "PAYOUT_PENDING": "Pending",
+      "PAYOUT_DONE": "Withdrawn",
+      "REFUNDED": "Refunded"
+    },
+    "withdraw": {
+      "title": "Request withdrawal",
+      "no_account": "You have no verified payout account yet.",
+      "add_account": "Add one in Settings before withdrawing.",
+      "verified": "Verified",
+      "amount": "Amount to withdraw",
+      "placeholder": "At least {min}",
+      "all": "Withdraw all",
+      "next": "Continue",
+      "otp_for": "Enter the OTP to confirm withdrawing {amount}.",
+      "confirm": "Confirm withdrawal",
+      "done": "Withdrawal {code} created. Genie's accountants approve it within 24 working hours."
+    }
+  },
+  "seller-chat": {
+    "inbox": "Messages",
+    "empty": "No customer has messaged your shop yet.",
+    "orders": "Orders",
+    "no_orders": "This customer has no orders with you",
+    "send_card": "Send {code}",
+    "typing": "Customer is typing…"
+  },
+  "seller-promotions": {
+    "title": "Shop promotions",
+    "sub": "Create vouchers and join Genie campaigns",
+    "create": "Create voucher",
+    "kind": {
+      "PERCENTAGE": "% off",
+      "FIXED": "Amount off",
+      "FREESHIP": "Free shipping"
+    },
+    "status": {
+      "ACTIVE": "Running",
+      "SCHEDULED": "Scheduled",
+      "ENDED": "Ended",
+      "DISABLED": "Turned off"
+    },
+    "stats": {
+      "active": "Running vouchers",
+      "usage": "Uses this month",
+      "revenue": "Revenue from promotions"
+    },
+    "table": {
+      "title": "Shop vouchers",
+      "code": "Code",
+      "type": "Type",
+      "cond": "Condition",
+      "used": "Used",
+      "status": "Status",
+      "ends": "Ends",
+      "actions": "Actions",
+      "cap": "Up to {value}",
+      "ship": "Shipping fee",
+      "min": "Orders from {value}",
+      "any": "Any order",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "disable": "Turn off"
+    },
+    "off": {
+      "title": "Turn off voucher",
+      "body": "Turn off voucher {code}? Customers will no longer be able to use it.",
+      "ok": "Turn off",
+      "done": "Voucher {code} turned off"
+    },
+    "form": {
+      "title_new": "Create shop voucher",
+      "title_edit": "Edit voucher {code}",
+      "code": "Voucher code",
+      "gen": "Generate",
+      "code_hint": "6–12 characters, UPPERCASE letters and digits only.",
+      "kind": "Discount type",
+      "freeship_note": "Free shipping on qualifying orders.",
+      "value": "Value",
+      "cap": "Maximum discount (₫)",
+      "min": "Minimum order (₫)",
+      "total": "Quantity issued",
+      "per_user": "Limit per customer",
+      "budget": "Maximum budget (₫, optional)",
+      "period": "Valid period",
+      "from": "Start date",
+      "to": "End date",
+      "scope": "Applies to",
+      "scope_all": "All shop products",
+      "scope_cat": "Specific categories",
+      "scope_product": "Specific products",
+      "exclude": "Exclude (no discount)",
+      "exclude_none": "No exclusion",
+      "create": "Create voucher",
+      "save": "Save changes",
+      "created": "Voucher {code} created",
+      "saved": "Voucher {code} saved",
+      "err": {
+        "code": "6–12 characters, UPPERCASE letters and digits only",
+        "value": "Value must be > 0",
+        "percent": "Percentage must be ≤ 100",
+        "total": "Quantity must be > 0",
+        "from": "Choose a start date",
+        "to": "Choose an end date",
+        "end": "The end date must be after the start date",
+        "category": "Choose at least 1 category",
+        "product": "Choose at least 1 product",
+        "title": "Enter the campaign name",
+        "title_long": "At most 100 characters",
+        "scope_platform": "Platform vouchers apply to the whole platform or to categories",
+        "share": "Enter a platform share from 1 to 100%",
+        "past": "Start date can't be in the past"
+      },
+      "title_new_platform": "Create platform voucher",
+      "title": "Voucher campaign name",
+      "title_placeholder": "E.g. Mid-month Mega Sale",
+      "sponsor": "Sponsor",
+      "sponsor_platform": "Genie",
+      "sponsor_co": "Co-sponsored with shops",
+      "share": "Platform share (%)",
+      "scope_platform": "Whole platform",
+      "locked_note": "This voucher is running or already saved by buyers: you can only rename it, extend the end date or raise the quantity or budget.",
+      "locked_error": "Cannot change: {fields}. Duplicate it to create a new voucher."
+    },
+    "flash": {
+      "banner": "{name} — Register your products",
+      "banner_sub": "Registration deadline: {date} · Up to {max} products in the golden hours.",
+      "register": "Register now",
+      "registered_n": "{count} products registered",
+      "title": "Register for {name}",
+      "product": "Product",
+      "price": "Flash Sale price (₫)",
+      "price_hint": "At most {max} (at least 15% below the 30-day price)",
+      "stock": "Slots (stock {stock})",
+      "err_price": "The Flash price must be at least 15% below the 30-day price (max {max})",
+      "err_stock": "Slots must be between 1 and {max}",
+      "add": "Add product",
+      "added": "{name} registered",
+      "registered": "Registered, awaiting approval",
+      "row": "{price} · {stock} slots",
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      }
+    },
+    "field": {
+      "title": "Campaign name",
+      "code": "Voucher code",
+      "discount_type": "Discount type",
+      "discount_value": "Discount",
+      "max_discount": "Max discount",
+      "min_order_value": "Minimum order",
+      "usage_limit": "Quantity",
+      "usage_per_user": "Uses per buyer",
+      "budget": "Budget",
+      "valid_from": "Start date",
+      "valid_to": "End date",
+      "scope": "Scope",
+      "category_ids": "Categories",
+      "product_ids": "Products",
+      "excluded_category_ids": "Excluded categories",
+      "excluded_product_ids": "Excluded products",
+      "funded_by": "Sponsor",
+      "platform_share_percent": "Platform share",
+      "notification_body": "Notification text",
+      "status": "Status"
+    }
+  },
+  "seller-reviews": {
+    "title": "Product reviews",
+    "sub": "Reply to reviews to build trust in your shop",
+    "summary": "Review summary",
+    "count": "{count} reviews",
+    "tabs": "Filter reviews",
+    "tab": {
+      "ALL": "All ({count})",
+      "UNREPLIED": "Not replied ({count})",
+      "LOW_RATING": "Needs attention ≤3★ ({count})"
+    },
+    "empty": "No reviews here.",
+    "variant": "Variant: {name}",
+    "photo": "Customer photo",
+    "reply_from": "Shop reply:",
+    "reply": "Reply",
+    "reply_label": "Your reply",
+    "reply_placeholder": "Write a reply (up to {max} characters)…",
+    "send": "Send reply",
+    "replied": "Reply sent",
+    "report": "Report",
+    "reported": "Reported",
+    "report_title": "Report a review",
+    "report_reason": "Reason",
+    "report_note": "Additional note (optional)",
+    "report_hint": "A report is only a priority signal. Genie moderators decide whether to hide the review.",
+    "report_send": "Send report",
+    "report_sent": "Report sent",
+    "hidden": "Hidden",
+    "ai": {
+      "POSITIVE": "AI: Positive",
+      "NEUTRAL": "AI: Neutral",
+      "NEGATIVE": "AI: Negative"
+    },
+    "ai_score": "Confidence {score}%"
+  },
+  "seller-settings": {
+    "title": "Shop settings",
+    "sub": "Shop profile, shipping and payments",
+    "save": "Save settings",
+    "saved": "Settings saved",
+    "reset": "Unsaved changes discarded",
+    "profile": {
+      "title": "Shop profile",
+      "cover": "Shop cover image",
+      "cover_upload": "Upload cover",
+      "cover_hint": "Recommended 1200×300px (4:1), JPG/PNG, up to 2 MB. Shown at the top of your shop page.",
+      "logo": "Change logo",
+      "logo_alt": "Shop logo",
+      "name": "Shop name (can change once every 30 days)",
+      "rename_at": "You can rename again from {date}",
+      "desc": "Shop description",
+      "err_cover": "The cover must be JPG/PNG, up to 2 MB",
+      "err_logo": "The logo must be JPG/PNG, up to 1 MB"
+    },
+    "shipping": {
+      "title": "Shipping",
+      "carriers": {
+        "GHN": {
+          "name": "GHN — Giao Hàng Nhanh",
+          "desc": "Default carrier"
+        },
+        "GHTK": {
+          "name": "GHTK — Giao Hàng Tiết Kiệm",
+          "desc": "3PL partner"
+        },
+        "VIETTEL_POST": {
+          "name": "ViettelPost",
+          "desc": "3PL partner"
+        },
+        "JNT_EXPRESS": {
+          "name": "J&T Express",
+          "desc": "3PL partner"
+        },
+        "GENIE_EXPRESS": {
+          "name": "Genie Express",
+          "desc": "Same-city delivery"
+        }
+      },
+      "free": "Free shipping",
+      "free_desc": "The shop pays shipping when an order reaches the amount below",
+      "free_from": "Free shipping on orders from (₫)"
+    },
+    "pickup": {
+      "title": "Pickup address (GHN)",
+      "phone": "Warehouse phone",
+      "region": "Province / Ward",
+      "line": "Street address",
+      "save": "Save and sync with GHN",
+      "saved": "Pickup address saved and synced with GHN",
+      "ghn": "GHN Shop ID:"
+    },
+    "payout": {
+      "section": "Payout account",
+      "holder_short": "Holder: {name}",
+      "change": "Change",
+      "delete": "Delete",
+      "add": "Add payout account",
+      "title": "Update payout account",
+      "bank": "Bank",
+      "holder": "Account holder",
+      "holder_hint": "Must match the name on your verified citizen ID",
+      "number": "Account number",
+      "verify": "Verify ownership",
+      "confirm": "Confirm & save",
+      "matched": "The holder name matches your profile. Enter the OTP sent to your email.",
+      "saved": "Payout account saved",
+      "err_fill": "Please fill in all fields",
+      "err_name": "The holder name does not match your citizen ID ({name})",
+      "delete_title": "Delete account",
+      "delete_body": "Delete this bank account? You can only delete it when no withdrawal is pending.",
+      "deleted": "Payout account deleted"
+    },
+    "prefs": {
+      "title": "Operations",
+      "auto": "Auto-reply in chat",
+      "auto_desc": "Send a greeting when a customer messages you",
+      "greeting": "Greeting",
+      "greeting_placeholder": "E.g. Hi, how can we help you?",
+      "away": "Away message",
+      "away_placeholder": "E.g. We are busy right now and will reply as soon as we can.",
+      "save_msg": "Save messages",
+      "auto_saved": "Auto-reply saved",
+      "pre_order": "Allow pre-orders",
+      "pre_order_desc": "Sell products that are not in stock yet"
+    },
+    "vacation": {
+      "label": "Vacation mode",
+      "desc": "Products stay visible but customers cannot buy",
+      "active": "On vacation until {date}. Products show \"Shop on vacation\" and cannot be bought.",
+      "title": "Turn on vacation mode",
+      "until": "Reopen on (within 30 days)",
+      "msg": "Automatic message while away",
+      "default_msg": "We are on a short break and will reply when we are back!",
+      "hint": "This message replaces the auto-reply greeting while you are away.",
+      "turn_on": "Turn on vacation mode",
+      "pending": "Some orders are not handed over yet — handle them first:",
+      "on": "Vacation mode on",
+      "off": "Vacation mode off, your shop is open again"
+    },
+    "security": {
+      "change": "Change password",
+      "set": "Set a password",
+      "login_with": "Sign in with:",
+      "email": "Email and password",
+      "manage": "Manage sign-in methods",
+      "note": "Your shop shares the account and password of the buyer account with the same email. Changing it requires an OTP sent to your email to protect the Escrow wallet.",
+      "note_set": "This account only signs in with Google, so it has no password yet. Once set, you can sign in with email or Google. An OTP to your email is still required."
+    }
+  },
+  "admin": {
+    "shell": {
+      "title": "Admin Console",
+      "home": "Admin Console — home",
+      "to_store": "Switch to the shopping site",
+      "account_menu": "Admin account",
+      "my_account": "My account",
+      "buyer_channel": "Buyer channel",
+      "nav_label": "Admin Console navigation",
+      "nav": {
+        "overview": "Overview",
+        "kyc": "KYC review",
+        "refunds": "Returns & Refunds",
+        "reviews": "Review moderation",
+        "withdrawals": "Payouts",
+        "cod": "COD reconciliation",
+        "commission": "Commission settings",
+        "ledger": "Financial ledger",
+        "audit": "System log",
+        "catalog": "Platform catalog",
+        "product_moderation": "Product review",
+        "users": "Users",
+        "vouchers": "Platform vouchers",
+        "flash_sale": "Flash Sale",
+        "banners": "Home banners",
+        "notifications": "Platform notifications",
+        "rbac": "Staff permissions",
+        "account": "Account"
+      },
+      "badge": "{count} items waiting",
+      "role_chip": "Role: {role}",
+      "notif_unread": "Notifications, {count} unread",
+      "forbidden": {
+        "title": "You don't have access",
+        "desc_before": "The “{screen}” screen requires the permission ",
+        "desc_after": ". Contact an Admin to be granted access."
+      },
+      "not_found": {
+        "title": "Page not found",
+        "desc": "This path doesn't exist in the Admin Console.",
+        "back": "Back to start"
+      },
+      "not_staff": {
+        "title": "This account is not platform staff",
+        "desc": "The Admin Console is only for Genie staff and administrators.",
+        "cta": "Back to Genie"
+      },
+      "permissions_changed": "Your access has just been updated.",
+      "permissions_lost": "You no longer have access to {screen} — moved to your home page."
+    },
+    "perm": {
+      "VIEW_DASHBOARD": "View the Overview page",
+      "REVIEW_KYC": "Approve / reject seller KYC",
+      "MANAGE_CATALOG": "Categories, attributes, product review, category proposals",
+      "MODERATE_REVIEW": "Moderate reviews",
+      "HANDLE_DISPUTE": "Returns & refunds",
+      "PROCESS_PAYOUT": "Payouts, COD reconciliation",
+      "UPDATE_COMMISSION": "Commission settings",
+      "VIEW_FINANCE": "View the financial ledger",
+      "MANAGE_VOUCHER": "Platform vouchers, Flash Sale, banners",
+      "MANAGE_PLATFORM_NOTIFICATION": "Platform notifications",
+      "VIEW_AUDIT_LOG": "View the system log",
+      "MANAGE_USER": "Lock / unlock customers and shops",
+      "MANAGE_RBAC": "Staff & permissions (Admin only)",
+      "title": {
+        "ADMIN": "Admin",
+        "MODERATOR": "Moderator",
+        "CS_SPECIALIST": "CS Specialist",
+        "FINANCE_OFFICER": "Finance Officer",
+        "CUSTOM": "Custom"
+      }
+    }
+  },
+  "admin-dashboard": {
+    "jobs": {
+      "title": "To do",
+      "done": "No queues are waiting",
+      "kyc": "KYC dossiers",
+      "kyc_hint": "Awaiting review",
+      "products": "Products",
+      "products_hint": "Awaiting moderation",
+      "disputes": "Returns, disputes",
+      "disputes_hint": "Open",
+      "withdrawals": "Payout requests",
+      "withdrawals_hint": "{count} blocked pending KYC",
+      "cod": "COD reconciliation sessions",
+      "cod_hint": "Awaiting matching"
+    },
+    "period": "Reporting period",
+    "export": "Export CSV report",
+    "against": "vs {month}",
+    "against_none": "previous period",
+    "tiles": {
+      "gmv": "Platform GMV",
+      "commission": "Commission",
+      "voucher": "Voucher and free-shipping cost",
+      "net": "Net profit",
+      "net_note": "Commission minus vouchers, rewards and gateway fees"
+    },
+    "split": {
+      "title": "Where commission for {month} goes",
+      "desc": "The platform only earns commission; platform vouchers, rewards and payment gateway fees are paid by the platform, the rest is net profit.",
+      "total": "Total commission earned in the period (5% of GMV)",
+      "net": "Net profit",
+      "voucher": "Platform vouchers and free shipping",
+      "coin": "Genie Points",
+      "gateway": "Payment gateway fees"
+    },
+    "gmv": {
+      "title": "Platform GMV",
+      "range": "Chart range",
+      "series": "GMV",
+      "ranges": {
+        "7d": "7 days",
+        "weekly": "Weekly",
+        "6m": "6 months"
+      },
+      "chart": {
+        "LAST_7_DAYS": "Last 7 days of {month}",
+        "WEEKS_IN_MONTH": "By week in {month}",
+        "LAST_6_MONTHS": "6 months of {year}"
+      }
+    },
+    "holding": {
+      "title": "Money held for shops",
+      "note": "Current balance, not per period",
+      "escrow": "Held until the buyer receives",
+      "escrow_note": "No shop can withdraw yet",
+      "wallet": "In shop wallets",
+      "wallet_note": "Shops can withdraw"
+    },
+    "pending": {
+      "title": "Money awaiting action",
+      "payable": "Payouts ready to pay",
+      "payable_note": "Verified shops",
+      "blocked": "Blocked payouts",
+      "blocked_note": "Pending KYC",
+      "cod": "COD awaiting reconciliation",
+      "cod_note": "Sent by carriers",
+      "refunds": "Refunds owed to buyers",
+      "refunds_note": "{count} open requests"
+    },
+    "orders": {
+      "title": "Orders in progress",
+      "sub": "{count} unfinished orders, in processing order",
+      "AWAITING_PAYMENT": "Awaiting payment",
+      "PAID": "Paid",
+      "PREPARING": "Preparing",
+      "DELIVERING": "Delivering",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "RETURNED_REFUNDED": "Returned, refunded"
+    },
+    "top": {
+      "shops": "Top shops by GMV",
+      "products": "Best-selling products"
+    },
+    "growing": {
+      "title": "Fast-growing shops",
+      "category": "Category",
+      "all_categories": "All categories",
+      "search": "Search shops",
+      "search_placeholder": "Enter shop name",
+      "empty": "No matching shops. Try another category or keyword.",
+      "shop": "Shop",
+      "sold": "Products sold",
+      "rating": "Rating",
+      "growth": "Growth",
+      "unit": "shops"
+    },
+    "csv": {
+      "period": "Reporting period",
+      "voucher": "Voucher cost",
+      "coin": "Rewards cost",
+      "gateway": "Gateway fees",
+      "status": "Order status",
+      "count": "Orders",
+      "sold": "Sold"
+    }
+  },
+  "admin-kyc": {
+    "queue": "KYC dossier queue",
+    "tabs": {
+      "PENDING": "Awaiting review",
+      "SUPPLEMENT_REQUESTED": "Awaiting documents",
+      "VERIFIED": "Approved",
+      "REJECTED": "Rejected",
+      "ALL": "All"
+    },
+    "status": {
+      "PENDING": "Awaiting review",
+      "SUPPLEMENT_REQUESTED": "Awaiting documents",
+      "VERIFIED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "empty": "No dossiers in this tab.",
+    "business": {
+      "INDIVIDUAL": "Individual",
+      "HOUSEHOLD": "Household business",
+      "BUSINESS": "Company"
+    },
+    "risk": {
+      "LOW": "Low risk",
+      "MEDIUM": "Medium risk",
+      "HIGH": "High risk"
+    },
+    "random_audit": "Random audit",
+    "owner": "Owner:",
+    "type": "Type:",
+    "submitted": "Submitted {at}",
+    "uploaded": "Uploaded documents ({count})",
+    "docs": {
+      "ID_FRONT": "ID card front",
+      "ID_BACK": "ID card back",
+      "BUSINESS_LICENSE": "Business licence",
+      "BUSINESS_REGISTRATION": "Company registration",
+      "SELFIE": "Portrait photo",
+      "TAX_NOTICE": "Tax notice"
+    },
+    "supp_docs": {
+      "ID_FRONT": "ID card front (blurry / missing)",
+      "ID_BACK": "ID card back",
+      "BUSINESS_LICENSE": "Business licence (missing / expired)",
+      "BUSINESS_REGISTRATION": "Company registration",
+      "SELFIE": "Owner portrait photo",
+      "TAX_NOTICE": "Tax notice"
+    },
+    "ai": {
+      "title": "Automatic verification result",
+      "PASS": "Passed",
+      "PARTIAL": "Partially passed",
+      "FAIL": "Failed",
+      "none": "No result yet",
+      "passed": "passed",
+      "failed": "failed",
+      "not_checked": "not checked",
+      "errors": "Issues found",
+      "checks": {
+        "qr_code": "QR code",
+        "national_emblem": "National emblem",
+        "mrz": "MRZ",
+        "fingerprint": "Fingerprint",
+        "face_match": "Face match"
+      },
+      "error_codes": {
+        "BIOMETRIC_CONSENT_NOT_GIVEN": "Seller didn't consent to biometric processing — compare faces manually",
+        "CARD_FACE_NOT_FOUND": "No face found on the ID card photo",
+        "SELFIE_FACE_NOT_FOUND": "No face found in the selfie",
+        "SELFIE_MULTIPLE_FACES": "The selfie contains more than one face",
+        "FACE_MODEL_UNAVAILABLE": "Face recognition model isn't ready",
+        "PIPELINE_TIMEOUT": "AI processing timed out",
+        "AI_WORKER_UNAVAILABLE": "AI service unreachable — review manually",
+        "AI_TIMEOUT": "AI didn't respond in time — review manually"
+      }
+    },
+    "face": {
+      "title": "Face comparison",
+      "score": "Face match {score}"
+    },
+    "declared": {
+      "title": "Declared data",
+      "type": "Type",
+      "id": "ID number (declared)",
+      "rep": "Representative",
+      "tax": "Tax code",
+      "rate": "Shop-specific commission",
+      "rate_placeholder": "By category",
+      "rate_err": "Enter 0 to 50%, or leave empty to use the category rate.",
+      "mall": "Mark as an official (Mall) shop on approval"
+    },
+    "rejected_reason": "Rejection reason:",
+    "supplement_req": "Documents requested:",
+    "due": "due {at}",
+    "notice_before": "The seller ",
+    "notice_strong": "cannot list products",
+    "notice_after": " until the dossier is approved.",
+    "waiting_seller": "Request sent, waiting for the seller to resubmit.",
+    "actions": {
+      "reject": "Reject",
+      "approve": "Approve KYC",
+      "supplement": "Request documents",
+      "requeue": "Return to queue"
+    },
+    "approve": {
+      "done": "KYC approved for {shop}."
+    },
+    "requeue": {
+      "done": "{shop}'s dossier is back in the queue."
+    },
+    "reasons": {
+      "BLURRY_DOCUMENT": "Blurry / unreadable document",
+      "INFO_MISMATCH": "Information mismatch",
+      "EXPIRED_DOCUMENT": "Expired document",
+      "SUSPECTED_FORGERY": "Suspected forgery",
+      "MISSING_LICENSE": "Missing business licence",
+      "OTHER": "Other reason"
+    },
+    "reject": {
+      "title": "Reject dossier {code}",
+      "desc_before": "The seller ",
+      "desc_after": " will be notified with the reason and can resubmit.",
+      "reason": "Main reason",
+      "note": "Details (required for Other reason)",
+      "note_placeholder": "Describe the problem...",
+      "submit": "Confirm rejection",
+      "done": "{shop}'s dossier was rejected.",
+      "err": {
+        "note": "Enter the reason details.",
+        "note_long": "At most 500 characters."
+      }
+    },
+    "supplement": {
+      "title": "Request documents — {shop}",
+      "docs": "Choose the documents to resubmit:",
+      "note": "Note to the seller",
+      "note_placeholder": "E.g. The ID front photo is blurry, please retake it.",
+      "hint": "The seller will be notified and has {days} days to resubmit. The dossier moves to Awaiting documents.",
+      "submit": "Send request",
+      "done": "Document request sent to {shop}.",
+      "err": {
+        "docs": "Choose at least one document.",
+        "note_long": "At most 500 characters."
+      }
+    },
+    "viewer": {
+      "title": "Document viewer — {name}",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "rotate": "Rotate",
+      "flip": "Flip"
+    },
+    "signals": {
+      "title": "Risk signals ({score} points in total)",
+      "codes": {
+        "QR_MRZ_MISMATCH": "QR code and MRZ lines on the ID card don't match",
+        "ID_STRUCTURE_MISMATCH": "ID number has an invalid structure",
+        "EXPIRY_RULE_MISMATCH": "ID card expiry date breaks the issuing rules",
+        "DUPLICATE_ID": "ID number is already used by another shop",
+        "FACE_DUPLICATE": "Face matches another person's dossier",
+        "FACE_SCORE_BORDERLINE": "Selfie only loosely matches the ID photo",
+        "FACE_SCORE_LOW": "Selfie doesn't match the ID photo",
+        "LIVENESS_SUSPECT": "Selfie looks re-photographed, not a live person",
+        "LEGACY_CARD": "Old card format, needs extra checks",
+        "DECLARED_DATA_MISMATCH": "Declared details don't match the documents",
+        "UNREADABLE_IMAGE": "Document image is blurry or unreadable"
+      }
+    }
+  },
+  "admin-disputes": {
+    "count": {
+      "OPEN": "{count} Open",
+      "REFUNDED": "{count} Refunded",
+      "DENIED": "{count} Denied"
+    },
+    "empty": "No disputes yet.",
+    "state": {
+      "OPEN": "IN DISPUTE",
+      "AWAITING_RETURN": "Awaiting return",
+      "REFUNDED": "Refunded",
+      "DENIED": "Denied"
+    },
+    "frozen": "Escrow frozen",
+    "opened": "Opened {at}",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "reason": "Reason",
+    "customer_evidence": "Buyer evidence ({images} photos, {videos} videos)",
+    "shop_evidence": "Shop evidence",
+    "no_shop_evidence": "None provided by the shop",
+    "amount": "Disputed amount",
+    "confirm_return": "Item back at the shop",
+    "return_done": "Return confirmed, refund is being processed.",
+    "reopen": "Reopen",
+    "reopened": "Dispute reopened.",
+    "resolve": {
+      "action": "Arbitrate",
+      "title": "Arbitrate {code}",
+      "outcome": "Ruling",
+      "verdict": "Arbitration statement",
+      "verdict_placeholder": "Summarise the evidence and the reason for the decision...",
+      "submit": "Execute ruling",
+      "done": {
+        "REFUND_NOW": "Ruled: buyer refunded.",
+        "RETURN_THEN_REFUND": "Ruled: waiting for the buyer to return the item.",
+        "DENY": "Request denied, funds released to the shop.",
+        "CARRIER_FAULT": "Ruled carrier fault: buyer refunded, shop compensated."
+      },
+      "err": {
+        "verdict": "Enter the arbitration statement.",
+        "long": "At most 2000 characters."
+      }
+    },
+    "outcomes": {
+      "REFUND_NOW": {
+        "label": "A. Buyer is right: refund now",
+        "note": "Refund from escrow to the buyer. Recorded in the ledger and counted as a lost dispute for the shop."
+      },
+      "RETURN_THEN_REFUND": {
+        "label": "A. Buyer is right: return the item, then refund",
+        "note": "A return shipment is created. The buyer has 7 days to hand the item to the carrier; refund happens once it reaches the shop."
+      },
+      "DENY": {
+        "label": "B. Seller is right: deny and release to the shop",
+        "note": "Deny the refund, unlock escrow and warn the buyer's account."
+      },
+      "CARRIER_FAULT": {
+        "label": "C. Carrier fault: refund buyer and compensate shop",
+        "note": "Refund the buyer and compensate the shop at declared value; the platform claims against the carrier."
+      }
+    },
+    "freeze": {
+      "action": "Freeze escrow",
+      "remove": "Unfreeze",
+      "removed": "Escrow unfrozen.",
+      "title": "Freeze escrow for order {order}",
+      "desc": "{amount} owed to {shop} is held and not released even after 7 days, until unfrozen. Use when fraud is suspected.",
+      "reason": "Reason (written to the log)",
+      "submit": "Freeze",
+      "done": "Escrow frozen.",
+      "err": {
+        "reason": "Enter a reason.",
+        "long": "At most 500 characters."
+      }
+    },
+    "gateway": {
+      "title": "Gateway refund status",
+      "status": {
+        "PENDING": "Processing",
+        "SUCCESS": "Succeeded",
+        "FAILED": "Failed"
+      },
+      "manual_pending": "Awaiting manual transfer",
+      "awaiting_cod": "Awaiting COD remittance",
+      "gateway": "Payment gateway",
+      "bank_transfer": "Bank transfer",
+      "txn": "Original transaction",
+      "refund_id": "Gateway refund ID",
+      "amount": "Refund amount",
+      "created": "Created",
+      "to": "Transfer to",
+      "content": "Required reference",
+      "mark": "Transferred",
+      "marked": "Refund transfer recorded.",
+      "sync": "Sync status",
+      "syncing": "Syncing…",
+      "synced": "Refund status synced.",
+      "failed": "Refund failed",
+      "failed_hint": "Check the gateway dashboard or try again.",
+      "retry": "Retry refund",
+      "retried": "Refund resubmitted."
+    },
+    "evidence_image": "Open evidence photo {n}"
+  },
+  "admin-moderation": {
+    "reviews": {
+      "notice": "Hide reviews that break community standards. Actions are logged and can be undone.",
+      "tabs_label": "Report status",
+      "tabs": {
+        "PENDING": "To handle",
+        "HIDDEN": "Hidden",
+        "RESOLVED": "Resolved"
+      },
+      "state": {
+        "PENDING": "PENDING",
+        "HIDDEN": "Hidden",
+        "RESOLVED": "Kept visible"
+      },
+      "empty": "No reviews in this tab.",
+      "ai_negative": "AI: Negative",
+      "ai_title": "PhoBERT · confidence {score}",
+      "reports": "{count} reports",
+      "product": "Product: {name}",
+      "flag": "Flag: {reason}",
+      "by_vendor": "Reported by the seller",
+      "reasons": {
+        "SPAM": "Spam / off-platform deal",
+        "OFFENSIVE": "Offensive language",
+        "FAKE_PURCHASE": "Suspected fake purchase"
+      },
+      "keep": "Keep visible",
+      "hide": "Hide review",
+      "unhide": "Show again",
+      "done": {
+        "keep": "Review kept visible.",
+        "hide": "Review hidden.",
+        "unhide": "Review shown again."
+      }
+    },
+    "product": {
+      "search": "Search products",
+      "search_placeholder": "Product or seller name...",
+      "tabs_label": "Filter queue",
+      "views": {
+        "CONFIG": "Staff settings",
+        "PUBLISHED": "Approved",
+        "REJECTED": "Rejected",
+        "PENDING": "Pending"
+      },
+      "label": {
+        "PENDING_APPROVAL": "Pending",
+        "FLAGGED": "AI flagged",
+        "REQUEUED": "Re-review",
+        "PUBLISHED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "col": {
+        "product": "Product",
+        "vendor": "Seller",
+        "status": "Status",
+        "assignee": "Reviewer",
+        "action": "Action"
+      },
+      "empty": {
+        "title": "No products right now",
+        "desc": "Everything has been reviewed. Check back later!"
+      },
+      "ai_system": "AI system",
+      "assignee_for": "Reviewer for {name}",
+      "unassigned": "-- Unassigned --",
+      "assigned": "Reviewer assigned!",
+      "review": "Review",
+      "unit": "products",
+      "staff": {
+        "title": "Product reviewers",
+        "redistribute": "Redistribute",
+        "save": "Save settings",
+        "saved": "Staff settings saved!",
+        "waiting": "{count} products waiting",
+        "toggle": "Accepting work — {name}",
+        "on": "Accepting work",
+        "off": "Paused",
+        "confirm_title": "Confirm redistribution",
+        "confirm_desc": "Redistribute all pending products to reviewers who are accepting work?",
+        "confirm_note": "Note: reviewers with \"Accepting work\" off get no new products. Save settings first if you just changed them.",
+        "confirm": "Redistribute",
+        "redistributed": "{count} products redistributed."
+      },
+      "ai_settings": {
+        "title": "Automatic AI moderation",
+        "desc": "Submitted products are screened by Gemini first: clear violations (risk ≥ {threshold}) are rejected automatically, suspicious ones go to the top of the queue. AI never publishes products.",
+        "meta": "Model: {model} · Mode: {mode} · Reject threshold: {threshold}",
+        "mode": {
+          "http": "Live",
+          "stub": "Simulated"
+        },
+        "updated": "Last changed {time} by {name}",
+        "not_configured": "GEMINI_API_KEY is not set — every screening falls back to manual review.",
+        "admin_only": "Only administrators can turn this on or off.",
+        "toggle": "Turn automatic moderation on or off",
+        "confirm_on": "Turn on automatic moderation? Every submitted product will be sent to Gemini (API costs apply).",
+        "confirm_off": "Turn off automatic moderation? Submitted products will go straight to the manual queue.",
+        "saved_on": "Automatic moderation is on.",
+        "saved_off": "Automatic moderation is off."
+      },
+      "ai_check": {
+        "NOT_SCREENED": "Not screened",
+        "FAILED": "AI failed",
+        "PASSED": "AI: Passed",
+        "SUSPECTED": "AI: Suspected",
+        "REJECTED": "AI: Rejected"
+      },
+      "ai_filter": {
+        "label": "Filter by AI result",
+        "all": "All AI results",
+        "empty": "No products match the AI filter."
+      },
+      "ai_detail": {
+        "not_screened": "Not screened by AI",
+        "not_screened_hint": "AI screening is off or still running for this submission — review it manually as usual.",
+        "failed": "AI failed — sent to manual review",
+        "screened_at": "Screened at {time}"
+      },
+      "back": "Back to the list",
+      "detail_title": "Product review #{id}",
+      "meta": "Created: {at} · Seller: {shop}",
+      "not_found": "Product to review not found",
+      "risk": "Risk score",
+      "no_violation": "No violations found",
+      "ai_rejected": "AI rejection reason:",
+      "rejected_reason": "Rejection reason:",
+      "ai_flagged": "AI analysis (flagged):",
+      "images": "Product images",
+      "zoom": "Zoom image",
+      "thumb": "View image {n}",
+      "no_images": "This product has no images.",
+      "docs": "Product legal documents",
+      "no_docs": "No attachments",
+      "view_doc": "View",
+      "doc_title": "Document viewer — {name}",
+      "desc": "Product description",
+      "shipping": "Shipping & dimensions",
+      "skus": "Variants (SKU)",
+      "info": {
+        "category": "Category",
+        "brand": "Brand",
+        "condition": "Condition",
+        "origin": "Origin",
+        "weight": "Weight",
+        "size": "Dimensions",
+        "ships_from": "Ships from",
+        "payer": "Shipping paid by"
+      },
+      "condition": {
+        "NEW": "New",
+        "USED": "Used",
+        "REFURBISHED": "Refurbished"
+      },
+      "payer": {
+        "BUYER": "Buyer",
+        "SELLER": "Shop"
+      },
+      "sku": {
+        "code": "SKU",
+        "name": "Variant",
+        "price": "Price",
+        "stock": "Stock"
+      },
+      "reject_reason": "Reason if rejecting",
+      "note": "Note to the seller",
+      "note_placeholder": "Extra note for the seller...",
+      "reasons": {
+        "MISSING_SAFETY_CERT": "Missing safety certificate",
+        "POLICY_VIOLATION": "Policy violation",
+        "BAD_IMAGE": "Images not acceptable",
+        "MISLEADING_DESCRIPTION": "Wrong / misleading description",
+        "UNREASONABLE_PRICE": "Unreasonable price",
+        "PROHIBITED_ITEM": "Prohibited / restricted item"
+      },
+      "reject": "Reject",
+      "approve": "Approve listing",
+      "requeue": "Send back to queue",
+      "confirm": {
+        "approve": {
+          "title": "Confirm approval",
+          "desc": "Approve this product for listing?"
+        },
+        "reject": {
+          "title": "Confirm rejection",
+          "desc": "Reject this product?"
+        },
+        "reason": "Reason: {reason}"
+      },
+      "done": {
+        "approve": "Product approved!",
+        "reject": "Product rejected!",
+        "requeue": "Product sent back for re-review"
+      },
+      "err": {
+        "note_long": "At most 500 characters."
+      },
+      "view": "View",
+      "assignee_none": "Unassigned",
+      "result_count": "{count} products",
+      "submitted_at": "Submitted {time}"
+    }
+  },
+  "admin-catalog": {
+    "back": "Back to catalog",
+    "not_found": "Category not found",
+    "kpi": {
+      "roots": "Root categories",
+      "children": "Subcategories",
+      "products": "Total products",
+      "pending": "Pending"
+    },
+    "tree": {
+      "title": "Category tree",
+      "add": "Add",
+      "meta": "{subs} subcategories · {products} products",
+      "hidden": "Hidden"
+    },
+    "detail": {
+      "meta": "{products} products · {shops} shops · {rate}% commission",
+      "visible": "Visible",
+      "hidden": "Category hidden from the platform.",
+      "shown": "Category visible again.",
+      "attributes": "Attributes",
+      "edit": "Edit",
+      "sub": "Subcategory",
+      "products": "Products",
+      "rate": "Commission",
+      "action": "Action",
+      "view_products": "View products",
+      "no_sub": "This category has no subcategories yet."
+    },
+    "proposals": {
+      "title": "Category proposals from sellers",
+      "empty": "No proposals.",
+      "meta": "Proposed by {shop} · {date} · Under: {parent}",
+      "new_root": "— (new root category)",
+      "approve": "Approve",
+      "approved": "Category “{name}” approved",
+      "reject": "Reject",
+      "reject_title": "Reject proposal",
+      "reject_desc": "Reject the category proposal “{name}” from {shop}?",
+      "reason": "Rejection reason (required)",
+      "reason_placeholder": "E.g. A similar category already exists",
+      "rejected": "Rejected and reason sent to the seller",
+      "err": {
+        "reason": "Enter a reason.",
+        "long": "At most 500 characters."
+      }
+    },
+    "cat": {
+      "add_title": "Add category",
+      "edit_title": "Edit category — {name}",
+      "name": "Category name",
+      "name_placeholder": "Pets",
+      "slug": "Slug (URL)",
+      "parent": "Parent category",
+      "root": "— Root category",
+      "icon": "Icon",
+      "rate": "Default commission (%)",
+      "visible": "Visible",
+      "save": "Save category",
+      "saved": "Category saved",
+      "delete": "Delete",
+      "delete_hint": "Only empty categories (no products, no subcategories) can be deleted",
+      "delete_title": "Delete category?",
+      "delete_desc": "This cannot be undone.",
+      "delete_confirm": "Delete category",
+      "deleted": "Category deleted",
+      "err": {
+        "name": "Enter a category name.",
+        "name_long": "At most 100 characters.",
+        "slug": "Slug may only contain lowercase letters, digits and hyphens.",
+        "rate": "Commission must be between 3.5 and 8%."
+      },
+      "license": "Requires documents"
+    },
+    "attr": {
+      "title": "Attributes — {name}",
+      "desc": "The listing form suggests fields from this set; subcategories inherit their parent's attributes.",
+      "add": "Add attribute",
+      "add_title": "Add attribute",
+      "edit_title": "Edit attribute",
+      "code": "Code",
+      "name": "Display name",
+      "name_placeholder": "Warranty",
+      "type": "Data type",
+      "type_locked": "The data type cannot change after creation — deactivate it and create a new code instead.",
+      "unit": "Unit",
+      "unit_placeholder": "hours",
+      "values": "Allowed values (comma separated)",
+      "values_placeholder": "6 months, 12 months, 24 months",
+      "values_unit": "Values / Unit",
+      "required": "Required",
+      "filterable": "Filterable",
+      "filterable_long": "Use as a filter",
+      "axis": "Variant axis",
+      "status": "Status",
+      "action": "Action",
+      "active": "In use",
+      "inactive": "Retired",
+      "edit": "Edit",
+      "deactivate": "Retire",
+      "activate": "Use again",
+      "empty": "This category has no attributes yet.",
+      "inherited_title": "Inherited from parent categories",
+      "inherited_desc": "Read-only — edit them on the parent category. Codes must be unique within the branch.",
+      "from": "Inherited from",
+      "save": "Save attribute",
+      "saved": "Attribute saved",
+      "saved_grace": "Saved. Shops have {days} days to fill this required attribute on existing products",
+      "err": {
+        "code": "Code must start with a letter and contain only lowercase letters, digits and underscores",
+        "name": "Enter a display name (at most 100 characters)",
+        "values": "Enter at least one value",
+        "duplicate": "This code already exists in this category"
+      }
+    },
+    "products": {
+      "title": "Products — {name}",
+      "tabs_label": "Filter products",
+      "tabs": {
+        "ALL": "All",
+        "PENDING": "Pending",
+        "PUBLISHED": "On sale",
+        "HIDDEN_OR_LOCKED": "Hidden"
+      },
+      "col": {
+        "product": "Product",
+        "shop": "Shop",
+        "price": "Price",
+        "stock": "Stock",
+        "status": "Status",
+        "action": "Action"
+      },
+      "status": {
+        "PUBLISHED": "On sale",
+        "PENDING_APPROVAL": "Pending",
+        "REJECTED": "Hidden",
+        "HIDDEN": "Hidden",
+        "LOCKED": "Locked"
+      },
+      "empty": "No products in this tab.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "lock": "Lock product",
+      "unlock": "Unlock",
+      "reject_title": "Reject product",
+      "reject_reason": "Rejection reason",
+      "reject_confirm": "Confirm rejection",
+      "lock_title": "Lock violating product",
+      "lock_reason": "Lock reason",
+      "lock_confirm": "Confirm lock",
+      "lock_hint": "The product is hidden and the shop is notified with the reason. The shop must fix it and resubmit before selling again.",
+      "done": {
+        "approve": "Product approved.",
+        "reject": "Product rejected.",
+        "lock": "Product locked.",
+        "unlock": "Product unlocked."
+      }
+    }
+  },
+  "admin-finance": {
+    "withdrawals": {
+      "kpi": {
+        "pending": "Pending",
+        "requests": "{count} requests",
+        "payable": "Ready to pay",
+        "blocked": "Blocked pending KYC"
+      },
+      "col": {
+        "code": "Code",
+        "shop": "Seller",
+        "account": "Payout account",
+        "amount": "Amount",
+        "requested": "Requested",
+        "action": "Action"
+      },
+      "kyc": {
+        "VERIFIED": "Approved",
+        "SUPPLEMENT_REQUESTED": "Needs documents",
+        "PENDING": "Pending",
+        "REJECTED": "Rejected"
+      },
+      "verified_account": "Ownership verified",
+      "state": {
+        "completed": "Paid",
+        "rejected": "Rejected, refunded to wallet",
+        "awaiting": "Awaiting transfer",
+        "blocked": "Blocked, KYC needs documents"
+      },
+      "reject": "Reject",
+      "approve": "Approve payout",
+      "approve_title": "Approve payout {code}",
+      "approve_desc": "Transfer {amount} to {shop} at {account}. Approved payouts cannot be cancelled, check the amount and account.",
+      "approve_submit": "Approve and open transfer",
+      "reject_title": "Reject payout {code}",
+      "reject_reason": "Rejection reason",
+      "reasons": {
+        "ACCOUNT_MISMATCH": "Payout account doesn't match the dossier",
+        "OPEN_DISPUTE": "Shop has an open dispute",
+        "SUSPICIOUS": "Suspicious transaction",
+        "OTHER": "Other reason"
+      },
+      "note": "Note to the shop (required for Other reason)",
+      "reject_desc": "{amount} will return to {shop}'s available balance.",
+      "reject_submit": "Reject & refund wallet",
+      "rejected": "Payout {code} rejected, money returned to the shop wallet.",
+      "transfer_title": "Transfer for {code}",
+      "bank": "Payout account",
+      "holder": "Account holder",
+      "amount": "Amount",
+      "content": "Required reference",
+      "qr_hint": "Scan with the platform's banking app. It completes automatically when SePay reports the money left the account.",
+      "qr_alt": "VietQR code for transfer {code}",
+      "manual_link": "No webhook after 24 hours? Confirm manually",
+      "bank_ref": "Bank transaction reference",
+      "manual_confirm": "Confirm manually",
+      "transferred": "Transferred",
+      "completed": "Payout {code} completed."
+    },
+    "commission": {
+      "default_title": "Default commission",
+      "order": "Applied in order: shop-specific rate → category rate → default.",
+      "default_label": "Platform fee (%)",
+      "default_save": "Save default",
+      "default_saved": "Default commission saved!",
+      "by_category": "Commission by category",
+      "use_default": "Using the default {rate}%",
+      "rate_for": "Commission for {name}",
+      "toggle": "Use a specific rate for {name}",
+      "save": "Save settings",
+      "saved": "All settings saved",
+      "err": "Rate must be between 3.5 and 8%."
+    },
+    "ledger": {
+      "append_only": "Append-only · immutable",
+      "desc": "Every row is an entry that can't be edited or deleted. Adjust by adding a reversing entry.",
+      "export": "Export ledger",
+      "search": "Search entries",
+      "search_placeholder": "Reference, account...",
+      "event_filter": "Filter by event",
+      "all_events": "All events",
+      "col": {
+        "time": "Time",
+        "event": "Event",
+        "ref": "Reference",
+        "account": "Account",
+        "debit": "Debit",
+        "credit": "Credit"
+      },
+      "empty": "No entries match the filters.",
+      "more": "Load more",
+      "events": {
+        "ESCROW_IN": "Escrow in",
+        "COMMISSION": "Commission",
+        "PLATFORM_VOUCHER": "Platform voucher",
+        "FREESHIP_COST": "Free-shipping cost",
+        "COIN_COST": "Points cost",
+        "ESCROW_RELEASE": "Escrow release",
+        "PAYOUT_ACCRUE": "Shop wallet credit",
+        "PAYOUT_SETTLE": "Payout settled",
+        "REFUND": "Refund",
+        "GATEWAY_FEE": "Gateway fee"
+      },
+      "export_truncated": "The ledger is too large — the file only holds the latest 100,000 rows. Narrow the filter to export everything.",
+      "accounts": {
+        "GATEWAY_CLEARING": "Gateway Clearing",
+        "BANK": "Bank",
+        "COD_RECEIVABLE": "COD Receivable",
+        "ESCROW_LIABILITY": "Escrow Liability",
+        "VENDOR_PAYABLE": "Vendor Payable",
+        "COMMISSION_REVENUE": "Commission Revenue",
+        "SHIPPING_PAYABLE": "Shipping Payable",
+        "MARKETING_EXPENSE": "Marketing Expense",
+        "GATEWAY_FEE_EXPENSE": "Gateway Fee Expense",
+        "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
+        "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable"
+      }
+    },
+    "cod": {
+      "sessions": "Reconciliation sessions",
+      "sessions_sub": "{count} pending · {amount} received in the platform account",
+      "status": {
+        "WAITING": "Awaiting statement",
+        "DONE": "Reconciled"
+      },
+      "received": "Received {amount} from {carrier}",
+      "sepay": "SePay reported the deposit at {at} · Transaction",
+      "sample": "Use sample statement",
+      "upload": "Upload CSV statement",
+      "no_statement": "No statement yet. Upload the carrier's CSV with 3 columns: tracking code, amount, COD fee.",
+      "totals": "{file}: total {gross} − fees {fees} = {net}",
+      "balanced": "matches the amount received.",
+      "off": "off by {diff} from the amount received.",
+      "col": {
+        "tracking": "Tracking code",
+        "order": "Order",
+        "statement": "Statement",
+        "on_order": "On order",
+        "fee": "Fee",
+        "result": "Result"
+      },
+      "result": {
+        "MATCH": "Match",
+        "ALREADY_RECONCILED": "Already reconciled",
+        "AMOUNT_MISMATCH": "Amount mismatch",
+        "NOT_FOUND": "Shipment not found"
+      },
+      "done": "Escrow funded for {count} orders; confirmed or 7-day-old orders are completed and released.",
+      "will_fund": "{count} matched rows will move escrow to held.",
+      "flagged": "{count} rows need manual follow-up with the carrier.",
+      "export": "Export result",
+      "confirm": "Confirm reconciliation",
+      "confirmed": "Reconciled, escrow funded for {count} orders.",
+      "err": {
+        "type": "The statement must be a CSV file.",
+        "size": "File too large (1 MB max).",
+        "empty": "No rows could be read. Columns needed: tracking code, amount, COD fee.",
+        "rows": "Malformed rows: {rows}. Check the tracking code and amount."
+      }
+    }
+  },
+  "admin-marketing": {
+    "vouchers": {
+      "kpi": {
+        "active": "Active vouchers",
+        "usage": "Platform redemptions",
+        "discount": "Total discount used",
+        "scheduled": "Upcoming vouchers",
+        "budget": "Remaining budget"
+      },
+      "tabs_label": "Filter platform vouchers",
+      "tabs": {
+        "ALL": "All",
+        "ACTIVE": "Active",
+        "SCHEDULED": "Upcoming",
+        "ENDED": "Ended"
+      },
+      "create": "Create platform voucher",
+      "col": {
+        "code": "Code",
+        "kind": "Type",
+        "value": "Value",
+        "min": "Min. order",
+        "cap": "Max. discount",
+        "usage": "Usage",
+        "period": "Period",
+        "sponsor": "Sponsor",
+        "status": "Status",
+        "action": "Action"
+      },
+      "kind": {
+        "PERCENTAGE": "% off",
+        "FIXED_AMOUNT": "Amount off",
+        "FREESHIP": "Free shipping"
+      },
+      "free_ship": "Free shipping",
+      "status": {
+        "ACTIVE": "Active",
+        "SCHEDULED": "Upcoming",
+        "ENDED": "Ended",
+        "DISABLED": "Disabled"
+      },
+      "empty": "No vouchers in this tab.",
+      "duplicate": "Duplicate",
+      "edit": "Edit",
+      "disable": "Disable",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "disable_title": "Disable voucher",
+      "cancel_title": "Cancel voucher",
+      "disable_desc": "Stop voucher {code}? Customers will no longer be able to use it.",
+      "disabled": "Voucher stopped.",
+      "delete_title": "Delete voucher",
+      "delete_desc": "Permanently delete voucher {code}? This cannot be undone.",
+      "delete_confirm": "Delete permanently",
+      "deleted": "Voucher deleted.",
+      "coin_reward": "Points reward"
+    },
+    "flash": {
+      "campaigns": "Campaigns",
+      "create_short": "New campaign",
+      "create_title": "Create Flash Sale campaign",
+      "create": "Create campaign",
+      "created": "Campaign created (Draft).",
+      "name": "Campaign name",
+      "name_placeholder": "E.g. FLASH SALE 12.12",
+      "window": "Time window",
+      "start": "Start",
+      "end": "End",
+      "max": "Max products per shop",
+      "deadline": "Registration deadline",
+      "status": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "ACTIVE": "Live",
+        "ENDED": "Ended"
+      },
+      "meta": "{approved}/{max} products · register by {deadline}",
+      "schedule": "Schedule",
+      "schedule_hint": "Approve at least 1 product first",
+      "end_early": "End early",
+      "done": {
+        "schedule": "Campaign scheduled.",
+        "end": "Campaign ended."
+      },
+      "items": "Products registered by shops",
+      "no_items": "No shop has registered yet. Shops register under Promotions in the Seller Center.",
+      "col": {
+        "product": "Product",
+        "shop": "Shop",
+        "ref": "30-day price",
+        "flash": "Flash price",
+        "off": "Off",
+        "stock": "Units",
+        "review": "Review"
+      },
+      "min_off": "Must be at least {pct}% off",
+      "approve": "Approve",
+      "reject": "Reject",
+      "item_status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "err": {
+        "name": "Enter a campaign name",
+        "name_long": "At most 100 characters",
+        "time": "Choose the time window",
+        "order": "End must be after start",
+        "max": "1 to 100 products",
+        "deadline": "Choose a registration deadline",
+        "deadline_after": "The deadline must be before the sale starts"
+      }
+    },
+    "banner": {
+      "all": "All",
+      "add": "Add banner",
+      "add_title": "Add banner",
+      "edit_title": "Edit banner",
+      "col": {
+        "banner": "Banner",
+        "position": "Position",
+        "time": "Period",
+        "views": "Views / Clicks",
+        "status": "Status",
+        "action": "Action"
+      },
+      "state": {
+        "LIVE": "Live",
+        "SCHEDULED": "Scheduled",
+        "ENDED": "Ended",
+        "OFF": "Off"
+      },
+      "empty": "No banners in this position.",
+      "view": "View",
+      "edit": "Edit",
+      "off": "Turn off",
+      "on": "Turn on",
+      "turned_off": "Banner turned off.",
+      "turned_on": "Banner turned on.",
+      "delete": "Delete",
+      "delete_title": "Delete banner",
+      "delete_desc": "Delete banner {title}? Its view / click stats are deleted too.",
+      "delete_confirm": "Delete banner",
+      "deleted": "Banner deleted.",
+      "positions": {
+        "HOME_TOP_CAROUSEL": {
+          "label": "Home top",
+          "where": "Carousel under the money rail, 6 seconds per banner; full width when there are no side banners"
+        },
+        "HOME_TOP_SIDE": {
+          "label": "Beside carousel",
+          "where": "Two tiles right of the carousel: odd banners top, even bottom, each tile rotates"
+        },
+        "HOME_MIDDLE": {
+          "label": "Home middle",
+          "where": "Between \"For you\" and Flash Sale: 1 banner fills, 2 split, 3+ alternate on both sides"
+        },
+        "CATEGORY_TOP": {
+          "label": "Category top",
+          "where": "At the top of the chosen category page"
+        },
+        "FLASH_SALE_TOP": {
+          "label": "Flash Sale area",
+          "where": "Inside the Flash Sale block above the products; rotates from 2 banners"
+        },
+        "POPUP": {
+          "label": "Popup",
+          "where": "Popup when opening the home page, once per session; stacked like cards, lowest number on top"
+        }
+      },
+      "title": "Title",
+      "title_placeholder": "E.g. 12.12 MEGA SALE",
+      "image": "Desktop image (required)",
+      "pick_image": "Click to choose an image",
+      "mobile_add": "Add mobile image (optional)",
+      "mobile_change": "Change mobile image",
+      "position": "Position",
+      "category": "Category",
+      "order": "Order",
+      "order_hint": "{count} banners already in this slot; lower numbers show first",
+      "order_first": "First banner in this position",
+      "period": "Display period",
+      "start": "Start date",
+      "end": "End date",
+      "active": "Show when the date comes",
+      "save": "Save banner",
+      "saved": "Banner saved.",
+      "link": {
+        "label": "Target link",
+        "types": {
+          "category": "Category",
+          "product": "Product",
+          "shop": "Shop",
+          "flash": "Flash Sale",
+          "discover": "For you today",
+          "campaign": "Campaign page"
+        },
+        "category": "Category",
+        "pick_category": "Choose a category",
+        "product": "Product",
+        "product_placeholder": "Product or shop name",
+        "shop": "Shop",
+        "all_shops": "All shops",
+        "pick_shop": "Choose a shop",
+        "no_product": "No products found",
+        "change": "Change",
+        "flash_note": "Opens the Flash Sale area on the home page",
+        "discover_note": "Opens the For you today page",
+        "path": "Page path"
+      },
+      "err": {
+        "title": "Enter a title (up to 120 characters)",
+        "image": "Choose a desktop image",
+        "link": "Choose a target link",
+        "link_domain": "The target must be inside the platform domain",
+        "date": "Choose the display period",
+        "date_order": "End date must be after start date",
+        "category": "Choose a category for this banner",
+        "upload_type": "Image must be JPG, PNG or WebP",
+        "upload_size": "Image is at most {mb} MB"
+      }
+    },
+    "notif": {
+      "heading": "Platform notifications",
+      "sub": "Send and manage broadcast notifications to users",
+      "create": "New notification",
+      "kpi": {
+        "sent": "Sent this month",
+        "reach": "Reach",
+        "reads": "Total reads"
+      },
+      "search": "Search notifications",
+      "search_placeholder": "Search by title or content...",
+      "filter": "Filter by audience",
+      "all_targets": "All audiences",
+      "targets": {
+        "ALL": "All users",
+        "VENDOR": "Vendors only",
+        "CUSTOMER": "Customers only",
+        "SPECIFIC_USERS": "Specific users"
+      },
+      "col": {
+        "code": "Code",
+        "notification": "Notification",
+        "image": "Image",
+        "target": "Audience",
+        "by": "Sender",
+        "time": "Sent at",
+        "read": "Read"
+      },
+      "empty": "No notifications yet.",
+      "scheduled": "Scheduled",
+      "unit": "notifications",
+      "detail": "Notification details",
+      "read_of": "Read / delivered",
+      "edit": "Edit",
+      "delete": "Delete",
+      "delete_title": "Confirm deletion",
+      "delete_desc": "Delete this notification? This cannot be undone.",
+      "delete_desc_sent": "This notification has already been sent — deleting it removes it from every recipient’s inbox (including read counts). This cannot be undone.",
+      "delete_confirm": "Delete notification",
+      "deleted": "Notification deleted.",
+      "compose_title": "New platform notification (Broadcast)",
+      "edit_title": "Edit platform notification",
+      "target": "Target audience",
+      "emails": "Recipient emails (comma separated)",
+      "title": "Title",
+      "title_placeholder": "Notification title (max 100 characters)",
+      "image": "Attached image (optional)",
+      "image_preview": "Image preview",
+      "remove_image": "Remove image",
+      "pick_image": "Click to choose an image",
+      "image_hint": "JPG, PNG, WebP (max {mb} MB)",
+      "content": "Content",
+      "send_at": "Schedule (optional)",
+      "broadcast": "Broadcast",
+      "schedule": "Save & schedule",
+      "update": "Update",
+      "confirm_send": "Confirm broadcast",
+      "confirm_update": "Confirm update",
+      "confirm_desc": "You are about to send this notification to {target}. This cannot be undone. Continue?",
+      "confirm_send_btn": "Broadcast",
+      "confirm_update_btn": "Update",
+      "back": "Back",
+      "sent": "Notification broadcast.",
+      "scheduled_ok": "Notification saved and scheduled.",
+      "updated": "Notification updated.",
+      "rich": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "link": "Link",
+        "link_title": "Insert link",
+        "insert": "Insert"
+      },
+      "err": {
+        "title": "Enter a title",
+        "title_long": "At most 100 characters",
+        "content": "Enter the notification content",
+        "emails": "Enter at least 1 recipient email",
+        "email_format": "Some emails are invalid",
+        "unknown": "No account found for: {emails}",
+        "upload_type": "Image must be JPG, PNG or WebP",
+        "upload_size": "Image is at most {mb} MB"
+      }
+    }
+  },
+  "admin-system": {
+    "common": {
+      "err": {
+        "reason": "Please enter a reason",
+        "long": "At most 500 characters"
+      }
+    },
+    "staff": {
+      "summary": "{count} staff · 3 titles + Admin · {perms} permission codes. Hover a code to see what it allows.",
+      "invite": "Invite staff",
+      "search": "Search staff",
+      "search_placeholder": "Search by name or email...",
+      "col": {
+        "staff": "Staff",
+        "title": "Title",
+        "perms": "Permissions",
+        "status": "Status",
+        "action": "Action"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "LOCKED": "Locked",
+        "PENDING_ACTIVATION": "Pending activation",
+        "INVITATION_EXPIRED": "Invitation expired"
+      },
+      "all_perms": "Full access",
+      "all_perms_desc": "Holds every permission in the system",
+      "yours": "Your account",
+      "empty": "No staff found.",
+      "resend": "Resend invite",
+      "resent": "Invitation resent to {email}",
+      "invite_expires_at": "Expires at {time}",
+      "invite_expired_at": "Expired at {time} — resend the invitation",
+      "edit": "Edit permissions",
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "unlocked": "Account unlocked!",
+      "delete": "Delete",
+      "lock_title": "Lock account — {name}",
+      "lock_reason": "Lock reason",
+      "lock_placeholder": "E.g. Employment contract ended",
+      "lock_confirm": "Confirm lock",
+      "locked": "Account locked!",
+      "lock_account": "Lock account",
+      "locked_note": "This account is locked.",
+      "delete_title": "Delete staff account",
+      "warning": "WARNING:",
+      "delete_desc": "This permanently removes {name}'s account and permissions. Are you sure?",
+      "delete_confirm": "Delete account",
+      "deleted": "Staff account deleted.",
+      "invite_title": "Invite staff",
+      "invite_note": "The staff member gets an invitation email and activates the account with an OTP. Initial status is Pending activation.",
+      "invite_send": "Send invitation",
+      "invited": "Invitation sent to {email}",
+      "name": "Full name",
+      "title": "Title",
+      "email": "Work email",
+      "perms_by_title": "Permissions for this title",
+      "perm_count": "{n}/{total} permissions",
+      "edit_title": "Edit permissions — {name}",
+      "title_hint": "Choosing a title loads its default permissions — you can adjust them below.",
+      "perms": "Permissions",
+      "segregation": "One person holding both PROCESS_PAYOUT and UPDATE_COMMISSION breaks segregation of duties. You can still save; it will be logged.",
+      "segregation_logged": "Segregation-of-duties warning recorded in the log.",
+      "save": "Save",
+      "saved": "Permissions saved.",
+      "footnote": "MANAGE_RBAC is reserved for Admins and can't be granted to staff.",
+      "err": {
+        "name": "Enter a full name (max 100 characters)",
+        "email": "Enter a valid email address"
+      },
+      "email_checking": "Checking email…",
+      "email_available": "No account uses this email yet — you can send the invitation.",
+      "email_taken": {
+        "CUSTOMER": "Email matches a customer account",
+        "VENDOR": "Email matches a seller account",
+        "STAFF": "Email matches a staff account",
+        "ADMIN": "Email matches an admin account",
+        "OTHER": "Email matches another account"
+      }
+    },
+    "users": {
+      "search": "Search accounts",
+      "search_placeholder": "Search by email, phone, shop name...",
+      "staff_note_before": "Lock staff under ",
+      "tabs_label": "Filter accounts",
+      "tabs": {
+        "ALL": "All",
+        "CUSTOMER": "Customers",
+        "VENDOR": "Shops",
+        "LOCKED": "Locked / suspended"
+      },
+      "col": {
+        "account": "Account",
+        "type": "Type",
+        "phone": "Phone",
+        "orders": "Orders",
+        "warnings": "Warnings",
+        "status": "Status",
+        "action": "Action"
+      },
+      "roles": {
+        "CUSTOMER": "Customer",
+        "VENDOR": "Shop"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended",
+        "LOCKED": "Locked"
+      },
+      "warnings": "{count} warnings",
+      "until": "until {date}",
+      "empty": "No accounts found.",
+      "lock": "Lock account",
+      "unlock": "Unlock",
+      "lock_title": "Lock account — {name}",
+      "reason": "Suspension reason",
+      "reasons": {
+        "COUNTERFEIT_SELLER": "Selling counterfeit goods",
+        "ABNORMAL_RETURNS": "Abnormal repeated returns",
+        "REVIEW_SPAM": "Review spam / fake purchases",
+        "FRAUD": "Fraud, off-platform deals",
+        "OTHER": "Other reason"
+      },
+      "duration": "Duration",
+      "durations": {
+        "P7D": "7 days",
+        "P30D": "30 days",
+        "FOREVER": "Indefinitely"
+      },
+      "note": "Describe the reason",
+      "lock_hint": "All of this account's sessions are revoked immediately. Timed suspensions lift automatically; indefinite ones only manually.",
+      "lock_confirm": "Confirm lock",
+      "suspended": "{name} has been locked.",
+      "unlock_title": "Unlock — {name}",
+      "unlock_reason": "Unlock reason (required)",
+      "reactivated": "{name} has been unlocked."
+    },
+    "audit": {
+      "range_too_long": "You can search at most 90 days at a time — narrow the date range.",
+      "export_truncated": "Only the latest 50,000 rows were exported — narrow the filters to export everything.",
+      "append_only": "Append-only · immutable",
+      "desc": "The log records every sensitive action. Entries can't be edited or deleted — for investigations & compliance.",
+      "export": "Export log",
+      "range": "Time range",
+      "ranges": {
+        "TODAY": "Today",
+        "7D": "Last 7 days",
+        "30D": "Last 30 days",
+        "CUSTOM": "Custom…"
+      },
+      "from": "From",
+      "to": "To",
+      "category": "Action type",
+      "all": "All",
+      "cats": {
+        "AUTH": "Sign-in",
+        "KYC": "KYC",
+        "FINANCE": "Finance",
+        "MODERATION": "Moderation",
+        "SECURITY": "Security",
+        "CONFIG": "Configuration"
+      },
+      "search": "Search",
+      "search_placeholder": "User, IP, reference…",
+      "denied": "{count} denied access attempts",
+      "col": {
+        "time": "Time",
+        "user": "User / Role",
+        "role": "Role",
+        "action": "Action",
+        "detail": "Details",
+        "result": "Result"
+      },
+      "empty": "No entries match the filters.",
+      "footnote": "Showing the latest {count} entries · kept for at least 12 months by policy.",
+      "more": "Load more",
+      "actions": {
+        "LOGIN_SUCCESS": "Signed in",
+        "LOGIN_FAILED": "Sign-in failed",
+        "ACCOUNT_LOCKED": "Account locked",
+        "ACCOUNT_SUSPENDED": "Account suspended",
+        "ACCOUNT_REACTIVATED": "Account reactivated",
+        "KYC_SUBMITTED": "KYC submitted",
+        "KYC_APPROVED": "KYC approved",
+        "KYC_REJECTED": "KYC rejected",
+        "ORDER_STATUS_CHANGED": "Order status changed",
+        "ESCROW_RELEASED": "Escrow released",
+        "PAYOUT_APPROVED": "Payout approved",
+        "PAYOUT_REJECTED": "Payout rejected",
+        "REFUND_PROCESSED": "Refund processed",
+        "REVIEW_HIDDEN": "Review hidden",
+        "REVIEW_RESTORED": "Review restored",
+        "COMMISSION_UPDATED": "Commission updated",
+        "PERMISSION_GRANTED": "Permission granted",
+        "PERMISSION_REVOKED": "Permission revoked",
+        "RBAC_ROLE_CHANGED": "Role changed",
+        "STAFF_INVITED": "Staff invited",
+        "PII_ANONYMIZED": "Personal data anonymized",
+        "ACCESS_DENIED": "Access denied",
+        "PRODUCT_MODERATED": "Product moderated",
+        "PASSWORD_CHANGED": "Password changed",
+        "PASSWORD_RESET": "Password reset",
+        "EMAIL_CHANGED": "Email changed",
+        "OAUTH_LINKED": "Sign-in linked",
+        "OAUTH_UNLINKED": "Sign-in unlinked",
+        "SESSION_REVOKED": "Session revoked",
+        "ACCOUNT_DELETION_REQUESTED": "Account deletion requested",
+        "ACCOUNT_DELETION_CANCELLED": "Account deletion cancelled",
+        "BANNER_CHANGED": "Banner changed",
+        "KYC_SUPPLEMENT_REQUESTED": "KYC supplement requested",
+        "KYC_REQUEUED": "KYC requeued",
+        "KYC_DOCUMENT_VIEWED": "KYC document viewed",
+        "PAYOUT_ACCOUNT_CHANGED": "Payout account changed",
+        "BANNER_CREATED": "Banner created",
+        "BANNER_UPDATED": "Banner updated",
+        "BANNER_ACTIVATED": "Banner activated",
+        "BANNER_DEACTIVATED": "Banner deactivated",
+        "BANNER_DELETED": "Banner deleted"
+      },
+      "fields": {
+        "title": "Title",
+        "target_url": "Link",
+        "position": "Position",
+        "category_id": "Category",
+        "sort_order": "Order",
+        "starts_at": "Starts at",
+        "ends_at": "Ends at",
+        "is_active": "Active",
+        "image_url": "Image",
+        "mobile_image_url": "Mobile image"
+      },
+      "detail": {
+        "title": "Log entry details",
+        "open": "View details",
+        "time": "Time",
+        "actor": "Performed by",
+        "action": "Action",
+        "category": "Group",
+        "target": "Target",
+        "reference": "Reference",
+        "ip": "IP address",
+        "user_agent": "Device / browser",
+        "result": "Result",
+        "changes": "Changes",
+        "field": "Field",
+        "from": "Before",
+        "to": "After",
+        "empty": "(empty)",
+        "no_changes": "This entry has no change data."
+      }
+    },
+    "account": {
+      "change_avatar": "Change avatar",
+      "avatar_saved": "Avatar updated.",
+      "name": "Full name",
+      "edit": "Edit",
+      "save": "Save",
+      "name_saved": "Name updated.",
+      "verified": "Verified",
+      "role": "Role",
+      "perms": "Permissions",
+      "status": "Status",
+      "password": "Change password",
+      "otp_title": "OTP required",
+      "otp_desc": "Admin accounts must confirm a password change with an OTP to protect system access.",
+      "err": {
+        "name": "Enter a full name (max 100 characters)",
+        "upload_type": "Image must be JPG or PNG",
+        "upload_size": "Image is at most {mb} MB"
+      }
+    }
   }
 }

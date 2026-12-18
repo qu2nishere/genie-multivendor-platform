@@ -1,16 +1,21 @@
-# Cấu hình mặc định chung — giá trị bí mật lấy từ biến môi trường (TECH_STACK mục 16.6)
+# Cấu hình chung mọi môi trường (TECH_STACK mục 16.6).
+# Quy ước: giá trị thay đổi theo môi trường (địa chỉ, tài khoản, khóa bí mật, kích thước pool, mức log…) LUÔN đọc từ
+# biến môi trường ${TEN_BIEN}. Máy dev đặt biến trong tệp .env ở gốc repo (mẫu: .env.example), VPS trong deploy/.env.
+# - Bí mật (DB_PASSWORD, JWT_SECRET, …) KHÔNG có mặc định ở đây → thiếu biến thì backend dừng ngay (an toàn cho prod).
+#   Giá trị dự phòng cho máy dev nằm ở application-local.yml.
+# - Hằng số nghiệp vụ theo tài liệu (TTL token, TTL Presigned URL…) giữ trong file này vì không đổi theo môi trường.
 spring:
   application:
     name: genie-backend
   threads:
     virtual:
-      enabled: false            # chưa bật mặc định (mục 3.1)
+      enabled: ${VIRTUAL_THREADS_ENABLED:false}   # chưa bật mặc định (mục 3.1)
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     hikari:
-      maximum-pool-size: 20
+      maximum-pool-size: ${DB_POOL_SIZE:20}
   jpa:
     open-in-view: false
     hibernate:
@@ -20,11 +25,12 @@ spring:
         jdbc:
           time_zone: UTC
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     placeholders:
       bootstrap_admin_email: ${BOOTSTRAP_ADMIN_EMAIL:admin@genie.local}
       bootstrap_admin_password_hash: ${BOOTSTRAP_ADMIN_PASSWORD_HASH:}
+      seed_demo: ${genie.seed.demo-data}       # R__seed_demo.sql chỉ chạy khi true — cùng công tắc với db/seed
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -35,12 +41,18 @@ spring:
     port: ${SMTP_PORT:1025}
     username: ${SMTP_USER:}
     password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000   # TS 10.2: SMTP timeout 10 s
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   servlet:
     multipart:
-      enabled: false              # không upload qua Spring — Presigned URL MinIO
+      enabled: false              # không upload qua Spring — Presigned URL lên Silo
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   shutdown: graceful
 
 management:
@@ -50,10 +62,10 @@ management:
         include: health,metrics,info
   endpoint:
     health:
-      show-details: when-authorized
+      show-details: ${HEALTH_SHOW_DETAILS:when-authorized}
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${TRACING_SAMPLING:1.0}
 
 springdoc:
   swagger-ui:
@@ -61,13 +73,61 @@ springdoc:
   api-docs:
     path: /v3/api-docs
 
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.genie: ${LOG_LEVEL_GENIE:INFO}
+
 genie:
   version: ${GENIE_VERSION:0.0.1-SNAPSHOT}
   web-url: ${PUBLIC_WEB_URL:http://localhost:4321}
+  mail-from: ${MAIL_FROM:no-reply@genie.local}   # gửi qua Gmail: MAIL_FROM phải trùng SMTP_USER
+  mail:                                          # outbox email giao dịch (UC-NOT-03; plan 2026-12-06 C11 D5)
+    retry-delays: PT1M,PT5M,PT25M                # lỗi lần 1 / 2 / 3 → gửi lại sau 1 / 5 / 25 phút; lỗi lần 4 = dừng
+    retry-interval: PT5M                         # EmailRetryJob
+    lease: PT2M                                  # "thuê" dòng đang gửi — quá hạn chưa ghi kết quả thì job nhặt lại
+    threads: 4
+    queue-capacity: 500
+  scheduling:
+    enabled: ${GENIE_SCHEDULING_ENABLED:true}    # false = tắt mọi cron
+  coin:
+    # Điểm Genie (UC-PRO-08, UC-PRO-09; plan 2026-11-16 Điểm Genie D3, P01.02) — hằng số nghiệp vụ theo tài liệu
+    expiry-months: 12              # mỗi lô Điểm hết hạn sau 12 tháng (LLD 9.9)
+    expiring-soon-days: 30         # "N Điểm sắp hết hạn trong 30 ngày"
+    check-in:
+      rewards: [100, 100, 100, 100, 100, 100, 1000]   # chỉ để hiển thị 7 ô — số thưởng thật do DailyCheckin.checkIn quyết định
+    rewards:                       # quà đổi Điểm → voucher sàn (dữ liệu mẫu COIN500 / COIN1000 / COIN2000)
+      - { id: 1, coin-cost: 500, voucher-code: COIN500 }
+      - { id: 2, coin-cost: 1000, voucher-code: COIN1000 }
+      - { id: 3, coin-cost: 2000, voucher-code: COIN2000 }
+  payment:
+    # Thanh toán & ký quỹ (UC-PAY-01/03/05/07; plan C3 D3; docs/cau-hinh-moi-truong.md 6.5)
+    mode: ${PAYMENT_MODE:http}                   # http = VNPay sandbox / thật; stub = trang giả lập VNPay + giả lập webhook SePay
+    api-base-url: ${PUBLIC_API_URL:http://localhost:8080}
+    vnpay:
+      tmn-code: ${VNPAY_TMN_CODE:}
+      hash-secret: ${VNPAY_HASH_SECRET:}
+      pay-url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}   # backend — chuyển tiếp về web
+      fee-percent: ${VNPAY_FEE_PERCENT:0}
+      api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}   # hoàn tiền / truy vấn (plan C8 D10)
+    sepay:
+      api-key: ${SEPAY_API_KEY:}
+      account-number: ${SEPAY_ACCOUNT_NUMBER:}
+      account-name: ${SEPAY_ACCOUNT_NAME:GENIE GIU TIEN}
+      bank-name: ${SEPAY_BANK_NAME:MB Bank}
+      bank-code: ${SEPAY_BANK_CODE:MB}
+      bank-bin: ${SEPAY_BANK_BIN:970422}
+  seed:
+    # Dữ liệu mẫu: R__seed_demo.sql + thư mục db/seed (SeedDataFlywayCustomizer). Production luôn false (ADR 0010)
+    demo-data: ${GENIE_SEED_DEMO:false}
   security:
     jwt-secret: ${JWT_SECRET}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    cors-origins: ${CORS_ALLOWED_ORIGINS:${PUBLIC_WEB_URL:http://localhost:4321}}
+    otp-pepper: ${OTP_PEPPER}
     internal-token: ${INTERNAL_TOKEN}
     kyc-aes-key: ${KYC_AES_KEY}
     wallet-hmac-secret: ${WALLET_HMAC_SECRET}
@@ -79,24 +139,40 @@ genie:
     presigned-put-ttl: 15m
     presigned-put-kyc-ttl: 10m
     presigned-get-ttl: 5m
+    region: ${STORAGE_REGION:us-east-1}            # Silo bỏ qua; AWS S3 phải đúng vùng của bucket
+    bucket-prefix: ${STORAGE_BUCKET_PREFIX:}       # tên bucket thật = tiền tố + tên logic (AWS: tên bucket duy nhất toàn cầu)
   ai-worker:
     url: ${AI_WORKER_URL:http://localhost:8000}
-  payment:
-    vnpay:
-      tmn-code: ${VNPAY_TMN_CODE:}
-      hash-secret: ${VNPAY_HASH_SECRET:}
-      url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-      return-url: ${VNPAY_RETURN_URL:http://localhost:4321/checkout/result}
-    sepay:
-      api-key: ${SEPAY_API_KEY:}
-      account-number: ${SEPAY_ACCOUNT_NUMBER:}
+    mode: ${AI_WORKER_MODE:http}                  # http = gọi AI Worker thật; stub = giả lập theo 2 số cuối CCCD (ADR 0011 mục 6)
+    callback-base-url: ${BACKEND_INTERNAL_URL:http://localhost:8080}   # AI Worker gọi lại PATCH /api/v1/internal/kyc/{id}/result
+  kyc:
+    # Thẩm định KYC theo tầng, cộng điểm rủi ro (UC-VND-03; ENTITY 1.6 c–d; plan Mở shop & KYC N5, K05.01) — hằng số nghiệp vụ
+    risk:
+      auto-approve-below: 30       # < 30 → tự duyệt (PASS)
+      reject-from: 70              # ≥ 70 → từ chối (FAIL); 30–69 → nhân viên duyệt (PARTIAL)
+      sample-rate: 0.05            # 5% hồ sơ điểm thấp vẫn chuyển hậu kiểm ngẫu nhiên
+      points:                      # bảng điểm tín hiệu — ENTITY 1.6
+        QR_MRZ_MISMATCH: 60
+        ID_STRUCTURE_MISMATCH: 40
+        EXPIRY_RULE_MISMATCH: 30
+        DUPLICATE_ID: 50
+        FACE_DUPLICATE: 70
+        FACE_SCORE_BORDERLINE: 25
+        FACE_SCORE_LOW: 60
+        LIVENESS_SUSPECT: 40
+        LEGACY_CARD: 30
+        DECLARED_DATA_MISMATCH: 20
+        UNREADABLE_IMAGE: 30
+    ai-timeout: 30s                # AI Worker không gọi lại sau 30 giây → chuyển duyệt tay (LLD 9.6)
+    supplement-days: 7             # hạn bổ sung hồ sơ (UC-VND-04)
   shipping:
+    carrier-mode: ${CARRIER_MODE:stub}   # hãng vận chuyển (plan C4 D5): stub | http (chỉ GHN gọi thật; hãng khác luôn giả lập)
     ghn:
       token: ${GHN_TOKEN:}
       shop-id: ${GHN_SHOP_ID:}
+      pickup-mode: ${GHN_PICKUP_MODE:stub}   # kho lấy hàng shop (UC-VND-05): stub | http (GHN v2/shop/register)
     ghtk-token: ${GHTK_TOKEN:}
     vtp-token: ${VTP_TOKEN:}
     jt-key: ${JT_KEY:}
   gemini:
     api-key: ${GEMINI_API_KEY:}
-  mail-from: ${MAIL_FROM:no-reply@genie.local}
