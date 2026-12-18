@@ -134,6 +134,22 @@ class ShippingFeeQuoterTest {
     }
 
     @Test
+    void mixedParcelChargesCustomerOnlyForBuyerPortionAndKeepsFullCarrierFee() {
+        when(ghn.fee(any())).thenAnswer(inv -> {
+            Parcel p = inv.getArgument(0);
+            return p.weightGrams() > 1000 ? 33_590L : 22_001L;
+        });
+        Parcel mixed = new Parcel(5L, 79, 99, 1, "1003476", "Người nhận", "0901234567", "25 Nguyễn Huệ",
+                2350, null, null, null, 2_538_000, false,
+                new Parcel.BuyerPortion(500, null, null, null, 279_000));
+        ShippingQuote q = quoter(ghn).quote(mixed);
+        assertThat(q.carrierFee()).isEqualTo(33_590);
+        assertThat(q.customerFee()).isEqualTo(22_001);
+        assertThat(q.freeByShop()).isFalse();
+        assertThat(q.estimated()).isFalse();
+    }
+
+    @Test
     void flatTable() {
         assertThat(FlatFeeTable.fee(79, 79)).isEqualTo(15_000);
         assertThat(FlatFeeTable.fee(79, 1)).isEqualTo(30_000);

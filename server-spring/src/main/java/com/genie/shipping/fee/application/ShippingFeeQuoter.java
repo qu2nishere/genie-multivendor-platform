@@ -51,8 +51,20 @@ public class ShippingFeeQuoter {
         if (fee.unavailable()) {
             return new ShippingQuote(0, 0, false, false, true, threshold);
         }
-        return new ShippingQuote(fee.amount(), freeByShop ? 0 : fee.amount(), freeByShop, fee.estimated(), false,
-                threshold);
+        if (freeByShop) {
+            return new ShippingQuote(fee.amount(), 0, true, fee.estimated(), false, threshold);
+        }
+        // Kiện trộn lẫn món SELLER và BUYER: khách chỉ trả cước cho phần BUYER (tối đa bằng cước cả kiện), shop bù phần chênh
+        Parcel buyerOnly = p.forBuyerOnly();
+        if (buyerOnly != null) {
+            Fee buyerFee = carrierFee(buyerOnly);
+            if (!buyerFee.unavailable()) {
+                long customerFee = Math.min(buyerFee.amount(), fee.amount());
+                return new ShippingQuote(fee.amount(), customerFee, false, fee.estimated() || buyerFee.estimated(),
+                        false, threshold);
+            }
+        }
+        return new ShippingQuote(fee.amount(), fee.amount(), false, fee.estimated(), false, threshold);
     }
 
     private record Fee(long amount, boolean estimated, boolean unavailable) {

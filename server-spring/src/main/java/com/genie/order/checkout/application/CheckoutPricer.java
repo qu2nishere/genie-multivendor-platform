@@ -276,17 +276,31 @@ public class CheckoutPricer {
                 p.shippingFee() == null ? 0 : p.shippingFee(), lines);
     }
 
-    /** Kiện của một shop: tổng gram, kích thước lớn nhất, kho lấy hàng, người bán trả ship cho mọi món? (D7). */
+    /**
+     * Kiện của một shop: tổng gram, kích thước lớn nhất, kho lấy hàng, người bán trả ship cho mọi món? (D7). Khi trộn
+     * lẫn món {@code SELLER} và {@code BUYER}, đính kèm phần {@link Parcel.BuyerPortion} để khách chỉ trả ship cho phần
+     * {@code BUYER}, shop bù phần chênh lệch.
+     */
     public static Parcel parcel(long vendorUserId, ShopBuyInfo s, AddressSnapshot to, List<PricedItem> items, long subtotal) {
         int grams = items.stream().mapToInt(i -> i.line().weightGrams() * i.quantity()).sum();
         Integer length = max(items.stream().map(i -> i.line().lengthCm()).toList());
         Integer width = max(items.stream().map(i -> i.line().widthCm()).toList());
         Integer height = max(items.stream().map(i -> i.line().heightCm()).toList());
-        boolean sellerPays = items.stream().allMatch(i -> i.line().sellerPaysShipping());
+        List<PricedItem> buyerItems = items.stream().filter(i -> !i.line().sellerPaysShipping()).toList();
+        boolean sellerPays = buyerItems.isEmpty();
+        Parcel.BuyerPortion buyerPortion = null;
+        if (!buyerItems.isEmpty() && buyerItems.size() < items.size()) {
+            int buyerGrams = buyerItems.stream().mapToInt(i -> i.line().weightGrams() * i.quantity()).sum();
+            Integer buyerLen = max(buyerItems.stream().map(i -> i.line().lengthCm()).toList());
+            Integer buyerWid = max(buyerItems.stream().map(i -> i.line().widthCm()).toList());
+            Integer buyerHei = max(buyerItems.stream().map(i -> i.line().heightCm()).toList());
+            long buyerSub = buyerItems.stream().mapToLong(PricedItem::lineTotal).sum();
+            buyerPortion = new Parcel.BuyerPortion(buyerGrams, buyerLen, buyerWid, buyerHei, buyerSub);
+        }
         boolean hasPickup = s != null && s.pickupProvinceId() != null;
         return new Parcel(vendorUserId, hasPickup ? s.pickupProvinceId() : null, s == null ? null : s.ghnShopId(),
                 to.provinceId(), to.wardCode(), to.recipientName(), to.phoneNumber(), to.fullAddress(), grams, length,
-                width, height, subtotal, sellerPays);
+                width, height, subtotal, sellerPays, buyerPortion);
     }
 
     private static Integer max(List<Integer> values) {

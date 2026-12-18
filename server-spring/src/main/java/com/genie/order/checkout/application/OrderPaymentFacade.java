@@ -206,9 +206,9 @@ public class OrderPaymentFacade {
         try {
             JsonNode shops = json.readTree(s.getCartSnapshotJson()).path("shops");
             for (JsonNode n : shops) {
-                if (n.path("free_by_shop").asBoolean(false)) {
-                    long subsidy = n.path("base_shipping_fee").asLong(0) - n.path("shipping_fee").asLong(0);
-                    out.put(n.path("vendor_id").asLong(), Math.max(0, subsidy));
+                long subsidy = n.path("base_shipping_fee").asLong(0) - n.path("shipping_fee").asLong(0);
+                if (subsidy > 0) {
+                    out.put(n.path("vendor_id").asLong(), subsidy);
                 }
             }
         } catch (Exception e) {
