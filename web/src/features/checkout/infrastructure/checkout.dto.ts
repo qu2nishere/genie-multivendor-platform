@@ -54,6 +54,7 @@ export interface PlaceOrderDto {
   } | null;
   use_coins: boolean;
   notes: { shop_id: number; note: string }[];
+  carriers?: { shop_id: number; carrier: string }[];
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   return_url: string;
 }

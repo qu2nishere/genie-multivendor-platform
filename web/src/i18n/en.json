@@ -1062,10 +1062,7 @@
       "stock_a": "Only",
       "stock_b": "left",
       "low": "Almost gone",
-      "hold_a": "When you order, Genie reserves the item for",
-      "hold_b": "15 minutes",
-      "hold_c": "while you pay.",
-      "hold_note_a": "When you prepay with VNPay or VietQR, Genie holds your money and only pays",
+      "hold_note_a": "Genie holds your payment safely and only pays",
       "hold_note_b": "after you receive your order.",
       "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop.",
       "flash_price_note": "Flash price for 1 item per customer"
@@ -1274,6 +1271,11 @@
       "platform_cut": "Platform voucher share:",
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
+      "carrier_title": "Shipping carrier",
+      "carrier_label": "Choose shipping carrier for {shop}",
+      "carrier_eta": "Estimated delivery in {count} days",
+      "carrier_cheapest": "Lowest fee",
+      "carrier_fastest": "Fastest",
       "freeship": "Free shipping −{amount}",
       "total": "Order total ({count} items):",
       "flash": "Flash Sale · 1 item at {price}"
@@ -2235,9 +2237,16 @@
       "placed": "Placed",
       "recipient": "Recipient",
       "items": "Items",
+      "item_count": "{count} items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping_fee": "Shipping fee",
       "paid": "Customer paid",
       "shipping": "Shipping",
-      "carrier_status": "Carrier status"
+      "carrier_status": "Carrier status",
+      "timeline": "Order timeline",
+      "copy": "Copy",
+      "copied": "Copied"
     },
     "route": {
       "title": "Request pickup (3PL)",

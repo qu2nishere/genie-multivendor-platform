@@ -1062,10 +1062,7 @@
       "stock_a": "Còn",
       "stock_b": "sản phẩm",
       "low": "Sắp hết",
-      "hold_a": "Khi đặt hàng, Genie giữ chỗ sản phẩm trong",
-      "hold_b": "15 phút",
-      "hold_c": "để bạn thanh toán.",
-      "hold_note_a": "Khi trả trước qua VNPay hoặc VietQR, Genie giữ tiền của bạn và chỉ chuyển cho",
+      "hold_note_a": "Genie giữ tiền an toàn và chỉ chuyển cho",
       "hold_note_b": "sau khi bạn nhận hàng.",
       "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua.",
       "flash_price_note": "giá Flash cho 1 sản phẩm / người"
@@ -1274,6 +1271,11 @@
       "platform_cut": "Voucher Sàn phân bổ:",
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
+      "carrier_title": "Đơn vị vận chuyển",
+      "carrier_label": "Chọn đơn vị vận chuyển cho {shop}",
+      "carrier_eta": "Dự kiến giao trong {count} ngày",
+      "carrier_cheapest": "Tiết kiệm",
+      "carrier_fastest": "Nhanh nhất",
       "freeship": "Freeship −{amount}",
       "total": "Tổng đơn ({count} SP):",
       "flash": "Flash Sale · 1 sản phẩm giá {price}"
@@ -2235,9 +2237,16 @@
       "placed": "Đặt",
       "recipient": "Người nhận",
       "items": "Sản phẩm",
+      "item_count": "{count} sản phẩm",
+      "subtotal": "Tạm tính",
+      "discount": "Ưu đãi / Giảm giá",
+      "shipping_fee": "Phí vận chuyển",
       "paid": "Khách thanh toán",
       "shipping": "Vận chuyển",
-      "carrier_status": "Trạng thái hãng"
+      "carrier_status": "Trạng thái hãng",
+      "timeline": "Tiến trình đơn hàng",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép"
     },
     "route": {
       "title": "Yêu cầu lấy hàng (3PL)",

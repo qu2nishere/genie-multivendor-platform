@@ -138,33 +138,34 @@ export async function getShippingQuotes(id: number): Promise<ShippingQuote[]> {
   return (await api.get<QuoteDto[]>(`/seller/orders/${id}/shipping-quotes`)).map(map);
 }
 
-/** 🔁 Bàn giao ĐVVC — một khóa idempotency cho mỗi lần bấm. */
+/** 🔁 Bàn giao ĐVVC — một khóa idempotency cho mỗi lần bấm; ưu tiên hãng khách đã chọn lúc đặt hàng. */
 export async function createShipment({
   id,
   carrier,
 }: {
   id: number;
-  carrier: Carrier;
+  carrier?: Carrier;
 }): Promise<{ carrier: Carrier; trackingCode: string }> {
   if (isMocked('seller-orders')) {
     await mockDelay(500);
     need(id, 'PREPARING');
+    const chosen: Carrier = carrier ?? 'GHN';
     const trackingCode = `VN${931042800 + id}`;
     patch(id, (o) => ({
       ...o,
       status: 'DELIVERING',
       shipment: {
-        carrier,
+        carrier: chosen,
         tracking_code: trackingCode,
         status: 'AWAITING_PICKUP',
         carrier_status_text: 'Chờ lấy hàng',
       },
     }));
-    return { carrier, trackingCode };
+    return { carrier: chosen, trackingCode };
   }
   const d = await api.post<{ carrier: Carrier; tracking_code: string }>(
     `/seller/orders/${id}/shipments`,
-    { carrier },
+    carrier ? { carrier } : {},
     { idempotencyKey: newIdempotencyKey() },
   );
   return { carrier: d.carrier, trackingCode: d.tracking_code };

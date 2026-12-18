@@ -18,12 +18,12 @@ import {
   StatusBadge,
   toast,
 } from '@/shared/ui';
-import { useConfirmOrder, usePrepareOrder } from '../application/useFulfillment';
+import { useConfirmOrder, useCreateShipment, usePrepareOrder } from '../application/useFulfillment';
 import { useSellerOrders } from '../application/useSellerOrders';
 import { allowedActions, CARRIER_NAME, PAYMENT_NAME } from '../domain/fulfillment.rules';
 import { orderBadge } from '../domain/order.rules';
 import type { OrderTab, SellerOrder } from '../domain/order.types';
-import { DetailModal, RejectModal, RouteModal, WaybillModal } from './OrderModals';
+import { DetailModal, RejectModal, WaybillModal } from './OrderModals';
 import { OrderTabs } from './OrderParts';
 
 const TAB_IDS: OrderTab[] = [
@@ -42,18 +42,17 @@ function OrderCard({
   o,
   onDetail,
   onReject,
-  onRoute,
   onWaybill,
 }: {
   o: SellerOrder;
   onDetail: () => void;
   onReject: () => void;
-  onRoute: () => void;
   onWaybill: () => void;
 }) {
   const { t, locale } = useT();
   const confirm = useConfirmOrder();
   const prepare = usePrepareOrder();
+  const ship = useCreateShipment();
   const b = orderBadge(o);
   const actions = allowedActions(o);
   const fail = (e: unknown) => toast.error(errorMessage(e, t));
@@ -63,6 +62,11 @@ function OrderCard({
         <span className="code text-[13px] font-semibold text-strong">{o.code}</span>
         <StatusBadge status={b.tone} label={t(b.key)} />
         <Badge variant="neutral">{PAYMENT_NAME[o.payment]}</Badge>
+        {o.shippingCarrier && !o.shipment?.trackingCode && (
+          <Badge variant="mint" icon="truck">
+            {CARRIER_NAME[o.shippingCarrier]}
+          </Badge>
+        )}
         <span className="ml-auto flex items-center gap-2 max-md:ml-0">
           <Avatar name={o.customer.name} src={o.customer.avatarUrl} size={26} />
           <span className="text-sm text-body">
@@ -164,7 +168,23 @@ function OrderCard({
                 </Button>
               )}
               {actions.includes('HAND_OVER') && (
-                <Button size="sm" iconLeft="truck" onClick={onRoute}>
+                <Button
+                  size="sm"
+                  iconLeft="truck"
+                  loading={ship.isPending}
+                  onClick={() =>
+                    ship.mutate(
+                      { id: o.id, carrier: o.shippingCarrier ?? undefined },
+                      {
+                        onSuccess: () => {
+                          toast.success(t('seller-orders.route.done'));
+                          onWaybill();
+                        },
+                        onError: fail,
+                      },
+                    )
+                  }
+                >
                   {t('seller-orders.card.hand_over')}
                 </Button>
               )}
@@ -187,7 +207,6 @@ export default function FulfillmentPage() {
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<number | null>(null);
   const [reject, setReject] = useState<SellerOrder | null>(null);
-  const [route, setRoute] = useState<SellerOrder | null>(null);
   const [waybill, setWaybill] = useState<number | null>(null);
 
   // Tìm có trễ 250 ms; ghi lại ?q= để bấm "Chi tiết" ở Tổng quan / tìm nhanh mở đúng đơn
@@ -257,7 +276,6 @@ export default function FulfillmentPage() {
               o={o}
               onDetail={() => setDetail(o.id)}
               onReject={() => setReject(o)}
-              onRoute={() => setRoute(o)}
               onWaybill={() => setWaybill(o.id)}
             />
           ))
@@ -269,14 +287,6 @@ export default function FulfillmentPage() {
 
       <RejectModal order={reject} onClose={() => setReject(null)} />
       <DetailModal id={detail} onClose={() => setDetail(null)} />
-      <RouteModal
-        order={route}
-        onClose={() => setRoute(null)}
-        onDone={(id) => {
-          setRoute(null);
-          setWaybill(id);
-        }}
-      />
       <WaybillModal id={waybill} onClose={() => setWaybill(null)} />
     </div>
   );

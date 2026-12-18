@@ -84,10 +84,15 @@ function CartScreen({ buyVariantId }: CartPageProps) {
   const shipScope = useMemo(() => {
     const buyable = cart.lines.filter(isBuyable);
     const pickedShops = new Set(picked.map((l) => l.shop.id));
-    const ids = buyable
-      .filter((l) => (pickedShops.has(l.shop.id) ? sel.has(l.key) : true))
-      .map((l) => l.id);
-    return { cartItemIds: ids, addressId: null };
+    const scoped = buyable.filter((l) => (pickedShops.has(l.shop.id) ? sel.has(l.key) : true));
+    return {
+      cartItemIds: scoped.map((l) => l.id),
+      addressId: null,
+      revision: [...scoped]
+        .sort((a, b) => a.id - b.id)
+        .map((l) => `${l.id}:${l.variantId}:${l.qty}:${l.price}`)
+        .join(','),
+    };
   }, [cart.lines, picked, sel]);
   const pricing = useCartPricing(
     picked,
@@ -236,6 +241,7 @@ function CartScreen({ buyVariantId }: CartPageProps) {
         lineCount={cart.lines.length}
         selectedCount={picked.length}
         allState={checkState(sel, buyableKeys)}
+        subtotal={price.subtotal}
         total={cartTotal}
         discount={cartDiscount}
         busy={busy || !pricing.ready}
@@ -248,9 +254,6 @@ function CartScreen({ buyVariantId }: CartPageProps) {
                 onClick={() => setPicker({ mode: 'platform' })}
               >
                 <Icon name="ticket" size={15} /> {t('cart.bar.voucher')}
-                {price.platformDiscount > 0 && (
-                  <b className="text-primary">(−{vnd(price.platformDiscount)})</b>
-                )}
               </button>
               <label
                 className={

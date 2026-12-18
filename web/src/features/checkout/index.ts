@@ -17,6 +17,7 @@ export {
   type PricingRequest,
 } from './infrastructure/shipping.api';
 export type {
+  CarrierOption,
   ServerPricing,
   DiscountSelection,
   DiscountWarning,

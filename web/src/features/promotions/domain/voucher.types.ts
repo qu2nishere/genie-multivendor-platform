@@ -47,4 +47,6 @@ export interface ApplicableVoucher {
 export interface PickerScope {
   cartItemIds: number[];
   addressId: number | null;
+  /** Dấu vết số lượng / phân loại / đơn giá để làm mới danh sách mã khả dụng khi giỏ thay đổi. */
+  revision?: string;
 }

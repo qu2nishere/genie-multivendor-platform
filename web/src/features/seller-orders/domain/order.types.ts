@@ -34,6 +34,8 @@ export interface SellerOrder {
   code: string;
   status: SellerOrderStatus;
   payment: PaymentMethod;
+  /** Hãng vận chuyển khách hàng đã chọn khi thanh toán (NULL ở đơn cũ trước nâng cấp). */
+  shippingCarrier?: Carrier | null;
   customer: { id: number; name: string; avatarUrl: string | null };
   shipTo: string;
   items: SellerOrderItem[];

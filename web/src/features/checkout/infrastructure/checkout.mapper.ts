@@ -84,6 +84,9 @@ export const toPlaceOrderDto = (
         },
   use_coins: withDiscounts && i.useCoins,
   notes: i.notes.map((n) => ({ shop_id: n.shopId, note: n.note })),
+  ...(i.carriers && i.carriers.length > 0
+    ? { carriers: i.carriers.map((c) => ({ shop_id: c.shopId, carrier: c.carrier })) }
+    : {}),
   payment_method: i.paymentMethod,
   return_url: i.returnUrl,
 });

@@ -51,6 +51,7 @@ function CheckoutScreen() {
   useEffect(() => setDraft(loadCheckoutDraft()), []);
   const [dead, setDead] = useState<Set<string>>(new Set());
   const [method, setMethod] = useState<PaymentMethod>('VNPAY');
+  const [carriers, setCarriers] = useState<Record<number, string>>({});
   // Đồng hồ giữ hàng trước khi đặt chỉ có ở chế độ mock; API thật giữ hàng sau khi đặt (plan O11.03)
   const [deadline, setDeadline] = useState(() => holdDeadline(Date.now()));
   const [picker, setPicker] = useState<
@@ -84,8 +85,16 @@ function CheckoutScreen() {
   const live = useMemo(() => lines.filter((l) => !dead.has(l.key)), [lines, dead]);
   const groups = useMemo(() => groupByShop(lines), [lines]);
   const shipScope = useMemo(
-    () => ({ cartItemIds: live.map((l) => l.id), addressId: address?.id ?? null }),
-    [live, address?.id],
+    () => ({
+      cartItemIds: live.map((l) => l.id),
+      addressId: address?.id ?? null,
+      ...(Object.keys(carriers).length > 0 ? { carriers } : {}),
+      revision: [...live]
+        .sort((a, b) => a.id - b.id)
+        .map((l) => `${l.id}:${l.variantId}:${l.qty}:${l.price}`)
+        .join(','),
+    }),
+    [live, address?.id, carriers],
   );
   const pricing = useCartPricing(
     live,
@@ -164,6 +173,12 @@ function CheckoutScreen() {
       },
       address: { recipient: address.recipient, phone: address.phone, full: fullAddress(address) },
     };
+    const chosenCarriers = liveGroups
+      .map((g) => ({
+        shopId: g.shop.id,
+        carrier: carriers[g.shop.id] ?? pricing.selectedCarrierOfShop(g.shop.id) ?? '',
+      }))
+      .filter((c) => !!c.carrier);
     const input: PlaceOrderInput = {
       cartItemIds: live.map((l) => l.id),
       addressId: address.id,
@@ -178,6 +193,7 @@ function CheckoutScreen() {
       notes: Object.entries(notes)
         .filter(([, v]) => v.trim())
         .map(([sid, note]) => ({ shopId: Number(sid), note: note.trim() })),
+      carriers: chosenCarriers,
       paymentMethod: method,
       returnUrl: `${window.location.origin}/checkout/result`,
     };
@@ -252,6 +268,13 @@ function CheckoutScreen() {
               shipFee={pricing.shipOfShop(g.shop.id)}
               freeByShop={pricing.freeByShop(g.shop.id)}
               estimatedShip={pricing.estimatedShip(g.shop.id)}
+              carriers={pricing.carriersOfShop(g.shop.id)}
+              selectedCarrier={carriers[g.shop.id] ?? pricing.selectedCarrierOfShop(g.shop.id)}
+              onSelectCarrier={(carrier) =>
+                setCarriers((prev) =>
+                  prev[g.shop.id] === carrier ? prev : { ...prev, [g.shop.id]: carrier },
+                )
+              }
               vouchersOn={pricing.discountsOn}
               lineTotals={pricing.lineTotals}
               flashPrices={pricing.flashPrices}
