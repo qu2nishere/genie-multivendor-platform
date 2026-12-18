@@ -22,6 +22,15 @@ export interface DiscountWarning {
   message: string;
 }
 
+export interface CarrierOption {
+  carrier: string;
+  fee: number;
+  baseFee: number;
+  estimatedDays: number;
+  estimated: boolean;
+  selected: boolean;
+}
+
 export interface ServerPricing {
   subtotal: number;
   shipping: number;
@@ -34,6 +43,16 @@ export interface ServerPricing {
   shopByShop: Record<number, number>;
   /** Giảm phí ship (freeship sàn) theo shop_id. */
   shipCutByShop: Record<number, number>;
+  /** Phí ship khách trả theo shop_id (từ API 6.8 `shipping_fee`). */
+  shipByShop: Record<number, number>;
+  /** Shop tự miễn phí vận chuyển theo shop_id (`is_free_shipping_by_shop`). */
+  freeByShop: Record<number, boolean>;
+  /** Phí ship tạm tính theo shop_id (`is_estimated_fee`). */
+  estimatedShipByShop: Record<number, boolean>;
+  /** Hãng vận chuyển đang được chọn theo shop_id (`selected_carrier`). */
+  selectedCarrierByShop: Record<number, string>;
+  /** Danh sách các hãng vận chuyển shop hỗ trợ theo shop_id (`carriers`). */
+  carriersByShop: Record<number, CarrierOption[]>;
   /** Giảm voucher sàn theo cart_item_id. */
   platformByItem: Record<number, number>;
   /** Thành tiền dòng theo cart_item_id (đã tính giá Flash Sale). */

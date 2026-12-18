@@ -6,6 +6,7 @@ export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   code: d.code,
   status: d.status,
   payment: d.payment_method,
+  shippingCarrier: d.shipping_carrier ?? null,
   customer: { id: d.customer.id, name: d.customer.name, avatarUrl: d.customer.avatar_url },
   shipTo: d.ship_to,
   items: d.items.map((i) => ({

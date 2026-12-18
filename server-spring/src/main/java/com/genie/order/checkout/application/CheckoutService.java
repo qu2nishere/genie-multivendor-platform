@@ -122,9 +122,14 @@ public class CheckoutService {
         this.ttl = ttl;
     }
 
-    /** Yêu cầu đặt hàng (6.10). {@code notes}: {@code shop_id} (= vendor_profiles.id) → lời nhắn. */
+    /** Yêu cầu đặt hàng (6.10). {@code notes} / {@code carriers}: {@code shop_id} (= vendor_profiles.id) → giá trị. */
     public record PlaceCommand(List<Long> cartItemIds, Long addressId, Selection selection, Map<Long, String> notes,
-                               PaymentMethod paymentMethod, String returnUrl) {
+                               Map<Long, String> carriers, PaymentMethod paymentMethod, String returnUrl) {
+
+        public PlaceCommand(List<Long> cartItemIds, Long addressId, Selection selection, Map<Long, String> notes,
+                            PaymentMethod paymentMethod, String returnUrl) {
+            this(cartItemIds, addressId, selection, notes, Map.of(), paymentMethod, returnUrl);
+        }
     }
 
     /**
@@ -173,7 +178,7 @@ public class CheckoutService {
             throw InvalidRequestException.of("payment_method", "REQUIRED", null, "Chọn phương thức thanh toán.");
         }
         validateNotes(cmd.notes());
-        Priced priced = pricer.price(userId, cmd.cartItemIds(), cmd.addressId(), cmd.selection());
+        Priced priced = pricer.price(userId, cmd.cartItemIds(), cmd.addressId(), cmd.selection(), cmd.carriers());
         if (priced.address() == null) {
             throw InvalidRequestException.of("address_id", "REQUIRED", null, "Chọn địa chỉ giao hàng.");
         }
@@ -213,7 +218,8 @@ public class CheckoutService {
                     .coinUsedCount((int) s.coinDiscount()).coinDiscountAmount(BigDecimal.valueOf(s.coinDiscount()))
                     .grandTotal(BigDecimal.valueOf(s.total())).paymentMethod(cmd.paymentMethod())
                     .paymentStatus(PaymentStatus.PENDING).fundingStatus(FundingStatus.UNFUNDED)
-                    .status(OrderStatus.PENDING_PAYMENT).buyerNote(note(cmd.notes(), s)).build());
+                    .status(OrderStatus.PENDING_PAYMENT).buyerNote(note(cmd.notes(), s))
+                    .shippingCarrier(s.selectedCarrier()).build());
             created.add(o);
             discountRows.addAll(discountRows(o.getId(), d, disc));
             List<OrderItem> items = new ArrayList<>();

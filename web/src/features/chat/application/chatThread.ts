@@ -30,12 +30,20 @@ import {
 } from '../infrastructure/chat.api';
 import { $typing, onChatEvent, sendChatFrame, useRealtimeConnected } from './chatRealtime';
 
+/** Dữ liệu hiển thị thẻ sản phẩm / đơn đính kèm (cho bong bóng lạc quan và nhánh mock). */
+export type MessagePreview = Partial<Pick<ChatMessage, 'text' | 'imageUrl' | 'product' | 'order'>>;
+
 /** Một phía của chat (khách / shop). */
 export interface ChatSideApi {
   /** Khóa TanStack Query của hộp thư phía này. */
   key: readonly unknown[];
   listPage: (conversationId: number, before: string | null) => Promise<MessagePage>;
-  sendRest: (conversationId: number, m: OutgoingMessage, clientId: string) => Promise<ChatMessage>;
+  sendRest: (
+    conversationId: number,
+    m: OutgoingMessage,
+    clientId: string,
+    preview?: MessagePreview,
+  ) => Promise<ChatMessage>;
   markReadRest: (conversationId: number) => Promise<void>;
   /** Khóa cần làm mới thêm sau khi đọc (vd. badge Seller ['seller']). */
   afterRead?: readonly unknown[];
@@ -112,7 +120,9 @@ export function useThreadMessages(side: ChatSideApi, conversationId: number | nu
 export function useThreadSend(side: ChatSideApi, conversationId: number | null) {
   const qc = useQueryClient();
   const [pending, setPending] = useState<ChatMessage[]>([]);
-  const outgoing = useRef(new Map<string, { m: OutgoingMessage; timer: number | null }>());
+  const outgoing = useRef(
+    new Map<string, { m: OutgoingMessage; preview?: MessagePreview; timer: number | null }>(),
+  );
 
   const settle = useCallback(
     (clientId: string, saved: ChatMessage | null, error?: string) => {
@@ -137,10 +147,10 @@ export function useThreadSend(side: ChatSideApi, conversationId: number | null) 
   );
 
   const viaRest = useCallback(
-    async (clientId: string, m: OutgoingMessage) => {
+    async (clientId: string, m: OutgoingMessage, preview?: MessagePreview) => {
       if (conversationId == null) return;
       try {
-        settle(clientId, await side.sendRest(conversationId, m, clientId));
+        settle(clientId, await side.sendRest(conversationId, m, clientId, preview));
       } catch (e) {
         settle(clientId, null, e instanceof ApiError ? e.code : undefined);
       }
@@ -167,31 +177,28 @@ export function useThreadSend(side: ChatSideApi, conversationId: number | null) 
   );
 
   const dispatch = useCallback(
-    (clientId: string, m: OutgoingMessage) => {
+    (clientId: string, m: OutgoingMessage, preview?: MessagePreview) => {
       if (conversationId == null) return;
       const viaSocket = sendChatFrame('send', {
         conversation_id: conversationId,
         ...outgoingBody(m, clientId),
       });
-      const entry = { m, timer: null as number | null };
+      const entry = { m, preview, timer: null as number | null };
       outgoing.current.set(clientId, entry);
       if (viaSocket) {
         entry.timer = window.setTimeout(() => {
           entry.timer = null;
-          if (outgoing.current.has(clientId)) void viaRest(clientId, m);
+          if (outgoing.current.has(clientId)) void viaRest(clientId, m, preview);
         }, ACK_TIMEOUT_MS);
       } else {
-        void viaRest(clientId, m);
+        void viaRest(clientId, m, preview);
       }
     },
     [conversationId, viaRest],
   );
 
   const send = useCallback(
-    (
-      m: OutgoingMessage,
-      preview: Partial<Pick<ChatMessage, 'text' | 'imageUrl' | 'product' | 'order'>> = {},
-    ) => {
+    (m: OutgoingMessage, preview: MessagePreview = {}) => {
       if (conversationId == null) return;
       const clientId = newIdempotencyKey();
       setPending((p) => [
@@ -211,7 +218,7 @@ export function useThreadSend(side: ChatSideApi, conversationId: number | null) 
           ...preview,
         },
       ]);
-      dispatch(clientId, m);
+      dispatch(clientId, m, preview);
     },
     [conversationId, dispatch],
   );
@@ -222,7 +229,7 @@ export function useThreadSend(side: ChatSideApi, conversationId: number | null) 
       const o = outgoing.current.get(clientId);
       if (!o) return;
       setPending((p) => p.map((x) => (x.clientId === clientId ? { ...x, status: 'SENDING' } : x)));
-      dispatch(clientId, o.m);
+      dispatch(clientId, o.m, o.preview);
     },
     [dispatch],
   );

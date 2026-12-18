@@ -12,6 +12,7 @@ import {
   useServerPricing,
   useShipPolicies,
   type AppliedVoucherRef,
+  type CarrierOption,
   type DiscountWarning,
   type ServerPricing,
   type ShipQuoteScope,
@@ -57,6 +58,10 @@ export interface CartPricing {
   freeByShop: (shopId: number) => boolean;
   /** Phí ship của shop là phí tạm tính (bảng dự phòng — API 6.8 `is_estimated_fee`). */
   estimatedShip: (shopId: number) => boolean;
+  /** Danh sách đơn vị vận chuyển khả dụng của shop kèm phí & ETA (API 6.8 `carriers`). */
+  carriersOfShop: (shopId: number) => CarrierOption[];
+  /** Mã đơn vị vận chuyển đang chọn của shop (API 6.8 `selected_carrier`). */
+  selectedCarrierOfShop: (shopId: number) => string | null;
   /** Có hiện ô Voucher / Điểm (false khi nối checkout thật mà chưa có voucher — plan C2 D2). */
   discountsOn: boolean;
   addVoucher: (v: Voucher) => void;
@@ -166,27 +171,35 @@ export function useCartPricing(
 
   // Server tính trên đúng các dòng đang chọn (scope của phí ship có thể gồm dòng shop khác ở trang Giỏ).
   // Lựa chọn `null` = để server tự chọn bộ tốt nhất (6.8 không gửi `vouchers`).
+  // Gắn `revision` theo id/variant/qty/price để đổi số lượng hay phân loại luôn gọi lại 6.8 thay vì lấy cache cũ.
   const pickedScope = useMemo<ShipQuoteScope | null>(
     () =>
       server && picked.length
         ? {
             cartItemIds: picked.map((l) => l.id).sort((a, b) => a - b),
             addressId: scope?.addressId ?? null,
+            ...(scope?.carriers && Object.keys(scope.carriers).length > 0
+              ? { carriers: scope.carriers }
+              : {}),
+            revision: [...picked]
+              .sort((a, b) => a.id - b.id)
+              .map((l) => `${l.id}:${l.variantId}:${l.qty}:${l.price}`)
+              .join(','),
           }
         : null,
-    [server, picked, scope?.addressId],
+    [server, picked, scope?.addressId, scope?.carriers],
   );
   const serverReq = useMemo(
     () => (pickedScope ? { ...pickedScope, selection, useCoins: usePoints } : null),
     [pickedScope, selection, usePoints],
   );
   const serverQ = useServerPricing(serverReq);
-  const serverData = server ? serverQ.data : undefined;
+  const serverData = server && pickedScope ? serverQ.data : undefined;
 
   const ready = !authed
     ? true
     : server
-      ? !!serverData || !pickedScope
+      ? !pickedScope || (!!serverData && !serverQ.isPlaceholderData)
       : (!discountsOn || vouchersQ.isSuccess) && policiesQ.isSuccess;
 
   // Lựa chọn ban đầu: mã trong nháp (người dùng đã chọn) hoặc bộ mã giảm nhiều nhất (bộ tính phía client)
@@ -236,12 +249,21 @@ export function useCartPricing(
     pointsBalance: balance,
     pointsUsable: Math.min(balance, price.pointsCap),
     price,
-    shipOfShop: (shopId) => ctx.ship(shopId, lines),
+    shipOfShop: (shopId) =>
+      serverData && shopId in serverData.shipByShop
+        ? serverData.shipByShop[shopId]
+        : ctx.ship(shopId, lines),
     freeByShop: (shopId) => {
+      if (serverData && shopId in serverData.freeByShop) return serverData.freeByShop[shopId];
       const p = policies[shopId];
       return !!p && p.fee > 0 && ctx.ship(shopId, lines) === 0;
     },
-    estimatedShip: (shopId) => !!policies[shopId]?.estimated,
+    estimatedShip: (shopId) =>
+      serverData && shopId in serverData.estimatedShipByShop
+        ? serverData.estimatedShipByShop[shopId]
+        : !!policies[shopId]?.estimated,
+    carriersOfShop: (shopId) => serverData?.carriersByShop[shopId] ?? [],
+    selectedCarrierOfShop: (shopId) => serverData?.selectedCarrierByShop[shopId] ?? null,
     discountsOn,
     addVoucher: (v) => setExtra((x) => [...x.filter((y) => y.id !== v.id), v]),
     server,

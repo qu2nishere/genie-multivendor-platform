@@ -468,6 +468,7 @@
       "orders": "{orders} orders",
       "info": "{orders} orders · incl. {ship} shipping",
       "info_discount": " · {amount} off",
+      "discount_only": "Saved {amount}",
       "total": "Total",
       "total_count": "({count} items):",
       "checkout": "Check out ({count})",
@@ -650,6 +651,7 @@
       "ACCOUNT_DELETED": "Your account has been deleted.",
       "ROLE_CHANGED": "Your access has just changed. Please sign in again.",
       "PASSWORD_CHANGED": "Your password was just reset. Please sign in with the new password.",
+      "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "DEFAULT": "Your session has ended. Please sign in again."
     }
   },
@@ -1060,10 +1062,7 @@
       "stock_a": "Only",
       "stock_b": "left",
       "low": "Almost gone",
-      "hold_a": "When you order, Genie reserves the item for",
-      "hold_b": "15 minutes",
-      "hold_c": "while you pay.",
-      "hold_note_a": "When you prepay with VNPay or VietQR, Genie holds your money and only pays",
+      "hold_note_a": "Genie holds your payment safely and only pays",
       "hold_note_b": "after you receive your order.",
       "internal_no_buy": "You are signed in with a staff / admin account — you can view products but not buy. Please use a personal customer account to shop.",
       "flash_price_note": "Flash price for 1 item per customer"
@@ -1272,6 +1271,11 @@
       "platform_cut": "Platform voucher share:",
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
+      "carrier_title": "Shipping carrier",
+      "carrier_label": "Choose shipping carrier for {shop}",
+      "carrier_eta": "Estimated delivery in {count} days",
+      "carrier_cheapest": "Lowest fee",
+      "carrier_fastest": "Fastest",
       "freeship": "Free shipping −{amount}",
       "total": "Order total ({count} items):",
       "flash": "Flash Sale · 1 item at {price}"
@@ -1926,7 +1930,11 @@
     "product_unavailable": "No longer available",
     "auto_reply": "Automatic message",
     "retry": "Retry",
-    "load_older": "Load older messages"
+    "load_older": "Load older messages",
+    "attached_product": "Attached item",
+    "attached_products": "{count} items attached",
+    "send_product": "Send",
+    "dismiss_attachment": "Remove attachment"
   },
   "seller-onboarding": {
     "landing": {
@@ -2278,9 +2286,16 @@
       "placed": "Placed",
       "recipient": "Recipient",
       "items": "Items",
+      "item_count": "{count} items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping_fee": "Shipping fee",
       "paid": "Customer paid",
       "shipping": "Shipping",
       "carrier_status": "Carrier status",
+      "timeline": "Order timeline",
+      "copy": "Copy",
+      "copied": "Copied",
       "previous_waybill": "Previous waybill ({carrier}) — returned",
       "redelivery_fee": "Redelivery fee (shop pays)",
       "outcome": "Outcome",
@@ -3259,6 +3274,12 @@
       "my_account": "My account",
       "buyer_channel": "Buyer channel",
       "nav_label": "Admin Console navigation",
+      "nav_groups": {
+        "moderation": "Moderation & Ops",
+        "finance": "Finance",
+        "marketing": "Catalog & Marketing",
+        "system": "System & Account"
+      },
       "nav": {
         "overview": "Overview",
         "kyc": "KYC review",

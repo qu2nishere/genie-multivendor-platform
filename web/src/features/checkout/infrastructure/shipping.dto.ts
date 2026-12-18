@@ -27,6 +27,15 @@ export interface PreviewItemDto {
   unavailable_reason: string | null;
 }
 
+export interface PreviewCarrierOptionDto {
+  carrier: string;
+  fee: number;
+  base_fee: number;
+  estimated_days: number;
+  is_estimated: boolean;
+  is_selected: boolean;
+}
+
 /** Khối shop của phản hồi 6.8. */
 export interface PreviewShopDto {
   shop: { id: number; name: string };
@@ -37,6 +46,8 @@ export interface PreviewShopDto {
   free_ship_threshold: number | null;
   is_free_shipping_by_shop: boolean;
   is_estimated_fee: boolean;
+  selected_carrier?: string | null;
+  carriers?: PreviewCarrierOptionDto[];
   shop_voucher?: PreviewVoucherRefDto | null;
   shop_discount?: number;
   freeship_discount?: number;
@@ -84,4 +95,5 @@ export interface PreviewRequestDto {
   address_id: number | null;
   vouchers?: PreviewSelectionDto;
   use_coins?: boolean;
+  carriers?: { shop_id: number; carrier: string }[];
 }

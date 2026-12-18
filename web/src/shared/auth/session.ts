@@ -11,6 +11,31 @@ import { clearUserData } from '@/shared/lib/storage';
 import { PERMISSIONS, TITLE_PRESETS, type PermissionCode, type Role } from './permissions';
 
 export const LOGGED_IN_COOKIE = 'genie_logged_in';
+/** Khóa sessionStorage lưu lý do bị đăng xuất để /auth/login hiện thông báo. */
+export const FORCED_LOGOUT_KEY = 'genie.forced_logout';
+
+/** Đường dẫn thuộc luồng xác thực — không chuyển hướng vòng lặp sang /auth/login. */
+export function isAuthPath(pathname: string): boolean {
+  return pathname === '/auth' || pathname.startsWith('/auth/');
+}
+
+/** Trang bắt buộc phải có phiên đăng nhập (đồng bộ với middleware.ts). */
+export const PROTECTED_PATHS = [
+  '/seller',
+  '/admin',
+  '/checkout',
+  '/orders',
+  '/account',
+  '/chat',
+] as const;
+
+export function isProtectedPath(pathname: string): boolean {
+  return (
+    PROTECTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) &&
+    // Trang kết quả thanh toán chỉ hiển thị theo status, cổng trả về có thể chưa còn phiên
+    !pathname.startsWith('/checkout/result')
+  );
+}
 
 export type KycStatus =
   'NOT_SUBMITTED' | 'PENDING' | 'SUPPLEMENT_REQUESTED' | 'REJECTED' | 'VERIFIED';
@@ -36,8 +61,64 @@ export type Session =
 export const $session = atom<Session>({ status: 'unknown' });
 
 let accessToken: string | null = null;
+let accessTokenExpMs: number | null = null;
+let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+let redirectingToLogin = false;
+let monitorStarted = false;
 
 export const getAccessToken = (): string | null => accessToken;
+export const isRedirectingToLogin = (): boolean => redirectingToLogin;
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** Đọc thời điểm hết hạn (ms) từ claim `exp` của JWT; trả `null` nếu không phải JWT hợp lệ. */
+export function parseJwtExpMs(token: string | null): number | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+      ? payload.exp * 1000
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function currentPathname(): string {
+  return typeof window === 'undefined' ? '/' : window.location.pathname;
+}
+
+function clearExpiryTimer(): void {
+  if (expiryTimer !== null) {
+    clearTimeout(expiryTimer);
+    expiryTimer = null;
+  }
+}
+
+function scheduleExpiryCheck(): void {
+  clearExpiryTimer();
+  if (typeof window === 'undefined' || isMocked('auth') || accessTokenExpMs === null) return;
+  const delay = Math.min(MAX_TIMEOUT_MS, Math.max(1_000, accessTokenExpMs - Date.now() + 2_000));
+  expiryTimer = setTimeout(() => {
+    expiryTimer = null;
+    if ($session.get().status !== 'authenticated') return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (!hasLoggedInHint()) {
+      expireSession();
+      return;
+    }
+    void refreshAccessToken();
+  }, delay);
+}
+
+/** Trình duyệt đang hoặc vừa có phiên đăng nhập (khác với khách vãng lai chưa từng đăng nhập). */
+export function hasActiveSession(): boolean {
+  return $session.get().status === 'authenticated' || accessToken !== null || hasLoggedInHint();
+}
 
 function setLoggedInCookie(on: boolean): void {
   if (typeof document === 'undefined') return;
@@ -56,16 +137,81 @@ export function hasLoggedInHint(): boolean {
 /** Gọi sau đăng nhập / làm mới thành công. */
 export function setSession(token: string, user: SessionUser): void {
   accessToken = token;
+  accessTokenExpMs = parseJwtExpMs(token);
+  redirectingToLogin = false;
   setLoggedInCookie(true);
   $session.set({ status: 'authenticated', user });
+  scheduleExpiryCheck();
 }
 
 /** Đăng xuất phía client: xóa token, cờ cookie, dữ liệu người dùng trong storage (6.6). */
 export function clearSession(): void {
+  clearExpiryTimer();
   accessToken = null;
+  accessTokenExpMs = null;
   setLoggedInCookie(false);
   clearUserData();
   $session.set({ status: 'guest' });
+}
+
+/**
+ * Hết phiên đăng nhập trên trình duyệt: xóa phiên (kể cả cookie `genie_logged_in` để tránh vòng lặp ở `/auth/login`),
+ * lưu lý do để trang đăng nhập hiển thị thông báo, rồi chuyển về `/auth/login?next=<trang hiện tại>` trên mọi trang
+ * ngoài `/auth/*`.
+ */
+export function expireSession(): void {
+  clearSession();
+  if (typeof window === 'undefined') return;
+  if (redirectingToLogin) return;
+  const { pathname, search } = window.location;
+  if (isAuthPath(pathname)) return;
+  redirectingToLogin = true;
+  try {
+    sessionStorage.setItem(FORCED_LOGOUT_KEY, 'SESSION_EXPIRED');
+  } catch {
+    // sessionStorage bị chặn — vẫn chuyển về trang đăng nhập
+  }
+  const next = pathname + search;
+  const target =
+    next && next !== '/' ? `/auth/login?next=${encodeURIComponent(next)}` : '/auth/login';
+  window.location.assign(target);
+}
+
+/**
+ * Theo dõi hết phiên trên trình duyệt (gọi một lần từ Providers):
+ * - Khi quay lại tab (`visibilitychange`) hoặc khôi phục từ bfcache (`pageshow`): kiểm tra cookie phiên và hạn JWT.
+ */
+export function startSessionMonitor(): void {
+  if (monitorStarted || typeof window === 'undefined' || typeof document === 'undefined') return;
+  monitorStarted = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if ($session.get().status !== 'authenticated' && accessToken === null) return;
+    if (!hasLoggedInHint()) {
+      expireSession();
+      return;
+    }
+    if (!isMocked('auth') && accessTokenExpMs !== null && Date.now() >= accessTokenExpMs) {
+      void refreshAccessToken();
+    }
+  });
+  window.addEventListener('pageshow', (event) => {
+    redirectingToLogin = false;
+    if (!event.persisted) return;
+    const path = currentPathname();
+    if (
+      ($session.get().status === 'authenticated' ||
+        accessToken !== null ||
+        isProtectedPath(path)) &&
+      !hasLoggedInHint()
+    ) {
+      expireSession();
+      return;
+    }
+    if (!isMocked('auth') && accessTokenExpMs !== null && Date.now() >= accessTokenExpMs) {
+      void refreshAccessToken();
+    }
+  });
 }
 
 /** Người mua + chủ shop mẫu khi chạy mock (prototype storefront/data.jsx USER). */
@@ -230,17 +376,28 @@ export async function loadSessionUser(token: string, fallback: SessionUser): Pro
   return me ? sessionUserFromMe(me) : fallback;
 }
 
+export interface RefreshOptions {
+  /** Mặc định true: nếu phiên đã hết hạn (401/403) thì chuyển hướng sang `/auth/login?next=...`. */
+  redirectOnExpiry?: boolean;
+}
+
 /**
  * Làm mới access token MỘT lần (các lời gọi đồng thời dùng chung một promise).
  * Trả true nếu có phiên mới.
  */
-export function refreshAccessToken(): Promise<boolean> {
+export function refreshAccessToken(options: RefreshOptions = {}): Promise<boolean> {
   if (refreshing) return refreshing;
+  const redirectOnExpiry = options.redirectOnExpiry ?? true;
+  const hadSession = hasActiveSession();
   refreshing = (async () => {
     try {
       if (isMocked('auth')) {
         if (!hasLoggedInHint()) {
-          $session.set({ status: 'guest' });
+          if (redirectOnExpiry && (hadSession || isProtectedPath(currentPathname()))) {
+            expireSession();
+          } else {
+            $session.set({ status: 'guest' });
+          }
           return false;
         }
         setSession('mock-access-token', mockUserFor(window.location.pathname));
@@ -252,7 +409,12 @@ export function refreshAccessToken(): Promise<boolean> {
         headers: { Accept: 'application/json' },
       });
       if (!res.ok) {
-        clearSession();
+        const expired = res.status === 401 || res.status === 403;
+        if (expired && redirectOnExpiry && (hadSession || isProtectedPath(currentPathname()))) {
+          expireSession();
+        } else {
+          clearSession();
+        }
         return false;
       }
       const body = (await res.json()) as RefreshResponse;

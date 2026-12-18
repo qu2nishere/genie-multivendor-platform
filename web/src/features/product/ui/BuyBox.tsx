@@ -293,13 +293,6 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
         </div>
       </div>
 
-      <div className="mb-[18px] flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-600">
-        <Icon name="lock" size={15} />
-        <span>
-          {t('product.buy.hold_a')} <b>{t('product.buy.hold_b')}</b> {t('product.buy.hold_c')}
-        </span>
-      </div>
-
       {internal ? (
         <p
           role="note"

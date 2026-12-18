@@ -84,10 +84,15 @@ function CartScreen({ buyVariantId }: CartPageProps) {
   const shipScope = useMemo(() => {
     const buyable = cart.lines.filter(isBuyable);
     const pickedShops = new Set(picked.map((l) => l.shop.id));
-    const ids = buyable
-      .filter((l) => (pickedShops.has(l.shop.id) ? sel.has(l.key) : true))
-      .map((l) => l.id);
-    return { cartItemIds: ids, addressId: null };
+    const scoped = buyable.filter((l) => (pickedShops.has(l.shop.id) ? sel.has(l.key) : true));
+    return {
+      cartItemIds: scoped.map((l) => l.id),
+      addressId: null,
+      revision: [...scoped]
+        .sort((a, b) => a.id - b.id)
+        .map((l) => `${l.id}:${l.variantId}:${l.qty}:${l.price}`)
+        .join(','),
+    };
   }, [cart.lines, picked, sel]);
   const pricing = useCartPricing(
     picked,
@@ -95,6 +100,9 @@ function CartScreen({ buyVariantId }: CartPageProps) {
     shipScope,
   );
   const { price } = pricing;
+  // Trang giỏ hàng chỉ hiển thị tiền hàng và giảm giá hàng hóa; phí ship & freeship tính ở bước Thanh toán.
+  const cartDiscount = price.shopDiscount + price.platformDiscount + price.pointsDiscount;
+  const cartTotal = Math.max(0, price.subtotal - cartDiscount);
   const vnd = (n: number) => formatVND(n, { locale });
   const vouchersOn = !cart.guest && pricing.discountsOn;
 
@@ -209,13 +217,6 @@ function CartScreen({ buyVariantId }: CartPageProps) {
           onQty={onQty}
           onVariant={setVariantLine}
           onRemove={(l) => setConfirm({ kind: 'remove', lines: [l] })}
-          shipLabel={
-            !pricing.ready
-              ? undefined
-              : g.lines.some((l) => sel.has(l.key)) && pricing.freeByShop(g.shop.id)
-                ? t('cart.group.ship_free')
-                : t('cart.group.ship_fee', { fee: vnd(pricing.shipOfShop(g.shop.id)) })
-          }
           shopCut={price.shopByShop[g.shop.id] ?? 0}
           lineCuts={price.perLine}
           voucherSlot={
@@ -240,10 +241,9 @@ function CartScreen({ buyVariantId }: CartPageProps) {
         lineCount={cart.lines.length}
         selectedCount={picked.length}
         allState={checkState(sel, buyableKeys)}
-        orderCount={new Set(picked.map((l) => l.shop.id)).size}
-        total={price.total}
-        shipping={price.shipping}
-        discount={price.discountTotal}
+        subtotal={price.subtotal}
+        total={cartTotal}
+        discount={cartDiscount}
         busy={busy || !pricing.ready}
         tools={
           vouchersOn && (
@@ -254,12 +254,6 @@ function CartScreen({ buyVariantId }: CartPageProps) {
                 onClick={() => setPicker({ mode: 'platform' })}
               >
                 <Icon name="ticket" size={15} /> {t('cart.bar.voucher')}
-                {price.platformDiscount > 0 && (
-                  <b className="text-primary">(−{vnd(price.platformDiscount)})</b>
-                )}
-                {price.freeshipDiscount > 0 && (
-                  <b className="text-mint-600">{t('cart.bar.freeship')}</b>
-                )}
               </button>
               <label
                 className={

@@ -110,6 +110,18 @@ function HeaderBody({ categories, loggedInHint, path, initialQuery }: HeaderProp
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi đổi trạng thái phiên (không theo ngôn ngữ)
   }, [session.status, internal]);
 
+  // Back / Forward từ trình duyệt (bfcache): nạp lại giỏ mới nhất để số trên biểu tượng giỏ và MiniCart không bị cũ
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      const cur = $session.get();
+      if (cur.status === 'authenticated' && !isInternalUser(cur.user)) void loadCart(true);
+      else if (cur.status === 'guest') loadGuestCart();
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   // Tài khoản nội bộ mở giỏ / thanh toán / đơn mua / tài khoản người mua → về trang chủ kèm thông báo
   useEffect(() => {
     if (!mounted) return;

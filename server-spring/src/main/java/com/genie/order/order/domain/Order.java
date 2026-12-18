@@ -101,6 +101,9 @@ public class Order {
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi (tên cột giữ từ bản GHN; chứa mã của mọi hãng — ENTITY 5.2)
 
+    @Column(name = "shipping_carrier", length = 30)
+    private String shippingCarrier;           // NULLABLE — Hãng vận chuyển khách đã chọn ở bước thanh toán (GHN / GHTK / VIETTEL_POST / JNT_EXPRESS)
+
     private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
 
     @Version

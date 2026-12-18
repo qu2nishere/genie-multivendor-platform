@@ -62,6 +62,7 @@ public class SellerOrderQuery {
                 'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', CASE WHEN o.cancel_reason IS NULL THEN NULL
                                       ELSE concat_ws(' — ', o.cancel_reason, o.cancel_note) END,
                 'grand_total', o.grand_total, 'payment_method', o.payment_method,
+                'shipping_carrier', o.shipping_carrier,
                 'shipping_address', o.shipping_address_snapshot_json,
                 'ship_to', o.shipping_address_snapshot_json ->> 'full_address',
                 'customer', jsonb_build_object('id', o.customer_id,

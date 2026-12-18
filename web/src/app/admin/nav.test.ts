@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERMISSIONS, TITLE_PRESETS } from '@/shared/auth/permissions';
-import { allowed, homeOf, NAV, navOf } from './nav';
+import { allowed, groupedNav, homeOf, NAV, navOf } from './nav';
 
 describe('admin nav', () => {
   it('Admin thấy đủ 18 mục', () => {
@@ -9,6 +9,15 @@ describe('admin nav', () => {
   it('CS Specialist chỉ thấy mục đúng quyền + Tài khoản', () => {
     const cs = NAV.filter((n) => allowed(n, TITLE_PRESETS.CS_SPECIALIST)).map((n) => n.section);
     expect(cs).toEqual(['overview', 'refunds', 'reviews', 'account']);
+  });
+  it('gom nhóm theo quy trình xử lý và ẩn nhóm không có quyền', () => {
+    const full = groupedNav(PERMISSIONS);
+    expect(full.map((g) => g.id)).toEqual([null, 'moderation', 'finance', 'marketing', 'system']);
+    expect(full.reduce((sum, g) => sum + g.items.length, 0)).toBe(18);
+
+    const cs = groupedNav(TITLE_PRESETS.CS_SPECIALIST);
+    expect(cs.map((g) => g.id)).toEqual([null, 'moderation', 'system']);
+    expect(cs[1].items.map((i) => i.section)).toEqual(['refunds', 'reviews']);
   });
   it('trang đầu là mục đầu tiên được phép', () => {
     expect(homeOf(PERMISSIONS)).toBe('/');

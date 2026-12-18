@@ -68,6 +68,7 @@ describe('account channel', () => {
 
   it('maps unknown reasons to DEFAULT', () => {
     expect(toForcedLogoutReason('SUSPENDED')).toBe('SUSPENDED');
+    expect(toForcedLogoutReason('SESSION_EXPIRED')).toBe('SESSION_EXPIRED');
     expect(toForcedLogoutReason('SUSPICIOUS_REUSE')).toBe('DEFAULT');
     expect(toForcedLogoutReason(undefined)).toBe('DEFAULT');
   });

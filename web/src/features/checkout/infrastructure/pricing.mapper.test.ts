@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toPlaceOrderDto } from './checkout.mapper';
 import { fromSelectionDto, toSelectionDto, toServerPricing } from './pricing.mapper';
+import { toPreviewPolicy } from './shipping.api';
 import type { PreviewDto } from './shipping.dto';
 
 // Phản hồi 6.8 khi server tính voucher 3 tầng + Điểm + Flash Sale (plan C6 X08.03).
@@ -34,6 +35,25 @@ const dto: PreviewDto = {
       free_ship_threshold: null,
       is_free_shipping_by_shop: false,
       is_estimated_fee: false,
+      selected_carrier: 'GHTK',
+      carriers: [
+        {
+          carrier: 'GHTK',
+          fee: 13_000,
+          base_fee: 13_000,
+          estimated_days: 3,
+          is_estimated: false,
+          is_selected: true,
+        },
+        {
+          carrier: 'GHN',
+          fee: 15_000,
+          base_fee: 15_000,
+          estimated_days: 2,
+          is_estimated: false,
+          is_selected: false,
+        },
+      ],
       shop_voucher: { id: 3, code: 'TECH50', discount: 47_500 },
       shop_discount: 47_500,
       freeship_discount: 10_000,
@@ -74,6 +94,12 @@ describe('pricing.mapper', () => {
     expect(p.total).toBe(316_800);
     expect(p.shopByShop[15]).toBe(47_500);
     expect(p.shipCutByShop[15]).toBe(10_000);
+    expect(p.shipByShop[15]).toBe(15_000);
+    expect(p.freeByShop[15]).toBe(false);
+    expect(p.estimatedShipByShop[15]).toBe(false);
+    expect(p.selectedCarrierByShop[15]).toBe('GHTK');
+    expect(p.carriersByShop[15]).toHaveLength(2);
+    expect(p.carriersByShop[15][0]).toMatchObject({ carrier: 'GHTK', fee: 13_000, selected: true });
     expect(p.platformByItem[7001]).toBe(20_000);
     expect(p.lineTotalByItem[7001]).toBe(380_000);
     expect(p.flashByItem[7001].price).toBe(180_000);
@@ -105,15 +131,39 @@ describe('pricing.mapper', () => {
       vouchers: { platformId: '1', freeshipId: null, shop: [{ shopId: 15, voucherId: '3' }] },
       useCoins: true,
       notes: [],
+      carriers: [{ shopId: 15, carrier: 'GHTK' }],
       paymentMethod: 'COD' as const,
       returnUrl: 'http://localhost/checkout/result',
     };
-    expect(toPlaceOrderDto(input, true, true).vouchers).toEqual({
+    const placedDto = toPlaceOrderDto(input, true, true);
+    expect(placedDto.vouchers).toEqual({
       platform_voucher_id: 1,
       freeship_voucher_id: null,
       shop_vouchers: [{ shop_id: 15, voucher_id: 3 }],
     });
+    expect(placedDto.carriers).toEqual([{ shop_id: 15, carrier: 'GHTK' }]);
     expect(toPlaceOrderDto(input, true, false).vouchers?.platform_voucher_id).toBe('1');
     expect(toPlaceOrderDto(input, false).vouchers).toBeNull();
+  });
+
+  it('chính sách phí từ 6.8 ưu tiên shipping_fee thực khách trả khi shop bù một phần', () => {
+    expect(
+      toPreviewPolicy({
+        ...dto.shops[0],
+        shipping_fee: 22_001,
+        base_shipping_fee: 33_590,
+        free_ship_threshold: null,
+        is_free_shipping_by_shop: false,
+      }),
+    ).toEqual({ fee: 22_001, freeFrom: null, estimated: false });
+    expect(
+      toPreviewPolicy({
+        ...dto.shops[0],
+        shipping_fee: 0,
+        base_shipping_fee: 33_590,
+        free_ship_threshold: 0,
+        is_free_shipping_by_shop: true,
+      }),
+    ).toEqual({ fee: 33_590, freeFrom: 0, estimated: false });
   });
 });

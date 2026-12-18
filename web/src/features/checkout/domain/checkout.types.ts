@@ -85,6 +85,7 @@ export interface PlaceOrderInput {
   };
   useCoins: boolean;
   notes: { shopId: number; note: string }[];
+  carriers?: { shopId: number; carrier: string }[];
   paymentMethod: PaymentMethod;
   returnUrl: string;
 }

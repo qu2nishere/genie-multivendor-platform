@@ -34,6 +34,11 @@ class CheckoutPricerTest {
         assertThat(p.widthCm()).isNull();
         assertThat(p.heightCm()).isEqualTo(3);
         assertThat(p.allSellerPays()).isFalse();
+        assertThat(p.buyerPortion()).isNotNull();
+        assertThat(p.buyerPortion().weightGrams()).isEqualTo(600);
+        assertThat(p.buyerPortion().lengthCm()).isEqualTo(20);
+        assertThat(p.buyerPortion().heightCm()).isEqualTo(3);
+        assertThat(p.buyerPortion().subtotal()).isEqualTo(200_000);
         assertThat(p.fromProvinceId()).isEqualTo(1);
         assertThat(p.toProvinceId()).isEqualTo(79);
         assertThat(p.toWardCode()).isEqualTo("26740");   // mã phường mới, không cần quận (D4, O11.01)
@@ -43,7 +48,12 @@ class CheckoutPricerTest {
 
     @Test
     void sellerPaysOnlyWhenEveryItemIsSellerPaid() {
-        assertThat(CheckoutPricer.parcel(5, SHOP, TO, List.of(item(100, null, true, 1)), 1).allSellerPays()).isTrue();
+        Parcel allSeller = CheckoutPricer.parcel(5, SHOP, TO, List.of(item(100, null, true, 1)), 1);
+        assertThat(allSeller.allSellerPays()).isTrue();
+        assertThat(allSeller.buyerPortion()).isNull();
+        Parcel allBuyer = CheckoutPricer.parcel(5, SHOP, TO, List.of(item(100, null, false, 1)), 100_000);
+        assertThat(allBuyer.allSellerPays()).isFalse();
+        assertThat(allBuyer.buyerPortion()).isNull();
         Parcel noShop = CheckoutPricer.parcel(5, null, TO, List.of(item(100, null, true, 1)), 1);
         assertThat(noShop.fromProvinceId()).isNull();
         assertThat(noShop.ghnShopId()).isNull();

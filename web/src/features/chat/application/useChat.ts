@@ -16,6 +16,7 @@ import {
   useThreadRead,
   useThreadSend,
   type ChatSideApi,
+  type MessagePreview,
 } from './chatThread';
 
 export const CONVERSATIONS_KEY = ['me', 'conversations'] as const;
@@ -23,8 +24,25 @@ export const CONVERSATIONS_KEY = ['me', 'conversations'] as const;
 export const BUYER_CHAT: ChatSideApi = {
   key: CONVERSATIONS_KEY,
   listPage: listMessagesPage,
-  sendRest: (id: number, m: OutgoingMessage, clientId: string): Promise<ChatMessage> =>
-    sendMessage(id, m, clientId),
+  sendRest: (
+    id: number,
+    m: OutgoingMessage,
+    clientId: string,
+    preview?: MessagePreview,
+  ): Promise<ChatMessage> =>
+    sendMessage(id, m, clientId, {
+      product: preview?.product
+        ? {
+            id: preview.product.id,
+            slug: preview.product.slug,
+            name: preview.product.name,
+            image_url: preview.product.image,
+            price: preview.product.price,
+            is_available: preview.product.available,
+          }
+        : undefined,
+      order: preview?.order ?? undefined,
+    }),
   markReadRest: markRead,
 };
 

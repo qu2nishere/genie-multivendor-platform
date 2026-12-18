@@ -105,15 +105,16 @@ describe('cart.rules — chọn dòng', () => {
     expect(checkState(new Set(['a']), ['a', 'b'])).toBe('some');
   });
 
-  it('Mua ngay chỉ chọn dòng vừa thêm; mặc định chọn dòng mua được', () => {
+  it('Mua ngay chỉ chọn dòng vừa thêm; vào giỏ mặc định không chọn sẵn món nào', () => {
     const lines = [
       line({ key: 'a', variantId: 11 }),
       line({ key: 'c', variantId: 13 }),
       line({ key: 'b', variantId: 12, available: false }),
     ];
     expect([...initialSelection(lines, 13)]).toEqual(['c']);
-    expect([...initialSelection(lines, null)]).toEqual(['a', 'c']);
-    expect([...initialSelection(lines, 999)]).toEqual(['a', 'c']);
+    expect([...initialSelection(lines, 12)]).toEqual([]);
+    expect([...initialSelection(lines, null)]).toEqual([]);
+    expect([...initialSelection(lines, 999)]).toEqual([]);
     expect([...pruneSelection(new Set(['a', 'x']), lines)]).toEqual(['a']);
   });
 });

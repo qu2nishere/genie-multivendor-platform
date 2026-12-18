@@ -12,6 +12,7 @@ export interface SellerOrderDto {
     | 'RETURN_PENDING'
     | 'CANCELLED';
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
+  shipping_carrier?: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS' | null;
   customer: { id: number; name: string; avatar_url: string | null };
   ship_to: string;
   items: { product_name: string; variant_name: string; quantity: number; unit_price: number }[];

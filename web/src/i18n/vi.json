@@ -468,6 +468,7 @@
       "orders": "{orders} đơn",
       "info": "{orders} đơn · gồm phí ship {ship}",
       "info_discount": " · giảm {amount}",
+      "discount_only": "Đã giảm {amount}",
       "total": "Tổng thanh toán",
       "total_count": "({count} sản phẩm):",
       "checkout": "Mua hàng ({count})",
@@ -650,6 +651,7 @@
       "ACCOUNT_DELETED": "Tài khoản của bạn đã bị xóa.",
       "ROLE_CHANGED": "Quyền truy cập của bạn vừa được thay đổi. Vui lòng đăng nhập lại.",
       "PASSWORD_CHANGED": "Mật khẩu vừa được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
+      "SESSION_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
       "DEFAULT": "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại."
     }
   },
@@ -1060,10 +1062,7 @@
       "stock_a": "Còn",
       "stock_b": "sản phẩm",
       "low": "Sắp hết",
-      "hold_a": "Khi đặt hàng, Genie giữ chỗ sản phẩm trong",
-      "hold_b": "15 phút",
-      "hold_c": "để bạn thanh toán.",
-      "hold_note_a": "Khi trả trước qua VNPay hoặc VietQR, Genie giữ tiền của bạn và chỉ chuyển cho",
+      "hold_note_a": "Genie giữ tiền an toàn và chỉ chuyển cho",
       "hold_note_b": "sau khi bạn nhận hàng.",
       "internal_no_buy": "Bạn đang dùng tài khoản nhân viên / quản trị — chỉ xem sản phẩm, không thể mua hàng. Hãy dùng tài khoản khách hàng cá nhân để mua.",
       "flash_price_note": "giá Flash cho 1 sản phẩm / người"
@@ -1272,6 +1271,11 @@
       "platform_cut": "Voucher Sàn phân bổ:",
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
+      "carrier_title": "Đơn vị vận chuyển",
+      "carrier_label": "Chọn đơn vị vận chuyển cho {shop}",
+      "carrier_eta": "Dự kiến giao trong {count} ngày",
+      "carrier_cheapest": "Tiết kiệm",
+      "carrier_fastest": "Nhanh nhất",
       "freeship": "Freeship −{amount}",
       "total": "Tổng đơn ({count} SP):",
       "flash": "Flash Sale · 1 sản phẩm giá {price}"
@@ -1926,7 +1930,11 @@
     "product_unavailable": "Sản phẩm không còn bán",
     "auto_reply": "Tin nhắn tự động",
     "retry": "Gửi lại",
-    "load_older": "Xem tin cũ hơn"
+    "load_older": "Xem tin cũ hơn",
+    "attached_product": "Sản phẩm đính kèm",
+    "attached_products": "Đính kèm {count} sản phẩm",
+    "send_product": "Gửi",
+    "dismiss_attachment": "Bỏ đính kèm"
   },
   "seller-onboarding": {
     "landing": {
@@ -2278,9 +2286,16 @@
       "placed": "Đặt",
       "recipient": "Người nhận",
       "items": "Sản phẩm",
+      "item_count": "{count} sản phẩm",
+      "subtotal": "Tạm tính",
+      "discount": "Ưu đãi / Giảm giá",
+      "shipping_fee": "Phí vận chuyển",
       "paid": "Khách thanh toán",
       "shipping": "Vận chuyển",
       "carrier_status": "Trạng thái hãng",
+      "timeline": "Tiến trình đơn hàng",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
       "previous_waybill": "Vận đơn trước ({carrier}) — đã hoàn về",
       "redelivery_fee": "Phí giao lại shop chịu",
       "outcome": "Kết quả xử lý",
@@ -3259,6 +3274,12 @@
       "my_account": "Tài khoản của tôi",
       "buyer_channel": "Kênh người mua",
       "nav_label": "Điều hướng Admin Console",
+      "nav_groups": {
+        "moderation": "Kiểm duyệt & Xử lý",
+        "finance": "Tài chính",
+        "marketing": "Danh mục & Marketing",
+        "system": "Hệ thống & Tài khoản"
+      },
       "nav": {
         "overview": "Tổng quan",
         "kyc": "Duyệt KYC",
