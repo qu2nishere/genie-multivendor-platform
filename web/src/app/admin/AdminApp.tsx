@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAdminMe } from '@/features/admin-system';
 import { errorMessage, isApiError } from '@/shared/api/errors';
+import { isRedirectingToLogin } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
 import { Button, buttonClass, EmptyState, Spinner } from '@/shared/ui';
 import { Providers } from '../providers';
@@ -28,6 +29,7 @@ function Shell() {
   usePermissionUpdates();
   if (me.isPending) return <Loading />;
   if (me.isError) {
+    if (isRedirectingToLogin()) return <Loading />;
     const denied = isApiError(me.error) && me.error.status === 403;
     return (
       <main className="min-h-screen grid place-items-center p-6">

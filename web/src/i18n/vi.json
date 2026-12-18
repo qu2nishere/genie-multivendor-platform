@@ -651,6 +651,7 @@
       "ACCOUNT_DELETED": "Tài khoản của bạn đã bị xóa.",
       "ROLE_CHANGED": "Quyền truy cập của bạn vừa được thay đổi. Vui lòng đăng nhập lại.",
       "PASSWORD_CHANGED": "Mật khẩu vừa được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
+      "SESSION_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
       "DEFAULT": "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại."
     }
   },
@@ -3196,6 +3197,12 @@
       "my_account": "Tài khoản của tôi",
       "buyer_channel": "Kênh người mua",
       "nav_label": "Điều hướng Admin Console",
+      "nav_groups": {
+        "moderation": "Kiểm duyệt & Xử lý",
+        "finance": "Tài chính",
+        "marketing": "Danh mục & Marketing",
+        "system": "Hệ thống & Tài khoản"
+      },
       "nav": {
         "overview": "Tổng quan",
         "kyc": "Duyệt KYC",

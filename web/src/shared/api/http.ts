@@ -2,7 +2,14 @@
 // gắn access token, bóc phong bì ApiResponse, 401 GNE-SEC-4010 → làm mới token MỘT lần rồi thử lại.
 import { env } from '@/shared/config/env';
 import { currentLocale } from '@/shared/lib/locale';
-import { getAccessToken, refreshAccessToken, clearSession } from '@/shared/auth/session';
+import {
+  clearSession,
+  expireSession,
+  getAccessToken,
+  hasActiveSession,
+  isProtectedPath,
+  refreshAccessToken,
+} from '@/shared/auth/session';
 import { ApiError, toApiError } from './errors';
 import { IDEMPOTENCY_HEADER } from './idempotency';
 import { isPagePagination, type ApiErrorBody, type ApiResponse, type Page } from './types';
@@ -21,6 +28,8 @@ export interface RequestOptions {
   idempotencyKey?: string;
   /** Mặc định true: gắn Bearer token và tự làm mới khi 401. */
   auth?: boolean;
+  /** Mặc định true: hết phiên (401 sau khi làm mới thất bại) thì đẩy về `/auth/login?next=...`. */
+  redirectOnExpiry?: boolean;
   signal?: AbortSignal;
   /** ms, mặc định 15 s. */
   timeout?: number;
@@ -83,26 +92,46 @@ async function send(path: string, o: RequestOptions, token: string | null): Prom
   }
 }
 
+function finishUnauthorized(hadSession: boolean, redirectOnExpiry: boolean): void {
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  if (redirectOnExpiry && (hadSession || isProtectedPath(path))) {
+    expireSession();
+  } else {
+    clearSession();
+  }
+}
+
 /** Gọi API và trả nguyên phong bì (khi cần `pagination`, `summary`). Lỗi → ném ApiError. */
 export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const auth = options.auth ?? true;
+  const redirectOnExpiry = options.redirectOnExpiry ?? true;
   try {
+    const hadSession = auth && hasActiveSession();
     let res = await send(path, options, auth ? getAccessToken() : null);
     if (res.status === 401 && auth) {
       const body = (await parseBody(res)) as ApiErrorBody | null;
       // Chỉ làm mới khi token hết hạn; lỗi đăng nhập khác (sai mật khẩu…) trả nguyên
       if (!body || body.code === 'GNE-SEC-4010') {
-        const ok = await refreshAccessToken();
+        const ok = await refreshAccessToken({ redirectOnExpiry });
         if (!ok) {
-          clearSession();
+          finishUnauthorized(hadSession, redirectOnExpiry);
           throw new ApiError(
             body ?? { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' },
           );
         }
         res = await send(path, options, getAccessToken());
+        if (res.status === 401) {
+          const retryBody = (await parseBody(res)) as ApiErrorBody | null;
+          if (!retryBody || retryBody.code === 'GNE-SEC-4010') {
+            finishUnauthorized(hadSession, redirectOnExpiry);
+          }
+          throw new ApiError(
+            retryBody ?? { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' },
+          );
+        }
       } else {
         throw new ApiError(body);
       }
@@ -150,15 +179,21 @@ export async function requestBlob(
   options: RequestOptions = {},
 ): Promise<DownloadedFile> {
   const o: RequestOptions = { ...options, headers: { Accept: '*/*', ...options.headers } };
+  const redirectOnExpiry = options.redirectOnExpiry ?? true;
   try {
+    const hadSession = hasActiveSession();
     let res = await send(path, o, getAccessToken());
     if (res.status === 401) {
-      const ok = await refreshAccessToken();
+      const ok = await refreshAccessToken({ redirectOnExpiry });
       if (!ok) {
-        clearSession();
+        finishUnauthorized(hadSession, redirectOnExpiry);
         throw new ApiError({ code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' });
       }
       res = await send(path, o, getAccessToken());
+      if (res.status === 401) {
+        finishUnauthorized(hadSession, redirectOnExpiry);
+        throw new ApiError({ code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' });
+      }
     }
     if (!res.ok) {
       const body = (await parseBody(res)) as ApiErrorBody | null;

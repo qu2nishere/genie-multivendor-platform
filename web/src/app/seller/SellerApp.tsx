@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { useSellerMe } from '@/features/seller-settings';
 import { errorMessage, isApiError } from '@/shared/api/errors';
+import { isRedirectingToLogin } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
 import { Button, buttonClass, EmptyState, Spinner } from '@/shared/ui';
 import { Providers } from '../providers';
@@ -24,6 +25,7 @@ function Shell() {
   const me = useSellerMe();
   if (me.isPending) return <Loading />;
   if (me.isError) {
+    if (isRedirectingToLogin()) return <Loading />;
     const noShop = isApiError(me.error) && me.error.status === 403;
     return (
       <main className="min-h-screen grid place-items-center p-6">

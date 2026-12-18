@@ -651,6 +651,7 @@
       "ACCOUNT_DELETED": "Your account has been deleted.",
       "ROLE_CHANGED": "Your access has just changed. Please sign in again.",
       "PASSWORD_CHANGED": "Your password was just reset. Please sign in with the new password.",
+      "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "DEFAULT": "Your session has ended. Please sign in again."
     }
   },
@@ -3196,6 +3197,12 @@
       "my_account": "My account",
       "buyer_channel": "Buyer channel",
       "nav_label": "Admin Console navigation",
+      "nav_groups": {
+        "moderation": "Moderation & Ops",
+        "finance": "Finance",
+        "marketing": "Catalog & Marketing",
+        "system": "System & Account"
+      },
       "nav": {
         "overview": "Overview",
         "kyc": "KYC review",

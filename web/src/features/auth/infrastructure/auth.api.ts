@@ -206,7 +206,7 @@ export async function logout(): Promise<void> {
     await mockDelay(150);
     return;
   }
-  await api.delete('/auth/sessions/current');
+  await api.delete('/auth/sessions/current', { redirectOnExpiry: false });
 }
 
 /**

@@ -5,7 +5,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError } from '@/shared/api';
-import { bootstrapSession } from '@/shared/auth/session';
+import { bootstrapSession, startSessionMonitor } from '@/shared/auth/session';
 import { startAccountChannel } from '@/shared/realtime/accountChannel';
 import { $locale, toLocale } from '@/shared/lib/locale';
 
@@ -30,6 +30,7 @@ export function Providers({ children, locale }: { children?: ReactNode; locale?:
   useEffect(() => {
     const l = toLocale(locale ?? document.documentElement.lang);
     if ($locale.get() !== l) $locale.set(l);
+    startSessionMonitor();
     void bootstrapSession();
     startAccountChannel();
   }, [locale]);

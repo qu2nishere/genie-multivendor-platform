@@ -2,7 +2,7 @@
 // đặt lại mật khẩu — mọi tab đang mở đăng xuất ngay, không phải tải lại trang; trang đăng nhập đọc lý do để báo.
 // Đổi quyền / chức danh nhân viên KHÔNG đăng xuất (D19): chỉ phát sự kiện để khung Admin tải lại menu.
 // Từ plan 2026-11-26 (thông báo N05.02): đi qua hub dùng chung (realtimeHub) thay vì tự giữ một StompConnection.
-import { clearSession } from '@/shared/auth/session';
+import { clearSession, FORCED_LOGOUT_KEY } from '@/shared/auth/session';
 import { closeRealtime, startRealtime, subscribe } from './realtimeHub';
 
 export { wsUrlOf } from './realtimeHub';
@@ -13,13 +13,13 @@ export const ACCOUNT_QUEUE = '/user/queue/account';
  * này để tải lại `/admin/me` và menu.
  */
 export const PERMISSIONS_CHANGED_EVENT = 'genie:permissions-changed';
-const FORCED_LOGOUT_KEY = 'genie.forced_logout';
 /** Lý do có câu báo riêng (i18n `auth.forced_logout.*`); lý do khác dùng `DEFAULT`. */
 export const FORCED_LOGOUT_REASONS = [
   'SUSPENDED',
   'ACCOUNT_DELETED',
   'ROLE_CHANGED',
   'PASSWORD_CHANGED',
+  'SESSION_EXPIRED',
 ] as const;
 export type ForcedLogoutReason = (typeof FORCED_LOGOUT_REASONS)[number] | 'DEFAULT';
 
