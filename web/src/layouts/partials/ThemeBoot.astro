@@ -1,10 +1,21 @@
 ---
 // Đặt data-theme trước khi trình duyệt vẽ để không nháy theme (plan G07.05, prototype themes.js):
 // ?theme= → localStorage genie.theme → mặc định "genie". Dùng chung StorefrontLayout, AuthLayout, AppShellLayout.
+// Đồng thời truyền biến PUBLIC_* runtime từ SSR xuống window.__GENIE_ENV__ để Docker đổi biến không cần build lại image.
+import { clientRuntimeEnv } from '@/shared/config/env';
 import { DEFAULT_THEME, THEME_IDS, THEME_STORAGE_KEY } from '@/shared/ui/brand/themes';
 ---
 
-<script is:inline define:vars={{ ids: THEME_IDS, key: THEME_STORAGE_KEY, fallback: DEFAULT_THEME }}>
+<script
+  is:inline
+  define:vars={{
+    ids: THEME_IDS,
+    key: THEME_STORAGE_KEY,
+    fallback: DEFAULT_THEME,
+    runtimeEnv: clientRuntimeEnv(),
+  }}
+>
+  window.__GENIE_ENV__ = runtimeEnv;
   (function () {
     var root = document.documentElement;
     var pick = fallback;

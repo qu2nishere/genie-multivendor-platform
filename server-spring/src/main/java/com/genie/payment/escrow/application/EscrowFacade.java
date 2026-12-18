@@ -161,6 +161,17 @@ public class EscrowFacade {
         });
     }
 
+    /** Phí vận đơn giao lại do shop chịu (plan 2026-12-18) — trừ vào tiền shop nhận khi giải ngân. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void chargeShopShipping(long orderId, long fee) {
+        escrows.lockByOrderId(orderId).ifPresent(e -> {
+            if (e.getStatus() == EscrowStatus.PENDING_FUNDING || e.getStatus() == EscrowStatus.HELD) {
+                e.addShopShippingCharge(BigDecimal.valueOf(fee));
+                escrows.save(e);
+            }
+        });
+    }
+
     private static boolean uncollectedCod(EscrowLedger e) {
         return e.getFundingSource() == FundingSource.COD_CASH && e.getStatus() == EscrowStatus.PENDING_FUNDING;
     }

@@ -54,4 +54,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                   ('REQUESTED', 'AWAITING_EVIDENCE', 'SHOP_REJECTED', 'DISPUTED', 'AWAITING_RETURN_SHIPMENT', 'APPROVED'))
             ORDER BY o.delivered_at, o.id LIMIT :limit""", nativeQuery = true)
     List<Long> findIdsDueForAutoComplete(@Param("cutoff") OffsetDateTime cutoff, @Param("limit") int limit);
+
+    /** Id đơn hàng hoàn về shop đã quá hạn xử lý (plan 2026-12-18) — job tự hoàn tiền. Cũ trước. */
+    @Query(value = """
+            SELECT id FROM orders
+            WHERE status = 'RETURNED_AWAITING_ACTION' AND return_decision_due_at <= :now
+            ORDER BY return_decision_due_at, id LIMIT :limit""", nativeQuery = true)
+    List<Long> findIdsDueForReturnRefund(@Param("now") OffsetDateTime now, @Param("limit") int limit);
 }

@@ -2,7 +2,15 @@
 export interface SellerOrderDto {
   id: number;
   code: string;
-  status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED';
+  status:
+    | 'NEW'
+    | 'CONFIRMED'
+    | 'PREPARING'
+    | 'DELIVERING'
+    | 'DELIVERED'
+    | 'RETURNS'
+    | 'RETURN_PENDING'
+    | 'CANCELLED';
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   shipping_carrier?: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS' | null;
   customer: { id: number; name: string; avatar_url: string | null };
@@ -14,6 +22,8 @@ export interface SellerOrderDto {
   confirmed_at?: string | null;
   ready_for_pickup_at?: string | null;
   delivered_at?: string | null;
+  /** RETURN_PENDING: hạn giao lại / xác nhận hoàn tiền — quá hạn sàn tự hoàn tiền cho khách. */
+  return_decision_due_at?: string | null;
   reject_reason: string | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';

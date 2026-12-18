@@ -88,6 +88,7 @@ export interface OrderDetailDto extends OrderSummaryDto {
   shipping_address: { recipient_name: string; phone_number: string; full_address: string };
   shipment: ShipmentDto | null;
   escrow_release_at: string | null;
+  return_decision_due_at?: string | null;
   return_window_closed: boolean;
   refund_request: RefundSummaryDto | null;
   cancel_reason: CancelReason | string | null;

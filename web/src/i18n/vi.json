@@ -1600,7 +1600,8 @@
       "REFUNDED": "Đã hoàn tiền",
       "CANCELLED": "Đã hủy",
       "CANCELLED_BY_VENDOR": "Shop đã hủy",
-      "AUTO_CANCELLED": "Tự hủy do quá hạn"
+      "AUTO_CANCELLED": "Tự hủy do quá hạn",
+      "RETURNED_AWAITING_ACTION": "Hàng đã hoàn về shop"
     },
     "pay": {
       "VNPAY": "VNPay",
@@ -1633,7 +1634,8 @@
       "return": "Trả hàng",
       "view_return": "Xem yêu cầu trả hàng",
       "review": "Đánh giá",
-      "reviewed": "Đã đánh giá"
+      "reviewed": "Đã đánh giá",
+      "refund_returned": "Hủy và nhận lại tiền"
     },
     "again": {
       "added": "Đã thêm sản phẩm vào giỏ hàng",
@@ -1724,9 +1726,45 @@
       "DELIVERED": "Giao hàng thành công",
       "CUSTOMER_CONFIRMED": "Bạn đã xác nhận đã nhận hàng",
       "COMPLETED": "Đơn hàng đã hoàn thành",
-      "CANCELLED": "Đơn hàng đã hủy"
+      "CANCELLED": "Đơn hàng đã hủy",
+      "ready_to_pick": "Chờ đơn vị vận chuyển lấy hàng",
+      "picking": "Shipper đang đến lấy hàng",
+      "awaiting_pickup": "Chờ đơn vị vận chuyển lấy hàng",
+      "picked": "Đơn vị vận chuyển đã lấy hàng",
+      "picked_up": "Đơn vị vận chuyển đã lấy hàng",
+      "storing": "Hàng đã nhập kho",
+      "transporting": "Đang trung chuyển",
+      "sorting": "Đang phân loại tại kho",
+      "in_transit": "Đang trung chuyển",
+      "delivering": "Shipper đang giao hàng",
+      "money_collect_delivering": "Shipper đang giao hàng và thu tiền",
+      "out_for_delivery": "Shipper đang giao hàng",
+      "delivered": "Giao hàng thành công",
+      "delivery_fail": "Giao hàng không thành công",
+      "failed": "Giao hàng không thành công",
+      "waiting_to_return": "Chờ hoàn hàng về shop",
+      "return": "Bắt đầu hoàn hàng về shop",
+      "return_transporting": "Đang hoàn hàng về shop",
+      "returning": "Đang hoàn hàng về shop",
+      "returned": "Shop đã nhận lại hàng hoàn",
+      "lost": "Hàng bị thất lạc",
+      "damage": "Hàng bị hư hỏng trong quá trình vận chuyển"
     },
-    "load_more": "Xem thêm đơn hàng"
+    "load_more": "Xem thêm đơn hàng",
+    "refund_returned": {
+      "title": "Hủy đơn hàng đã hoàn về shop?",
+      "text": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Nếu bạn không muốn chờ shop giao lại, Genie sẽ hủy đơn và hoàn {amount} về phương thức thanh toán của bạn.",
+      "text_cod": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Nếu bạn không muốn chờ shop giao lại, đơn sẽ được hủy — bạn không bị thu tiền.",
+      "confirm": "Hủy và nhận lại tiền",
+      "keep": "Chờ shop giao lại",
+      "done": "Đã hủy đơn. Genie đang hoàn tiền cho bạn.",
+      "done_cod": "Đã hủy đơn."
+    },
+    "returned_note": {
+      "text": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy và nhận lại tiền.",
+      "text_cod": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy đơn — bạn không bị thu tiền.",
+      "due": "Nếu đến {date} shop chưa giao lại, Genie tự hủy đơn và hoàn tiền."
+    }
   },
   "refunds": {
     "form": {
@@ -1764,7 +1802,8 @@
       "MISSING_ACCESSORIES": "Hàng thiếu phụ kiện",
       "NOT_RECEIVED": "Không nhận được hàng",
       "NOT_AS_DESCRIBED": "Hàng không đúng mô tả",
-      "DEFECTIVE": "Sản phẩm lỗi"
+      "DEFECTIVE": "Sản phẩm lỗi",
+      "DELIVERY_FAILED_RETURNED": "Giao hàng không thành công, hàng đã hoàn về shop"
     },
     "status": {
       "REQUESTED": {
@@ -1794,6 +1833,10 @@
       "REJECTED": {
         "label": "Đã đóng",
         "note": "Bạn đã chấp nhận shop từ chối. Đơn hàng được hoàn thành."
+      },
+      "APPROVED": {
+        "label": "Đã chấp nhận",
+        "note": "Yêu cầu đã được chấp nhận, tiền đang được hoàn về cho bạn."
       }
     },
     "block": {
@@ -1808,12 +1851,17 @@
       "send_more": "Gửi bổ sung",
       "more_sent": "Đã gửi bằng chứng bổ sung",
       "escalate": "Khiếu nại lên Sàn",
-      "accept": "Chấp nhận"
+      "accept": "Chấp nhận",
+      "auto_title": "Hoàn tiền tự động"
     },
     "err": {
       "bank": "Chọn ngân hàng",
       "account": "Số tài khoản gồm 6–20 chữ số",
       "holder": "Nhập tên chủ tài khoản"
+    },
+    "auto": {
+      "DELIVERY_FAILED_RETURNED": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Genie tự hoàn {amount} (gồm cả phí vận chuyển) về phương thức thanh toán của bạn — bạn không cần làm gì thêm.",
+      "ORDER_CANCELLED": "Đơn đã hủy sau khi bạn thanh toán. Genie tự hoàn {amount} về phương thức thanh toán của bạn — bạn không cần làm gì thêm."
     }
   },
   "coins": {
@@ -2157,7 +2205,8 @@
       "PREPARING": "Đang chuẩn bị",
       "DELIVERING": "Đang giao",
       "DELIVERED": "Đã giao",
-      "CANCELLED": "Đã hủy"
+      "CANCELLED": "Đã hủy",
+      "RETURN_PENDING": "Hoàn về – chờ xử lý"
     },
     "shipment": {
       "PICKED_UP": "Đã lấy hàng",
@@ -2246,7 +2295,15 @@
       "carrier_status": "Trạng thái hãng",
       "timeline": "Tiến trình đơn hàng",
       "copy": "Sao chép",
-      "copied": "Đã sao chép"
+      "copied": "Đã sao chép",
+      "previous_waybill": "Vận đơn trước ({carrier}) — đã hoàn về",
+      "redelivery_fee": "Phí giao lại shop chịu",
+      "outcome": "Kết quả xử lý",
+      "refund": {
+        "done": "Đã hoàn tiền cho khách",
+        "pending": "Đang hoàn tiền cho khách"
+      },
+      "restocked": "Hàng đã cộng lại kho"
     },
     "route": {
       "title": "Yêu cầu lấy hàng (3PL)",
@@ -2336,6 +2393,17 @@
           "done": "Đã chuyển sang Sàn phân xử"
         }
       }
+    },
+    "return_pending": {
+      "note": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Liên hệ khách rồi giao lại (phí vận đơn mới shop chịu), hoặc kết thúc đơn và hoàn tiền cho khách.",
+      "due": "Hạn xử lý: {date} — quá hạn sàn tự hoàn tiền cho khách.",
+      "redeliver": "Giao lại",
+      "redelivered": "Đơn đã chuyển về Chờ chuẩn bị — bấm \"Sẵn sàng giao cho ĐVVC\" để tạo vận đơn mới.",
+      "refund": "Kết thúc & hoàn tiền",
+      "refund_title": "Kết thúc đơn hàng hoàn về?",
+      "refund_text": "Hàng được trả về kho và Genie hoàn {amount} cho khách. Không thể hoàn tác.",
+      "refund_text_cod": "Hàng được trả về kho, đơn kết thúc và khách không bị thu tiền. Không thể hoàn tác.",
+      "refunded": "Đã kết thúc đơn hàng hoàn về."
     }
   },
   "seller-dashboard": {

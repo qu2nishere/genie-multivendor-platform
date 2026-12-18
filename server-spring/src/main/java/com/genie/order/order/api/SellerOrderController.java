@@ -96,6 +96,26 @@ public class SellerOrderController {
         return responses.ok(null);
     }
 
+    @Operation(summary = "UC-LOG-03 — Shop giao lại đơn hàng bị hãng hoàn về",
+            description = "RETURNED_AWAITING_ACTION → PREPARING; sau đó tạo vận đơn mới như bình thường (phí vận đơn mới shop "
+                    + "chịu, trừ khi giải ngân). Sai trạng thái → 409 GNE-ORD-4092.")
+    @PostMapping("/{id}/redeliver")
+    public ResponseEntity<ApiResponse<Void>> redeliver(@CurrentUser AuthUser me, @PathVariable long id,
+                                                       ClientInfo client) {
+        lifecycle.redeliver(me.id(), id, client);
+        return responses.ok(null);
+    }
+
+    @Operation(summary = "UC-LOG-03 — Shop xác nhận kết thúc đơn hàng hoàn về và hoàn tiền cho khách",
+            description = "RETURNED_AWAITING_ACTION → RETURNED_TO_VENDOR; trả hàng về kho; đơn online → hoàn tiền tự động; "
+                    + "COD → đóng ký quỹ chưa thu. Sai trạng thái → 409 GNE-ORD-4092.")
+    @PostMapping("/{id}/confirm-return-refund")
+    public ResponseEntity<ApiResponse<Void>> confirmReturnRefund(@CurrentUser AuthUser me, @PathVariable long id,
+                                                                 ClientInfo client) {
+        lifecycle.confirmReturnRefund(me.id(), id, client);
+        return responses.ok(null);
+    }
+
     @Operation(summary = "UC-LOG-15 — Báo giá các hãng shop bật, đánh dấu hãng đề xuất")
     @GetMapping("/{id}/shipping-quotes")
     public ResponseEntity<ApiResponse<List<Quote>>> quotes(@CurrentUser AuthUser me, @PathVariable long id) {

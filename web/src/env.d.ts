@@ -20,6 +20,10 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
+interface Window {
+  __GENIE_ENV__?: Partial<Record<keyof ImportMetaEnv, string>>;
+}
+
 // tsc thuần (npm run check) không đọc được .astro; astro check vẫn dùng kiểu thật của từng file.
 declare module '*.astro' {
   const Component: (props: Record<string, unknown>) => unknown;

@@ -173,3 +173,6 @@ temp/
 
 # Ảnh giấy tờ thật để thử KYC trên máy dev — dữ liệu cá nhân, KHÔNG BAO GIỜ commit
 test-kyc/
+
+# Kế hoạch & nhật ký rà soát cấu hình máy dev cá nhân (tránh commit lên repo chung)
+plan/2026-12-18/

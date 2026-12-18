@@ -3866,7 +3866,7 @@ public class Order {
     private OrderStatus status;               // Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới)
                                               // - Online Flow: PENDING_PAYMENT → PAID → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → COMPLETED
                                               // - COD Flow:    PENDING_PAYMENT → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → PAID → COMPLETED
-                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
+                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi để tra cứu hành trình (tên cột giữ từ bản GHN; từ C4 chứa mã của mọi hãng — hãng thật ở shipment_trackings.carrier_type)
@@ -3907,6 +3907,8 @@ public class Order {
 
     private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
 
+    private OffsetDateTime returnDecisionDueAt; // NULLABLE — hạn shop / khách xử lý hàng hoàn về (chỉ có khi RETURNED_AWAITING_ACTION) — V36
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -3933,7 +3935,8 @@ public class Order {
         Map.entry(OrderStatus.READY_FOR_PICKUP, EnumSet.of(OrderStatus.DELIVERING)),
         Map.entry(OrderStatus.DELIVERING, EnumSet.of(OrderStatus.DELIVERED, OrderStatus.DELIVERY_FAILED)),
         Map.entry(OrderStatus.DELIVERY_FAILED, EnumSet.of(OrderStatus.DELIVERING, OrderStatus.RETURNING)),
-        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_TO_VENDOR)),
+        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_AWAITING_ACTION)),
+        Map.entry(OrderStatus.RETURNED_AWAITING_ACTION, EnumSet.of(OrderStatus.PREPARING, OrderStatus.RETURNED_TO_VENDOR)),   // PREPARING: shop giao lại (vận đơn mới, phí shop chịu); RETURNED_TO_VENDOR: shop xác nhận / khách hủy / quá 48 giờ — V36
         Map.entry(OrderStatus.RETURNED_TO_VENDOR, EnumSet.of(OrderStatus.REFUNDED)),   // đơn đã trả online (VNPay / VietQR) bị GHN hoàn về shop → tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
         Map.entry(OrderStatus.DELIVERED, EnumSet.of(OrderStatus.PAID, OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED)),
         Map.entry(OrderStatus.RETURN_REQUESTED, EnumSet.of(OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED)),
@@ -4026,9 +4029,22 @@ public class Order {
         transitionTo(OrderStatus.RETURNING);
     }
 
-    /** Shop đã nhận lại hàng hoàn — UC-LOG-03 */
+    /** Hãng đã hoàn hàng về shop: chờ shop / khách xử lý tới dueAt (hết hạn → hệ thống hoàn tiền) — UC-LOG-03 */
+    public void markReturnedAwaitingAction(OffsetDateTime dueAt) {
+        transitionTo(OrderStatus.RETURNED_AWAITING_ACTION);
+        this.returnDecisionDueAt = dueAt;
+    }
+
+    /** Shop giao lại hàng đã hoàn về: quay lại PREPARING để tạo vận đơn chiều đi mới — UC-LOG-03 */
+    public void redeliver() {
+        transitionTo(OrderStatus.PREPARING);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Kết thúc đơn hàng hoàn về (shop xác nhận / khách hủy / hết hạn) — người gọi trả kho, hoàn tiền — UC-LOG-03 */
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
+        this.returnDecisionDueAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */
@@ -4125,7 +4141,7 @@ Nếu chỉ lưu `addressId`, khi khách đổi địa chỉ nhà 6 tháng sau, 
 Trạng thái thanh toán "thật" nằm ở `PaymentTransaction.status`. Nhưng màn hình "Danh sách đơn hàng" cần hiển thị 50 đơn cùng lúc — nếu mỗi đơn phải JOIN sang bảng giao dịch thì rất chậm. Sao chép một bản tóm tắt sang `orders` giúp đọc bằng 1 query duy nhất.
 > **Cái giá phải trả:** hai nơi có thể lệch nhau. Bắt buộc phải cập nhật cả hai trong **cùng một transaction**.
 
-**d) Vòng đời `OrderStatus` (19 trạng thái Canonical) và mối liên hệ với dòng tiền**
+**d) Vòng đời `OrderStatus` (20 trạng thái Canonical) và mối liên hệ với dòng tiền**
 
 ```
 [Online Payment Flow]:
@@ -4139,7 +4155,8 @@ PENDING_PAYMENT ──(shop xác nhận)──► CONFIRMED ──► PREPARING 
   ──(khách nhận hàng & trả tiền)──► DELIVERED ──(đối soát COD)──► PAID ──► COMPLETED
 
 [Ngoại lệ & Trả hàng]:
-DELIVERY_FAILED ──► RETURNING ──► RETURNED_TO_VENDOR ──(đơn đã trả tiền online/ví: Cron AutoRefundReturnedOrdersJob)──► REFUNDED
+DELIVERY_FAILED ──► RETURNING ──► RETURNED_AWAITING_ACTION ──(shop giao lại: vận đơn mới, phí shop chịu)──► PREPARING …
+  RETURNED_AWAITING_ACTION ──(shop xác nhận / khách hủy / quá 48 giờ: ReturnDecisionTimeoutJob)──► RETURNED_TO_VENDOR ──(đơn đã trả online: hoàn tiền hệ thống)──► REFUNDED
 DELIVERED ──► RETURN_REQUESTED ──► RETURN_APPROVED ──► REFUNDED (hoàn đủ) / PARTIALLY_REFUNDED (hoàn một phần) (hoặc RETURN_REJECTED)
 PARTIALLY_REFUNDED ──(trả tiếp món khác trong 7 ngày)──► RETURN_REQUESTED … / ──(hết hạn)──► COMPLETED (giải ngân phần còn lại)
 RETURN_APPROVED ──(khách không gửi hàng hoàn đúng hạn: RefundRequest RETURN_FAILED)──► COMPLETED
@@ -5489,7 +5506,7 @@ Bảng: `shipment_trackings`
 
 ```java
 @Entity
-@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND';
+@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND' AND status <> 'RETURNED'; (V36 — giao lại hàng hoàn về)
                                       //      CREATE UNIQUE INDEX uq_shipment_return   ON shipment_trackings(refund_request_id) WHERE direction = 'RETURN';
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentTracking {
@@ -7295,11 +7312,13 @@ enum CoinTransactionType { CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECK
 // ==========================================
 enum SessionStatus { INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED, CANCELLED } // ← CheckoutSession.status (CANCELLED: khách hủy nhóm đơn — API 6.13, plan C5 2026-11-30)
 enum CancelledBy { CUSTOMER, VENDOR, SYSTEM }                                           // ← Order.cancelledBy (plan C5 2026-11-30 — V29)
-enum OrderStatus {                                                                      // ← Order.status (19 trạng thái — giữ đủ vì GHN cũng có giao thất bại / hoàn hàng)
+enum OrderStatus {                                                                      // ← Order.status (20 trạng thái — giữ đủ vì GHN cũng có giao thất bại / hoàn hàng)
     PENDING_PAYMENT,   // Online: chờ thanh toán | COD: chờ shop xác nhận (đã có đơn)
     PAID,              // Online: đã TT | COD: sàn đã nhận tiền thu hộ từ GHN (fund escrow HELD)
     CONFIRMED, PREPARING, READY_FOR_PICKUP,
-    DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR,
+    DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING,
+    RETURNED_AWAITING_ACTION, // hãng đã hoàn hàng về shop — chờ shop giao lại / xác nhận hoàn tiền, khách hủy, hoặc hết 48 giờ (V36)
+    RETURNED_TO_VENDOR,
     COMPLETED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED,
     PARTIALLY_REFUNDED, // đã hoàn một phần, phần còn lại vẫn giao dịch bình thường
     REFUNDED, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED
@@ -8285,7 +8304,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ markDeliveryFailed(): void` | GHN báo một lần giao thất bại | UC-LOG-03 |
 |  | `+ retryDelivery(): void` | GHN giao lại (tổng tối đa 3 lần giao theo chính sách GHN) | UC-LOG-03 |
 |  | `+ startReturning(): void` | GHN hoàn hàng về shop sau khi giao thất bại | UC-LOG-03 |
-|  | `+ markReturnedToVendor(): void` | Shop đã nhận lại hàng hoàn | UC-LOG-03 |
+|  | `+ markReturnedAwaitingAction(dueAt: OffsetDateTime): void` | Hãng hoàn hàng về shop — chờ xử lý tới hạn | UC-LOG-03 |
+|  | `+ redeliver(): void` | Shop giao lại hàng đã hoàn về (vận đơn mới) | UC-LOG-03 |
+|  | `+ markReturnedToVendor(): void` | Kết thúc đơn hàng hoàn về (shop / khách / hết hạn) | UC-LOG-03, UC-ORD-10 |
 |  | `+ cancel(cancelType: OrderStatus): void` | Hủy đơn | UC-ORD-10 |
 |  | `+ cancel(cancelType: OrderStatus, by: CancelledBy, reasonCode: String, note: String, now: OffsetDateTime): void` | Hủy đơn kèm người hủy, lý do, thời điểm | UC-ORD-10, UC-ORD-08 |
 |  | `+ requestReturn(): void` | Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) | UC-SUP-01 |
@@ -8426,6 +8447,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ---
 
 ## CHANGELOG
+
+### TLCN v1.9 — 2026-12-18 (hàng hoàn về shop chờ xử lý — `V36`, plan `plan/2026-12-18/hoan-hang-cho-xu-ly.md`)
+- Nhóm 5: `OrderStatus` thêm `RETURNED_AWAITING_ACTION` (19 → 20); `Order` thêm `returnDecisionDueAt` + `markReturnedAwaitingAction(dueAt)`, `redeliver()`; `ALLOWED`: `RETURNING → RETURNED_AWAITING_ACTION → PREPARING | RETURNED_TO_VENDOR` (hết hoàn tiền ngay khi hãng báo `returned`).
+- Nhóm 6: `EscrowLedger.addShopShippingCharge(fee)` — phí vận đơn giao lại shop chịu, cộng vào `shopShippingSubsidy` (không vượt `gross − commission`).
+- Nhóm 7: `uq_shipment_outbound` chỉ ràng buộc vận đơn chiều đi chưa `RETURNED` — giao lại tạo vận đơn chiều đi mới, vận đơn cũ giữ làm lịch sử.
 
 ### TLCN v1.8 — 2026-11-30 (chuỗi C5 Sau giao hàng — `V29`)
 - Nhóm 5: `Order` thêm `cancelReason`, `cancelNote`, `cancelledBy` (enum mới `CancelledBy`), `cancelledAt`, `confirmedAt`, `readyForPickupAt` + `cancel(type, by, reasonCode, note, now)`; `SessionStatus` thêm `CANCELLED` (khách hủy nhóm đơn — API 6.13) + `CheckoutSession.cancel()`. Nhóm 6: `EscrowLedger.closeUnfunded()`. Tổng enum 55 → 56. Plan `plan/2026-11-30/c5.md`.

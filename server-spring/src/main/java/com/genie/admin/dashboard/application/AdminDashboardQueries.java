@@ -148,11 +148,11 @@ public class AdminDashboardQueries {
                 SELECT CASE WHEN status = 'PENDING_PAYMENT' THEN 'AWAITING_PAYMENT'
                             WHEN status = 'PAID' THEN 'PAID'
                             WHEN status IN ('CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP') THEN 'PREPARING'
-                            WHEN status IN ('DELIVERING', 'DELIVERY_FAILED', 'RETURNING') THEN 'DELIVERING'
+                            WHEN status IN ('DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED_AWAITING_ACTION') THEN 'DELIVERING'
                             ELSE 'DELIVERED' END AS grp, count(*) AS n
                 FROM orders
                 WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'DELIVERING',
-                                 'DELIVERY_FAILED', 'RETURNING', 'DELIVERED')
+                                 'DELIVERY_FAILED', 'RETURNING', 'RETURNED_AWAITING_ACTION', 'DELIVERED')
                    OR (status = 'PAID' AND delivered_at IS NULL)
                 GROUP BY 1""", new MapSqlParameterSource(), rs -> {
                     out.put(rs.getString("grp"), rs.getLong("n"));

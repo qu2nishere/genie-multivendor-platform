@@ -64,6 +64,7 @@ public class SellerShipments {
     private final ObjectMapper json;
     private final ShipmentFacade shipments;
     private final OrderLifecycleService lifecycle;
+    private final OrderEscrowGateway escrow;
     private final TransactionTemplate tx;
     private final IdempotencyStore keys;
     private final Clock clock;
@@ -131,7 +132,11 @@ public class SellerShipments {
                     throw new BusinessException(ErrorCode.ORDER_CANNOT_CANCEL,
                             "Đơn hàng đã đổi trạng thái trong lúc tạo vận đơn.");
                 }
+                boolean redelivery = shipments.hasReturnedOutbound(orderId);
                 shipments.recordOutbound(orderId, bill);
+                if (redelivery) {
+                    escrow.chargeShopShipping(orderId, bill.fee());   // giao lại hàng hoàn về: shop chịu phí (plan 2026-12-18)
+                }
                 lifecycle.handedOver(order, bill.trackingCode(), client);
             });
         } catch (RuntimeException e) {

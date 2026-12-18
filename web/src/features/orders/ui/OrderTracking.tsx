@@ -40,7 +40,7 @@ const card =
 
 function Stepper({ o }: { o: OrderDetail }) {
   const { t } = useT();
-  const step = stepOf(o.status);
+  const step = stepOf(o.status, o.deliveredAt);
   const label = (key: string) =>
     key === 'paid' && o.paymentMethod === 'COD'
       ? t('orders.step.paid_cod')
@@ -99,6 +99,28 @@ function Stepper({ o }: { o: OrderDetail }) {
         <b>{label(STEPS[Math.min(step, STEPS.length - 1)].key)}</b>
       </p>
     </section>
+  );
+}
+
+/** Hàng bị hãng hoàn về shop — chờ shop giao lại; khách có thể hủy và nhận lại tiền (plan 2026-12-18). */
+function ReturnedNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="package" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {t(
+          o.paymentMethod === 'COD' ? 'orders.returned_note.text_cod' : 'orders.returned_note.text',
+        )}
+        {o.returnDecisionDueAt &&
+          ` ${t('orders.returned_note.due', {
+            date: formatDateTime(o.returnDecisionDueAt, { locale }),
+          })}`}
+      </p>
+    </div>
   );
 }
 
@@ -381,6 +403,16 @@ function Side({
             {t('orders.action.again')}
           </Button>
         )}
+        {a.has('REFUND_RETURNED') && (
+          <Button
+            block
+            variant="outline"
+            className="text-red-600"
+            onClick={() => h.refundReturned(o)}
+          >
+            {t('orders.action.refund_returned')}
+          </Button>
+        )}
         {a.has('CANCEL') && (
           <Button block variant="ghost" className="text-red-600" onClick={() => h.cancel([o])}>
             {t('orders.action.cancel')}
@@ -453,7 +485,13 @@ function Tracking({ id }: OrderTrackingProps) {
           <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-[18px] mt-[18px] items-start max-[900px]:grid-cols-1">
             <div className="flex flex-col gap-[18px] min-w-0">
               <Carrier o={o} />
-              <EscrowNote o={o} />
+              {o.status === 'RETURNED_AWAITING_ACTION' ? (
+                <ReturnedNote o={o} />
+              ) : (
+                !(o.refund && ['APPROVED', 'REFUNDED'].includes(o.refund.status)) && (
+                  <EscrowNote o={o} />
+                )
+              )}
               {o.refund && (
                 <RefundBlock
                   refund={{ ...o.refund, orderId: o.id }}

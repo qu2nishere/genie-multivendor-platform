@@ -329,6 +329,42 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
                 k={t('seller-orders.detail.carrier_status')}
                 v={t(`seller-orders.shipment.${o.shipment.status}`)}
               />
+              {o.previousShipments.map((s) => (
+                <Row
+                  key={s.trackingCode}
+                  k={t('seller-orders.detail.previous_waybill', {
+                    carrier: CARRIER_NAME[s.carrier],
+                  })}
+                  v={<span className="code text-muted">{s.trackingCode}</span>}
+                />
+              ))}
+              {o.redeliveryFee > 0 && (
+                <Row
+                  k={t('seller-orders.detail.redelivery_fee')}
+                  v={`-${formatVND(o.redeliveryFee, { locale })}`}
+                />
+              )}
+            </section>
+          )}
+          {(o.refund || o.restocked) && (
+            <section className="rounded-lg border border-solid border-line-subtle bg-surface-card p-3.5">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-md bg-primary-tint text-primary grid place-items-center flex-none">
+                  <Icon name="circle-check" size={14} />
+                </span>
+                <h3 className="m-0 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+                  {t('seller-orders.detail.outcome')}
+                </h3>
+              </div>
+              {o.refund && (
+                <Row
+                  k={t(
+                    `seller-orders.detail.refund.${o.refund.status === 'REFUNDED' ? 'done' : 'pending'}`,
+                  )}
+                  v={formatVND(o.refund.amount, { locale })}
+                />
+              )}
+              {o.restocked && <Row k={t('seller-orders.detail.restocked')} v="✓" />}
             </section>
           )}
 
@@ -436,11 +472,11 @@ export function RouteModal({
             <Skeleton lines={2} />
           ) : (
             quotes.data.map((c) => {
-              const on = c === best;
+              const on = selected?.carrier === c.carrier;
               return (
-                <div
+                <label
                   key={c.carrier}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-md border-[1.5px] border-solid ${
+                  className={`flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-md border-[1.5px] border-solid cursor-pointer ${
                     on ? 'border-primary bg-primary-tint' : 'border-line-subtle bg-surface-card'
                   }`}
                 >
@@ -460,7 +496,7 @@ export function RouteModal({
                   </span>
                   <span className="font-semibold text-sm">{formatVND(c.fee, { locale })}</span>
                   {on && <Badge variant="primary">{t('seller-orders.route.selected')}</Badge>}
-                </div>
+                </label>
               );
             })
           )}

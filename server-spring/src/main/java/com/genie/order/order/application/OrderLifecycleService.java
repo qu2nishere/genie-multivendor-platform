@@ -66,6 +66,9 @@ public class OrderLifecycleService {
     private static final Set<OrderStatus> CANCELLED = Set.of(OrderStatus.CANCELLED, OrderStatus.CANCELLED_BY_VENDOR,
             OrderStatus.AUTO_CANCELLED);
 
+    private static final java.time.format.DateTimeFormatter VN_TIME = java.time.format.DateTimeFormatter
+            .ofPattern("HH:mm dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+
     private final OrderRepository orders;
     private final CheckoutSessionRepository sessions;
     private final StockReservationRepository reservations;
@@ -78,6 +81,7 @@ public class OrderLifecycleService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final Duration autoCompleteAfter;
+    private final Duration returnDecisionWindow;
     private final NotificationFacade notifications;
     private final AdminInboxFacade staffInbox;
 
@@ -86,7 +90,8 @@ public class OrderLifecycleService {
                                  OrderEscrowGateway escrow, CancellationRefunds refunds, CheckoutCompensation compensation,
                                  OrderReadFacts facts, AuditLogger audit, ApplicationEventPublisher events, Clock clock,
                                  @Value("${genie.order.auto-complete-after:P7D}") Duration autoCompleteAfter,
-                                 NotificationFacade notifications, AdminInboxFacade staffInbox) {
+                                 NotificationFacade notifications, AdminInboxFacade staffInbox,
+                                 @Value("${genie.order.return-decision-window:PT48H}") Duration returnDecisionWindow) {
         this.orders = orders;
         this.sessions = sessions;
         this.reservations = reservations;
@@ -101,6 +106,7 @@ public class OrderLifecycleService {
         this.autoCompleteAfter = autoCompleteAfter;
         this.notifications = notifications;
         this.staffInbox = staffInbox;
+        this.returnDecisionWindow = returnDecisionWindow;
     }
 
     public Duration autoCompleteAfter() {
@@ -442,12 +448,13 @@ public class OrderLifecycleService {
             carrierStep(order, at, next, order::startReturning);
         }
         if (next.equals("RETURNED") && order.getStatus() == OrderStatus.RETURNING) {
-            // D12: trả hàng về kho; online → hoàn tiền; COD → payment đóng ký quỹ chưa thu (EscrowOrderStatusListener)
-            carrierStep(order, at, next, order::markReturnedToVendor);
-            reservationService.returnAll(order.getId(), at);
-            if (!isCod(order)) {
-                refunds.refund(order.getId(), order.getOrderCode(), "DELIVERY_FAILED_RETURNED");
-            }
+            // plan 2026-12-18: chưa hoàn tiền — chờ shop giao lại / xác nhận hoàn, khách hủy, hoặc hết hạn (job tự hoàn)
+            OffsetDateTime due = at.plus(returnDecisionWindow);
+            carrierStep(order, at, next, () -> order.markReturnedAwaitingAction(due));
+            notify(order.getVendorId(), order, "Hàng đã hoàn về shop",
+                    "Hãy giao lại hoặc xác nhận hoàn tiền trước " + VN_TIME.format(due));
+            notify(order.getCustomerId(), order, "Đơn hàng chưa giao được",
+                    "Hàng đã về lại shop. Shop sẽ liên hệ giao lại, hoặc bạn có thể hủy và nhận lại tiền");
         }
         if (next.equals("DELIVERED") && order.getStatus() == OrderStatus.DELIVERING) {
             carrierStep(order, at, next, () -> order.markDelivered(at));
@@ -482,6 +489,86 @@ public class OrderLifecycleService {
      * Đơn COD đã giao, chưa đối soát, được nhận tiền thu hộ (C4 D16 + plan C8 D23): {@code DELIVERED}, hoặc đang có yêu cầu trả
      * hàng ({@code RETURN_REQUESTED / RETURN_APPROVED}) / vừa đóng yêu cầu không hoàn ({@code RETURN_REJECTED → COMPLETED}).
      */
+    // ===== Hàng hoàn về shop — chờ xử lý (plan 2026-12-18) =====
+
+    /** Shop giao lại: {@code RETURNED_AWAITING_ACTION} → {@code PREPARING}; tạo vận đơn mới như bình thường (phí shop chịu). */
+    @Transactional
+    public void redeliver(long vendorId, long id, ClientInfo client) {
+        Order order = owned(vendorId, id);
+        if (order.getStatus() != OrderStatus.RETURNED_AWAITING_ACTION) {
+            throw invalidStep();
+        }
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        order.redeliver();
+        order.setShipmentClaimUntil(null);
+        order.setShippingExpectedAt(now.plusHours(24));
+        recordTransition(order, OrderStatus.RETURNED_AWAITING_ACTION, CancelledBy.VENDOR, vendorId, "REDELIVER", now,
+                client);
+        notify(order.getCustomerId(), order, "Shop sẽ giao lại đơn hàng", "Shop đang gửi lại hàng cho đơn vị vận chuyển");
+    }
+
+    /** Shop xác nhận kết thúc đơn hàng hoàn về và hoàn tiền cho khách. */
+    @Transactional
+    public void confirmReturnRefund(long vendorId, long id, ClientInfo client) {
+        Order order = owned(vendorId, id);
+        requireAwaitingReturn(order);
+        finishReturn(order, CancelledBy.VENDOR, vendorId, "VENDOR_CONFIRMED", OffsetDateTime.now(clock), client);
+    }
+
+    /** Khách không chờ giao lại: hủy và nhận lại tiền (API 7.5). */
+    @Transactional
+    public void refundReturnedByCustomer(long userId, long id, ClientInfo client) {
+        Order order = orders.lockById(id).filter(x -> x.getCustomerId() == userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        requireAwaitingReturn(order);
+        finishReturn(order, CancelledBy.CUSTOMER, userId, "CUSTOMER_REQUESTED", OffsetDateTime.now(clock), client);
+    }
+
+    /** Job: quá hạn mà shop / khách chưa xử lý → tự hoàn tiền; đơn đang bị giữ / đã đổi → {@code false}. */
+    @Transactional
+    public boolean expireReturnDecision(long id, OffsetDateTime now) {
+        Order order = orders.lockIfFree(id).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.RETURNED_AWAITING_ACTION
+                || order.getReturnDecisionDueAt() == null || order.getReturnDecisionDueAt().isAfter(now)) {
+            return false;
+        }
+        finishReturn(order, CancelledBy.SYSTEM, null, "RETURN_DECISION_TIMEOUT", now, ClientInfo.system());
+        return true;
+    }
+
+    public Duration returnDecisionWindow() {
+        return returnDecisionWindow;
+    }
+
+    private static void requireAwaitingReturn(Order order) {
+        if (order.getStatus() != OrderStatus.RETURNED_AWAITING_ACTION) {
+            throw invalidStep();
+        }
+    }
+
+    /**
+     * Kết thúc đơn hàng hoàn về (D12 cũ): {@code RETURNED_TO_VENDOR}, trả hàng về kho; online → hoàn tiền
+     * ({@link CancellationRefunds}); COD → payment đóng ký quỹ chưa thu (EscrowOrderStatusListener).
+     */
+    private void finishReturn(Order order, CancelledBy actor, Long actorId, String reason, OffsetDateTime now,
+                              ClientInfo client) {
+        order.markReturnedToVendor();
+        reservationService.returnAll(order.getId(), now);
+        if (!isCod(order)) {
+            refunds.refund(order.getId(), order.getOrderCode(), "DELIVERY_FAILED_RETURNED");
+        }
+        recordTransition(order, OrderStatus.RETURNED_AWAITING_ACTION, actor, actorId, reason, now, client);
+        String detail = isCod(order) ? "Đơn đã kết thúc, bạn không bị thu tiền"
+                : "Genie đang hoàn tiền về phương thức thanh toán của bạn";
+        if (actor != CancelledBy.CUSTOMER) {
+            notify(order.getCustomerId(), order, "Đơn hàng đã kết thúc", detail);
+        }
+        if (actor != CancelledBy.VENDOR) {
+            notify(order.getVendorId(), order, "Đơn hàng hoàn về đã kết thúc",
+                    actor == CancelledBy.CUSTOMER ? "Khách đã chọn hủy và nhận lại tiền" : "Quá hạn xử lý — sàn đã hoàn tiền cho khách");
+        }
+    }
+
     public static final Set<OrderStatus> COD_REMITTABLE = Set.of(OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED,
             OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED, OrderStatus.COMPLETED);
 

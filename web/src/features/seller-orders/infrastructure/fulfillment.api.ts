@@ -12,10 +12,21 @@ import { toSellerOrder } from './order.mapper';
 
 export interface SellerOrderDetail extends SellerOrder {
   address: { recipient: string; phone: string; full: string };
+  /** Vận đơn chiều đi trước (đã hoàn về) khi đơn được giao lại. */
+  previousShipments: { carrier: Carrier; trackingCode: string; status: string }[];
+  /** Tổng phí các vận đơn giao lại — shop chịu, trừ khi giải ngân. */
+  redeliveryFee: number;
+  refund: { status: string; amount: number; reason: string } | null;
+  /** Hàng hoàn về đã được cộng lại kho. */
+  restocked: boolean;
 }
 
 interface DetailDto extends SellerOrderDto {
   shipping_address: { recipient_name: string; phone_number: string; full_address: string };
+  previous_shipments?: { carrier: Carrier; tracking_code: string; status: string }[] | null;
+  redelivery_fee?: number | null;
+  refund?: { status: string; amount: number; reason: string } | null;
+  restocked?: boolean;
 }
 
 export interface ShippingLabel {
@@ -35,6 +46,14 @@ const toDetail = (d: DetailDto): SellerOrderDetail => ({
     phone: d.shipping_address.phone_number,
     full: d.shipping_address.full_address,
   },
+  previousShipments: (d.previous_shipments ?? []).map((s) => ({
+    carrier: s.carrier,
+    trackingCode: s.tracking_code,
+    status: s.status,
+  })),
+  redeliveryFee: d.redelivery_fee ?? 0,
+  refund: d.refund ?? null,
+  restocked: d.restocked ?? false,
 });
 
 function patch(id: number, f: (o: MockSellerOrder) => MockSellerOrder): MockSellerOrder {
@@ -111,6 +130,28 @@ export async function prepareOrder(id: number): Promise<void> {
     return;
   }
   await api.post(`/seller/orders/${id}/prepare`);
+}
+
+/** Hàng bị hãng hoàn về: giao lại — đơn quay về PREPARING, tạo vận đơn mới như bình thường (phí shop chịu). */
+export async function redeliverOrder(id: number): Promise<void> {
+  if (isMocked('seller-orders')) {
+    await mockDelay(250);
+    need(id, 'RETURN_PENDING');
+    patch(id, (o) => ({ ...o, status: 'PREPARING' }));
+    return;
+  }
+  await api.post(`/seller/orders/${id}/redeliver`);
+}
+
+/** Hàng bị hãng hoàn về: kết thúc đơn, trả hàng về kho, hoàn tiền cho khách (COD: không thu). */
+export async function confirmReturnRefund(id: number): Promise<void> {
+  if (isMocked('seller-orders')) {
+    await mockDelay(250);
+    need(id, 'RETURN_PENDING');
+    patch(id, (o) => ({ ...o, status: 'CANCELLED' }));
+    return;
+  }
+  await api.post(`/seller/orders/${id}/confirm-return-refund`);
 }
 
 interface QuoteDto {

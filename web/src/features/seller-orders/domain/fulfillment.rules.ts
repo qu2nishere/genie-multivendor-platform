@@ -2,13 +2,34 @@
 // lý do từ chối, chọn hãng vận chuyển, thu hộ COD.
 import type { Carrier, PaymentMethod, SellerOrder } from './order.types';
 
-export type OrderAction = 'CONFIRM' | 'REJECT' | 'PREPARE' | 'HAND_OVER' | 'PRINT_LABEL';
+export type OrderAction =
+  | 'CONFIRM'
+  | 'REJECT'
+  | 'PREPARE'
+  | 'HAND_OVER'
+  | 'PRINT_LABEL'
+  /** Hàng hoàn về shop: giao lại (vận đơn mới, phí shop chịu) / kết thúc và hoàn tiền cho khách. */
+  | 'REDELIVER'
+  | 'CONFIRM_RETURN_REFUND';
+
+/** Thao tác xử lý đơn — thẻ đơn hiện nút thay cho dòng vận đơn. */
+export const WORK_ACTIONS: OrderAction[] = [
+  'CONFIRM',
+  'REJECT',
+  'PREPARE',
+  'HAND_OVER',
+  'REDELIVER',
+  'CONFIRM_RETURN_REFUND',
+];
 
 /** 10.3 `allowed_actions` — mock tự suy; API thật trả sẵn. */
 export function allowedActions(o: Pick<SellerOrder, 'status' | 'shipment'>): OrderAction[] {
   if (o.status === 'NEW') return ['CONFIRM', 'REJECT'];
   if (o.status === 'CONFIRMED') return ['PREPARE', 'REJECT'];
-  if (o.status === 'PREPARING') return ['HAND_OVER', 'REJECT'];
+  // giao lại hàng đã hoàn về: vận đơn cũ RETURNED, chỉ còn bàn giao (không từ chối được)
+  if (o.status === 'PREPARING')
+    return o.shipment?.status === 'RETURNED' ? ['HAND_OVER'] : ['HAND_OVER', 'REJECT'];
+  if (o.status === 'RETURN_PENDING') return ['REDELIVER', 'CONFIRM_RETURN_REFUND'];
   if (o.shipment?.trackingCode && o.status === 'DELIVERING') return ['PRINT_LABEL'];
   return [];
 }

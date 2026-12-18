@@ -53,7 +53,9 @@ public class SellerOrderQuery {
     private static final String VIEW = """
             SELECT jsonb_build_object(
                 'id', o.id, 'code', o.order_code,
-                'status', CASE tab WHEN 'TO_PREPARE' THEN o.status WHEN 'SHIPPING' THEN 'DELIVERING' ELSE tab END,
+                'status', CASE WHEN o.status = 'RETURNED_AWAITING_ACTION' THEN 'RETURN_PENDING'
+                               WHEN tab = 'TO_PREPARE' THEN o.status WHEN tab = 'SHIPPING' THEN 'DELIVERING' ELSE tab END,
+                'return_decision_due_at', o.return_decision_due_at,
                 'order_status', o.status, 'created_at', o.created_at, 'confirmed_at', o.confirmed_at,
                 'auto_confirmed', o.auto_confirmed, 'ready_for_pickup_at', o.ready_for_pickup_at,
                 'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
@@ -73,7 +75,20 @@ public class SellerOrderQuery {
                 'shipment', (SELECT jsonb_build_object('carrier', s.carrier_type, 'tracking_code', s.tracking_code,
                                  'status', s.status, 'carrier_status_text', s.status)
                              FROM shipment_trackings s
-                             WHERE s.order_id = o.id AND s.direction = 'OUTBOUND' LIMIT 1))
+                             WHERE s.order_id = o.id AND s.direction = 'OUTBOUND' ORDER BY s.id DESC LIMIT 1),
+                'previous_shipments', (SELECT jsonb_agg(jsonb_build_object('carrier', s.carrier_type,
+                                           'tracking_code', s.tracking_code, 'status', s.status) ORDER BY s.id)
+                                       FROM shipment_trackings s
+                                       WHERE s.order_id = o.id AND s.direction = 'OUTBOUND'
+                                         AND s.id < (SELECT max(x.id) FROM shipment_trackings x
+                                                     WHERE x.order_id = o.id AND x.direction = 'OUTBOUND')),
+                'redelivery_fee', (SELECT COALESCE(SUM(s.shipping_fee_actual), 0) FROM shipment_trackings s
+                                   WHERE s.order_id = o.id AND s.direction = 'OUTBOUND'
+                                     AND s.id > (SELECT min(x.id) FROM shipment_trackings x
+                                                 WHERE x.order_id = o.id AND x.direction = 'OUTBOUND')),
+                'refund', (SELECT jsonb_build_object('status', r.status, 'amount', r.refund_amount, 'reason', r.reason)
+                           FROM refund_requests r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1),
+                'restocked', o.status = 'RETURNED_TO_VENDOR' OR (o.status = 'REFUNDED' AND o.delivered_at IS NULL))
             FROM seller_orders o
             """;
 

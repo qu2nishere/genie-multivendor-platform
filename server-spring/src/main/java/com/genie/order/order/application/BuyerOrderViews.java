@@ -57,7 +57,7 @@ public final class BuyerOrderViews {
                          Address shippingAddress, Shipment shipment, List<Event> milestones,
                          OffsetDateTime escrowReleaseAt, boolean returnWindowClosed, RefundSummary refundRequest,
                          String cancelReason, String cancelledBy, OffsetDateTime cancelledAt, String note,
-                         OffsetDateTime completedAt) {
+                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt) {
     }
 
     /** 7.3 — {@code refundInitiated}: đơn đã trả tiền online, tiền sẽ được hoàn. */

@@ -29,9 +29,21 @@ public class ShipmentFacade {
         return router.quotes(parcel);
     }
 
-    /** Tạo vận đơn chiều đi ở hãng (chưa ghi CSDL). {@code carrier = null} → hãng đề xuất. */
+    /**
+     * Tạo vận đơn chiều đi ở hãng (chưa ghi CSDL). {@code carrier = null} → hãng đề xuất. Giao lại hàng đã hoàn về (plan
+     * 2026-12-18): mã gửi hãng thêm hậu tố {@code -G<lần giao>} nên không trùng vận đơn cũ.
+     */
     public Waybill create(Parcel parcel, String carrier) {
-        return router.create(parcel, carrier);
+        Integer previous = jdbc.queryForObject("SELECT count(*) FROM shipment_trackings WHERE order_id = ? "
+                + "AND direction = 'OUTBOUND'", Integer.class, parcel.orderId());
+        Parcel attempt = previous == null || previous == 0 ? parcel : parcel.withCode(parcel.code() + "-G" + (previous + 1));
+        return router.create(attempt, carrier);
+    }
+
+    /** Đơn đã từng có vận đơn chiều đi bị hoàn về (lần bàn giao này là giao lại — phí shop chịu). */
+    public boolean hasReturnedOutbound(long orderId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM shipment_trackings WHERE order_id = ? "
+                + "AND direction = 'OUTBOUND' AND status = 'RETURNED')", Boolean.class, orderId));
     }
 
     /**
@@ -52,11 +64,11 @@ public class ShipmentFacade {
                 """, orderId, bill.trackingCode(), bill.carrier(), bill.trackingCode(), bill.fee());
     }
 
-    /** Vận đơn chiều đi của đơn (nếu có). */
+    /** Vận đơn chiều đi mới nhất của đơn (nếu có). */
     public Optional<Waybill> outbound(long orderId) {
         return jdbc.query("""
                 SELECT carrier_type, tracking_code, shipping_fee_actual FROM shipment_trackings
-                WHERE order_id = ? AND direction = 'OUTBOUND'
+                WHERE order_id = ? AND direction = 'OUTBOUND' ORDER BY id DESC LIMIT 1
                 """, (rs, n) -> new Waybill(rs.getString(1), rs.getString(2), rs.getLong(3)), orderId)
                 .stream().findFirst();
     }
