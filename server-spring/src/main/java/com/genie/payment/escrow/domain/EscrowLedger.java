@@ -151,6 +151,21 @@ public class EscrowLedger {
         this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
     }
 
+    /**
+     * Shop chịu thêm phí vận chuyển (giao lại hàng bị hoàn về — plan 2026-12-18): cộng vào {@code shopShippingSubsidy}, trừ
+     * khi giải ngân; không vượt {@code gross − commission} (phần vượt sàn chịu). Trả về số thực cộng.
+     */
+    public BigDecimal addShopShippingCharge(BigDecimal fee) {
+        if (this.status != EscrowStatus.PENDING_FUNDING && this.status != EscrowStatus.HELD)
+            throw new IllegalStateException("Không thể ghi phí ship ở " + this.status);
+        if (fee.signum() <= 0) return BigDecimal.ZERO;
+        BigDecimal room = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
+        BigDecimal added = fee.min(room);
+        this.shopShippingSubsidy = this.shopShippingSubsidy.add(added);
+        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
+        return added;
+    }
+
     /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
     public void markRefunded() {
         if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
