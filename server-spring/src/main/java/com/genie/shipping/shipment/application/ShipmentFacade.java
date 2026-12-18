@@ -34,6 +34,14 @@ public class ShipmentFacade {
         return router.create(parcel, carrier);
     }
 
+    /**
+     * Tạo vận đơn chiều đi theo đúng hãng khách hàng đã chọn khi thanh toán (không xét cấu hình shop hiện tại phòng
+     * trường hợp shop tắt hãng sau khi khách đã đặt đơn).
+     */
+    public Waybill createForBuyerCarrier(Parcel parcel, String carrier) {
+        return router.createWith(carrier, parcel);
+    }
+
     /** Ghi vận đơn chiều đi vừa tạo — {@code AWAITING_PICKUP}; trùng mã ({@code uk_shipment_carrier_tracking}) → lỗi. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordOutbound(long orderId, Waybill bill) {

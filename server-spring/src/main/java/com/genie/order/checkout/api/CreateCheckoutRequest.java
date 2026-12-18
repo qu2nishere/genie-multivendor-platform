@@ -1,6 +1,7 @@
 package com.genie.order.checkout.api;
 
 import com.genie.common.domain.PaymentMethod;
+import com.genie.order.checkout.api.PreviewRequest.ShopCarrier;
 import com.genie.order.checkout.application.CheckoutService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -17,8 +18,13 @@ import java.util.Map;
  */
 public record CreateCheckoutRequest(@NotEmpty List<@NotNull @Positive Long> cartItemIds, @NotNull @Positive Long addressId,
                                     @Valid PreviewRequest.Vouchers vouchers, Boolean useCoins,
-                                    List<@Valid Note> notes, @NotNull PaymentMethod paymentMethod,
-                                    @Size(max = 500) String returnUrl) {
+                                    List<@Valid Note> notes, List<@Valid ShopCarrier> carriers,
+                                    @NotNull PaymentMethod paymentMethod, @Size(max = 500) String returnUrl) {
+
+    public CreateCheckoutRequest(List<Long> cartItemIds, Long addressId, PreviewRequest.Vouchers vouchers,
+                                 Boolean useCoins, List<Note> notes, PaymentMethod paymentMethod, String returnUrl) {
+        this(cartItemIds, addressId, vouchers, useCoins, notes, null, paymentMethod, returnUrl);
+    }
 
     public record Note(@NotNull Long shopId, @Size(max = CheckoutService.NOTE_MAX) String note) {
     }
@@ -29,6 +35,6 @@ public record CreateCheckoutRequest(@NotEmpty List<@NotNull @Positive Long> cart
             notes.forEach(n -> byShop.put(n.shopId(), n.note()));
         }
         return new CheckoutService.PlaceCommand(cartItemIds, addressId, PreviewRequest.selection(vouchers, useCoins, false),
-                byShop, paymentMethod, returnUrl);
+                byShop, PreviewRequest.carriersByShop(carriers), paymentMethod, returnUrl);
     }
 }

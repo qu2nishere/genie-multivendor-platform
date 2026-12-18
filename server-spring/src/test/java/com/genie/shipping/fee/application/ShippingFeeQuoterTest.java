@@ -150,6 +150,36 @@ class ShippingFeeQuoterTest {
     }
 
     @Test
+    void returnsAllEnabledCarriersAndAppliesRequestedBuyerCarrier() {
+        when(configs.findByVendorId(5L)).thenReturn(Optional.of(
+                VendorShippingConfig.builder()
+                        .vendorId(5L)
+                        .ghnEnabled(true)
+                        .ghtkEnabled(true)
+                        .vtpEnabled(true)
+                        .jtEnabled(false)
+                        .build()));
+        ShippingQuote defaultQuote = quoter(null).quote(parcel(1, null, 100_000, false), null);
+        assertThat(defaultQuote.selectedCarrier()).isEqualTo("GHN");
+        assertThat(defaultQuote.customerFee()).isEqualTo(30_000);
+        assertThat(defaultQuote.carriers()).extracting(ShippingQuote.CarrierOption::carrier)
+                .containsExactly("GHTK", "GHN", "VIETTEL_POST");
+
+        ShippingQuote ghtk = quoter(null).quote(parcel(1, null, 100_000, false), "GHTK");
+        assertThat(ghtk.selectedCarrier()).isEqualTo("GHTK");
+        assertThat(ghtk.customerFee()).isEqualTo(28_000);
+        assertThat(ghtk.carriers().stream().filter(ShippingQuote.CarrierOption::selected).findFirst())
+                .isPresent()
+                .get()
+                .extracting(ShippingQuote.CarrierOption::carrier)
+                .isEqualTo("GHTK");
+
+        ShippingQuote vtp = quoter(null).quote(parcel(1, null, 100_000, false), "VIETTEL_POST");
+        assertThat(vtp.selectedCarrier()).isEqualTo("VIETTEL_POST");
+        assertThat(vtp.customerFee()).isEqualTo(31_000);
+    }
+
+    @Test
     void flatTable() {
         assertThat(FlatFeeTable.fee(79, 79)).isEqualTo(15_000);
         assertThat(FlatFeeTable.fee(79, 1)).isEqualTo(30_000);

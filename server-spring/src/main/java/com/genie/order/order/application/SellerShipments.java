@@ -85,10 +85,15 @@ public class SellerShipments {
         }
         try {
             OffsetDateTime lease = OffsetDateTime.now(clock).plus(CLAIM);
-            Parcel parcel = tx.execute(status -> claim(owned(vendorId, orderId), lease));
+            ClaimedParcel claimed = tx.execute(status -> claim(owned(vendorId, orderId), lease));
             Waybill bill;
             try {
-                bill = shipments.create(parcel, carrier);
+                // Luôn ưu tiên đúng đơn vị vận chuyển khách hàng đã chọn lúc thanh toán; đơn cũ (NULL) mới dùng router
+                if (claimed.buyerCarrier() != null && !claimed.buyerCarrier().isBlank()) {
+                    bill = shipments.createForBuyerCarrier(claimed.parcel(), claimed.buyerCarrier());
+                } else {
+                    bill = shipments.create(claimed.parcel(), carrier);
+                }
             } catch (RuntimeException e) {
                 jdbc.update("UPDATE orders SET shipment_claim_until = NULL WHERE id = ? AND shipment_claim_until = ?",
                         orderId, lease);
@@ -103,7 +108,10 @@ public class SellerShipments {
         }
     }
 
-    private Parcel claim(Order order, OffsetDateTime lease) {
+    private record ClaimedParcel(Parcel parcel, String buyerCarrier) {
+    }
+
+    private ClaimedParcel claim(Order order, OffsetDateTime lease) {
         if (order.getStatus() != OrderStatus.PREPARING) {
             throw order.getGhnOrderCode() != null ? new BusinessException(ErrorCode.SHIPMENT_EXISTS)
                     : OrderLifecycleService.invalidStep();
@@ -112,7 +120,7 @@ public class SellerShipments {
             throw new BusinessException(ErrorCode.SHIPMENT_EXISTS, "Đơn hàng đang được bàn giao, vui lòng chờ.");
         }
         order.setShipmentClaimUntil(lease);
-        return parcel(order);
+        return new ClaimedParcel(parcel(order), order.getShippingCarrier());
     }
 
     private void record(long vendorId, long orderId, Waybill bill, ClientInfo client) {

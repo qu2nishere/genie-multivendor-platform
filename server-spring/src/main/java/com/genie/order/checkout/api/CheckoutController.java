@@ -39,7 +39,8 @@ public class CheckoutController {
     public ResponseEntity<ApiResponse<PreviewResponse>> preview(@CurrentUser AuthUser me,
                                                                 @Valid @RequestBody PreviewRequest req) {
         var priced = pricer.price(me.id(), req.cartItemIds(), req.addressId(),
-                PreviewRequest.selection(req.vouchers(), req.useCoins()));
+                PreviewRequest.selection(req.vouchers(), req.useCoins()),
+                PreviewRequest.carriersByShop(req.carriers()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(responses.ok(PreviewResponse.of(priced)).getBody());
     }

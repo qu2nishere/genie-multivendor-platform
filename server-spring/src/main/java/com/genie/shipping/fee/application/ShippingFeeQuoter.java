@@ -1,6 +1,7 @@
 package com.genie.shipping.fee.application;
 
 import com.genie.common.cache.JsonCache;
+import com.genie.shipping.shipment.domain.CarrierType;
 import com.genie.shipping.shipment.domain.VendorShippingConfig;
 import com.genie.shipping.shipment.domain.VendorShippingConfigRepository;
 import java.math.BigDecimal;
@@ -8,7 +9,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,15 +23,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Tính phí vận chuyển một kiện — UC-ORD-06 (plan C2 3.2, D4–D7). Cửa của module {@code shipping} cho {@code order}.
- * <ol>
- *   <li>Freeship (D7): tạm tính ≥ ngưỡng của shop, hoặc mọi món người bán trả ship → khách trả 0, vẫn tính phí thật.</li>
- *   <li>Shop chưa có kho lấy hàng (D5) → bảng dự phòng, {@code estimated = true}.</li>
- *   <li>{@code GHN_MODE=stub} (không có {@link GhnFeeClient}) → bảng phí giả lập, {@code estimated = false}.</li>
- *   <li>{@code GHN_MODE=http}: shop chưa có mã shop GHN hoặc địa chỉ thiếu mã phường → bảng dự phòng; còn lại hỏi GHN
- *       theo địa giới 2 cấp ({@code /v2/shipping-order/preview} — spike D4, O11.01; cache 10 phút), lỗi / timeout →
- *       bảng dự phòng, không phục vụ tuyến → {@code unavailable}.</li>
- * </ol>
+ * Tính phí vận chuyển một kiện theo các hãng shop đang bật — UC-ORD-06 (plan C2 3.2, D4–D7). Cửa của module
+ * {@code shipping} cho {@code order}. Người mua có thể so sánh phí / ETA giữa các hãng shop bật và chọn hãng mong muốn
+ * ngay ở bước Thanh toán.
  */
 @Component
 public class ShippingFeeQuoter {
@@ -45,32 +45,121 @@ public class ShippingFeeQuoter {
 
     @Transactional(readOnly = true)
     public ShippingQuote quote(Parcel p) {
-        Long threshold = p.allSellerPays() ? Long.valueOf(0L) : threshold(p.vendorUserId());
+        return quote(p, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ShippingQuote quote(Parcel p, String requestedCarrier) {
+        VendorShippingConfig cfg = configs.findByVendorId(p.vendorUserId())
+                .orElseGet(() -> VendorShippingConfig.builder().build());
+        Long threshold = p.allSellerPays() ? Long.valueOf(0L) : threshold(cfg);
         boolean freeByShop = threshold != null && p.subtotal() >= threshold;
-        Fee fee = carrierFee(p);
-        if (fee.unavailable()) {
+        Parcel buyerOnly = freeByShop ? null : p.forBuyerOnly();
+
+        List<CarrierType> enabled = enabledCarriers(cfg);
+        List<Candidate> candidates = new ArrayList<>();
+        for (CarrierType carrier : enabled) {
+            Fee fee = carrierFee(p, carrier);
+            if (fee.unavailable()) {
+                // GHN báo tuyến không hỗ trợ khi dùng HTTP thật → báo không giao được cho địa chỉ này
+                if (carrier == CarrierType.GHN && requestedCarrier == null) {
+                    return new ShippingQuote(0, 0, false, false, true, threshold);
+                }
+                continue;
+            }
+            long customerFee;
+            boolean estimated = fee.estimated();
+            if (freeByShop) {
+                customerFee = 0L;
+            } else if (buyerOnly != null) {
+                Fee buyerFee = carrierFee(buyerOnly, carrier);
+                if (!buyerFee.unavailable()) {
+                    customerFee = Math.min(buyerFee.amount(), fee.amount());
+                    estimated = estimated || buyerFee.estimated();
+                } else {
+                    customerFee = fee.amount();
+                }
+            } else {
+                customerFee = fee.amount();
+            }
+            candidates.add(new Candidate(carrier, fee.amount(), customerFee, estimatedDays(carrier), estimated));
+        }
+
+        if (candidates.isEmpty()) {
             return new ShippingQuote(0, 0, false, false, true, threshold);
         }
-        if (freeByShop) {
-            return new ShippingQuote(fee.amount(), 0, true, fee.estimated(), false, threshold);
-        }
-        // Kiện trộn lẫn món SELLER và BUYER: khách chỉ trả cước cho phần BUYER (tối đa bằng cước cả kiện), shop bù phần chênh
-        Parcel buyerOnly = p.forBuyerOnly();
-        if (buyerOnly != null) {
-            Fee buyerFee = carrierFee(buyerOnly);
-            if (!buyerFee.unavailable()) {
-                long customerFee = Math.min(buyerFee.amount(), fee.amount());
-                return new ShippingQuote(fee.amount(), customerFee, false, fee.estimated() || buyerFee.estimated(),
-                        false, threshold);
-            }
-        }
-        return new ShippingQuote(fee.amount(), fee.amount(), false, fee.estimated(), false, threshold);
+
+        Candidate chosen = pickCarrier(candidates, requestedCarrier);
+        List<ShippingQuote.CarrierOption> options = candidates.stream()
+                .sorted(Comparator.comparingLong(Candidate::customerFee)
+                        .thenComparingInt(Candidate::estimatedDays))
+                .map(c -> new ShippingQuote.CarrierOption(c.carrier().name(), c.carrierFee(), c.customerFee(),
+                        c.estimatedDays(), c.estimated(), c.carrier() == chosen.carrier()))
+                .toList();
+
+        return new ShippingQuote(chosen.carrierFee(), chosen.customerFee(), freeByShop, chosen.estimated(), false,
+                threshold, chosen.carrier().name(), options);
     }
 
     private record Fee(long amount, boolean estimated, boolean unavailable) {
     }
 
-    private Fee carrierFee(Parcel p) {
+    private record Candidate(CarrierType carrier, long carrierFee, long customerFee, int estimatedDays,
+                             boolean estimated) {
+    }
+
+    private List<CarrierType> enabledCarriers(VendorShippingConfig cfg) {
+        // Bỏ GENIE_EXPRESS vì checkout chưa lưu tọa độ lat/lng (nhất quán với StubCarrierGateway & SellerShipments)
+        List<CarrierType> list = Arrays.stream(CarrierType.values())
+                .filter(c -> c != CarrierType.GENIE_EXPRESS && cfg.supports(c))
+                .toList();
+        return list.isEmpty() ? List.of(CarrierType.GHN) : list;
+    }
+
+    private static Candidate pickCarrier(List<Candidate> candidates, String requested) {
+        if (requested != null && !requested.isBlank()) {
+            String normalized = requested.trim().toUpperCase(Locale.ROOT);
+            for (Candidate c : candidates) {
+                if (c.carrier().name().equals(normalized)) {
+                    return c;
+                }
+            }
+        }
+        // Mặc định ưu tiên GHN nếu shop bật (cước thực tế & giao nhanh 2 ngày); không bật GHN thì chọn hãng rẻ nhất
+        for (Candidate c : candidates) {
+            if (c.carrier() == CarrierType.GHN) {
+                return c;
+            }
+        }
+        return candidates.stream()
+                .min(Comparator.comparingLong(Candidate::customerFee).thenComparingInt(Candidate::estimatedDays))
+                .orElse(candidates.get(0));
+    }
+
+    private Fee carrierFee(Parcel p, CarrierType carrier) {
+        if (carrier == CarrierType.GHN) {
+            return ghnFee(p);
+        }
+        long base = FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId());
+        long amount = switch (carrier) {
+            case GHTK -> Math.max(0L, base - 2_000L);
+            case VIETTEL_POST -> base + 1_000L;
+            case JNT_EXPRESS -> base + 2_000L;
+            default -> base;
+        };
+        return new Fee(amount, p.fromProvinceId() == null, false);
+    }
+
+    private static int estimatedDays(CarrierType carrier) {
+        return switch (carrier) {
+            case GENIE_EXPRESS -> 1;
+            case GHN -> 2;
+            case GHTK, VIETTEL_POST -> 3;
+            case JNT_EXPRESS -> 4;
+        };
+    }
+
+    private Fee ghnFee(Parcel p) {
         long flat = FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId());
         if (p.fromProvinceId() == null) {
             return new Fee(flat, true, false);
@@ -95,8 +184,8 @@ public class ShippingFeeQuoter {
     }
 
     /** Ngưỡng freeship của shop (VND, làm tròn lên); không bật / ≤ 0 → NULL. */
-    private Long threshold(long vendorUserId) {
-        Optional<BigDecimal> t = configs.findByVendorId(vendorUserId).map(VendorShippingConfig::getFreeshipThreshold);
+    private static Long threshold(VendorShippingConfig cfg) {
+        Optional<BigDecimal> t = Optional.ofNullable(cfg.getFreeshipThreshold());
         return t.filter(v -> v.signum() > 0).map(v -> v.setScale(0, java.math.RoundingMode.CEILING).longValueExact())
                 .orElse(null);
     }

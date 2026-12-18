@@ -44,8 +44,13 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
     public record VoucherRef(long id, String code, long discount) {
     }
 
+    public record CarrierOption(String carrier, long fee, long baseFee, int estimatedDays, boolean isEstimated,
+                                boolean isSelected) {
+    }
+
     public record Shop(ShopMiniView shop, List<Item> items, long subtotal, Long shippingFee, Long baseShippingFee,
                        Long freeShipThreshold, boolean isFreeShippingByShop, boolean isEstimatedFee,
+                       String selectedCarrier, List<CarrierOption> carriers,
                        VoucherRef shopVoucher, long shopDiscount, long freeshipDiscount, long platformDiscount,
                        long coinDiscount, long total) {
     }
@@ -108,9 +113,15 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
 
     private static Shop shop(PricedShop s, Discounts d) {
         List<Item> items = s.items().stream().map(i -> item(i, d.forLine(i.cartItemId()))).toList();
+        List<CarrierOption> carriers = s.carriers() == null ? List.of()
+                : s.carriers().stream()
+                        .map(c -> new CarrierOption(c.carrier(), c.customerFee(), c.carrierFee(), c.estimatedDays(),
+                                c.estimated(), c.selected()))
+                        .toList();
         return new Shop(CheckoutPricer.mini(s), items, s.subtotal(), s.shippingFee(), s.baseShippingFee(),
-                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), ref(s.shopVoucher()), s.shopDiscount(),
-                s.freeshipDiscount(), s.platformDiscount(), s.coinDiscount(), s.total());
+                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), s.selectedCarrier(), carriers,
+                ref(s.shopVoucher()), s.shopDiscount(), s.freeshipDiscount(), s.platformDiscount(), s.coinDiscount(),
+                s.total());
     }
 
     private static Item item(PricedItem i, LineAllocation a) {
