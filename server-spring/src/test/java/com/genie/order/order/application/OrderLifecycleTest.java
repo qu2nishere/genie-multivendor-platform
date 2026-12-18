@@ -1,6 +1,7 @@
 package com.genie.order.order.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,7 +59,7 @@ class OrderLifecycleTest {
     private final OrderLifecycleService lifecycle = new OrderLifecycleService(orders,
             mock(CheckoutSessionRepository.class), mock(StockReservationRepository.class), reservations, escrow, refunds,
             compensation, facts, mock(AuditLogger.class), events, clock, Duration.ofDays(7),
-            mock(NotificationFacade.class), staffInbox);
+            mock(NotificationFacade.class), staffInbox, Duration.ofHours(48));
     private final ClientInfo client = ClientInfo.system();
 
     private Order order(PaymentMethod method, OrderStatus status) {
@@ -180,9 +181,52 @@ class OrderLifecycleTest {
         lifecycle.applyShipmentStatus(shipment("OUT_FOR_DELIVERY"));
         assertEquals(OrderStatus.DELIVERING, order.getStatus());
         lifecycle.applyShipmentStatus(shipment("RETURNED"));   // hãng nhảy thẳng tới "đã hoàn"
+        assertEquals(OrderStatus.RETURNED_AWAITING_ACTION, order.getStatus());   // plan 2026-12-18: chưa hoàn tiền
+        assertEquals(now.plusHours(48), order.getReturnDecisionDueAt());
+        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(reservations, never()).returnAll(anyLong(), any());
+    }
+
+    @Test
+    void returnedOrderCanBeRedeliveredBySeller() {
+        var order = order(PaymentMethod.VNPAY, OrderStatus.RETURNED_AWAITING_ACTION);
+        order.setReturnDecisionDueAt(now.plusHours(48));
+        lifecycle.redeliver(2, 1, client);
+        assertEquals(OrderStatus.PREPARING, order.getStatus());
+        assertNull(order.getReturnDecisionDueAt());
+        assertThrows(BusinessException.class, () -> lifecycle.redeliver(2, 1, client));
+        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void sellerConfirmingReturnRefundsOnlineOrderAndRestocks() {
+        var order = order(PaymentMethod.VNPAY, OrderStatus.RETURNED_AWAITING_ACTION);
+        lifecycle.confirmReturnRefund(2, 1, client);
         assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
         verify(refunds).refund(1, "TR-test", "DELIVERY_FAILED_RETURNED");
         verify(reservations).returnAll(1, now);
+        assertThrows(BusinessException.class, () -> lifecycle.confirmReturnRefund(2, 1, client));
+    }
+
+    @Test
+    void customerCanEndReturnedCodOrderWithoutRefund() {
+        var order = order(PaymentMethod.COD, OrderStatus.RETURNED_AWAITING_ACTION);
+        lifecycle.refundReturnedByCustomer(3, 1, client);
+        assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
+        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(reservations).returnAll(1, now);
+        assertThrows(BusinessException.class, () -> lifecycle.refundReturnedByCustomer(99, 1, client));
+    }
+
+    @Test
+    void returnDecisionExpiresOnlyAfterDeadline() {
+        var order = order(PaymentMethod.VNPAY, OrderStatus.RETURNED_AWAITING_ACTION);
+        order.setReturnDecisionDueAt(now.plusMinutes(1));
+        when(orders.lockIfFree(1L)).thenReturn(Optional.of(order));
+        assertFalse(lifecycle.expireReturnDecision(1, now));
+        assertTrue(lifecycle.expireReturnDecision(1, now.plusMinutes(1)));
+        assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
+        verify(refunds).refund(1, "TR-test", "DELIVERY_FAILED_RETURNED");
     }
 
     @Test

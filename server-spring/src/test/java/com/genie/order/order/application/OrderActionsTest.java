@@ -37,6 +37,12 @@ class OrderActionsTest {
     }
 
     @Test
+    void returnedToShopAwaitingAction() {
+        assertThat(of(f("RETURNED_AWAITING_ACTION", "VNPAY"))).containsExactly("REFUND_RETURNED", "TRACK", "CHAT");
+        assertThat(of(f("RETURNED_AWAITING_ACTION", "COD"))).containsExactly("REFUND_RETURNED", "TRACK", "CHAT");
+    }
+
+    @Test
     void inTransit() {
         for (String s : List.of("READY_FOR_PICKUP", "DELIVERING", "DELIVERY_FAILED")) {
             assertThat(of(f(s, "VNPAY"))).containsExactly("TRACK", "CHAT");

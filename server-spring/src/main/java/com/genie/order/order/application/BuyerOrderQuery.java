@@ -45,8 +45,8 @@ public class BuyerOrderQuery {
         TO_RECEIVE("(o.status = 'DELIVERED' OR (o.status = 'PAID' AND o.payment_method = 'COD' "
                 + "AND o.delivered_at IS NOT NULL))"),
         COMPLETED("o.status = 'COMPLETED'"),
-        RETURN("o.status IN ('RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURNING', 'RETURNED_TO_VENDOR', "
-                + "'PARTIALLY_REFUNDED', 'REFUNDED')"),
+        RETURN("o.status IN ('RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURNING', "
+                + "'RETURNED_AWAITING_ACTION', 'RETURNED_TO_VENDOR', 'PARTIALLY_REFUNDED', 'REFUNDED')"),
         CANCELLED("o.status IN ('CANCELLED', 'CANCELLED_BY_VENDOR', 'AUTO_CANCELLED')");
 
         final String sql;
@@ -73,6 +73,7 @@ public class BuyerOrderQuery {
                    o.coin_discount_amount, o.grand_total, o.created_at, o.payment_confirmed_at, o.confirmed_at,
                    o.ready_for_pickup_at, o.delivered_at, o.customer_confirmed_at, o.completed_at, o.cancelled_at,
                    o.cancelled_by, o.cancel_reason, o.buyer_note, o.is_reviewed, o.shipping_address_snapshot_json,
+                   o.return_decision_due_at,
                    s.expires_at AS session_expires_at,
                    vp.id AS shop_id, vp.shop_name, COALESCE(vp.is_mall, FALSE) AS is_mall,
                    EXISTS (SELECT 1 FROM shipment_trackings t WHERE t.order_id = o.id AND t.direction = 'OUTBOUND')
@@ -109,7 +110,7 @@ public class BuyerOrderQuery {
                OffsetDateTime customerConfirmedAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt,
                String cancelledBy, String cancelReason, String buyerNote, boolean reviewed, String addressJson,
                OffsetDateTime sessionExpiresAt, Long shopId, String shopName, boolean mall, boolean hasShipment,
-               boolean openRefund, boolean anyRefund) {
+               boolean openRefund, boolean anyRefund, OffsetDateTime returnDecisionDueAt) {
 
         long discountTotal() {
             return discount + platformDiscount + shippingDiscount + coinDiscount;
@@ -202,7 +203,7 @@ public class BuyerOrderQuery {
                 new BuyerOrderViews.Money(r.subTotal(), r.shippingFee(), r.discountTotal(), r.coinDiscount(), r.grandTotal()),
                 address(r.addressJson()), shipment(r.id(), milestones), milestones, releaseAt,
                 OrderActions.returnWindowClosed(r.deliveredAt(), now), refund(r.id()), r.cancelReason(), r.cancelledBy(),
-                r.cancelledAt(), r.buyerNote(), r.completedAt());
+                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt());
     }
 
     // ===== ghép =====
@@ -269,7 +270,7 @@ public class BuyerOrderQuery {
         return v == null || v.isNull() ? null : v.asText();
     }
 
-    /** Vận đơn chiều đi mới nhất + sự kiện hãng trộn với mốc của đơn; chưa có vận đơn → {@code null}. */
+    /** Vận đơn chiều đi mới nhất + sự kiện hãng (mọi lần giao) trộn với mốc của đơn; chưa có vận đơn → {@code null}. */
     private BuyerOrderViews.Shipment shipment(long orderId, List<BuyerOrderViews.Event> milestones) {
         record Tracking(long id, String carrier, String code, OffsetDateTime eta, OffsetDateTime deliveredAt) {
         }
@@ -285,10 +286,11 @@ public class BuyerOrderQuery {
         Tracking k = t.get(0);
         List<BuyerOrderViews.Event> carrier = jdbc.query("""
                 SELECT event_status, description, location, occurred_at FROM shipment_events
-                WHERE shipment_id = ? ORDER BY occurred_at DESC, id DESC""",
+                WHERE shipment_id IN (SELECT id FROM shipment_trackings WHERE order_id = ? AND direction = 'OUTBOUND')
+                ORDER BY occurred_at DESC, id DESC""",
                 (rs, n) -> new BuyerOrderViews.Event(rs.getString("event_status"), BuyerOrderViews.SOURCE_CARRIER,
                         rs.getString("description"), rs.getString("location"),
-                        rs.getObject("occurred_at", OffsetDateTime.class)), k.id());
+                        rs.getObject("occurred_at", OffsetDateTime.class)), orderId);
         return new BuyerOrderViews.Shipment(k.carrier(), k.code(), k.eta(), k.deliveredAt(),
                 OrderMilestones.merge(carrier, milestones));
     }
@@ -345,7 +347,8 @@ public class BuyerOrderQuery {
                 rs.getBoolean("is_reviewed"), rs.getString("shipping_address_snapshot_json"),
                 rs.getObject("session_expires_at", OffsetDateTime.class), rs.getObject("shop_id", Long.class),
                 rs.getString("shop_name"), rs.getBoolean("is_mall"), rs.getBoolean("has_shipment"),
-                rs.getBoolean("open_refund"), rs.getBoolean("any_refund"));
+                rs.getBoolean("open_refund"), rs.getBoolean("any_refund"),
+                rs.getObject("return_decision_due_at", OffsetDateTime.class));
     }
 
     private static long money(ResultSet rs, String column) throws SQLException {

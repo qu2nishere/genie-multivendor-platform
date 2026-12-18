@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * Hàm thuần — web chỉ đọc {@code allowed_actions} server trả (bản mock của web chép đúng bảng này). Thứ tự phần tử theo thứ
  * tự nút trên giao diện. Mã: {@code PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW,
- * BUY_AGAIN}.
+ * BUY_AGAIN, REFUND_RETURNED} ({@code REFUND_RETURNED}: hàng hoàn về shop, khách hủy và nhận lại tiền — plan 2026-12-18).
  */
 public final class OrderActions {
 
@@ -103,6 +103,9 @@ public final class OrderActions {
             out.add("BUY_AGAIN");
             out.add("CHAT");
             return out;
+        }
+        if ("RETURNED_AWAITING_ACTION".equals(s)) {   // hàng hoàn về shop, chờ shop giao lại — khách có thể dừng lại
+            return List.of("REFUND_RETURNED", "TRACK", "CHAT");
         }
         if (RETURN_STATES.contains(s)) {
             if (f.hasAnyRefund()) {

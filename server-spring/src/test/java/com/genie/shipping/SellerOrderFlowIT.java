@@ -2,6 +2,7 @@ package com.genie.shipping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,12 +12,14 @@ import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.security.ClientInfo;
 import com.genie.order.order.application.AutoConfirmOrdersJob;
+import com.genie.order.order.application.ReturnDecisionTimeoutJob;
 import com.genie.payment.PaymentTestSupport;
 import com.genie.payment.cod.application.CodReconciliationService;
 import com.genie.payment.cod.application.CodRemittanceMatcher;
 import com.genie.payment.cod.application.CodStatementParser;
 import com.genie.payment.sepay.application.BankTransferMatcher;
 import com.genie.support.OrderTestData.Sku;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +41,7 @@ class SellerOrderFlowIT extends PaymentTestSupport {
     @Autowired AutoConfirmOrdersJob autoConfirm;
     @Autowired CodRemittanceMatcher matcher;
     @Autowired CodReconciliationService reconciliation;
+    @Autowired ReturnDecisionTimeoutJob returnTimeout;
 
     private record Placed(long shop, long orderId, Sku sku, long total) {
     }
@@ -182,17 +186,77 @@ class SellerOrderFlowIT extends PaymentTestSupport {
                 + "ON s.id = e.shipment_id WHERE s.order_id = ?", Integer.class, p.orderId())).isEqualTo(5);
     }
 
-    @Test
-    void returnedCodOrderRestocksAndClosesEscrow() throws Exception {
-        Placed p = placeCod(5);
-        String tracking = handOver(p);
+    private void returnToShop(String tracking) throws Exception {
         Instant t = clock.instant().truncatedTo(ChronoUnit.SECONDS);
         webhook(tracking, "picked", t);
         webhook(tracking, "delivery_fail", t.plusSeconds(60));
         webhook(tracking, "returned", t.plusSeconds(120));
+    }
+
+    // ===== Hàng hoàn về shop — chờ xử lý (plan 2026-12-18) =====
+
+    @Test
+    void returnedCodOrderWaitsForShopThenRestocksAndClosesEscrow() throws Exception {
+        Placed p = placeCod(5);
+        returnToShop(handOver(p));
+        assertThat(orderStatus(p.orderId())).isEqualTo("RETURNED_AWAITING_ACTION");   // chưa kết thúc ngay
+        assertThat(data.stock(p.sku().variantId())).isEqualTo(4);
+        assertThat(escrowStatus(p.orderId())).isEqualTo("PENDING_FUNDING");
+        assertThat(jdbc.queryForObject("SELECT return_decision_due_at IS NOT NULL FROM orders WHERE id = ?",
+                Boolean.class, p.orderId())).isTrue();
+        step(p, "/confirm-return-refund");
         assertThat(orderStatus(p.orderId())).isEqualTo("RETURNED_TO_VENDOR");
         assertThat(data.stock(p.sku().variantId())).isEqualTo(5);
         assertThat(escrowStatus(p.orderId())).isEqualTo("REFUNDED");
+        mvc.perform(get("/api/v1/seller/orders/" + p.orderId()).header("Authorization", seller(p.shop())))
+                .andExpect(jsonPath("$.data.restocked").value(true))
+                .andExpect(jsonPath("$.data.refund").value(org.hamcrest.Matchers.nullValue()));   // COD: không có tiền để hoàn
+        mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/redeliver").header("Authorization", seller(p.shop())))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void returnedOrderCanBeRedeliveredWithNewWaybillChargedToShop() throws Exception {
+        Placed p = placePaidOnline();
+        String first = handOver(p);
+        returnToShop(first);
+        BigDecimal subsidyBefore = jdbc.queryForObject("SELECT shop_shipping_subsidy FROM escrow_ledgers WHERE order_id = ?",
+                BigDecimal.class, p.orderId());
+        step(p, "/redeliver");
+        assertThat(orderStatus(p.orderId())).isEqualTo("PREPARING");
+        String second = json(mvc.perform(post("/api/v1/seller/orders/" + p.orderId() + "/shipments")
+                .header("Authorization", seller(p.shop())).header("Idempotency-Key", "k2-" + p.orderId())
+                .contentType("application/json").content("{\"carrier\":\"GHN\"}"))
+                .andExpect(status().isCreated()).andReturn(), "$.data.tracking_code");
+        assertThat(second).isNotEqualTo(first).endsWith("-G2");
+        assertThat(orderStatus(p.orderId())).isEqualTo("READY_FOR_PICKUP");
+        BigDecimal subsidyAfter = jdbc.queryForObject("SELECT shop_shipping_subsidy FROM escrow_ledgers WHERE order_id = ?",
+                BigDecimal.class, p.orderId());
+        assertThat(subsidyAfter).isGreaterThan(subsidyBefore);   // phí vận đơn giao lại shop chịu
+        webhook(second, "delivered", clock.instant().truncatedTo(ChronoUnit.SECONDS).plusSeconds(600));
+        assertThat(orderStatus(p.orderId())).isEqualTo("DELIVERED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refund_requests WHERE order_id = ?", Integer.class,
+                p.orderId())).isZero();
+        mvc.perform(get("/api/v1/seller/orders/" + p.orderId()).header("Authorization", seller(p.shop())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.shipment.tracking_code").value(second))
+                .andExpect(jsonPath("$.data.previous_shipments[0].tracking_code").value(first))
+                .andExpect(jsonPath("$.data.previous_shipments[0].status").value("RETURNED"))
+                .andExpect(jsonPath("$.data.redelivery_fee").value(org.hamcrest.Matchers.greaterThan(0.0)))
+                .andExpect(jsonPath("$.data.restocked").value(false));
+    }
+
+    @Test
+    void returnedOnlineOrderIsRefundedWhenDecisionWindowExpires() throws Exception {
+        Placed p = placePaidOnline();
+        returnToShop(handOver(p));
+        assertThat(returnTimeout.run()).isZero();   // chưa tới hạn
+        jdbc.update("UPDATE orders SET return_decision_due_at = ? WHERE id = ?",
+                OffsetDateTime.now(clock).minusMinutes(1), p.orderId());
+        assertThat(returnTimeout.run()).isEqualTo(1);
+        assertThat(orderStatus(p.orderId())).isIn("RETURNED_TO_VENDOR", "REFUNDED");   // REFUNDED khi cổng hoàn xong
+        assertThat(jdbc.queryForObject("SELECT reason FROM refund_requests WHERE order_id = ? AND system_generated",
+                String.class, p.orderId())).isEqualTo("DELIVERY_FAILED_RETURNED");
     }
 
     @Test
