@@ -164,4 +164,19 @@ public class VariantFacade {
     private static long money(BigDecimal v) {
         return v == null ? 0L : v.setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
+
+    /**
+     * Cộng số đã bán ({@code products.sold}) khi đơn hoàn thành (ENTITY mục 3.x b — đơn {@code COMPLETED}): mỗi biến thể cộng
+     * số lượng thực giao (đã trừ phần hoàn tiền) vào sản phẩm của nó. Số âm / 0 bỏ qua.
+     */
+    public void addSold(Map<Long, Integer> quantityByVariant) {
+        quantityByVariant.forEach((variantId, qty) -> {
+            if (qty != null && qty > 0) {
+                jdbc.update("""
+                        UPDATE products SET sold = COALESCE(sold, 0) + ?
+                        WHERE id = (SELECT product_id FROM product_variants WHERE id = ?)
+                        """, qty, variantId);
+            }
+        });
+    }
 }
