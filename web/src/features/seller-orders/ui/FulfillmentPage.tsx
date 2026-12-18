@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
-import { formatVND } from '@/shared/lib/format';
+import { formatDateTime, formatVND } from '@/shared/lib/format';
 import {
   Avatar,
   Badge,
   Button,
+  ConfirmDialog,
   EmptyState,
   Icon,
   Pagination,
@@ -18,9 +19,19 @@ import {
   StatusBadge,
   toast,
 } from '@/shared/ui';
-import { useConfirmOrder, usePrepareOrder } from '../application/useFulfillment';
+import {
+  useConfirmOrder,
+  useConfirmReturnRefund,
+  usePrepareOrder,
+  useRedeliverOrder,
+} from '../application/useFulfillment';
 import { useSellerOrders } from '../application/useSellerOrders';
-import { allowedActions, CARRIER_NAME, PAYMENT_NAME } from '../domain/fulfillment.rules';
+import {
+  allowedActions,
+  CARRIER_NAME,
+  PAYMENT_NAME,
+  WORK_ACTIONS,
+} from '../domain/fulfillment.rules';
 import { orderBadge } from '../domain/order.rules';
 import type { OrderTab, SellerOrder } from '../domain/order.types';
 import { DetailModal, RejectModal, RouteModal, WaybillModal } from './OrderModals';
@@ -54,8 +65,13 @@ function OrderCard({
   const { t, locale } = useT();
   const confirm = useConfirmOrder();
   const prepare = usePrepareOrder();
+  const redeliver = useRedeliverOrder();
+  const endReturn = useConfirmReturnRefund();
+  const [ending, setEnding] = useState(false);
   const b = orderBadge(o);
   const actions = allowedActions(o);
+  // dòng vận đơn chỉ khi không còn việc phải làm (giao lại hàng hoàn về vẫn có vận đơn cũ)
+  const showWaybill = !!o.shipment?.trackingCode && !actions.some((a) => WORK_ACTIONS.includes(a));
   const fail = (e: unknown) => toast.error(errorMessage(e, t));
   return (
     <article className="bg-surface-card rounded-lg shadow-sm overflow-hidden">
@@ -91,6 +107,18 @@ function OrderCard({
             </span>
           </div>
         )}
+        {o.status === 'RETURN_PENDING' && (
+          <div className="flex gap-2 mt-2 px-3 py-2 bg-red-50 rounded-md text-sm text-body">
+            <Icon name="undo-2" size={15} className="text-red-600 flex-none mt-0.5" />
+            <span>
+              {t('seller-orders.return_pending.note')}
+              {o.returnDecisionDueAt &&
+                ` ${t('seller-orders.return_pending.due', {
+                  date: formatDateTime(o.returnDecisionDueAt, { locale }),
+                })}`}
+            </span>
+          </div>
+        )}
         {o.rejectReason && (
           <div className="mt-2 text-xs text-red-600">
             {t('seller-orders.card.rejected', { reason: o.rejectReason })}
@@ -101,13 +129,13 @@ function OrderCard({
         <Button variant="ghost" size="sm" iconLeft="file-text" onClick={onDetail}>
           {t('seller-orders.card.detail')}
         </Button>
-        {o.shipment?.trackingCode ? (
+        {showWaybill && o.shipment ? (
           <>
             <Badge variant="mint" icon="truck">
               {CARRIER_NAME[o.shipment.carrier]}
             </Badge>
             <span className="code text-[13px] text-body">
-              {t('seller-orders.card.waybill', { code: o.shipment.trackingCode })}
+              {t('seller-orders.card.waybill', { code: o.shipment.trackingCode ?? '' })}
             </span>
             {actions.includes('PRINT_LABEL') && (
               <Button
@@ -168,10 +196,59 @@ function OrderCard({
                   {t('seller-orders.card.hand_over')}
                 </Button>
               )}
+              {actions.includes('CONFIRM_RETURN_REFUND') && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="!text-red-600"
+                  onClick={() => setEnding(true)}
+                >
+                  {t('seller-orders.return_pending.refund')}
+                </Button>
+              )}
+              {actions.includes('REDELIVER') && (
+                <Button
+                  size="sm"
+                  iconLeft="truck"
+                  loading={redeliver.isPending}
+                  onClick={() =>
+                    redeliver.mutate(o.id, {
+                      onSuccess: () => toast.success(t('seller-orders.return_pending.redelivered')),
+                      onError: fail,
+                    })
+                  }
+                >
+                  {t('seller-orders.return_pending.redeliver')}
+                </Button>
+              )}
             </span>
           </>
         )}
       </div>
+      <ConfirmDialog
+        open={ending}
+        tone="danger"
+        title={t('seller-orders.return_pending.refund_title')}
+        message={t(
+          o.payment === 'COD'
+            ? 'seller-orders.return_pending.refund_text_cod'
+            : 'seller-orders.return_pending.refund_text',
+          { amount: formatVND(o.total, { locale }) },
+        )}
+        confirmLabel={t('seller-orders.return_pending.refund')}
+        cancelLabel={t('common.action.cancel')}
+        loading={endReturn.isPending}
+        onCancel={() => setEnding(false)}
+        onConfirm={() =>
+          endReturn.mutate(o.id, {
+            onSuccess: () => {
+              toast.success(t('seller-orders.return_pending.refunded'));
+              setEnding(false);
+            },
+            onError: fail,
+          })
+        }
+      />
     </article>
   );
 }

@@ -30,7 +30,8 @@ export const sellerStore = mockState<MockSellerShop>('seller.shop', () => ({
 export interface MockSellerOrder {
   id: number;
   code: string;
-  status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  status:
+    'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURN_PENDING' | 'CANCELLED';
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   customer: { id: number; name: string; avatar_url: string | null };
   ship_to: string;

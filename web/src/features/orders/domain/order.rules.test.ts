@@ -50,6 +50,8 @@ describe('order.rules', () => {
     expect(stepOf('DELIVERING')).toBe(4);
     expect(stepOf('COMPLETED')).toBe(6);
     expect(stepOf('RETURN_REQUESTED')).toBe(5);
+    expect(stepOf('RETURNED_TO_VENDOR', null)).toBe(4);
+    expect(stepOf('RETURNED_TO_VENDOR', '2026-12-18T12:00:00+07:00')).toBe(5);
     expect(statusTone('PREPARING')).toBe('PENDING');
     expect(statusTone('REFUNDED')).toBe('PENDING');
     expect(statusTone('DELIVERING')).toBe('SHIPPED');
@@ -117,6 +119,13 @@ describe('order.rules', () => {
     // có yêu cầu trả hàng đang mở
     expect(a({ status: 'DELIVERED', openRefund: true })).toEqual(['VIEW_RETURN', 'TRACK', 'CHAT']);
     expect(a({ status: 'RETURNING', hasRefund: false })).toEqual(['TRACK', 'CHAT']);
+    // hàng hoàn về shop, chờ shop giao lại (plan 2026-12-18)
+    expect(a({ status: 'RETURNED_AWAITING_ACTION', hasShipment: true })).toEqual([
+      'REFUND_RETURNED',
+      'TRACK',
+      'CHAT',
+    ]);
+    expect(stepOf('RETURNED_AWAITING_ACTION', null)).toBe(4);
   });
 
   it('dòng hành trình: vận đơn (đã trộn) hoặc mốc của đơn, mới nhất trước', () => {

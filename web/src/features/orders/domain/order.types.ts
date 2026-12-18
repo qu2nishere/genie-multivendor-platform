@@ -15,6 +15,7 @@ export type OrderStatus =
   | 'RETURN_APPROVED'
   | 'RETURN_REJECTED'
   | 'RETURNING'
+  | 'RETURNED_AWAITING_ACTION'
   | 'RETURNED_TO_VENDOR'
   | 'PARTIALLY_REFUNDED'
   | 'REFUNDED'
@@ -38,7 +39,9 @@ export type OrderAction =
   | 'REQUEST_RETURN'
   | 'VIEW_RETURN'
   | 'REVIEW'
-  | 'BUY_AGAIN';
+  | 'BUY_AGAIN'
+  /** Hàng bị hãng hoàn về shop, shop chưa giao lại — khách hủy và nhận lại tiền (API 7.5). */
+  | 'REFUND_RETURNED';
 
 /** Lý do hủy của khách (API_SPEC 16.4). */
 export type CancelReason =
@@ -127,6 +130,8 @@ export interface OrderDetail extends OrderSummary {
   address: { recipient: string; phone: string; full: string };
   shipment: Shipment | null;
   escrowReleaseAt: string | null;
+  /** Hạn shop / khách xử lý hàng hoàn về (RETURNED_AWAITING_ACTION) — quá hạn Genie tự hoàn tiền. */
+  returnDecisionDueAt: string | null;
   returnWindowClosed: boolean;
   refund: OrderRefund | null;
   cancelReason: string | null;
