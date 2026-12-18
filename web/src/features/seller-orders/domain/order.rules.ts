@@ -31,6 +31,8 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
   key: string;
 } {
   if (o.status === 'NEW') return { tone: 'PENDING', key: 'seller-orders.status.NEW' };
+  if (o.status === 'RETURN_PENDING')
+    return { tone: 'ERROR', key: 'seller-orders.status.RETURN_PENDING' };
   if (o.status === 'CONFIRMED') return { tone: 'PAID', key: 'seller-orders.status.CONFIRMED' };
   if (o.status === 'PREPARING') return { tone: 'PAID', key: 'seller-orders.status.PREPARING' };
   if (o.shipment)
@@ -40,6 +42,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
     };
   const fallback: Record<SellerOrderStatus, BadgeTone> = {
     RETURNS: 'CANCELLED',
+    RETURN_PENDING: 'ERROR',
     NEW: 'PENDING',
     CONFIRMED: 'PAID',
     PREPARING: 'PAID',
@@ -51,7 +54,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
 }
 
 const TAB_MATCH: Record<Exclude<OrderTab, 'ALL'>, SellerOrderStatus[]> = {
-  RETURNS: ['RETURNS'],
+  RETURNS: ['RETURNS', 'RETURN_PENDING'],
   NEW: ['NEW'],
   TO_PREPARE: ['CONFIRMED', 'PREPARING'],
   DELIVERING: ['DELIVERING'],

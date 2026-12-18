@@ -204,6 +204,35 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
                 k={t('seller-orders.detail.carrier_status')}
                 v={t(`seller-orders.shipment.${o.shipment.status}`)}
               />
+              {o.previousShipments.map((s) => (
+                <Row
+                  key={s.trackingCode}
+                  k={t('seller-orders.detail.previous_waybill', {
+                    carrier: CARRIER_NAME[s.carrier],
+                  })}
+                  v={<span className="code text-muted">{s.trackingCode}</span>}
+                />
+              ))}
+              {o.redeliveryFee > 0 && (
+                <Row
+                  k={t('seller-orders.detail.redelivery_fee')}
+                  v={`-${formatVND(o.redeliveryFee, { locale })}`}
+                />
+              )}
+            </div>
+          )}
+          {(o.refund || o.restocked) && (
+            <div>
+              <div className={labelCls}>{t('seller-orders.detail.outcome')}</div>
+              {o.refund && (
+                <Row
+                  k={t(
+                    `seller-orders.detail.refund.${o.refund.status === 'REFUNDED' ? 'done' : 'pending'}`,
+                  )}
+                  v={formatVND(o.refund.amount, { locale })}
+                />
+              )}
+              {o.restocked && <Row k={t('seller-orders.detail.restocked')} v="✓" />}
             </div>
           )}
           {o.rejectReason && (
@@ -282,11 +311,11 @@ export function RouteModal({
             <Skeleton lines={2} />
           ) : (
             quotes.data.map((c) => {
-              const on = c === best;
+              const on = selected?.carrier === c.carrier;
               return (
-                <div
+                <label
                   key={c.carrier}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-md border-[1.5px] border-solid ${
+                  className={`flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-md border-[1.5px] border-solid cursor-pointer ${
                     on ? 'border-primary bg-primary-tint' : 'border-line-subtle bg-surface-card'
                   }`}
                 >
@@ -306,7 +335,7 @@ export function RouteModal({
                   </span>
                   <span className="font-semibold text-sm">{formatVND(c.fee, { locale })}</span>
                   {on && <Badge variant="primary">{t('seller-orders.route.selected')}</Badge>}
-                </div>
+                </label>
               );
             })
           )}

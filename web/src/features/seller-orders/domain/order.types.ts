@@ -1,6 +1,14 @@
 // Đơn hàng phía shop (API_SPEC 10.3; prototype vendor/data.jsx ORDERS, Fulfillment.jsx).
+/** `RETURN_PENDING`: hãng đã hoàn hàng về shop — chờ shop giao lại hoặc xác nhận hoàn tiền (plan 2026-12-18). */
 export type SellerOrderStatus =
-  'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURNS' | 'CANCELLED';
+  | 'NEW'
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'DELIVERING'
+  | 'DELIVERED'
+  | 'RETURNS'
+  | 'RETURN_PENDING'
+  | 'CANCELLED';
 
 export type ShipmentStatus =
   | 'AWAITING_PICKUP'
@@ -43,6 +51,7 @@ export interface SellerOrder {
   confirmedAt?: string | null;
   readyForPickupAt?: string | null;
   deliveredAt?: string | null;
+  returnDecisionDueAt?: string | null;
   rejectReason: string | null;
   shipment: {
     carrier: Carrier;

@@ -40,6 +40,7 @@ const RETURN: OrderStatus[] = [
   'RETURN_APPROVED',
   'RETURN_REJECTED',
   'RETURNING',
+  'RETURNED_AWAITING_ACTION',
   'RETURNED_TO_VENDOR',
   'PARTIALLY_REFUNDED',
   'REFUNDED',
@@ -86,8 +87,21 @@ export const STEPS = [
   { key: 'completed', icon: 'badge-check' },
 ] as const;
 
-/** Bước hiện tại theo trạng thái (prototype STEP_OF). */
-export function stepOf(s: OrderStatus): number {
+/** Trạng thái hoàn / hoàn tiền có thể xảy ra khi hàng CHƯA tới tay khách (giao thất bại → hoàn về shop). */
+const RETURN_FLOW: OrderStatus[] = [
+  'RETURNING',
+  'RETURNED_AWAITING_ACTION',
+  'RETURNED_TO_VENDOR',
+  'PARTIALLY_REFUNDED',
+  'REFUNDED',
+];
+
+/**
+ * Bước hiện tại theo trạng thái (prototype STEP_OF). Đơn đang / đã hoàn mà chưa từng giao thành công
+ * (`deliveredAt` rỗng) dừng ở bước vận chuyển — không hiện "Đã giao".
+ */
+export function stepOf(s: OrderStatus, deliveredAt?: string | null): number {
+  if (deliveredAt === null && RETURN_FLOW.includes(s)) return 4;
   switch (s) {
     case 'PENDING_PAYMENT':
     case 'AUTO_CANCELLED':
@@ -147,6 +161,7 @@ export function allowedActions(o: {
   if (s === 'READY_FOR_PICKUP' || s === 'DELIVERING' || s === 'DELIVERY_FAILED')
     return ['TRACK', 'CHAT'];
   if (s === 'COMPLETED') return [...(o.reviewed ? [] : (['REVIEW'] as const)), 'BUY_AGAIN', 'CHAT'];
+  if (s === 'RETURNED_AWAITING_ACTION') return ['REFUND_RETURNED', 'TRACK', 'CHAT'];
   if (isReturn(s) && s !== 'REFUNDED')
     return [
       ...((o.hasRefund ?? true) ? (['VIEW_RETURN'] as const) : []),

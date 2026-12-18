@@ -30,4 +30,7 @@ public interface OrderEscrowGateway {
 
     /** Đóng ký quỹ chưa có tiền của đơn COD bị hủy; không có ký quỹ hoặc đã có tiền → không làm gì. */
     void closeUnfunded(long orderId);
+
+    /** Shop chịu phí vận đơn giao lại (plan 2026-12-18): trừ vào tiền shop khi giải ngân; không có ký quỹ → bỏ qua. */
+    void chargeShopShipping(long orderId, long fee);
 }

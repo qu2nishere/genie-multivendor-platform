@@ -34,6 +34,9 @@ class ConfirmReceiptIT extends BuyerOrderTestSupport {
                 .andExpect(jsonPath("$.data.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.data.escrow_released").value(true));
         assertThat(wallet(o.vendor())).isEqualByComparingTo(start.add(net));
+        // số đã bán của sản phẩm tăng đúng 1 lần (đơn chỉ hoàn thành một lần)
+        assertThat(jdbc.queryForObject("SELECT COALESCE(p.sold, 0) FROM products p JOIN product_variants v "
+                + "ON v.product_id = p.id WHERE v.id = ?", Integer.class, o.variantId())).isEqualTo(1);
         orderDetail(o.buyer(), o.orderId()).andExpect(jsonPath("$.data.allowed_actions[0]").value("REVIEW"));
     }
 

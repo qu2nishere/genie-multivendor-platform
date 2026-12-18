@@ -5,11 +5,13 @@ import type { RejectReason } from '../domain/fulfillment.rules';
 import type { SellerRefundAction } from '../domain/refund.types';
 import {
   confirmOrder,
+  confirmReturnRefund,
   createShipment,
   getSellerOrder,
   getShippingLabel,
   getShippingQuotes,
   prepareOrder,
+  redeliverOrder,
   rejectOrder,
 } from '../infrastructure/fulfillment.api';
 import { actOnRefund, listSellerRefunds } from '../infrastructure/refund.api';
@@ -33,6 +35,8 @@ export const useSellerOrder = (id: number | null) =>
 
 export const useConfirmOrder = () => useSellerMutation(confirmOrder);
 export const usePrepareOrder = () => useSellerMutation(prepareOrder);
+export const useRedeliverOrder = () => useSellerMutation(redeliverOrder);
+export const useConfirmReturnRefund = () => useSellerMutation(confirmReturnRefund);
 export const useRejectOrder = () =>
   useSellerMutation((v: { id: number; reason: RejectReason; note: string | null; label: string }) =>
     rejectOrder(v.id, v),

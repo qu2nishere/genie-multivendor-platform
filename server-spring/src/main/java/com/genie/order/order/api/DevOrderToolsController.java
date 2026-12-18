@@ -3,6 +3,7 @@ package com.genie.order.order.api;
 import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
 import com.genie.order.order.application.AutoCompleteOrdersJob;
+import com.genie.order.order.application.ReturnDecisionTimeoutJob;
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -25,10 +26,13 @@ public class DevOrderToolsController {
     private static final Logger log = LoggerFactory.getLogger(DevOrderToolsController.class);
 
     private final AutoCompleteOrdersJob job;
+    private final ReturnDecisionTimeoutJob returnTimeout;
     private final ApiResponseFactory responses;
 
-    public DevOrderToolsController(AutoCompleteOrdersJob job, ApiResponseFactory responses) {
+    public DevOrderToolsController(AutoCompleteOrdersJob job, ReturnDecisionTimeoutJob returnTimeout,
+                                   ApiResponseFactory responses) {
         this.job = job;
+        this.returnTimeout = returnTimeout;
         this.responses = responses;
         log.warn("Profile local — bật công cụ dev /api/v1/dev/orders (không dùng cho production)");
     }
@@ -37,5 +41,11 @@ public class DevOrderToolsController {
     @PostMapping("/auto-complete")
     public ResponseEntity<ApiResponse<Map<String, Integer>>> autoComplete() {
         return responses.ok(Map.of("completed", job.run()));
+    }
+
+    @Operation(summary = "DEV — Chạy ngay một lượt tự hoàn tiền đơn hàng hoàn về quá hạn xử lý")
+    @PostMapping("/return-timeout")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> returnTimeout() {
+        return responses.ok(Map.of("refunded", returnTimeout.run()));
     }
 }

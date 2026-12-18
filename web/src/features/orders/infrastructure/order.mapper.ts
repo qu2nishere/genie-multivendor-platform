@@ -70,6 +70,7 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
     events: d.shipment.events.map(toEvent),
   },
   escrowReleaseAt: d.escrow_release_at,
+  returnDecisionDueAt: d.return_decision_due_at ?? null,
   returnWindowClosed: d.return_window_closed,
   refund: d.refund_request && {
     id: d.refund_request.id,

@@ -96,7 +96,7 @@ public class Order {
     private OrderStatus status;               // Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới)
                                               // - Online Flow: PENDING_PAYMENT → PAID → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → COMPLETED
                                               // - COD Flow:    PENDING_PAYMENT → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → PAID → COMPLETED
-                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
+                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi (tên cột giữ từ bản GHN; chứa mã của mọi hãng — ENTITY 5.2)
@@ -137,6 +137,8 @@ public class Order {
 
     private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
 
+    private OffsetDateTime returnDecisionDueAt; // NULLABLE — hạn shop / khách xử lý hàng hoàn về (chỉ có khi RETURNED_AWAITING_ACTION)
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -167,7 +169,8 @@ public class Order {
         Map.entry(OrderStatus.READY_FOR_PICKUP, EnumSet.of(OrderStatus.DELIVERING)),
         Map.entry(OrderStatus.DELIVERING, EnumSet.of(OrderStatus.DELIVERED, OrderStatus.DELIVERY_FAILED)),
         Map.entry(OrderStatus.DELIVERY_FAILED, EnumSet.of(OrderStatus.DELIVERING, OrderStatus.RETURNING)),
-        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_TO_VENDOR)),
+        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_AWAITING_ACTION)),
+        Map.entry(OrderStatus.RETURNED_AWAITING_ACTION, EnumSet.of(OrderStatus.PREPARING, OrderStatus.RETURNED_TO_VENDOR)),   // PREPARING: shop giao lại (vận đơn mới); RETURNED_TO_VENDOR: kết thúc + hoàn tiền
         Map.entry(OrderStatus.RETURNED_TO_VENDOR, EnumSet.of(OrderStatus.REFUNDED)),   // đơn đã trả online (VNPay / VietQR) bị GHN hoàn về shop → tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
         Map.entry(OrderStatus.DELIVERED, EnumSet.of(OrderStatus.PAID, OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED)),
         Map.entry(OrderStatus.RETURN_REQUESTED, EnumSet.of(OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED)),
@@ -261,8 +264,22 @@ public class Order {
     }
 
     /** Shop đã nhận lại hàng hoàn — UC-LOG-03 */
+    /** Hãng đã hoàn hàng về shop: chờ shop / khách xử lý tới {@code dueAt} (hết hạn → hệ thống hoàn tiền) */
+    public void markReturnedAwaitingAction(OffsetDateTime dueAt) {
+        transitionTo(OrderStatus.RETURNED_AWAITING_ACTION);
+        this.returnDecisionDueAt = dueAt;
+    }
+
+    /** Shop giao lại hàng đã hoàn về: quay lại PREPARING để tạo vận đơn chiều đi mới */
+    public void redeliver() {
+        transitionTo(OrderStatus.PREPARING);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Kết thúc đơn hàng hoàn về shop (shop / khách / hết hạn) — người gọi trả kho và hoàn tiền */
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
+        this.returnDecisionDueAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */

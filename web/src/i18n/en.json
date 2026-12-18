@@ -1596,7 +1596,8 @@
       "REFUNDED": "Refunded",
       "CANCELLED": "Cancelled",
       "CANCELLED_BY_VENDOR": "Cancelled by shop",
-      "AUTO_CANCELLED": "Auto-cancelled (payment timeout)"
+      "AUTO_CANCELLED": "Auto-cancelled (payment timeout)",
+      "RETURNED_AWAITING_ACTION": "Returned to shop"
     },
     "pay": {
       "VNPAY": "VNPay",
@@ -1629,7 +1630,8 @@
       "return": "Return",
       "view_return": "View return request",
       "review": "Review",
-      "reviewed": "Reviewed"
+      "reviewed": "Reviewed",
+      "refund_returned": "Cancel & get refund"
     },
     "again": {
       "added": "Items added to your cart",
@@ -1720,9 +1722,45 @@
       "DELIVERED": "Delivered",
       "CUSTOMER_CONFIRMED": "You confirmed receipt",
       "COMPLETED": "Order completed",
-      "CANCELLED": "Order cancelled"
+      "CANCELLED": "Order cancelled",
+      "ready_to_pick": "Waiting for the carrier to pick up",
+      "picking": "Courier is on the way to pick up",
+      "awaiting_pickup": "Waiting for the carrier to pick up",
+      "picked": "Picked up by the carrier",
+      "picked_up": "Picked up by the carrier",
+      "storing": "Arrived at the warehouse",
+      "transporting": "In transit",
+      "sorting": "Being sorted at the warehouse",
+      "in_transit": "In transit",
+      "delivering": "Out for delivery",
+      "money_collect_delivering": "Out for delivery (collecting cash)",
+      "out_for_delivery": "Out for delivery",
+      "delivered": "Delivered",
+      "delivery_fail": "Delivery attempt failed",
+      "failed": "Delivery attempt failed",
+      "waiting_to_return": "Waiting to be returned to the shop",
+      "return": "Return to the shop started",
+      "return_transporting": "Returning to the shop",
+      "returning": "Returning to the shop",
+      "returned": "Returned to the shop",
+      "lost": "Parcel lost",
+      "damage": "Parcel damaged in transit"
     },
-    "load_more": "Load more orders"
+    "load_more": "Load more orders",
+    "refund_returned": {
+      "title": "Cancel the returned order?",
+      "text": "The carrier could not deliver and returned the parcel to the shop. If you do not want to wait for redelivery, Genie will cancel the order and refund {amount} to your payment method.",
+      "text_cod": "The carrier could not deliver and returned the parcel to the shop. If you do not want to wait for redelivery, the order will be cancelled — you will not be charged.",
+      "confirm": "Cancel & get refund",
+      "keep": "Wait for redelivery",
+      "done": "Order cancelled. Genie is refunding you.",
+      "done_cod": "Order cancelled."
+    },
+    "returned_note": {
+      "text": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel and get a refund.",
+      "text_cod": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel the order — you will not be charged.",
+      "due": "If the shop has not redelivered by {date}, Genie cancels the order and refunds you automatically."
+    }
   },
   "refunds": {
     "form": {
@@ -1760,7 +1798,8 @@
       "MISSING_ACCESSORIES": "Missing accessories",
       "NOT_RECEIVED": "Not received",
       "NOT_AS_DESCRIBED": "Not as described",
-      "DEFECTIVE": "Defective"
+      "DEFECTIVE": "Defective",
+      "DELIVERY_FAILED_RETURNED": "Delivery failed and the parcel was returned to the shop"
     },
     "status": {
       "REQUESTED": {
@@ -1790,6 +1829,10 @@
       "REJECTED": {
         "label": "Closed",
         "note": "You accepted the shop's rejection. The order is completed."
+      },
+      "APPROVED": {
+        "label": "Approved",
+        "note": "Your request was approved and the refund is on its way."
       }
     },
     "block": {
@@ -1804,12 +1847,17 @@
       "send_more": "Send evidence",
       "more_sent": "Additional evidence sent",
       "escalate": "Escalate to Genie",
-      "accept": "Accept"
+      "accept": "Accept",
+      "auto_title": "Automatic refund"
     },
     "err": {
       "bank": "Choose a bank",
       "account": "Account number must be 6–20 digits",
       "holder": "Enter the account holder's name"
+    },
+    "auto": {
+      "DELIVERY_FAILED_RETURNED": "The carrier could not deliver and returned the parcel to the shop. Genie is refunding {amount} (shipping included) to your payment method — no action needed.",
+      "ORDER_CANCELLED": "The order was cancelled after you paid. Genie is refunding {amount} to your payment method — no action needed."
     }
   },
   "coins": {
@@ -2149,7 +2197,8 @@
       "PREPARING": "Preparing",
       "DELIVERING": "Delivering",
       "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "RETURN_PENDING": "Returned – action needed"
     },
     "shipment": {
       "PICKED_UP": "Picked up",
@@ -2231,7 +2280,15 @@
       "items": "Items",
       "paid": "Customer paid",
       "shipping": "Shipping",
-      "carrier_status": "Carrier status"
+      "carrier_status": "Carrier status",
+      "previous_waybill": "Previous waybill ({carrier}) — returned",
+      "redelivery_fee": "Redelivery fee (shop pays)",
+      "outcome": "Outcome",
+      "refund": {
+        "done": "Refunded to customer",
+        "pending": "Refunding customer"
+      },
+      "restocked": "Items returned to stock"
     },
     "route": {
       "title": "Request pickup (3PL)",
@@ -2321,6 +2378,17 @@
           "done": "Escalated to Genie"
         }
       }
+    },
+    "return_pending": {
+      "note": "The carrier could not deliver and returned the parcel to your shop. Contact the customer and redeliver (the new waybill fee is on the shop), or end the order and refund the customer.",
+      "due": "Deadline: {date} — after that the platform refunds the customer automatically.",
+      "redeliver": "Redeliver",
+      "redelivered": "Order moved back to To prepare — click \"Ready for carrier\" to create a new waybill.",
+      "refund": "End & refund",
+      "refund_title": "End the returned order?",
+      "refund_text": "The items go back to stock and Genie refunds {amount} to the customer. This cannot be undone.",
+      "refund_text_cod": "The items go back to stock, the order ends and the customer is not charged. This cannot be undone.",
+      "refunded": "Returned order ended."
     }
   },
   "seller-dashboard": {

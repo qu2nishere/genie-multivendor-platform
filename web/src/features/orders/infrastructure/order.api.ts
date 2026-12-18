@@ -267,3 +267,20 @@ export async function confirmReceipt(id: number): Promise<ConfirmReceiptResult> 
   }
   return toConfirmResult(await api.post<ConfirmReceiptDto>(`/me/orders/${id}/confirm-receipt`));
 }
+
+/** 7.5 — hàng bị hãng hoàn về shop, shop chưa giao lại: khách hủy và nhận lại tiền (COD: không thu tiền). */
+export async function refundReturned(id: number): Promise<void> {
+  if (USE_MOCK) {
+    await mockDelay(300);
+    const o = allMock().find((x) => x.id === id);
+    if (!o) mockFail('GNE-ORD-4041');
+    if (o.status !== 'RETURNED_AWAITING_ACTION') mockFail('GNE-ORD-4092');
+    patchMockOrder(id, {
+      status: 'RETURNED_TO_VENDOR',
+      return_decision_due_at: null,
+      allowed_actions: ['CHAT'],
+    });
+    return;
+  }
+  await api.post(`/me/orders/${id}/refund-returned`);
+}
