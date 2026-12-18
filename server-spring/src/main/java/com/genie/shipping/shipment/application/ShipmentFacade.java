@@ -34,10 +34,7 @@ public class ShipmentFacade {
      * 2026-12-18): mã gửi hãng thêm hậu tố {@code -G<lần giao>} nên không trùng vận đơn cũ.
      */
     public Waybill create(Parcel parcel, String carrier) {
-        Integer previous = jdbc.queryForObject("SELECT count(*) FROM shipment_trackings WHERE order_id = ? "
-                + "AND direction = 'OUTBOUND'", Integer.class, parcel.orderId());
-        Parcel attempt = previous == null || previous == 0 ? parcel : parcel.withCode(parcel.code() + "-G" + (previous + 1));
-        return router.create(attempt, carrier);
+        return router.create(outboundAttempt(parcel), carrier);
     }
 
     /** Đơn đã từng có vận đơn chiều đi bị hoàn về (lần bàn giao này là giao lại — phí shop chịu). */
@@ -48,10 +45,16 @@ public class ShipmentFacade {
 
     /**
      * Tạo vận đơn chiều đi theo đúng hãng khách hàng đã chọn khi thanh toán (không xét cấu hình shop hiện tại phòng
-     * trường hợp shop tắt hãng sau khi khách đã đặt đơn).
+     * trường hợp shop tắt hãng sau khi khách đã đặt đơn). Giao lại hàng hoàn về vẫn gắn hậu tố {@code -G<lần giao>}.
      */
     public Waybill createForBuyerCarrier(Parcel parcel, String carrier) {
-        return router.createWith(carrier, parcel);
+        return router.createWith(carrier, outboundAttempt(parcel));
+    }
+
+    private Parcel outboundAttempt(Parcel parcel) {
+        Integer previous = jdbc.queryForObject("SELECT count(*) FROM shipment_trackings WHERE order_id = ? "
+                + "AND direction = 'OUTBOUND'", Integer.class, parcel.orderId());
+        return previous == null || previous == 0 ? parcel : parcel.withCode(parcel.code() + "-G" + (previous + 1));
     }
 
     /** Ghi vận đơn chiều đi vừa tạo — {@code AWAITING_PICKUP}; trùng mã ({@code uk_shipment_carrier_tracking}) → lỗi. */
