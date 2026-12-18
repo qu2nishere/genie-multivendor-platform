@@ -61,14 +61,16 @@ export function TimeChart({
   const plotH = height - PT - PB;
   const base = PT + plotH;
   const n = data.length;
-  const max = Math.max(...data.map((d) => d.value), 1);
+  // Mốc cao nhất thật (kể cả khi mọi kỳ = 0); `max` có sàn 1 chỉ để chia trục.
+  const peakValue = Math.max(...data.map((d) => d.value));
+  const max = Math.max(peakValue, 1);
   const { top, ticks } = axisTicks(max, 4);
   const slot = plotW / n;
   const x = (i: number) =>
     kind === 'bar' ? PL + (i + 0.5) * slot : PL + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
   const y = (v: number) => PT + (1 - v / top) * plotH;
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 62))));
-  const peak = data.findIndex((d) => d.value === max);
+  const peak = data.findIndex((d) => d.value === peakValue);
   const barW = Math.min(24, Math.max(4, slot * 0.62));
   const line = data
     .map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d.value).toFixed(1)}`)
@@ -101,7 +103,7 @@ export function TimeChart({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           tabIndex={0}
-          aria-label={t('ui.dash.chart_aria', { name, max: fmt(max), at: data[peak].label })}
+          aria-label={t('ui.dash.chart_aria', { name, max: fmt(peakValue), at: data[peak].label })}
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={() => setActive(null)}
@@ -183,14 +185,14 @@ export function TimeChart({
               />
             </>
           )}
-          {active === null && (
+          {active === null && peakValue > 0 && (
             <text
               className="dash-chart__peak"
               x={Math.min(width - PR - 30, Math.max(PL + 30, x(peak)))}
-              y={y(max) - 8}
+              y={y(peakValue) - 8}
               textAnchor="middle"
             >
-              {ax(max)}
+              {ax(peakValue)}
             </text>
           )}
         </svg>
