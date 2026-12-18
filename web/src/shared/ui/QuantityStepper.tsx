@@ -30,12 +30,25 @@ export function QuantityStepper({
   className,
 }: QuantityStepperProps) {
   const { t } = useT();
-  // Cho phép xóa trắng tạm thời khi gõ; kẹp lại khi rời ô
+  // Chỉ giữ chuỗi tạm trong lúc người dùng đang gõ; nếu cha từ chối đổi (vd hủy xóa ở 0 / vượt tồn) luôn hiện lại đúng `value`.
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  useEffect(() => {
+    setEditing(false);
+    setDraft(String(value));
+  }, [value]);
   const set = (v: number) => {
+    setEditing(false);
     const next = clampQty(v, min, max);
-    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  const commitDraft = () => {
+    setEditing(false);
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    const parsed = parseInt(trimmed, 10);
+    if (Number.isNaN(parsed)) return;
+    const next = clampQty(parsed, min, max);
     if (next !== value) onChange(next);
   };
   const h = size === 'sm' ? 'h-9' : 'h-11';
@@ -62,17 +75,20 @@ export function QuantityStepper({
       <input
         type="text"
         inputMode="numeric"
-        value={draft}
+        value={editing ? draft : String(value)}
         disabled={disabled}
         role="spinbutton"
         aria-label={ariaLabel ?? t('ui.qty.label')}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
-        onBlur={() => set(parseInt(draft, 10) || min)}
+        onChange={(e) => {
+          setEditing(true);
+          setDraft(e.target.value.replace(/\D/g, ''));
+        }}
+        onBlur={commitDraft}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') set(parseInt(draft, 10) || min);
+          if (e.key === 'Enter') commitDraft();
           if (e.key === 'ArrowUp') {
             e.preventDefault();
             set(value + 1);

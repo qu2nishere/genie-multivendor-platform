@@ -236,12 +236,19 @@ export function useCartPricing(
     pointsBalance: balance,
     pointsUsable: Math.min(balance, price.pointsCap),
     price,
-    shipOfShop: (shopId) => ctx.ship(shopId, lines),
+    shipOfShop: (shopId) =>
+      serverData && shopId in serverData.shipByShop
+        ? serverData.shipByShop[shopId]
+        : ctx.ship(shopId, lines),
     freeByShop: (shopId) => {
+      if (serverData && shopId in serverData.freeByShop) return serverData.freeByShop[shopId];
       const p = policies[shopId];
       return !!p && p.fee > 0 && ctx.ship(shopId, lines) === 0;
     },
-    estimatedShip: (shopId) => !!policies[shopId]?.estimated,
+    estimatedShip: (shopId) =>
+      serverData && shopId in serverData.estimatedShipByShop
+        ? serverData.estimatedShipByShop[shopId]
+        : !!policies[shopId]?.estimated,
     discountsOn,
     addVoucher: (v) => setExtra((x) => [...x.filter((y) => y.id !== v.id), v]),
     server,

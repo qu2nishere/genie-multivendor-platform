@@ -3,6 +3,7 @@
 import { useStore } from '@nanostores/react';
 import { useState } from 'react';
 import { requireLogin } from '@/features/auth';
+import { openChatWidget } from '@/features/chat';
 import { errorMessage, isApiError } from '@/shared/api/errors';
 import { $session } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
@@ -75,7 +76,7 @@ export function FollowButton({ shopId, shopName, followingVariant = 'subtle' }: 
   );
 }
 
-/** Liên kết "Chat ngay" — khách bị nhắc đăng nhập (trang /chat cần đăng nhập). */
+/** Nút "Chat ngay" — mở trực tiếp khung chat nổi góc phải đúng shop (kèm sản phẩm nếu có); khách bị nhắc đăng nhập. */
 export function ChatButton({
   shopId,
   productId,
@@ -87,17 +88,17 @@ export function ChatButton({
 }) {
   const { t } = useT();
   const session = useStore($session);
-  const href = `/chat?shop=${shopId}${productId ? `&product=${productId}` : ''}`;
   return (
     <Button
+      type="button"
       variant={variant}
       iconLeft="message-circle"
-      href={href}
-      onClick={(e) => {
+      onClick={() => {
         if (session.status !== 'authenticated') {
-          e.preventDefault();
-          requireLogin(href);
+          requireLogin();
+          return;
         }
+        openChatWidget({ shopId, productId });
       }}
     >
       {t('shop.strip.chat')}

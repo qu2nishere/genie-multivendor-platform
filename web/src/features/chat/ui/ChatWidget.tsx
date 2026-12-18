@@ -2,13 +2,22 @@
 // nút mở (số tin chưa đọc), hộp thư nhiều shop → luồng tin theo shop. Khách bấm thì nhắc đăng nhập.
 // Trên trang /chat (bản toàn trang) không hiện.
 import { useStore } from '@nanostores/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { requireLogin } from '@/features/auth';
-import { $session } from '@/shared/auth/session';
+import { listProductsByIds } from '@/features/product';
+import { errorMessage } from '@/shared/api/errors';
+import { $session, isInternalUser } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
 import { Providers } from '@/shared/providers/Providers';
-import { Icon, Seal } from '@/shared/ui';
-import { useConversations } from '../application/useChat';
+import { Icon, Seal, Spinner, toast } from '@/shared/ui';
+import {
+  $chatOpenRequest,
+  CHAT_OPEN_EVENT,
+  clearChatOpenRequest,
+  type ChatOpenRequest,
+  type ChatProductAttachment,
+} from '../application/chatWidget.store';
+import { useConversations, useOpenConversation } from '../application/useChat';
 import { sortConversations, totalUnread } from '../domain/chat.rules';
 import type { Conversation } from '../domain/chat.types';
 import { ConversationList, presenceText, Thread } from './ChatParts';
@@ -16,22 +25,119 @@ import { ConversationList, presenceText, Thread } from './ChatParts';
 const hdrBtn =
   'w-[30px] h-[30px] rounded-md border-0 bg-transparent text-inverse cursor-pointer grid place-items-center flex-none hover:bg-white/10';
 
+const attachmentKey = (p: Pick<ChatProductAttachment, 'id' | 'variantId'>) =>
+  `${p.id}|${p.variantId ?? ''}`;
+
+function dedupeProducts(list: ChatProductAttachment[]): ChatProductAttachment[] {
+  const seen = new Set<string>();
+  const out: ChatProductAttachment[] = [];
+  for (const p of list) {
+    const k = attachmentKey(p);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(p);
+  }
+  return out;
+}
+
 function Widget() {
   const { t, locale } = useT();
   const session = useStore($session);
   const authed = session.status === 'authenticated';
   // tài khoản nội bộ chỉ xem storefront — không có chat (plan 2026-11-26 chat D5)
-  const internal =
-    session.status === 'authenticated' &&
-    session.user.roles.some((r) => r === 'STAFF' || r === 'ADMIN');
+  const internal = authed && isInternalUser(session.user);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<Conversation | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [responseLine, setResponseLine] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<ChatProductAttachment[]>([]);
   const q = useConversations(authed && !internal);
+  const openConv = useOpenConversation();
   const items = sortConversations(q.data ?? []);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const unread = totalUnread(items);
+  const lastSeq = useRef(0);
+
+  const closeWidget = useCallback(() => {
+    setOpen(false);
+    setActive(null);
+    setOpening(false);
+    setResponseLine(null);
+    setAttachments([]);
+  }, []);
+
+  const handleOpenRequest = useCallback(
+    (req: ChatOpenRequest) => {
+      if (req.seq === lastSeq.current) return;
+      lastSeq.current = req.seq;
+      clearChatOpenRequest();
+      const s = $session.get();
+      if (s.status === 'authenticated' && isInternalUser(s.user)) return;
+      if (s.status !== 'authenticated') {
+        requireLogin();
+        return;
+      }
+      setOpen(true);
+      setResponseLine(null);
+      const existing = itemsRef.current.find((c) => c.shop.id === req.shopId) ?? null;
+      if (existing) {
+        setActive(existing);
+        setOpening(false);
+      } else {
+        setActive(null);
+        setOpening(true);
+      }
+      if (req.products && req.products.length > 0) {
+        setAttachments(dedupeProducts(req.products));
+      } else if (req.productId) {
+        setAttachments([]);
+        const pid = req.productId;
+        void listProductsByIds([pid])
+          .then(([p]) => {
+            if (p)
+              setAttachments([
+                { id: p.id, slug: p.slug, name: p.title, image: p.image, price: p.price },
+              ]);
+          })
+          .catch(() => {});
+      } else {
+        setAttachments([]);
+      }
+      openConv.mutate(req.shopId, {
+        onSuccess: (r) => {
+          setActive(r.conversation);
+          setOpening(false);
+          if (r.responseRate != null) {
+            setResponseLine(
+              r.avgResponseMinutes != null
+                ? t('chat.response', { rate: r.responseRate, minutes: r.avgResponseMinutes })
+                : t('chat.response_rate', { rate: r.responseRate }),
+            );
+          }
+        },
+        onError: (e) => {
+          setOpening(false);
+          toast.error(errorMessage(e, t));
+        },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openConv.mutate & t ổn định
+    [t],
+  );
+
+  // Lắng nghe cả CustomEvent trên window (chống tách bundle giữa các island Astro) lẫn atom ban đầu
   useEffect(() => {
-    if (!open) setActive(null);
-  }, [open]);
+    const pending = $chatOpenRequest.get();
+    if (pending) handleOpenRequest(pending);
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<ChatOpenRequest>).detail;
+      if (detail) handleOpenRequest(detail);
+    };
+    window.addEventListener(CHAT_OPEN_EVENT, onEvent);
+    return () => window.removeEventListener(CHAT_OPEN_EVENT, onEvent);
+  }, [handleOpenRequest]);
+
   const cur = active ? (items.find((c) => c.id === active.id) ?? active) : null;
 
   if (internal) return null;
@@ -50,7 +156,11 @@ function Widget() {
                   type="button"
                   className={hdrBtn}
                   aria-label={t('common.action.back')}
-                  onClick={() => setActive(null)}
+                  onClick={() => {
+                    setActive(null);
+                    setResponseLine(null);
+                    setAttachments([]);
+                  }}
                 >
                   <Icon name="arrow-left" size={19} />
                 </button>
@@ -72,12 +182,22 @@ function Widget() {
                   type="button"
                   className={hdrBtn}
                   aria-label={t('common.action.close')}
-                  onClick={() => setOpen(false)}
+                  onClick={closeWidget}
                 >
                   <Icon name="x" size={18} />
                 </button>
               </div>
-              <Thread conversation={cur} compact />
+              <Thread
+                key={cur.id}
+                conversation={cur}
+                responseLine={responseLine}
+                compact
+                attachments={attachments}
+                onDismissAttachment={(k) =>
+                  setAttachments((prev) => prev.filter((p) => attachmentKey(p) !== k))
+                }
+                onClearAttachments={() => setAttachments([])}
+              />
             </>
           ) : (
             <>
@@ -88,13 +208,26 @@ function Widget() {
                   type="button"
                   className={hdrBtn}
                   aria-label={t('common.action.close')}
-                  onClick={() => setOpen(false)}
+                  onClick={closeWidget}
                 >
                   <Icon name="x" size={18} />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto bg-surface-card">
-                <ConversationList items={items} onOpen={setActive} />
+                {opening ? (
+                  <div className="h-full grid place-items-center">
+                    <Spinner />
+                  </div>
+                ) : (
+                  <ConversationList
+                    items={items}
+                    onOpen={(c) => {
+                      setActive(c);
+                      setResponseLine(null);
+                      setAttachments([]);
+                    }}
+                  />
+                )}
               </div>
             </>
           )}
@@ -102,7 +235,11 @@ function Widget() {
       )}
       <button
         type="button"
-        onClick={() => (authed ? setOpen((o) => !o) : requireLogin())}
+        onClick={() => {
+          if (!authed) return requireLogin();
+          if (open) closeWidget();
+          else setOpen(true);
+        }}
         aria-expanded={open}
         aria-label={
           !open && unread > 0 ? t('chat.launcher_unread', { count: unread }) : t('chat.launcher')

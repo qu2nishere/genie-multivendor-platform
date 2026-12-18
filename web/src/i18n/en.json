@@ -468,6 +468,7 @@
       "orders": "{orders} orders",
       "info": "{orders} orders · incl. {ship} shipping",
       "info_discount": " · {amount} off",
+      "discount_only": "Saved {amount}",
       "total": "Total",
       "total_count": "({count} items):",
       "checkout": "Check out ({count})",
@@ -1878,7 +1879,11 @@
     "product_unavailable": "No longer available",
     "auto_reply": "Automatic message",
     "retry": "Retry",
-    "load_older": "Load older messages"
+    "load_older": "Load older messages",
+    "attached_product": "Attached item",
+    "attached_products": "{count} items attached",
+    "send_product": "Send",
+    "dismiss_attachment": "Remove attachment"
   },
   "seller-onboarding": {
     "landing": {

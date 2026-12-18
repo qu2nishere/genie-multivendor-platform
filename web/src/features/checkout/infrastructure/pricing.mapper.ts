@@ -29,6 +29,9 @@ export const fromSelectionDto = (d: PreviewSelectionDto | null | undefined): Dis
 export function toServerPricing(d: PreviewDto): ServerPricing {
   const shopByShop: Record<number, number> = {};
   const shipCutByShop: Record<number, number> = {};
+  const shipByShop: Record<number, number> = {};
+  const freeByShop: Record<number, boolean> = {};
+  const estimatedShipByShop: Record<number, boolean> = {};
   const platformByItem: Record<number, number> = {};
   const lineTotalByItem: Record<number, number> = {};
   const flashByItem: ServerPricing['flashByItem'] = {};
@@ -37,6 +40,9 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
   for (const s of d.shops) {
     shopByShop[s.shop.id] = s.shop_discount ?? 0;
     shipCutByShop[s.shop.id] = s.freeship_discount ?? 0;
+    shipByShop[s.shop.id] = s.shipping_fee ?? 0;
+    freeByShop[s.shop.id] = !!s.is_free_shipping_by_shop;
+    estimatedShipByShop[s.shop.id] = !!s.is_estimated_fee;
     const sv = ref(s.shop_voucher);
     if (sv) {
       shopVoucherByShop[s.shop.id] = sv;
@@ -66,6 +72,9 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
     total: sum?.grand_total ?? 0,
     shopByShop,
     shipCutByShop,
+    shipByShop,
+    freeByShop,
+    estimatedShipByShop,
     platformByItem,
     lineTotalByItem,
     flashByItem,

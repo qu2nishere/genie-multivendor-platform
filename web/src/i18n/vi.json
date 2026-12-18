@@ -468,6 +468,7 @@
       "orders": "{orders} đơn",
       "info": "{orders} đơn · gồm phí ship {ship}",
       "info_discount": " · giảm {amount}",
+      "discount_only": "Đã giảm {amount}",
       "total": "Tổng thanh toán",
       "total_count": "({count} sản phẩm):",
       "checkout": "Mua hàng ({count})",
@@ -1878,7 +1879,11 @@
     "product_unavailable": "Sản phẩm không còn bán",
     "auto_reply": "Tin nhắn tự động",
     "retry": "Gửi lại",
-    "load_older": "Xem tin cũ hơn"
+    "load_older": "Xem tin cũ hơn",
+    "attached_product": "Sản phẩm đính kèm",
+    "attached_products": "Đính kèm {count} sản phẩm",
+    "send_product": "Gửi",
+    "dismiss_attachment": "Bỏ đính kèm"
   },
   "seller-onboarding": {
     "landing": {

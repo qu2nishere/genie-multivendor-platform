@@ -11,11 +11,8 @@ export interface CartBarProps {
   lineCount: number;
   selectedCount: number;
   allState: CheckState;
-  /** Số đơn sẽ tách (số shop có dòng được chọn). */
-  orderCount: number;
   total: number;
-  /** Phí ship + tổng giảm — có khi đã tính giá đầy đủ (voucher, Điểm). */
-  shipping?: number;
+  /** Tổng giảm — có khi đã tính giá đầy đủ (voucher, Điểm). */
   discount?: number;
   /** Nút Voucher Genie, công tắc Điểm (nhóm B). */
   tools?: ReactNode;
@@ -29,9 +26,7 @@ export function CartBar({
   lineCount,
   selectedCount,
   allState,
-  orderCount,
   total,
-  shipping,
   discount = 0,
   tools,
   busy,
@@ -41,11 +36,7 @@ export function CartBar({
 }: CartBarProps) {
   const { t, locale } = useT();
   const vnd = (n: number) => formatVND(n, { locale });
-  const info =
-    shipping == null
-      ? t('cart.bar.orders', { orders: orderCount })
-      : t('cart.bar.info', { orders: orderCount, ship: vnd(shipping) }) +
-        (discount > 0 ? t('cart.bar.info_discount', { amount: vnd(discount) }) : '');
+  const discountInfo = discount > 0 ? t('cart.bar.discount_only', { amount: vnd(discount) }) : null;
 
   return (
     <div className="tr-cartbar">
@@ -72,23 +63,25 @@ export function CartBar({
           <Icon name="shield-check" size={14} />
           {t('cart.bar.hold_short')}
         </div>
-        <div className="tr-cart-info--phone">{info}</div>
+        {discountInfo && <div className="tr-cart-info--phone">{discountInfo}</div>}
       </div>
       <div className="tr-cart-pay">
-        <div className="tr-cart-pay__text">
-          <div className="tr-wide-only inline-flex items-center gap-[5px] text-xs text-brand-700 font-semibold">
+        <div className="tr-cart-pay__text flex flex-col items-end gap-1">
+          <div className="tr-wide-only inline-flex items-center gap-[5px] text-xs leading-tight text-brand-700 font-semibold">
             <Icon name="shield-check" size={14} />
             {t('cart.bar.hold', { amount: vnd(total) })}
           </div>
-          <div className="tr-cart-pay__info text-xs text-muted">{info}</div>
-          <div className="text-sm text-body">
+          {discountInfo && (
+            <div className="tr-cart-pay__info text-xs leading-tight text-muted">{discountInfo}</div>
+          )}
+          <div className="text-sm leading-none text-body">
             <span className="tr-cart-pay__label">
               {t('cart.bar.total')}{' '}
               <span className="tr-wide-only">
                 {t('cart.bar.total_count', { count: selectedCount })}
               </span>
             </span>{' '}
-            <span className="tr-cart-pay__total align-middle ml-1.5 font-extrabold text-[26px] text-price tabular-nums">
+            <span className="tr-cart-pay__total align-middle ml-1.5 font-extrabold text-[26px] leading-none text-price tabular-nums">
               {vnd(total)}
             </span>
           </div>

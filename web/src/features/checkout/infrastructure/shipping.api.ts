@@ -27,9 +27,11 @@ const toPolicy = (d: ShipPolicyDto): ShipPolicy => ({
   freeFrom: d.free_ship_from,
 });
 
-/** Khối shop 6.8 → chính sách phí: phí trước freeship + ngưỡng (web tính lại khi bỏ chọn bớt món). */
+/** Khối shop 6.8 → chính sách phí: dùng phí khách trả thực tế khi không miễn phí toàn bộ (shop có thể bù phần món SELLER). */
 export const toPreviewPolicy = (d: PreviewShopDto): ShipPolicy => ({
-  fee: d.base_shipping_fee ?? d.shipping_fee ?? 0,
+  fee: d.is_free_shipping_by_shop
+    ? (d.base_shipping_fee ?? d.shipping_fee ?? 0)
+    : (d.shipping_fee ?? d.base_shipping_fee ?? 0),
   freeFrom: d.free_ship_threshold,
   estimated: d.is_estimated_fee,
 });
