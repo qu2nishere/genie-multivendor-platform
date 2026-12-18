@@ -20,14 +20,37 @@ export type Env = z.infer<typeof schema>;
 
 const empty = (v: string | undefined) => (v === '' ? undefined : v);
 
+type RuntimeEnv = Partial<Record<keyof Env, string>>;
+
+const readRuntime = (): RuntimeEnv | undefined => {
+  if (typeof window !== 'undefined') {
+    return window.__GENIE_ENV__;
+  }
+  if (typeof process !== 'undefined' && process.env) {
+    return process.env as RuntimeEnv;
+  }
+  return undefined;
+};
+
+const rt = readRuntime();
+
 export const env: Env = schema.parse({
-  PUBLIC_WEB_URL: empty(import.meta.env.PUBLIC_WEB_URL),
-  PUBLIC_API_URL: empty(import.meta.env.PUBLIC_API_URL),
-  PUBLIC_S3_URL: empty(import.meta.env.PUBLIC_S3_URL),
-  INTERNAL_API_URL: empty(import.meta.env.INTERNAL_API_URL),
+  PUBLIC_WEB_URL: empty(rt?.PUBLIC_WEB_URL) ?? empty(import.meta.env.PUBLIC_WEB_URL),
+  PUBLIC_API_URL: empty(rt?.PUBLIC_API_URL) ?? empty(import.meta.env.PUBLIC_API_URL),
+  PUBLIC_S3_URL: empty(rt?.PUBLIC_S3_URL) ?? empty(import.meta.env.PUBLIC_S3_URL),
+  INTERNAL_API_URL: empty(rt?.INTERNAL_API_URL) ?? empty(import.meta.env.INTERNAL_API_URL),
   // Chưa có backend (plan D3): mặc định bật mock khi biến không được đặt
-  PUBLIC_USE_MOCK: import.meta.env.PUBLIC_USE_MOCK ?? 'true',
-  PUBLIC_REAL_API: empty(import.meta.env.PUBLIC_REAL_API),
+  PUBLIC_USE_MOCK: empty(rt?.PUBLIC_USE_MOCK) ?? empty(import.meta.env.PUBLIC_USE_MOCK) ?? 'true',
+  PUBLIC_REAL_API: empty(rt?.PUBLIC_REAL_API) ?? empty(import.meta.env.PUBLIC_REAL_API),
+});
+
+/** Cấu hình công khai truyền từ SSR sang trình duyệt (KHÔNG chứa INTERNAL_API_URL). */
+export const clientRuntimeEnv = (): RuntimeEnv => ({
+  PUBLIC_WEB_URL: env.PUBLIC_WEB_URL,
+  PUBLIC_API_URL: env.PUBLIC_API_URL,
+  ...(env.PUBLIC_S3_URL ? { PUBLIC_S3_URL: env.PUBLIC_S3_URL } : {}),
+  PUBLIC_USE_MOCK: String(env.PUBLIC_USE_MOCK),
+  PUBLIC_REAL_API: env.PUBLIC_REAL_API,
 });
 
 const realApi = new Set(

@@ -3,7 +3,7 @@
 // (plan C6 D7, X08.01).
 import { api, request } from '@/shared/api/http';
 import { env, isMocked } from '@/shared/config/env';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { activityStore } from '@/shared/api/mock/activity';
 import { formatNumber, formatVND } from '@/shared/lib/format';
 import type { ApplicableVoucher, PickerScope, Voucher } from '../domain/voucher.types';
@@ -153,7 +153,7 @@ export async function findVoucherByCode(
   cartItemIds: number[] = [],
 ): Promise<Voucher> {
   const c = code.trim().toUpperCase();
-  if (USE_MOCK) {
+  if (isMocked('checkout-vouchers')) {
     await mockDelay(150);
     const d = VOUCHER_DTOS.find((v) => v.code === c);
     if (!d || d.status === 'expired' || d.status === 'used') mockFail('GNE-VCH-4041');
