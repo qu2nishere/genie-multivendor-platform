@@ -24,7 +24,7 @@ jobs:
           RUN_TAG: ${{ github.event.workflow_run.head_branch }}
         run: echo "tag=${INPUT_TAG:-$RUN_TAG}" >> "$GITHUB_OUTPUT"
       - name: Triển khai qua SSH
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
