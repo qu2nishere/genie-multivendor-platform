@@ -19,6 +19,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +36,20 @@ public class ShippingFeeQuoter {
 
     private final VendorShippingConfigRepository configs;
     private final ObjectProvider<GhnFeeClient> ghn;
+    private final ObjectProvider<GhtkFeeClient> ghtk;
     private final JsonCache cache;
 
-    public ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn, JsonCache cache) {
+    @Autowired
+    public ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn,
+                             ObjectProvider<GhtkFeeClient> ghtk, JsonCache cache) {
         this.configs = configs;
         this.ghn = ghn;
+        this.ghtk = ghtk;
         this.cache = cache;
+    }
+
+    ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn, JsonCache cache) {
+        this(configs, ghn, null, cache);
     }
 
     @Transactional(readOnly = true)
@@ -140,9 +149,11 @@ public class ShippingFeeQuoter {
         if (carrier == CarrierType.GHN) {
             return ghnFee(p);
         }
+        if (carrier == CarrierType.GHTK) {
+            return ghtkFee(p);
+        }
         long base = FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId());
         long amount = switch (carrier) {
-            case GHTK -> Math.max(0L, base - 2_000L);
             case VIETTEL_POST -> base + 1_000L;
             case JNT_EXPRESS -> base + 2_000L;
             default -> base;
@@ -183,6 +194,29 @@ public class ShippingFeeQuoter {
         }
     }
 
+    private Fee ghtkFee(Parcel p) {
+        long flat = Math.max(0L, FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId()) - 2_000L);
+        if (p.fromProvinceId() == null) {
+            return new Fee(flat, true, false);
+        }
+        GhtkFeeClient client = ghtk == null ? null : ghtk.getIfAvailable();
+        if (client == null) {
+            return new Fee(flat, false, false);
+        }
+        if (p.fromProvince() == null || p.fromProvince().isBlank()
+                || p.toProvince() == null || p.toProvince().isBlank()) {
+            return new Fee(flat, true, false);
+        }
+        try {
+            Long amount = cache.getOrLoad("shipping:fee:ghtk:" + ghtkHash(p), cache.type(Long.class), CACHE_TTL,
+                    () -> client.fee(p));
+            return new Fee(amount, false, false);
+        } catch (RuntimeException e) {
+            log.warn("GHTK tính phí lỗi cho shop {} → dùng bảng phí dự phòng: {}", p.vendorUserId(), e.getMessage());
+            return new Fee(flat, true, false);
+        }
+    }
+
     /** Ngưỡng freeship của shop (VND, làm tròn lên); không bật / ≤ 0 → NULL. */
     private static Long threshold(VendorShippingConfig cfg) {
         Optional<BigDecimal> t = Optional.ofNullable(cfg.getFreeshipThreshold());
@@ -192,9 +226,20 @@ public class ShippingFeeQuoter {
 
     /** Khóa cache = SHA-256 các tham số ảnh hưởng tới phí (không đưa tên / SĐT / địa chỉ người nhận vào khóa). */
     static String hash(Parcel p) {
-        String raw = String.join("|", String.valueOf(p.ghnShopId()), p.toWardCode(), String.valueOf(p.weightGrams()),
-                String.valueOf(p.lengthCm()), String.valueOf(p.widthCm()), String.valueOf(p.heightCm()),
-                String.valueOf(p.subtotal()));
+        String raw = String.join("|", String.valueOf(p.ghnShopId()), String.valueOf(p.fromWardCode()),
+                p.toWardCode(), String.valueOf(p.weightGrams()), String.valueOf(p.lengthCm()),
+                String.valueOf(p.widthCm()), String.valueOf(p.heightCm()), String.valueOf(p.subtotal()));
+        return sha256(raw);
+    }
+
+    static String ghtkHash(Parcel p) {
+        String raw = String.join("|", String.valueOf(p.fromProvince()), String.valueOf(p.fromDistrict()),
+                String.valueOf(p.fromWard()), String.valueOf(p.toProvince()), String.valueOf(p.toWard()),
+                String.valueOf(p.weightGrams()), String.valueOf(p.subtotal()));
+        return sha256(raw);
+    }
+
+    private static String sha256(String raw) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(raw.getBytes(StandardCharsets.UTF_8)));

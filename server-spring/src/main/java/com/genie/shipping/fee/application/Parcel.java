@@ -23,7 +23,9 @@ package com.genie.shipping.fee.application;
 public record Parcel(long vendorUserId, Integer fromProvinceId, Integer ghnShopId, int toProvinceId, String toWardCode,
                      String toName, String toPhone, String toAddress, int weightGrams, Integer lengthCm,
                      Integer widthCm, Integer heightCm, long subtotal, boolean allSellerPays,
-                     BuyerPortion buyerPortion) {
+                     BuyerPortion buyerPortion, String fromProvince, String fromDistrict, String fromWard,
+                     String toProvince, String toWard, String fromWardCode, String fromName, String fromPhone,
+                     String fromAddress) {
 
     /** Phần kiện chỉ gồm các món người mua chịu ship — dùng tính phí khách trả khi kiện trộn lẫn. */
     public record BuyerPortion(int weightGrams, Integer lengthCm, Integer widthCm, Integer heightCm, long subtotal) {
@@ -33,7 +35,27 @@ public record Parcel(long vendorUserId, Integer fromProvinceId, Integer ghnShopI
                   String toName, String toPhone, String toAddress, int weightGrams, Integer lengthCm,
                   Integer widthCm, Integer heightCm, long subtotal, boolean allSellerPays) {
         this(vendorUserId, fromProvinceId, ghnShopId, toProvinceId, toWardCode, toName, toPhone, toAddress,
-                weightGrams, lengthCm, widthCm, heightCm, subtotal, allSellerPays, null);
+                weightGrams, lengthCm, widthCm, heightCm, subtotal, allSellerPays, null,
+                null, null, null, null, null, null, null, null, null);
+    }
+
+    public Parcel(long vendorUserId, Integer fromProvinceId, Integer ghnShopId, int toProvinceId, String toWardCode,
+                  String toName, String toPhone, String toAddress, int weightGrams, Integer lengthCm,
+                  Integer widthCm, Integer heightCm, long subtotal, boolean allSellerPays,
+                  BuyerPortion buyerPortion) {
+        this(vendorUserId, fromProvinceId, ghnShopId, toProvinceId, toWardCode, toName, toPhone, toAddress,
+                weightGrams, lengthCm, widthCm, heightCm, subtotal, allSellerPays, buyerPortion,
+                null, null, null, null, null, null, null, null, null);
+    }
+
+    public Parcel(long vendorUserId, Integer fromProvinceId, Integer ghnShopId, int toProvinceId, String toWardCode,
+                  String toName, String toPhone, String toAddress, int weightGrams, Integer lengthCm,
+                  Integer widthCm, Integer heightCm, long subtotal, boolean allSellerPays,
+                  BuyerPortion buyerPortion, String fromProvince, String fromDistrict, String fromWard,
+                  String toProvince, String toWard) {
+        this(vendorUserId, fromProvinceId, ghnShopId, toProvinceId, toWardCode, toName, toPhone, toAddress,
+                weightGrams, lengthCm, widthCm, heightCm, subtotal, allSellerPays, buyerPortion,
+                fromProvince, fromDistrict, fromWard, toProvince, toWard, null, null, null, null);
     }
 
     /** Kiện con chỉ gồm các món người mua chịu ship ({@code null} khi không trộn lẫn). */
@@ -43,6 +65,8 @@ public record Parcel(long vendorUserId, Integer fromProvinceId, Integer ghnShopI
         }
         return new Parcel(vendorUserId, fromProvinceId, ghnShopId, toProvinceId, toWardCode, toName, toPhone,
                 toAddress, buyerPortion.weightGrams(), buyerPortion.lengthCm(), buyerPortion.widthCm(),
-                buyerPortion.heightCm(), buyerPortion.subtotal(), false, null);
+                buyerPortion.heightCm(), buyerPortion.subtotal(), false, null,
+                fromProvince, fromDistrict, fromWard, toProvince, toWard,
+                fromWardCode, fromName, fromPhone, fromAddress);
     }
 }

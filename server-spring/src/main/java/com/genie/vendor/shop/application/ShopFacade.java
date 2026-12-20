@@ -102,11 +102,26 @@ public class ShopFacade {
 
     /**
      * Thông tin shop cho giỏ / checkout (plan C2 O02.01, D5): {@code $ShopMini}, tạm nghỉ ở thời điểm {@code now}, kho
-     * lấy hàng 2 cấp ({@code pickupDistrictId} chỉ còn ở kho cũ) và mã shop GHN.
+     * lấy hàng 2 cấp ({@code pickupDistrictId} chỉ còn ở kho cũ), tên tỉnh / quận / phường kho (cho GHTK) và mã shop GHN.
      */
     public record ShopBuyInfo(long shopId, long vendorUserId, ShopMiniView mini, boolean onVacation,
                               Integer pickupProvinceId, Integer pickupDistrictId, String pickupWardCode,
-                              Integer ghnShopId, boolean pickupConfigured) {
+                              Integer ghnShopId, boolean pickupConfigured,
+                              String pickupProvince, String pickupDistrict, String pickupWard,
+                              String pickupAddressLine, String pickupPhone) {
+
+        public ShopBuyInfo(long shopId, long vendorUserId, ShopMiniView mini, boolean onVacation,
+                           Integer pickupProvinceId, Integer pickupDistrictId, String pickupWardCode,
+                           Integer ghnShopId, boolean pickupConfigured) {
+            this(shopId, vendorUserId, mini, onVacation, pickupProvinceId, pickupDistrictId, pickupWardCode,
+                    ghnShopId, pickupConfigured, null, null, null, null, null);
+        }
+
+        public String pickupFullAddress() {
+            return java.util.stream.Stream.of(pickupAddressLine, pickupWard, pickupProvince)
+                    .filter(s -> s != null && !s.isBlank())
+                    .collect(java.util.stream.Collectors.joining(", "));
+        }
     }
 
     /** Nạp theo lô theo {@code users.id} của chủ shop; không có shop → không có trong kết quả. */
@@ -119,7 +134,8 @@ public class ShopFacade {
         for (VendorProfile p : profiles.findByUserIdIn(vendorUserIds)) {
             out.put(p.getUserId(), new ShopBuyInfo(p.getId(), p.getUserId(), view(p).mini(), p.isOnVacation(now),
                     p.getPickupProvinceId(), p.getPickupDistrictId(), p.getPickupWardCode(), p.getGhnShopId(),
-                    p.isPickupConfigured()));
+                    p.isPickupConfigured(), p.getPickupProvince(), p.getPickupDistrict(), p.getPickupWard(),
+                    p.getPickupAddressLine(), p.getPickupPhone()));
         }
         return out;
     }
