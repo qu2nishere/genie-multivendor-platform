@@ -1560,6 +1560,8 @@ Hiện thực (v1.14 — plan C8 D1–D5, D9): đơn của người gọi đã g
 | `422 GNE-SUP-4222` | Số lượng vượt phần còn lại của dòng / tổng tiền vượt số khách còn trả ở đơn |
 | `404 GNE-ORD-4041` | Đơn không tồn tại hoặc không phải của người gọi |
 
+**Ship khi trả hàng** ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11.4): khách không trả ship chiều về. Trả hết đơn (kể cả nhiều lần, tính ở lần cuối) thì hoàn cả ship khách đã trả; trả một phần thì không. Bên có lỗi (`at_fault_party`, 10.4) chịu phí. Phần trả chỉ gồm Điểm (tiền mặt 0đ) → hoàn Điểm rồi đóng, không tạo lệnh hoàn tiền. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
+
 ### 7.5a `GET /me/refund-requests?page&size` · `GET /me/refund-requests/{id}` — Yêu cầu trả hàng của tôi
 UC-SUP-01 (v1.14 — plan C8 D19) · danh sách phân trang số, mới nhất trước, mỗi dòng là khối `refund_request` (7.2) kèm `order_id`; gồm cả yêu cầu hệ thống khi đơn đã trả bị hủy. Chi tiết thêm `order_code`, `note`, `shipping_refund_amount`, `coin_refund_amount`, `requested_at`, `items[] {order_item_id, product_name, variant_name, quantity, amount}`, `evidence[] {url (ký tạm 10 phút), media_type, name, uploaded_by, round}`, `allowed_actions ⊆ ADD_EVIDENCE, ESCALATE, ACCEPT_REJECTION`. Không phải của người gọi → `404 GNE-SUP-4041`.
 ### 7.6 `POST /me/refund-requests/{id}/evidence` — Bổ sung bằng chứng
@@ -1924,7 +1926,6 @@ Sản phẩm `FLAGGED` (Gemini nghi ngờ) trả `status = PENDING_APPROVAL` cho
   "dimensions_cm": { "length": 30, "width": 20, "height": 10 },
   "ships_from_province": { "id": 202, "name": "TP. Hồ Chí Minh" },
   "shipping_payer": "BUYER",
-  "free_shipping_threshold": null,
   "is_pre_order": false,
   "pre_order_days": null
 }
@@ -1952,7 +1953,6 @@ Body (`$ProductInput`):
   "weight_grams": 850,
   "dimensions_cm": { "length": 30, "width": 20, "height": 10 },
   "shipping_payer": "SELLER",
-  "free_shipping_threshold": 200000,
   "is_pre_order": false,
   "pre_order_days": null
 }
@@ -1974,7 +1974,7 @@ Body (`$ProductInput`):
 Hộp thoại "Có 3 phân loại đang có giá 0₫ và tồn kho 0" là cảnh báo phía client, không chặn.
 
 **Hiện thực (2026-11-26, plan C1 D2–D8, D23, D24):**
-- **Bỏ `free_shipping_threshold`** khỏi `$ProductInput` và `GET` chi tiết — ngưỡng freeship chỉ cấu hình ở cấp shop (10.11). `shipping_payer = SELLER` = shop chịu phí ship của sản phẩm đó.
+- **Bỏ `free_shipping_threshold`** khỏi `$ProductInput` và `GET` chi tiết — ngưỡng miễn ship chỉ cấu hình ở cấp shop (10.11). `shipping_payer` (`BUYER` mặc định / `SELLER`) có hiệu lực thật khi checkout (6.8), có trong `GET` và `POST / PUT`; `SELLER` = Seller-paid Shipping: shop chịu phí ship của sản phẩm đó, trừ vào Net Amount.
 - **`version`** (số nguyên) có trong `GET /seller/products/{id}`; `PUT` gửi lại để phát hiện sửa trên dữ liệu cũ — khác bản hiện tại → `409 GNE-CAT-4097` (`details.reason = STALE_VERSION`, tải lại form).
 - **`document_file_names`** (tùy chọn, song song `document_object_keys`, như 10.12) — tên tệp gốc hiển thị cho Staff; thiếu thì lấy tên khóa.
 - Gửi duyệt (`submit = true`) và mọi lần lưu sản phẩm đang bán / đã ẩn kiểm đủ luật: `category_id` (danh mục đang hiện), 1–8 ảnh, `weight_grams` 1–50.000 (**bắt buộc**), mỗi chiều kích thước 1–200 cm, giá 1.000–1.000.000.000₫, tồn 0–1.000.000; ≤ 2 nhóm phân loại × ≤ 20 giá trị, `options` của mỗi biến thể khớp đúng các nhóm, tổ hợp không trùng; `sku` theo `^[A-Za-z0-9._-]{1,100}$`, trùng toàn sàn → `422` (`errors[].field = variants[i].sku`, `DUPLICATE`); `≤ 30` thông số; mô tả ≤ 10.000 ký tự chữ (HTML được lọc whitelist — thẻ / thuộc tính lạ bị bỏ, ảnh chỉ nhận ảnh `product-media` của chính sàn); `is_pre_order` chỉ khi shop bật đặt trước. Lưu nháp chỉ cần `name`.
@@ -2070,8 +2070,8 @@ UC-PRO-01, UC-PRO-05 · **Màn hình:** Khuyến mãi (banner Flash Sale đăng 
 }
 ```
 - `code` 6–12 ký tự `A-Z0-9` (chữ thường tự đổi HOA), duy nhất toàn hệ thống kể cả voucher đã kết thúc (`409 GNE-VCH-4092`). Nút "Tự tạo" sinh mã phía client.
-- Tiêu đề **server tự sinh** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫", "Giảm 30.000₫ đơn từ 399.000₫", "Freeship tối đa 30.000₫ đơn từ 99.000₫").
-- `PERCENTAGE`: `discount_value` 1–100, **bắt buộc** `max_discount` ≥ 1.000. `FIXED_AMOUNT`: 1.000–50.000.000 và `min_order_value ≥ discount_value`. `FREESHIP` → bỏ `discount_value`; `max_discount` (tùy chọn) = trần hỗ trợ phí ship, `null` = hỗ trợ toàn bộ.
+- Tiêu đề **server tự sinh** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫", "Giảm 30.000₫ đơn từ 399.000₫").
+- `PERCENTAGE`: `discount_value` 1–100, **bắt buộc** `max_discount` ≥ 1.000. `FIXED_AMOUNT`: 1.000–50.000.000 và `min_order_value ≥ discount_value`. **Voucher shop không có `FREESHIP`** → `422 GNE-VAL-4220` (`errors[].field = discount_type`, `code = NOT_ALLOWED`); shop muốn miễn ship thì đặt ngưỡng ở 10.11 hoặc `shipping_payer = SELLER` (10.5).
 - `min_order_value` 0–1.000.000.000; `usage_limit` 1–1.000.000; `usage_per_user` 1–min(`usage_limit`, 100); `budget` (tùy chọn) ≥ mức giảm tối đa một lượt; `valid_from` không sớm hơn hiện tại 5 phút khi tạo; `valid_to > valid_from`, tối đa 180 ngày. Lỗi trả một lần `422 GNE-VAL-4220` + `errors[]` theo trường.
 - `scope` ∈ `ALL` (tất cả sản phẩm shop), `CATEGORY` (cần `category_ids`, ≤ 20), `PRODUCT` (cần `product_ids`, ≤ 100, sản phẩm **của chính shop**); `excluded_category_ids` / `excluded_product_ids` chỉ dùng khi `scope ≠ PRODUCT`.
 - Voucher shop: `type = SHOP`, `funded_by = VENDOR`, `vendor_id` = người gọi (server tự đặt — không nhận từ body). Voucher của shop khác → `404`.
@@ -2532,9 +2532,9 @@ Khi đã hoàn, `refund`:
 | `REFUND_NOW` | A. Người mua đúng — hoàn từ escrow, tính khiếu nại thua cho shop |
 | `RETURN_THEN_REFUND` | A. Người mua đúng — tạo vận đơn chiều về, khách có 7 ngày giao hàng → `AWAITING_RETURN` |
 | `DENY` | B. Người bán đúng — bác yêu cầu, mở khóa ký quỹ, cảnh báo khách |
-| `CARRIER_FAULT` | C. Lỗi vận chuyển — hoàn khách, đền bù shop theo giá khai |
+| `CARRIER_FAULT` | C. Lỗi vận chuyển — hoàn khách bằng tiền sàn ứng (`CARRIER_CLAIM_RECEIVABLE`, đòi lại hãng); shop vẫn nhận đủ Net Amount |
 
-`verdict` bắt buộc. `200` → tranh chấp đã cập nhật.
+`verdict` bắt buộc. `200` → tranh chấp đã cập nhật. Shop có lỗi thì phí ship thu theo thứ tự: Escrow còn lại của đơn → ví shop → ghi nợ `vendor_debts` trừ vào các lần giải ngân sau; thu một lần khi Escrow của đơn đóng.
 
 Hiện thực (v1.14 — plan C8 D10–D14): `status` Admin ← trạng thái yêu cầu: `OPEN` = `DISPUTED`, `AWAITING_RETURN` = `AWAITING_RETURN_SHIPMENT`, `REFUNDED` = `APPROVED` hoặc `REFUNDED`, `DENIED` = `REJECTED` hoặc `RETURN_FAILED`; danh sách gồm mọi yêu cầu đã qua bước của shop (kể cả shop đồng ý / yêu cầu hệ thống) để Staff xử lý lệnh chuyển khoản. Phần tử thêm `request_status`, `outcome`, `verdict`, `resolved_at`, `system_generated`, `refund_account`, `suggested_actions` (`["LOCK_PRODUCT"]` khi lý do `COUNTERFEIT` và người mua thắng). Khối `refund` thêm `failure_reason`; `manual_transfer` thêm `bank_code`, `account_number`, `account_holder` (bản rõ cho Staff dựng VietQR) và `awaiting_cod_remittance = true` khi đơn COD chưa đối soát (`id = 0`, chưa có lệnh). `CARRIER_FAULT`: sàn ứng tiền hoàn khách (bút toán `CARRIER_CLAIM_RECEIVABLE`), ký quỹ không bị rút và giải ngân cho shop. `reopen` chỉ cho phán quyết có lợi cho khách trong 24 giờ, chưa có lệnh hoàn đang chạy / đã xong (`DENY` là phán quyết cuối) → khác `409 GNE-SUP-4093`. Ký quỹ `FROZEN` chặn mở lệnh hoàn; gỡ phong tỏa thì hoàn tiếp. `retry` bắt buộc `Idempotency-Key`; chỉ lệnh VNPay `FAILED`.
 
