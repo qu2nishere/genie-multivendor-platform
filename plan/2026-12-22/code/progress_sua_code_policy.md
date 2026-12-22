@@ -1,0 +1,181 @@
+# PROGRESS SỬA CODE THEO POLICY 2.2
+
+| | |
+|---|---|
+| **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
+| **Cập nhật gần nhất** | 2026-12-22: lập plan, chưa sửa dòng code nào |
+| **Trạng thái** | 0 / 69 task |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
+
+## Tổng quan
+
+| Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
+|---|---|---:|---:|---|---|---|
+| P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 0 | | | **Làm trước**, chờ Q1 và Q2 |
+| P02 Luật tạo voucher | DB, API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P03 Bộ máy tính giảm giá | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P04 Mức tối thiểu VNPay | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 0 | | | Chưa bắt đầu |
+| P06 Ghi sổ phí ship | API, test | 7 | 0 | | | Chưa bắt đầu |
+| P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 0 | | | Chưa bắt đầu |
+| P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
+| P09 Seed | Seed | 5 | 0 | | | Chưa bắt đầu |
+| P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
+| **Tổng** | | **69** | **0** | | | |
+
+## Quyết định
+
+| # | Vấn đề | Đề xuất | Kết quả chốt / ngày |
+|---|---|---|---|
+| Q1 | Kiện trộn món Seller-paid và món thường | Khách chỉ trả phần món thường | |
+| Q2 | Shop miễn ship, khách chọn hãng đắt hơn | Shop chịu trọn | |
+| Q3 | Nơi lưu nợ shop | Bảng `vendor_debts` | |
+| Q4 | Lỗi hãng mà shop tự đồng ý hoặc quá 48 giờ | Nhân viên sàn xác nhận | |
+| Q5 | Mức tối thiểu VietQR | Thử 1.000đ rồi chốt | |
+| Q6 | Freeship Voucher cũ thiếu Max Discount | Tắt, Admin sửa lại | |
+
+## Kiểm tra ban đầu
+
+- [x] Rà PR #154: voucher freeship của shop vẫn còn; Freeship Threshold và Seller-paid Shipping bị tắt (plan mục 2).
+- [x] Xác nhận hai đường làm mất dữ liệu: lưu cài đặt shop, sửa sản phẩm.
+- [x] Xác nhận `shipment_trackings.shipping_fee_actual` đã có, không cần cột phí mới.
+- [ ] Trao đổi với tác giả PR #154 trước khi mở P01.
+- [ ] Đếm số shop và sản phẩm đã bị đổi trên môi trường dùng chung.
+
+## P01. Khôi phục shop tự miễn ship
+
+- [ ] P01.01 Chốt Q1, Q2
+- [ ] P01.02 `ShippingFeeQuoter` xét lại ngưỡng và Seller-paid
+- [ ] P01.03 Lưu cài đặt không mất ngưỡng
+- [ ] P01.04 Sửa sản phẩm không mất `SELLER`
+- [ ] P01.05 Nhãn và bộ lọc Freeship theo ba nguồn
+- [ ] P01.06 Giao diện shop: cài đặt, sản phẩm
+- [ ] P01.07 Giao diện Admin, giỏ, thanh toán
+- [ ] P01.08 Test
+
+## P02. Luật tạo voucher
+
+- [ ] P02.01 Validator chặn freeship của shop, đồng tài trợ, thiếu trần
+- [ ] P02.02 Factory trong `Voucher`
+- [ ] P02.03 `StackingEngine`, `CandidateLoader` bỏ freeship của shop
+- [ ] P02.04 API và các view voucher
+- [ ] P02.05 Migration `V38` (dự kiến)
+- [ ] P02.06 Form voucher shop và sàn
+- [ ] P02.07 Test
+
+## P03. Bộ máy tính giảm giá
+
+- [ ] P03.01 Trần 85% cho cả Shop Voucher
+- [ ] P03.02 Price Floor 1.000đ
+- [ ] P03.03 Min Order Value bỏ qua shop đã miễn ship
+- [ ] P03.04 `best()` tính gộp cả ship
+- [ ] P03.05 Danh sách gợi ý khớp kết quả tính
+- [ ] P03.06 Web: pricing, mock, picker
+- [ ] P03.07 Test
+
+## P04. Mức tối thiểu VNPay
+
+- [ ] P04.01 Cấu hình mức tối thiểu (Q5)
+- [ ] P04.02 Mã lỗi `GNE-PAY-4221`
+- [ ] P04.03 Cổng `order` hỏi `payment`
+- [ ] P04.04 Chặn khi đặt hàng và đổi phương thức
+- [ ] P04.05 API 6.8 `payment_methods`
+- [ ] P04.06 Web: khóa VNPay, bớt Điểm
+- [ ] P04.07 Test
+
+## P05. Freeship Voucher theo shop
+
+- [ ] P05.01 Migration `V39` (dự kiến)
+- [ ] P05.02 Quan hệ và nạp dữ liệu
+- [ ] P05.03 Validator phạm vi shop
+- [ ] P05.04 `VoucherEligibility.inScope`
+- [ ] P05.05 Nhãn Freeship, kho voucher, cache
+- [ ] P05.06 API 11.14
+- [ ] P05.07 Form Admin chọn shop
+- [ ] P05.08 Test
+
+## P06. Ghi sổ phí ship
+
+- [ ] P06.01 Hủy trước khi giao xóa Shipping Payable
+- [ ] P06.02 Truyền rõ loại hoàn
+- [ ] P06.03 Giao thất bại, đơn trả trước
+- [ ] P06.04 COD giao thất bại dùng phí thật
+- [ ] P06.05 Ghi phần ship vượt mức shop chịu
+- [ ] P06.06 Câu SQL liệt kê đơn cũ ghi thiếu
+- [ ] P06.07 Test
+
+## P07. Trả hàng và nợ shop
+
+- [ ] P07.01 Migration `V40` (dự kiến)
+- [ ] P07.02 Xác định bên có lỗi
+- [ ] P07.03 Lỗi hãng không qua tranh chấp (Q4)
+- [ ] P07.04 Phí từ vận đơn thật
+- [ ] P07.05 Thu ship: Escrow, ví, nợ
+- [ ] P07.06 Trừ nợ khi Release
+- [ ] P07.07 Refund chỉ gồm Điểm, VNPay từ chối
+- [ ] P07.08 API
+- [ ] P07.09 Giao diện khách, shop, Admin
+- [ ] P07.10 Test
+
+## P08. Giao diện, nội dung
+
+- [ ] P08.01 Trang thanh toán, chi tiết đơn
+- [ ] P08.02 Ví shop, đơn của shop
+- [ ] P08.03 Admin tài chính
+- [ ] P08.04 Trang chính sách (có bài COD sai)
+- [ ] P08.05 i18n, tương phản, trợ năng
+
+## P09. Seed
+
+- [ ] P09.01 Bỏ `TECHSHIP25`, sửa `GENIESOON`
+- [ ] P09.02 Freeship Voucher theo phạm vi shop
+- [ ] P09.03 Shop có ngưỡng, sản phẩm Seller-paid
+- [ ] P09.04 Hàng giá nhỏ
+- [ ] P09.05 `SeedDataIT`, nạp lại hai lần
+
+## P10. Nghiệm thu
+
+- [ ] P10.01 `PolicyScenariosIT` D1 đến K8
+- [ ] P10.02 Playwright
+- [ ] P10.03 Chạy tay với VNPay sandbox
+- [ ] P10.04 Đối chiếu sổ
+- [ ] P10.05 Cập nhật policy, tài liệu, checklist
+
+## Kết quả bài mẫu
+
+Điền khi chạy `PolicyScenariosIT` và khi chạy tay.
+
+| Bài | Test tự động | Chạy tay | Ghi chú |
+|---|---|---|---|
+| D1 | | | |
+| D2 | | | |
+| D3 | | | |
+| D4 | | | |
+| K1 | | | |
+| K2 | | | |
+| K3 | | | |
+| K4 | | | |
+| K5 | | | |
+| K6 | | | |
+| K7 | | | |
+| K8 | | | |
+
+## Migration
+
+| Dự kiến | Số thật | Nội dung | Merge |
+|---|---|---|---|
+| V38 | | Luật tài trợ voucher | |
+| V39 | | Phạm vi shop của voucher | |
+| V40 | | Trả hàng, nợ shop | |
+
+## Ghi chú
+
+| Ngày | Task | Ghi chú |
+|---|---|---|
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-22 | Khảo sát code, rà PR #154, lập plan và progress | PR `docs/policy-terms-and-alignment-plan` |
