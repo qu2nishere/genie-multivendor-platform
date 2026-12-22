@@ -7,7 +7,7 @@
 ## 0. Dự án là gì
 
 **Genie** — sàn TMĐT đa người bán (multi-vendor), bản **TLCN** (tiểu luận chuyên ngành), nhóm 4 người,
-8 sprint × 2 tuần. Phạm vi: **87 use case · 11 phân hệ · 16 tác nhân · 65 bảng · 55 enum**.
+8 sprint × 2 tuần. Phạm vi: **87 use case · 11 phân hệ · 16 tác nhân · 71 bảng · 63 enum** (65 / 55 gốc, thêm khi hiện thực).
 Bản mở rộng sau là DATN (206 UC) — chỉ được **thêm**, không đổi tên bảng / cột / enum / mã UC (NFR-12).
 
 Ba bề mặt giao diện: **Storefront** (người mua) · **Seller Center** `/seller/*` · **Admin Portal** `/admin/*`.
@@ -29,7 +29,7 @@ Tài liệu tham chiếu trong code ghi kiểu `TECH_STACK mục 8`, `TS 5.2`, `
 | Phần | Trạng thái |
 |---|---|
 | `web/` | **Xong giao diện** (plan G00–G13): 34 feature, storefront + auth + buyer + Seller + Admin, chạy trên **lớp mock** (`PUBLIC_USE_MOCK=true`). 237 hàm `*.api.ts` có nhánh mock; **21 endpoint lệch `API_SPEC.md`** — danh sách ở `docs/web-backend-handoff.md`. Vitest + 6 spec Playwright (22 kịch bản × 2 khổ). |
-| `server-spring/` | **Entity xong, nghiệp vụ chưa.** 65 entity + 55 enum + 65 repository (rỗng) khớp 1-1 ENTITY.md, migration `V1…V12` thật, `SchemaValidationIT` xanh (plan `plan/2026-11-14/server-spring/implement-entity.md`, PR #28–#51). Có thật ở `common`: `ApiResponse`, `ErrorResponse`, `GlobalExceptionHandler`, `ErrorCode` (6 mã), `BaseEntity`, `JacksonConfig`, `ClockConfig`, `NameNormalizer`, `SystemLog`/`AuditAction`. **Còn stub:** security (`SecurityConfig`, `JwtService`, `JwtAuthFilter`, `CurrentUser`, `RateLimiter`, `InternalTokenFilter`), `AuditLogger`, `ObjectStorage`/`UploadController`, `Money`, `Haversine`; mọi service / controller; `V13__bootstrap_admin.sql`, `R__seed_demo.sql`. Entity theo ENTITY.md đặt ở `<module>/<feature>/domain` (vd `User` ở `auth/profile/domain`), quan hệ JPA sang module khác đã bỏ, chỉ giữ `Long xxxId`. **Catalog công khai có thật (plan 2026-11-17):** `GET /public/products` (FTS + trigram, lọc, facet), `/public/search/suggestions|trending`, `/public/products/{id}` (+`/variants`, `/views`, `/similar`), `/public/recommendations`, `/public/shops/{id}`; migration `V21__catalog_search_tuning.sql`; `common/cache/JsonCache`, `common/api/PageResponse`, ETag cho `/public/**`; test dựng dữ liệu bằng `support/TestDataBuilder`. |
+| `server-spring/` | **Nghiệp vụ các chuỗi C1–C11 đã có (xem các plan bên dưới).** 71 entity + 63 enum khớp ENTITY.md, migration `V1…V12` thật, `SchemaValidationIT` xanh (plan `plan/2026-11-14/server-spring/implement-entity.md`, PR #28–#51). Có thật ở `common`: `ApiResponse`, `ErrorResponse`, `GlobalExceptionHandler`, `ErrorCode` (6 mã), `BaseEntity`, `JacksonConfig`, `ClockConfig`, `NameNormalizer`, `SystemLog`/`AuditAction`. **Còn stub:** security (`SecurityConfig`, `JwtService`, `JwtAuthFilter`, `CurrentUser`, `RateLimiter`, `InternalTokenFilter`), `AuditLogger`, `ObjectStorage`/`UploadController`, `Money`, `Haversine`; mọi service / controller; `V13__bootstrap_admin.sql`, `R__seed_demo.sql`. Entity theo ENTITY.md đặt ở `<module>/<feature>/domain` (vd `User` ở `auth/profile/domain`), quan hệ JPA sang module khác đã bỏ, chỉ giữ `Long xxxId`. **Catalog công khai có thật (plan 2026-11-17):** `GET /public/products` (FTS + trigram, lọc, facet), `/public/search/suggestions|trending`, `/public/products/{id}` (+`/variants`, `/views`, `/similar`), `/public/recommendations`, `/public/shops/{id}`; migration `V21__catalog_search_tuning.sql`; `common/cache/JsonCache`, `common/api/PageResponse`, ETag cho `/public/**`; test dựng dữ liệu bằng `support/TestDataBuilder`. |
 | `server-python/` | **Khung.** Có `main.py`, `health.py`, `core/config.py`, `core/security.py`; `kyc/*`, `sentiment/*` là `# TODO`. |
 | `deploy/` | Máy dev: `docker-compose.local.yml` (postgres, redis, silo, mailpit — ADR 0009). Production (ADR 0010): CSDL **AWS RDS**, tệp **AWS S3** (`deploy/aws/`: README, `s3-init.sh`, `iam-policy.json`); `docker-compose.yml` chỉ còn nginx, frontend, backend, ai-worker, redis; nginx 2 conf, backup `pg_dump` từ RDS, deploy.sh (chưa chạy thử thật). |
 | `.github/` | `ci.yml` (paths-filter backend / web / ai-worker + commitlint tiêu đề PR + SonarCloud), `release.yml`, `deploy.yml`, dependabot (đích `develop`), CODEOWNERS (tên team còn là placeholder `@genie-team/...`). |
@@ -53,7 +53,9 @@ progress là bảng tick + nhật ký có mã commit).
 
 **C11 (2026-12-06, plan `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`):** email giao dịch qua **outbox** = dòng `notifications` kênh `EMAIL` (`V34`: `template_key`, `recipient_email`, `locale`, `next_attempt_at`, `last_error`, `dedupe_key`). Module có cạnh tới `notification` (order, payment, support, vendor) gọi `notification.email.application.TransactionalMailer.queue(MailCommand)` **trong** transaction (listener `@EventListener` đồng bộ — không dùng `AFTER_COMMIT`); module không được import `notification` (auth, catalog) dùng cổng `common/mail/MailQueue` (`queueNow` / `logSent` / `logFailed`). Mẫu mới dùng `templates/email/layout/base.html` + `fragments/blocks.html`, biến là chuỗi đã định dạng bằng `common/mail/MailFormat`; xem trước `GET /api/v1/dev/mail-preview` (profile `local`). Gửi lại: `EmailRetryJob` 5 phút, 1 / 5 / 25 phút (`genie.mail.*`).
 
-**C9 (2026-12-06, plan `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`, nhánh `feature/c9`):** ví & rút tiền trong `payment/wallet` — `GET /seller/wallet`, `/seller/wallet/transactions` (+ `/export`) là read-model gộp ký quỹ + sổ ví + lệnh rút mở (`SellerWalletQuery`); `POST /seller/withdrawals` 🔁 🔐 (`WithdrawalService`, `@RequireStepUp(WITHDRAWAL)` — cạnh mới `payment → auth`); Admin `/admin/withdrawals` (`AdminWithdrawalController` đặt trong `payment`, `PROCESS_PAYOUT`), SePay tiền ra `TRWD{id}` → `WithdrawalTransferMatcher`; `WithdrawalNotifier` gửi thông báo + email `WITHDRAWAL_*`; `PaymentPayoutAccountGuard` cài `PayoutAccountGuard` + `StepUpPrecondition`; `ShopFacade.payoutAccount`; migration `V35`. Cờ web `seller-wallet`, `admin-withdrawals`. Migration mới tiếp theo từ `V36`.
+**C9 (2026-12-06, plan `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`, nhánh `feature/c9`):** ví & rút tiền trong `payment/wallet` — `GET /seller/wallet`, `/seller/wallet/transactions` (+ `/export`) là read-model gộp ký quỹ + sổ ví + lệnh rút mở (`SellerWalletQuery`); `POST /seller/withdrawals` 🔁 🔐 (`WithdrawalService`, `@RequireStepUp(WITHDRAWAL)` — cạnh mới `payment → auth`); Admin `/admin/withdrawals` (`AdminWithdrawalController` đặt trong `payment`, `PROCESS_PAYOUT`), SePay tiền ra `TRWD{id}` → `WithdrawalTransferMatcher`; `WithdrawalNotifier` gửi thông báo + email `WITHDRAWAL_*`; `PaymentPayoutAccountGuard` cài `PayoutAccountGuard` + `StepUpPrecondition`; `ShopFacade.payoutAccount`; migration `V35`. Cờ web `seller-wallet`, `admin-withdrawals`. 
+
+**Plan 2026-12-22 (policy tiền 2.2, `plan/2026-12-22/{code,docs}/`):** `V37`–`V41`. Shop tự miễn ship (ngưỡng / theo sản phẩm) xét trước voucher; chỉ sàn phát hành mã freeship, bỏ đồng tài trợ; khách chọn hãng, mặc định GHN; mức tối thiểu từng phương thức (`GNE-PAY-4221`); ship trả hàng do bên có lỗi chịu, shop thiếu tiền thì ghi `vendor_debts`. Kịch bản: `docs/kiem-thu/kich-ban-policy-2-2.md`. Migration mới tiếp theo từ `V42`.
 
 **Plan đang chạy:** `plan/2026-11-14/auth.md` — phân hệ AUTH (9 UC, task A00–A16, quyết định D2–D22 phải chốt trước — D1 đã đóng; tick task + ghi commit vào mục 10 của file). Tiến độ theo use case toàn hệ thống (87 UC, 5 lớp GD / BE / Test / Nối / Chạy): `docs/document/CHECKLIST_TIEN_DO_UC.md`.
 
@@ -194,7 +196,8 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
 - **Thương hiệu:** "Genie"; điểm thưởng **"Điểm Genie / Điểm"** (không "Xu"); **"Chính hãng" / "Shop Chính Hãng"** (không "Mall");
   mã lỗi `GNE-*` (không `LZD-*`); mã đơn `TR-yyyyMMdd-NNNNNN`; chuyển khoản `TR{id}`, hoàn `TRRF{id}`, rút `TRWD{id}`.
   Tên kỹ thuật cũ (`UserCoin`, `isMall`) giữ nguyên.
-- Tham số nghiệp vụ: hoa hồng 3,5–8% theo ngành (mặc định 5%); voucher 3 tầng Shop → Sàn → Freeship, Shop+Sàn ≤ 85%;
+- Tham số nghiệp vụ: hoa hồng 3,5–8% theo ngành (mặc định 5%); voucher 3 tầng Shop → Sàn → Freeship (chỉ sàn phát hành freeship), Shop+Sàn ≤ 85% từng dòng,
+  tiền hàng còn lại của phiên ≥ 1.000đ; VNPay từ 5.000đ, VietQR từ 1.000đ;
   Điểm 1 = 1₫, tối đa 50% sau voucher; escrow giữ 7 ngày sau DELIVERED; giữ hàng 15 phút; KYC risk < 30 tự duyệt,
   30–69 người duyệt, ≥ 70 từ chối; rút tối thiểu 100.000đ; khiếu nại 7 ngày, shop phản hồi 48h.
 - Hoa hồng: API nhận / trả **phần trăm** (`5.5`), CSDL lưu **phân số** (`0.0550`, `CommissionRates.toPercent / toFraction`).
@@ -208,6 +211,7 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
 |---|---|
 | **Mọi quy ước code / repo / git / CI / hạ tầng** | `kien-thuc/TECH_STACK_VA_QUY_UOC.md` (TS) — mục 4 backend, 5 frontend, 7 dữ liệu, 8 API, 9 bảo mật, 10 đồng thời, 11 đặt tên, 12 điểm đã chốt, 13 git, 17 checklist S1 |
 | Dữ liệu lưu ở đâu (PG / Redis / Silo / trình duyệt), 9 bucket | `kien-thuc/LUU_TRU_DU_LIEU.md` |
+| **Luật tiền: voucher, ship, hoa hồng, ký quỹ, hoàn tiền** (nguồn chuẩn, tài liệu khác chỉ tóm tắt) | `kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md`; mức tối thiểu của cổng: `kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md` |
 | Bảng, cột, enum, phương thức entity (SSOT CSDL) | `diagrams/ClassDiagram/ENTITY.md` (rất lớn — grep theo `## <nhóm>.<số>`); giải nghĩa tiếng Việt: `GIAI_NGHIA_ENTITY.md`; Java mẫu: `ClassDiagram/java-code/Diagram01…10*.java` |
 | Đặc tả 87 use case (UC-AUTH/CAT/ORD/PAY/VND/LOG/PRO/SOC/SUP/NOT/ADM/AI) | `diagrams/UseCaseDiagram/Document/Usecase.md`; theo dõi tiến độ UC: `Quản Lý UseCase.xlsx` |
 | Endpoint, request/response, mã lỗi, enum, bản đồ màn → API | `document/API_SPEC.md` (mục 0 quy ước, 14 màn→API, 15 mã lỗi, 16 enum) |
@@ -222,6 +226,9 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 (nối mock → API), `plan/2026-11-11/web/` (plan + progress chuyển giao diện, nguyên tắc R1–R19).
 
 ## 9. Bẫy đã biết
+
+- Đổi luật tiền: sửa policy trước, rồi code và `PolicyScenariosIT` cùng PR. `Voucher.CO_SPONSOR`, `platform_share_percent` chỉ còn để đọc dữ liệu cũ. "Tiền hàng còn lại ≥ 1.000đ" (không gồm ship) khác với "tổng khách trả ≥ 5.000đ mới dùng VNPay".
+- Mức tối thiểu đọc từ `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`; đừng ghi cứng số ở web, lấy từ `payment_methods` của 6.8.
 
 - C4: truyền thời điểm giao thực tế vào `EscrowFacade.scheduleRelease`; facade tự cộng 7 ngày. Kho seed có mã GHN giả nên chỉ dùng với chế độ stub.
 
