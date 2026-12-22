@@ -394,8 +394,8 @@ function Form({ s }: { s: ShopSettings }) {
         },
         shipping: {
           carriers: f.carriers,
-          freeShippingEnabled: false,
-          freeShippingThreshold: null,
+          freeShippingEnabled: f.freeShippingEnabled,
+          freeShippingThreshold: f.freeShippingThreshold,
         },
         preOrderEnabled: f.preOrderEnabled,
       },
@@ -528,6 +528,31 @@ function Form({ s }: { s: ShopSettings }) {
                 onToggle={() => carrierToggle(c)}
               />
             ))}
+            <ToggleRow
+              label={t('seller-settings.shipping.free')}
+              desc={t('seller-settings.shipping.free_desc')}
+              on={f.freeShippingEnabled}
+              onToggle={() => setF({ ...f, freeShippingEnabled: !f.freeShippingEnabled })}
+            />
+            {f.freeShippingEnabled && (
+              <div className="max-w-md py-2.5">
+                <Input
+                  label={t('seller-settings.shipping.free_from')}
+                  inputMode="numeric"
+                  value={f.freeShippingThreshold ?? ''}
+                  error={
+                    f.freeShippingThreshold == null
+                      ? t('seller-settings.shipping.free_required')
+                      : undefined
+                  }
+                  hint={t('seller-settings.shipping.free_hint')}
+                  onChange={(e) => {
+                    const d = e.target.value.replace(/\D/g, '');
+                    setF({ ...f, freeShippingThreshold: d ? Number(d) : null });
+                  }}
+                />
+              </div>
+            )}
           </div>
         </Section>
 

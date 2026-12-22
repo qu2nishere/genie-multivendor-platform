@@ -1271,6 +1271,7 @@
       "platform_cut": "Platform voucher share:",
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
+      "free_ship_gap": "Add {amount} more to get free shipping from this shop",
       "carrier_title": "Shipping carrier",
       "carrier_label": "Choose shipping carrier for {shop}",
       "carrier_eta": "Estimated delivery in {count} days",
@@ -2850,6 +2851,7 @@
       "payer": "Shipping paid by",
       "buyer": "Buyer (default)",
       "seller": "Shop pays shipping",
+      "seller_hint": "The shipping fee is deducted from your payout. Think twice for low priced items.",
       "threshold_hint": "The free-shipping order minimum is set for the whole shop in Settings › Shipping.",
       "pre_order": "Pre-order",
       "pre_days": "Preparation days",
@@ -3196,7 +3198,9 @@
       },
       "free": "Free shipping",
       "free_desc": "The shop pays shipping when an order reaches the amount below",
-      "free_from": "Free shipping on orders from (₫)"
+      "free_from": "Free shipping on orders from (₫)",
+      "free_required": "Required when enabled. Enter 0 to cover every order.",
+      "free_hint": "Based on the item total before vouchers. The shipping fee is deducted from your payout."
     },
     "pickup": {
       "title": "Pickup address (GHN)",

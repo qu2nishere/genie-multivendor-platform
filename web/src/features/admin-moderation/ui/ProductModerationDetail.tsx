@@ -340,6 +340,10 @@ function Body({ p }: { p: ModerationDetail }) {
                   `${d.length} × ${d.width} × ${d.height} cm`,
                 ],
                 [t('admin-moderation.product.info.ships_from'), p.shipsFrom],
+                [
+                  t('admin-moderation.product.info.payer'),
+                  t(`admin-moderation.product.payer.${p.shippingPayer}`),
+                ],
               ]}
             />
           </section>

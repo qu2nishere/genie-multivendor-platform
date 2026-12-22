@@ -1271,6 +1271,7 @@
       "platform_cut": "Voucher Sàn phân bổ:",
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
+      "free_ship_gap": "Mua thêm {amount} để được Shop miễn phí vận chuyển",
       "carrier_title": "Đơn vị vận chuyển",
       "carrier_label": "Chọn đơn vị vận chuyển cho {shop}",
       "carrier_eta": "Dự kiến giao trong {count} ngày",
@@ -2850,6 +2851,7 @@
       "payer": "Phí ship do",
       "buyer": "Người mua chịu (mặc định)",
       "seller": "Shop trả phí vận chuyển",
+      "seller_hint": "Phí ship được trừ vào tiền bạn nhận của đơn. Cân nhắc với hàng giá thấp.",
       "threshold_hint": "Mức đơn được miễn phí vận chuyển cài chung cho cả shop ở Cài đặt › Vận chuyển.",
       "pre_order": "Đặt trước (Pre-order)",
       "pre_days": "Số ngày chuẩn bị",
@@ -3196,7 +3198,9 @@
       },
       "free": "Miễn phí vận chuyển",
       "free_desc": "Shop tự chịu phí ship khi đơn đạt mức dưới đây",
-      "free_from": "Miễn phí vận chuyển cho đơn từ (₫)"
+      "free_from": "Miễn phí vận chuyển cho đơn từ (₫)",
+      "free_required": "Bắt buộc nhập khi bật. Nhập 0 để miễn cho mọi đơn.",
+      "free_hint": "Tính trên tiền hàng trước voucher. Phí ship được trừ vào tiền bạn nhận."
     },
     "pickup": {
       "title": "Địa chỉ lấy hàng (GHN)",
