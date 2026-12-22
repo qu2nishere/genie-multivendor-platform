@@ -875,7 +875,8 @@
       "reason": {
         "no_items": "No matching items in your cart",
         "min_order": "Minimum order of {amount} not reached",
-        "not_active": "This voucher is not active yet"
+        "not_active": "This voucher is not active yet",
+        "shop_free_ship": "The shop already ships this order for free"
       },
       "best": "Best"
     },
@@ -1303,8 +1304,10 @@
         "NOT_IN_WALLET": "Coin reward voucher — must be in your Voucher Wallet",
         "SHOP_MISMATCH": "This voucher belongs to another shop",
         "NO_SHIPPING_FEE": "Shipping is already free for this order",
-        "STACKING_LIMIT": "Maximum discount of 85% of the item value reached"
-      }
+        "STACKING_LIMIT": "The maximum discount for this order has been reached",
+        "SHOP_ALREADY_FREESHIP": "The shop already ships this order for free"
+      },
+      "capped": "Vouchers were reduced: up to 85% off each item, and at least 1,000₫ of goods must remain."
     },
     "points": {
       "title": "Use Genie Points",

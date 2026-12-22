@@ -129,6 +129,7 @@ function fromServer(s: ServerPricing, picked: CartLine[], vouchers: Voucher[]): 
     pointsCap: s.coins.maxUsable,
     pointsDiscount: s.coinDiscount,
     discountTotal: s.shopDiscount + s.platformDiscount + s.freeshipDiscount + s.coinDiscount,
+    capped: s.capped,
     total: s.total,
     platformVoucher: find(s.platformVoucher, 'platform'),
     freeshipVoucher: find(s.freeshipVoucher, 'freeship'),

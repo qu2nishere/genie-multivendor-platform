@@ -875,7 +875,8 @@
       "reason": {
         "no_items": "Giỏ hàng chưa có sản phẩm phù hợp",
         "min_order": "Chưa đạt giá trị tối thiểu {amount}",
-        "not_active": "Voucher chưa đến thời gian sử dụng"
+        "not_active": "Voucher chưa đến thời gian sử dụng",
+        "shop_free_ship": "Shop đã miễn phí vận chuyển cho đơn này"
       },
       "best": "Tốt nhất"
     },
@@ -1303,8 +1304,10 @@
         "NOT_IN_WALLET": "Mã quà đổi Điểm — cần có trong Kho Voucher",
         "SHOP_MISMATCH": "Mã không thuộc shop này",
         "NO_SHIPPING_FEE": "Đơn đã được miễn phí vận chuyển",
-        "STACKING_LIMIT": "Đã đạt mức giảm tối đa 85% giá trị sản phẩm"
-      }
+        "STACKING_LIMIT": "Đơn đã đạt mức giảm giá tối đa",
+        "SHOP_ALREADY_FREESHIP": "Shop đã miễn phí vận chuyển cho đơn này"
+      },
+      "capped": "Voucher đã được giảm bớt: mỗi món giảm tối đa 85% và tiền hàng còn ít nhất 1.000₫."
     },
     "points": {
       "title": "Sử dụng Điểm Genie",
