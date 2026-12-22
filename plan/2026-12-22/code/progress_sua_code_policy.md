@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 |
-| **Trạng thái** | 55 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P08 xong: tách dòng tiền ở trang thanh toán, đơn khách, đơn shop, ví; sửa báo cáo lãi lỗ admin (đảo khi hoàn tiền, không trừ hoàn hai lần); viết lại 7 trang chính sách. Tương phản và trình đọc màn hình kiểm trên trình duyệt ở P10 |
+| **Trạng thái** | 60 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -19,10 +19,10 @@
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 8 | | | ✅ Xong |
 | P06 Ghi sổ phí ship | API, test | 7 | 7 | | | ✅ Xong |
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 10 | | | ✅ Xong |
-| P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
+| P08 Giao diện, nội dung | UI | 5 | 5 | | | ✅ Xong |
 | P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **55** | | | |
+| **Tổng** | | **69** | **60** | | | |
 
 ## Quyết định
 
@@ -120,11 +120,11 @@
 
 ## P08. Giao diện, nội dung
 
-- [ ] P08.01 Trang thanh toán, chi tiết đơn
-- [ ] P08.02 Ví shop, đơn của shop
-- [ ] P08.03 Admin tài chính
-- [ ] P08.04 Trang chính sách (có bài COD sai)
-- [ ] P08.05 i18n, tương phản, trợ năng
+- [x] P08.01 Trang thanh toán, chi tiết đơn
+- [x] P08.02 Ví shop, đơn của shop
+- [x] P08.03 Admin tài chính
+- [x] P08.04 Trang chính sách (có bài COD sai)
+- [x] P08.05 i18n, tương phản, trợ năng
 
 ## P09. Seed
 
@@ -186,3 +186,4 @@
 | 2026-12-22 | P05: voucher freeship sàn chọn / loại trừ shop (V39), form Admin có ô tìm shop; kiểm trên trình duyệt làm ở P10 | feature/freeship-vendor-scope |
 | 2026-12-22 | P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 | bugfix/shipping-ledger-entries |
 | 2026-12-22 | P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 | feature/return-shipping-at-fault |
+| 2026-12-22 | P08 xong: tách dòng tiền ở trang thanh toán, đơn khách, đơn shop, ví; sửa báo cáo lãi lỗ admin (đảo khi hoàn tiền, không trừ hoàn hai lần); viết lại 7 trang chính sách. Tương phản và trình đọc màn hình kiểm trên trình duyệt ở P10 | feature/policy-copy-alignment |
