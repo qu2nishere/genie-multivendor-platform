@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán |
-| **Trạng thái** | 8 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P02 xong: cấm voucher freeship của shop, bỏ đồng tài trợ, bắt buộc trần; migration V38, form và seed |
+| **Trạng thái** | 16 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -13,16 +13,16 @@
 | Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
 |---|---|---:|---:|---|---|---|
 | P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 8 | | | ✅ Xong |
-| P02 Luật tạo voucher | DB, API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P02 Luật tạo voucher | DB, API, UI, test | 7 | 7 | | | ✅ Xong |
 | P03 Bộ máy tính giảm giá | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
 | P04 Mức tối thiểu VNPay | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 0 | | | Chưa bắt đầu |
 | P06 Ghi sổ phí ship | API, test | 7 | 0 | | | Chưa bắt đầu |
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 0 | | | Chưa bắt đầu |
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
-| P09 Seed | Seed | 5 | 0 | | | Chưa bắt đầu |
+| P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **8** | | | |
+| **Tổng** | | **69** | **16** | | | |
 
 ## Quyết định
 
@@ -56,13 +56,13 @@
 
 ## P02. Luật tạo voucher
 
-- [ ] P02.01 Validator chặn freeship của shop, đồng tài trợ, thiếu trần
-- [ ] P02.02 Factory trong `Voucher`
-- [ ] P02.03 `StackingEngine`, `CandidateLoader` bỏ freeship của shop
-- [ ] P02.04 API và các view voucher
-- [ ] P02.05 Migration `V38` (dự kiến)
-- [ ] P02.06 Form voucher shop và sàn
-- [ ] P02.07 Test
+- [x] P02.01 Validator chặn freeship của shop, đồng tài trợ, thiếu trần
+- [x] P02.02 Factory trong `Voucher`
+- [x] P02.03 `StackingEngine`, `CandidateLoader` bỏ freeship của shop
+- [x] P02.04 API và các view voucher
+- [x] P02.05 Migration `V38` (dự kiến)
+- [x] P02.06 Form voucher shop và sàn
+- [x] P02.07 Test
 
 ## P03. Bộ máy tính giảm giá
 
@@ -128,7 +128,7 @@
 
 ## P09. Seed
 
-- [ ] P09.01 Bỏ `TECHSHIP25`, sửa `GENIESOON`
+- [x] P09.01 Bỏ `TECHSHIP25`, sửa `GENIESOON`
 - [ ] P09.02 Freeship Voucher theo phạm vi shop
 - [ ] P09.03 Shop có ngưỡng, sản phẩm Seller-paid
 - [ ] P09.04 Hàng giá nhỏ
@@ -180,3 +180,4 @@
 |---|---|---|
 | 2026-12-22 | Khảo sát code, rà PR #154, lập plan và progress | PR `docs/policy-terms-and-alignment-plan` |
 | 2026-12-22 | P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán | nhánh `bugfix/restore-shop-funded-shipping` |
+| 2026-12-22 | P02 xong: cấm voucher freeship của shop, bỏ đồng tài trợ, bắt buộc trần; migration V38, form và seed | `1c949ee0` đến `3d37fdd4`, nhánh `feature/voucher-funding-rules` |
