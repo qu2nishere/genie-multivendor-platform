@@ -1932,7 +1932,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Đối chiếu Hiện trạng & Thực thể:**
    - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `promotion/voucher`: `/seller/vouchers` (danh sách theo trạng thái + 3 chỉ số, chi tiết kèm `locked_fields`, tạo / sửa / tắt một chiều), tiêu đề tự sinh, giới hạn giá trị, phạm vi ALL / CATEGORY / PRODUCT + loại trừ, luật sửa khi đang chạy (`409 GNE-VCH-4094`), xóa cache bộ lọc "Shop có voucher" sau commit; web nối thật cờ `seller-vouchers`. Test `VoucherTest`, `VoucherInputValidatorTest`, `SellerVoucherIT`; chạy thật `docs/kiem-thu/kich-ban-2026-11-26-voucher.md` (plan `plan/2026-11-26/server-spring/plan_voucher_b5.md`). Áp voucher khi mua thuộc UC-PRO-04 (C6).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
 ---
 
@@ -1957,7 +1957,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Đối chiếu Hiện trạng & Thực thể:**
    - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn chịu 100%, mã freeship có phạm vi shop và bắt buộc mức giảm tối đa (policy 2.2, 2026-12-22), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
 ---
 
@@ -2014,7 +2014,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai — code + test xong (`./mvnw verify`, `npm run verify` xanh), chờ chạy thật** (plan C6, 2026-12-03) — backend `promotion/stacking`: bộ tính thuần `StackingEngine` (tầng Shop → Sàn → Freeship, trần Shop + Sàn ≤ 85% mỗi dòng, bộ tốt nhất ≤ 5 ứng viên / tầng, phân bổ theo dòng `DiscountAllocator`), `PromotionCheckoutPolicy` cài cổng `CheckoutDiscountPolicy` (xem trước 6.8 tự chọn bộ tốt nhất khi không gửi `vouchers`; đặt hàng khóa voucher `FOR UPDATE` theo id, `consume`, `voucher_usages`, `order_discounts`, `422 GNE-VCH-4221` khi mã vừa hết hiệu lực), Voucher Picker `POST /me/checkout/applicable-vouchers` (lý do + số giảm ước tính + `is_best`), `PromotionCompensation` hoàn khi phiên hết hạn / hủy đơn (voucher sàn chỉ hoàn khi mọi đơn con đã hủy). Test `StackingEngineTest`, `DiscountAllocatorTest`, `CheckoutPromotionIT` (gồm đồng thời lượt cuối). Web: Giỏ / Thanh toán / Picker lấy số từ 6.8 / 6.9 theo cờ `checkout-vouchers`. Quà đổi Điểm chỉ dùng được khi có trong Kho; voucher shop FREESHIP do shop chịu (tính vào giảm của shop).
   - *Kế hoạch:* Sprint 8 (tuần 15–16) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct), [UserVoucher](../ClassDiagram/ENTITY.md#43-uservoucher--ví-voucher-của-người-dùng), [VoucherUsage](../ClassDiagram/ENTITY.md#42-voucherusage--lịch-sử-sử-dụng-voucher), [OrderDiscount](../ClassDiagram/ENTITY.md#54-orderdiscount--chi-tiết-các-mã-đã-áp-cho-đơn), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor), [UserVoucher](../ClassDiagram/ENTITY.md#43-uservoucher--ví-voucher-của-người-dùng), [VoucherUsage](../ClassDiagram/ENTITY.md#42-voucherusage--lịch-sử-sử-dụng-voucher), [OrderDiscount](../ClassDiagram/ENTITY.md#54-orderdiscount--chi-tiết-các-mã-đã-áp-cho-đơn), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
 
 ---
 

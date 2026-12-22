@@ -2,7 +2,7 @@
 ## Dự án Sàn TMĐT Đa Người Bán Genie — Phạm vi Đồ án
 
 > **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 71 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
-> **Nguồn đồng bộ:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
+> **Nguồn đồng bộ:** [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](../document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
 > **Nguyên tắc:** làm **đúng và đủ** vòng nghiệp vụ trước, tối ưu sau. Không thêm hạ tầng (Kafka, Elasticsearch, Kubernetes…) khi chưa có số liệu chứng minh cần.
 
 ---
@@ -138,7 +138,7 @@ class NotifyVendorOnOrderPaid {
 <a id="phan-3"></a>
 ## 🗃️ PHẦN 3: CƠ SỞ DỮ LIỆU, MIGRATION & DỮ LIỆU MẪU
 
-### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng)
+### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng gốc; `V23`–`V40` thêm 6 bảng)
 
 | File | Bảng |
 |---|---|
@@ -793,7 +793,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 - [ ] Repo + nhánh `main` / `develop`, quy ước commit, template PR (Document_Vi 4.1).
 - [ ] `docker-compose.local.yml`: PostgreSQL, Redis, Silo, Mailpit chạy được trên máy cả nhóm.
 - [ ] Spring Boot khung 11 package module + ArchUnit + `ApiResponse` / `ErrorCode` chung.
-- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
+- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng gốc + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
 - [ ] GitHub Actions CI: build + test (Testcontainers).
 - [ ] Astro + React khung 3 khu vực (storefront, seller, admin) + `api.ts` có refresh token.
 - [ ] Đăng ký tài khoản sandbox: VNPay, GHN dev, SePay; Cloudflare Tunnel cho IPN / webhook.
@@ -821,7 +821,7 @@ Dùng [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md) (tick theo từng l�
 <a id="phan-16"></a>
 ## 🧪 PHẦN 16: KIỂM THỬ, TRIỂN KHAI & CHECKLIST DEMO
 
-- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](document/Document_Vi.md) mục 4.3.
+- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](../document/Document_Vi.md) mục 4.3.
 - Docker Compose, CI/CD, giám sát: Document_Vi.md mục 4.4–4.6.
 
 **Checklist trước buổi bảo vệ:**

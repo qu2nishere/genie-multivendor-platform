@@ -415,7 +415,7 @@ com.genie.<module>.<feature>.<layer>
 | `event` | Sự kiện công khai `record` (`OrderPaidEvent`, `ReviewCreatedEvent`) — chỉ chứa ID và giá trị, không chứa entity | `common` | Chứa logic; tham chiếu entity |
 | `infra` | Cài đặt port: `VnPayGateway`, `GhnCarrierAdapter`, `SiloObjectStorage`, `GeminiModerationClient`, `HttpAiWorkerClient`, truy vấn native / Specification phức tạp | `domain`, `application` (port), `common` | Bị `api` / `application` gọi trực tiếp không qua port |
 
-**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 65 bảng / 16 tuần.
+**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 71 bảng / 16 tuần.
 
 ### 4.3 Cây package mẫu
 

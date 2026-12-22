@@ -1,7 +1,7 @@
 # BẢN ĐỒ KIẾN THỨC CẦN NẮM — GENIE BẢN TLCN
 ## Kiến thức kỹ thuật tối thiểu để xây, kiểm thử, triển khai và bảo vệ đồ án
 
-> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case / 65 bảng. Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
+> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case / 71 bảng. Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
 > **Cách dùng:** mỗi phần có **Cần biết** (bắt buộc để code), **Áp dụng trong dự án** (chỗ dùng cụ thể), **Câu hỏi bảo vệ** (hội đồng hay hỏi).
 
 ---
