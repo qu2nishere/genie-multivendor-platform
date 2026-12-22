@@ -155,7 +155,7 @@ Có hai cách, không cần mã, shop chịu tiền.
 
 | Cấu hình | Luật |
 |---|---|
-| Phạm vi shop | Toàn sàn (mặc định), chỉ một số shop, hoặc trừ một số shop. **[Chưa làm hai loại sau]** |
+| Phạm vi shop | Toàn sàn (mặc định), chỉ một số shop, hoặc trừ một số shop. |
 | Phạm vi danh mục | Tùy chọn, có loại trừ danh mục và sản phẩm. Không có kiểu "chỉ một số sản phẩm" |
 | Max Discount | **Bắt buộc**, từ 1.000đ |
 | Min Order Value, số lượt, lượt mỗi khách, ngân sách, thời gian | Như Platform Voucher |
@@ -527,7 +527,7 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | 7 | Hủy trước khi giao: xóa khoản Shipping Payable. Hiện sổ vẫn ghi như đã giao, sàn bị ghi lỗ phí ship | 10.3 |
 | 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. Ghi sổ phần ship vượt mức shop chịu | 5.2, 11.4 |
 | 9 | ✅ Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
-| 10 | Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
+| 10 | ✅ Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
 | 11 | ✅ Đã khôi phục Freeship Threshold và Seller-paid Shipping (PR #154 từng tạm tắt) | 5.2 |
 | 12 | ✅ Nhãn và bộ lọc Freeship tính cả shop tự miễn ship | 5.2 |
 | 13 | Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
