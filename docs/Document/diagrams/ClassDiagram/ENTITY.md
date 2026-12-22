@@ -5443,6 +5443,11 @@ Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với tha
 | Thanh toán online thành công (mỗi đơn con) | `GATEWAY_CLEARING` (VNPay) / `BANK` (VietQR) = `grandTotal` · `MARKETING_EXPENSE` = voucher sàn (`PLATFORM_VOUCHER`), freeship (`FREESHIP_COST`), Điểm (`COIN_COST`) | `ESCROW_LIABILITY` = `grossAmount` · `SHIPPING_PAYABLE` = `shippingFee` |
 | Phí cổng (khi cấu hình `> 0`) | `GATEWAY_FEE_EXPENSE` | `GATEWAY_CLEARING` |
 | Giải ngân (UC-PAY-07) | `ESCROW_LIABILITY` = hoa hồng (`COMMISSION`) + `shopShippingSubsidy` + `netAmount` (`ESCROW_RELEASE`) | `COMMISSION_REVENUE` · `SHIPPING_PAYABLE` · `VENDOR_PAYABLE` (`PAYOUT_ACCRUE`) |
+| Hoàn tiền `REFUND` khi giao thất bại hoặc khách trả hàng | `ESCROW_LIABILITY` = tiền hàng phần trả · `MARKETING_EXPENSE` = ship hoàn khách | `MARKETING_EXPENSE` = voucher sàn + Điểm của phần trả · kênh tiền ra |
+| Hoàn tiền `REFUND` khi hủy trước khi giao | `ESCROW_LIABILITY` = tiền hàng · `SHIPPING_PAYABLE` = `shippingFee` (chưa phát sinh ship) | `MARKETING_EXPENSE` = voucher sàn + Điểm + freeship · kênh tiền ra |
+| Đóng ký quỹ: đối chiếu phí hãng (`FREESHIP_COST`, `ShippingCostLedger`) | `MARKETING_EXPENSE` = tổng phí mọi lượt vận chuyển − phần đã ghi | `SHIPPING_PAYABLE` (phí thật thấp hơn đã ghi thì đảo hai vế) |
+
+**Đối chiếu phí hãng (2026-12-22):** khi giải ngân, hoàn hết đơn, hoặc đóng đơn COD không thu được tiền, `SHIPPING_PAYABLE` của đơn được đưa về đúng tổng phí các vận đơn. Vận đơn chiều đi bị hoàn về tính hai lượt; vận đơn trả hàng chưa lấy hàng thì chưa tính. Phần chưa ai chịu là của sàn: ship vượt mức shop chịu, lượt hoàn về, chênh lệch phí thật.
 
 Đẳng thức của mỗi đơn: `grandTotal + voucher sàn + freeship + Điểm = grossAmount + shippingFee` (C2 tính `grandTotal`), nên `ESCROW_LIABILITY` của một đơn về **0** sau khi giải ngân. Chi phí sàn tài trợ ghi **lúc tiền vào** (không đợi giải ngân) để nhóm bút toán thanh toán luôn cân.
 
