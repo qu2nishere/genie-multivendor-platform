@@ -31,7 +31,8 @@ public class AdminDashboardQueries {
         this.jdbc = jdbc;
     }
 
-    public record Costs(long voucher, long coin, long gatewayFee) {
+    /** {@code refundAdjustment} — phần sàn tài trợ đảo lại khi hoàn tiền (âm = giảm chi phí), trừ ship sàn hoàn cho khách. */
+    public record Costs(long voucher, long coin, long refundAdjustment, long gatewayFee) {
     }
 
     public record Holdings(long escrowHeld, long walletBalances) {
@@ -76,15 +77,17 @@ public class AdminDashboardQueries {
                                 AND event_type IN ('PLATFORM_VOUCHER', 'FREESHIP_COST')), 0) AS voucher,
                        coalesce(sum(debit - credit) FILTER (WHERE account = 'MARKETING_EXPENSE'
                                 AND event_type = 'COIN_COST'), 0) AS coin,
+                       coalesce(sum(debit - credit) FILTER (WHERE account = 'MARKETING_EXPENSE'
+                                AND event_type = 'REFUND'), 0) AS refund,
                        coalesce(sum(debit - credit) FILTER (WHERE account = 'GATEWAY_FEE_EXPENSE'), 0) AS gateway
                 FROM financial_ledger WHERE created_at >= :start AND created_at < :end""", period(start, end),
                 (rs, n) -> new Costs(money(rs.getBigDecimal("voucher")), money(rs.getBigDecimal("coin")),
-                        money(rs.getBigDecimal("gateway"))));
+                        money(rs.getBigDecimal("refund")), money(rs.getBigDecimal("gateway"))));
     }
 
     public Holdings holdings() {
         return jdbc.queryForObject("""
-                SELECT (SELECT coalesce(sum(gross_amount - refunded_amount), 0) FROM escrow_ledgers
+                SELECT (SELECT coalesce(sum(gross_amount), 0) FROM escrow_ledgers
                         WHERE status IN ('HELD', 'DISPUTED', 'FROZEN')) AS escrow,
                        (SELECT coalesce(sum(balance), 0) FROM vendor_wallets) AS wallets""", new MapSqlParameterSource(),
                 (rs, n) -> new Holdings(money(rs.getBigDecimal("escrow")), money(rs.getBigDecimal("wallets"))));

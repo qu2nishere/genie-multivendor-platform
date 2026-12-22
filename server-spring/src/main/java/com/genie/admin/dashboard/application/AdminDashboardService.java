@@ -72,7 +72,8 @@ public class AdminDashboardService {
     }
 
     public record Finance(String month, List<String> availableMonths, Compared gmv, Compared commission,
-                          Compared voucherCost, long coinCost, long gatewayFee, long netProfit, Holdings holdings,
+                          Compared voucherCost, long coinCost, long refundAdjustment, long gatewayFee,
+                          long netProfit, Holdings holdings,
                           PendingMoney pendingMoney, List<TopShop> topShopsByGmv) {
     }
 
@@ -116,8 +117,9 @@ public class AdminDashboardService {
             return new Finance(m.toString(), availableMonths(today),
                     new Compared(gmv, q.gmv(start(p), end(p))),
                     new Compared(commission, q.commission(start(p), end(p))),
-                    new Compared(cost.voucher(), prevCost.voucher()), cost.coin(), cost.gatewayFee(),
-                    commission - cost.voucher() - cost.coin() - cost.gatewayFee(),
+                    new Compared(cost.voucher(), prevCost.voucher()), cost.coin(),
+                    cost.refundAdjustment(), cost.gatewayFee(),
+                    commission - cost.voucher() - cost.coin() - cost.refundAdjustment() - cost.gatewayFee(),
                     new Holdings(h.escrowHeld(), h.walletBalances()),
                     new PendingMoney(pm.payableWithdrawals(), pm.blockedWithdrawals(), pm.codRemittances(),
                             pm.refundsPending(), pm.openDisputes()),
@@ -240,8 +242,9 @@ public class AdminDashboardService {
         csv.row("Chỉ số", "Kỳ này", "Kỳ trước");
         csv.row("GMV", f.gmv().value(), f.gmv().previous());
         csv.row("Doanh thu hoa hồng", f.commission().value(), f.commission().previous());
-        csv.row("Chi phí voucher sàn và freeship", f.voucherCost().value(), f.voucherCost().previous());
+        csv.row("Chi phí voucher sàn và phí ship sàn chịu", f.voucherCost().value(), f.voucherCost().previous());
         csv.row("Chi phí Điểm Genie", f.coinCost(), null);
+        csv.row("Khuyến mãi đảo lại khi hoàn tiền", f.refundAdjustment(), null);
         csv.row("Phí cổng thanh toán", f.gatewayFee(), null);
         csv.row("Lợi nhuận ròng", f.netProfit(), null);
         csv.row("Ký quỹ đang giữ", f.holdings().escrowHeld(), null);
