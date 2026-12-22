@@ -1053,13 +1053,15 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Với mỗi Shop: Lấy địa chỉ kho lấy hàng (`pickupProvinceId`, `pickupDistrictId`, `pickupWardCode`) từ `vendor_profiles`.
      - Tính tổng trọng lượng các món hàng của Shop đó.
   4. **Tính phí vận chuyển độc lập:**
-     - Gọi API GHN tính cước từ Kho Shop A đến Địa chỉ Khách ➔ Phí ship A.
+     - Tính cước từ Kho Shop A đến địa chỉ khách theo hãng khách chọn (mặc định GHN) ➔ Phí ship A.
      - Gọi API vận chuyển tính cước từ Kho Shop B đến Địa chỉ Khách ➔ Phí ship B.
      - Tổng phí vận chuyển = Phí ship A + Phí ship B.
-  5. Tính toán giảm giá Voucher (nếu có áp dụng): Phân bổ chiết khấu tương ứng cho từng dòng hàng (Prorated Discount).
+  5. Tính tiền theo thứ tự: **shop tự miễn ship** (Freeship Threshold — ngưỡng miễn ship của shop, hoặc Seller-paid Shipping — người bán trả ship; xét trên tiền gốc trước voucher) → voucher 3 tầng → Điểm; phân bổ chiết khấu cho từng dòng hàng (Prorated Discount). Luật đầy đủ: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
   6. Trả về cấu trúc JSON xem trước đơn hàng đầy đủ để khách hàng rà soát trước khi đặt lệnh thanh toán.
   7. Mỗi shop có ô **"Lời nhắn cho Shop"** (≤ 500 ký tự) — lưu vào `Order.buyerNote` khi tạo đơn.
   8. Voucher (UC-PRO-04) và Điểm (UC-PRO-10) được tính lại ngay khi khách đổi lựa chọn.
+  9. Khách chọn hãng vận chuyển cho từng shop trong các hãng shop bật; đổi hãng thì phí ship, mã freeship và tổng tiền tính lại.
+  10. Mỗi phương thức thanh toán kèm trạng thái dùng được hay không theo mức tối thiểu (UC-PAY-01).
 - **Luồng thay thế / Ngoại lệ:**
   - *4a. API vận chuyển bên thứ ba bị timeout hoặc lỗi mạng:* Hệ thống tự động kích hoạt cơ chế dự phòng Fallback sang Bảng phí cố định vùng (Flat Fee: ví dụ 15.000 VNĐ nội tỉnh, 30.000 VNĐ liên tỉnh) để phiên xem trước không bị gián đoạn.
 - **Quan hệ Use Case:** `<<include>>` Tính phí vận chuyển qua GHN API (`UC-ORD-06`); được bao gồm bởi `UC-ORD-07`; được mở rộng bởi `UC-PRO-04` (điểm «Chọn voucher»).
@@ -1083,13 +1085,14 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   2. Kiểm tra cache Redis `ship:fee:{hash(tham số)}`; có thì trả ngay.
   3. Gửi request tới API GHN `POST /shiip/public-api/v2/shipping-order/preview` (xem trước đơn — địa giới 2 cấp: `is_new_to_address: true` + mã phường mới; hiện thực 2026-11-26, plan C2 O11.01) với token của sàn và `shop_id` = `VendorProfile.ghnShopId`.
   4. Nhận số tiền cước, lưu cache 10 phút và trả về cho bước tính tổng đơn hàng.
-  5. Shop đạt ngưỡng **freeship của shop** (`VendorShippingConfig.freeshipThreshold`): phí ship khách trả = 0, shop chịu (`EscrowLedger.shopShippingSubsidy`).
+  5. Shop đạt **ngưỡng miễn ship của shop** (`VendorShippingConfig.freeshipThreshold`, xét trên tiền gốc **trước voucher**): khách trả 0đ với mọi hãng, shop chịu (`EscrowLedger.shopShippingSubsidy`, tối đa bằng tiền còn lại sau hoa hồng, phần thiếu sàn chịu).
+     - Kiện trộn món người bán trả ship và món thường: khách chỉ trả phí tính riêng cho phần món thường, shop bù phần chênh.
   6. Sản phẩm đặt trước: ngày giao dự kiến cộng thêm `preOrderDays`.
 - **Luồng thay thế / Ngoại lệ:**
   - *3a. GHN timeout (> 3 giây) hoặc lỗi:* dùng bảng phí cố định dự phòng (15.000đ nội tỉnh, 30.000đ liên tỉnh), đánh dấu "phí tạm tính" trên giao diện; phí thật được cập nhật khi tạo vận đơn (`UC-LOG-02`) và chênh lệch do sàn chịu.
   - *3b. GHN không phục vụ tuyến (khu vực không hỗ trợ):* báo khách chọn địa chỉ khác; không cho đặt kiện của shop đó.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-ORD-04`.
-- **Ràng buộc nghiệp vụ & Kỹ thuật:** Gói dịch vụ mặc định GHN "Chuẩn"; `Product.shippingPayer = SELLER` thì phí ship hiển thị 0đ cho khách và ghi `EscrowLedger.shopShippingSubsidy`.
+- **Ràng buộc nghiệp vụ & Kỹ thuật:** Gói dịch vụ mặc định GHN "Chuẩn"; `Product.shippingPayer = SELLER` cho mọi món của kiện thì phí ship hiển thị 0đ cho khách và ghi `EscrowLedger.shopShippingSubsidy`. Mỗi shop một kho, một kiện, tính ship một lần — không nhân theo số món.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (plan C2, 2026-11-26; chạy thật 2026-11-28 — Nghiêm Phú Đăng Quân xác nhận đạt) — backend `shipping/fee` (`ShippingFeeQuoter`, bảng phí dự phòng `FlatFeeTable`, `HttpGhnFeeClient` cache Redis 10 phút) + test `ShippingFeeQuoterTest`, `HttpGhnFeeClientTest`; web hiển thị phí từ `POST /me/checkout/preview` (nhãn "phí tạm tính" khi `is_estimated_fee`). Chế độ `GHN_MODE=stub` (mặc định — bảng phí 15k / 30k làm phí thật) / `http` (GHN thật). Địa giới 2 cấp (spike D4, 2026-11-26): `POST /v2/shipping-order/fee` không nhận mã phường mới → phí thật lấy qua `POST /v2/shipping-order/preview` (xem trước, không tạo đơn) với `is_new_to_address` + mã phường v3, kho gửi theo `ShopId` của shop; đã gọi thật trên môi trường thử GHN. Shop chưa có kho lấy hàng → phí liên tỉnh 30.000đ tạm tính.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1122,12 +1125,14 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   10. Sản phẩm đang Flash Sale: giữ suất theo UC-PRO-06; shop đang tạm nghỉ → từ chối (`GNE-ORD-4093`).
   11. Sau khi thanh toán: trang **"Đặt hàng thành công"** (mã giao dịch, mã phiên, danh sách đơn tách theo shop "Cung cấp bởi …", tạm tính, giảm giá voucher & khuyến mãi, nút Về trang chủ / Xem đơn mua) hoặc **"Thanh toán thất bại"** (`PAYMENT_FAILED`, tồn kho vẫn được giữ, nút Thử thanh toán lại / Đổi phương thức / Về giỏ hàng).
 - **Luồng thay thế / Ngoại lệ:**
+  - *Tổng khách trả dưới mức tối thiểu của phương thức (VNPay 5.000đ, VietQR 1.000đ):* từ chối `422 GNE-PAY-4221` **trước khi** giữ hàng và tạo phiên ([policy thanh toán tối thiểu](../../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md)).
   - *Giỏ có sản phẩm của chính shop người mua:* từ chối toàn phiên với `GNE-ORD-4094` — kiểm tra lại ở bước này vì sản phẩm có thể đã vào giỏ trước khi người dùng mở shop.
   - *Tài khoản nội bộ (`STAFF` / `ADMIN`) đặt hàng:* từ chối `403 GNE-ORD-4031` — tách tài khoản vận hành khỏi mua sắm, tránh xung đột lợi ích (tự duyệt đánh giá / hoàn tiền cho đơn của mình).
   - *Bất kỳ bước nào gặp lỗi (DB lỗi, khóa ngoại lỗi):* `tx.Rollback()`, toàn bộ dữ liệu trở về trạng thái ban đầu, giỏ hàng giữ nguyên, báo lỗi cho khách hàng.
 - **Quan hệ Use Case:** `<<include>>` Xem trước đơn hàng & Tách giỏ hàng đa nhà bán (Cart Preview & Splitting) (`UC-ORD-04`); được mở rộng bởi `UC-PRO-06` (điểm «Giữ chỗ tồn kho»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Áp dụng triệt để **Snapshot Pattern**: Đơn hàng cũ không bao giờ bị biến đổi giá trị hay tên sản phẩm dù sau này người bán có sửa giá hay đổi tên.
+  - Tiền hàng còn lại của cả phiên sau voucher và Điểm luôn ≥ 1.000đ (hoặc bằng tiền hàng nếu hàng rẻ hơn), không tính ship; vượt thì cắt Điểm → voucher sàn → voucher shop.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (plan C2, 2026-11-26; chạy thật 2026-11-28 — Nghiêm Phú Đăng Quân xác nhận đạt) — backend `POST /me/checkout-sessions` (Idempotency-Key), `GET /me/checkout-sessions/{id}` (`order/checkout`: `CheckoutService.place` một transaction — tính lại giá, tách đơn theo shop, mã `TR-yyyyMMdd-######` từ Redis, snapshot + hoa hồng, giữ chỗ tồn 15 phút, xóa dòng giỏ; COD hoàn tất ngay, VNPAY / VIETQR chờ thanh toán qua cổng `PaymentInitiator` — bản giả lập tới khi có UC-PAY-01) + test `CheckoutSessionIT`, `CheckoutConcurrencyIT`; web đặt hàng thật (cờ `PUBLIC_REAL_API=checkout`). Còn: cổng thanh toán thật (C3).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
