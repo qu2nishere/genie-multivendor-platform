@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P08 xong: tách dòng tiền ở trang thanh toán, đơn khách, đơn shop, ví; sửa báo cáo lãi lỗ admin (đảo khi hoàn tiền, không trừ hoàn hai lần); viết lại 7 trang chính sách. Tương phản và trình đọc màn hình kiểm trên trình duyệt ở P10 |
-| **Trạng thái** | 60 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P09 xong: 2 mã freeship có phạm vi shop, 2 món giá nhỏ, SeedDataIT thêm ca kiểm dữ liệu demo và nạp hai lần không trùng |
+| **Trạng thái** | 64 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -20,9 +20,9 @@
 | P06 Ghi sổ phí ship | API, test | 7 | 7 | | | ✅ Xong |
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 10 | | | ✅ Xong |
 | P08 Giao diện, nội dung | UI | 5 | 5 | | | ✅ Xong |
-| P09 Seed | Seed | 5 | 1 | | | Đang làm |
+| P09 Seed | Seed | 5 | 5 | | | ✅ Xong |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **60** | | | |
+| **Tổng** | | **69** | **64** | | | |
 
 ## Quyết định
 
@@ -129,10 +129,10 @@
 ## P09. Seed
 
 - [x] P09.01 Bỏ `TECHSHIP25`, sửa `GENIESOON`
-- [ ] P09.02 Freeship Voucher theo phạm vi shop
-- [ ] P09.03 Shop có ngưỡng, sản phẩm Seller-paid
-- [ ] P09.04 Hàng giá nhỏ
-- [ ] P09.05 `SeedDataIT`, nạp lại hai lần
+- [x] P09.02 Freeship Voucher theo phạm vi shop
+- [x] P09.03 Shop có ngưỡng, sản phẩm Seller-paid
+- [x] P09.04 Hàng giá nhỏ
+- [x] P09.05 `SeedDataIT`, nạp lại hai lần
 
 ## P10. Nghiệm thu
 
@@ -187,3 +187,4 @@
 | 2026-12-22 | P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 | bugfix/shipping-ledger-entries |
 | 2026-12-22 | P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 | feature/return-shipping-at-fault |
 | 2026-12-22 | P08 xong: tách dòng tiền ở trang thanh toán, đơn khách, đơn shop, ví; sửa báo cáo lãi lỗ admin (đảo khi hoàn tiền, không trừ hoàn hai lần); viết lại 7 trang chính sách. Tương phản và trình đọc màn hình kiểm trên trình duyệt ở P10 | feature/policy-copy-alignment |
+| 2026-12-22 | P09 xong: 2 mã freeship có phạm vi shop, 2 món giá nhỏ, SeedDataIT thêm ca kiểm dữ liệu demo và nạp hai lần không trùng | feature/policy-demo-seed |
