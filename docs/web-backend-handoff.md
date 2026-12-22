@@ -305,7 +305,7 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `simulateBankTransfer` | checkout.api.ts | `POST /dev/payments/sepay/transfers` — chỉ máy dev, backend `PAYMENT_MODE=stub` |
 | `settleMockPayment` | checkout.api.ts | — (chỉ mock) |
 | `getShipPolicies` | shipping.api.ts | `POST /me/checkout/preview` — **nối ở plan C2** (`PUBLIC_REAL_API=checkout`; thay cho `shipping-policies`) |
-| `previewPricing` | shipping.api.ts | `POST /me/checkout/preview` (`vouchers`, `use_coins`) — **đã nối** (`PUBLIC_REAL_API=checkout,checkout-vouchers`, plan C6 X08): Giỏ / Thanh toán lấy số giảm, phân bổ, bộ tốt nhất, Điểm, giá Flash từ server; đặt hàng gửi id voucher số |
+| `previewPricing` | shipping.api.ts | `POST /me/checkout/preview` (`vouchers`, `use_coins`) — **đã nối** (`PUBLIC_REAL_API=checkout,checkout-vouchers`, plan C6 X08): Giỏ / Thanh toán lấy số giảm, phân bổ, bộ tốt nhất, Điểm, giá Flash từ server; đặt hàng gửi id voucher số. Từ policy 2.2 trả thêm `carriers` (hãng để khách chọn), `payment_methods` (phương thức bị khóa và mức tối thiểu), `coin_limit` |
 
 ### `coins`
 
