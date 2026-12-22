@@ -5,6 +5,7 @@ import com.genie.common.audit.AuditAction;
 import com.genie.common.audit.AuditActor;
 import com.genie.common.audit.AuditLogger;
 import com.genie.common.security.ClientInfo;
+import com.genie.order.order.application.CancellationRefunds;
 import com.genie.order.order.application.OrderRefundFacade;
 import com.genie.order.order.application.OrderReturnService;
 import com.genie.order.order.event.OrderPaidEvent;
@@ -238,9 +239,20 @@ public class RefundWorkflow {
         return amount;
     }
 
+    /** Yêu cầu hệ thống lưu {@link CancellationRefunds.Cause}; còn lại là khách trả hàng. */
+    private static EscrowFacade.RefundKind kindOf(RefundRequest r) {
+        if (!r.isSystemGenerated()) {
+            return EscrowFacade.RefundKind.RETURN;
+        }
+        return switch (CancellationRefunds.Cause.valueOf(r.getReason())) {
+            case ORDER_CANCELLED -> EscrowFacade.RefundKind.CANCELLED_BEFORE_SHIP;
+            case DELIVERY_FAILED_RETURNED -> EscrowFacade.RefundKind.DELIVERY_FAILED;
+        };
+    }
+
     private static EscrowFacade.RefundPosting posting(RefundRequest r, long orderId, String reference,
                                                       EscrowFacade.OnlineChannel channel) {
-        return new EscrowFacade.RefundPosting(orderId, reference, r.getRefundGrossAmount().longValueExact(),
+        return new EscrowFacade.RefundPosting(orderId, reference, kindOf(r), r.getRefundGrossAmount().longValueExact(),
                 r.getRefundCommissionAmount().longValueExact(), r.getPlatformDiscountRefund().longValueExact(),
                 r.getCoinRefundAmount().longValueExact(), r.getShippingRefundAmount().longValueExact(),
                 r.getRefundAmount().longValueExact(), channel);

@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  *       {@code SHIPPING_PAYABLE} = phần ship shop hỗ trợ, {@code VENDOR_PAYABLE} = thực nhận. Chi phí sàn tài trợ (voucher
  *       sàn / freeship / Điểm) đã ghi lúc tiền vào ({@code ESCROW_IN} — D12) nên không ghi lại; {@code ESCROW_LIABILITY}
  *       của đơn về 0;</li>
+ *   <li>{@link ShippingCostLedger}: phí hãng chưa ai chịu (vượt mức shop chịu, lượt hoàn về) → sàn chịu;</li>
  *   <li>nhật ký {@code ESCROW_RELEASED} (hệ thống) + sự kiện {@link EscrowReleasedEvent} (thông báo sau commit).</li>
  * </ol>
  * Lỗi bất kỳ bước nào (ví sai hash, sổ lệch) → rollback cả ký quỹ.
@@ -45,14 +46,16 @@ public class EscrowReleaser {
     private final EscrowLedgerRepository escrows;
     private final WalletPoster wallets;
     private final LedgerPoster ledger;
+    private final ShippingCostLedger shippingCosts;
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
 
-    public EscrowReleaser(EscrowLedgerRepository escrows, WalletPoster wallets, LedgerPoster ledger, AuditLogger audit,
-                          ApplicationEventPublisher events) {
+    public EscrowReleaser(EscrowLedgerRepository escrows, WalletPoster wallets, LedgerPoster ledger,
+                          ShippingCostLedger shippingCosts, AuditLogger audit, ApplicationEventPublisher events) {
         this.escrows = escrows;
         this.wallets = wallets;
         this.ledger = ledger;
+        this.shippingCosts = shippingCosts;
         this.audit = audit;
         this.events = events;
     }
@@ -81,6 +84,7 @@ public class EscrowReleaser {
                 .credit(FinancialEventType.ESCROW_RELEASE, LedgerAccount.SHIPPING_PAYABLE, subsidy)
                 .credit(FinancialEventType.PAYOUT_ACCRUE, LedgerAccount.VENDOR_PAYABLE, net)
                 .build());
+        shippingCosts.settle(e, orderCode, false);
 
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("order_code", orderCode);

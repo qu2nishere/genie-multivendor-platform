@@ -8,8 +8,13 @@ package com.genie.order.order.application;
  */
 public interface CancellationRefunds {
 
-    /**
-     * @param reasonCode {@code ORDER_CANCELLED} (khách / shop hủy), {@code DELIVERY_FAILED_RETURNED} (C4 — hoàn hàng về shop)
-     */
-    void refund(long orderId, String orderCode, String reasonCode);
+    /** Vì sao hoàn — lưu tên vào {@code refund_requests.reason}; payment dựa vào đây để ghi phí ship (policy 10.3). */
+    enum Cause {
+        /** Khách / shop hủy khi chưa bàn giao cho hãng — chưa phát sinh ship. */
+        ORDER_CANCELLED,
+        /** Giao thất bại, hàng đã về shop, không giao lại (C4) — đã phát sinh ship đi và về. */
+        DELIVERY_FAILED_RETURNED
+    }
+
+    void refund(long orderId, String orderCode, Cause cause);
 }
