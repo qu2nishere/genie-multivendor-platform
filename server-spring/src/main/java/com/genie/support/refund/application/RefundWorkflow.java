@@ -185,8 +185,9 @@ public class RefundWorkflow {
         orderReturns.lockOrder(r.getOrderId());
         OrderRefundFacade.Snapshot o = orders.find(r.getOrderId()).orElseThrow();
         OffsetDateTime now = OffsetDateTime.now(clock);
-        EscrowFacade.OnlineChannel channel = "VNPAY".equals(o.paymentMethod()) ? EscrowFacade.OnlineChannel.VNPAY
-                : EscrowFacade.OnlineChannel.VIETQR;   // VIETQR = tài khoản ngân hàng của sàn (cả COD)
+        EscrowFacade.OnlineChannel channel = "VNPAY".equals(o.paymentMethod()) && !"MANUAL_TRANSFER".equals(method)
+                ? EscrowFacade.OnlineChannel.VNPAY
+                : EscrowFacade.OnlineChannel.VIETQR;   // VIETQR = tài khoản ngân hàng của sàn (cả COD, VNPay chuyển sang tay)
         String reference = r.getRefundCode();
         java.math.BigDecimal amount = r.getRefundAmount();
         int coinsBack = 0;

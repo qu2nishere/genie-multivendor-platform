@@ -6,6 +6,7 @@ import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.error.InvalidRequestException;
 import com.genie.common.security.AuthUser;
 import com.genie.common.security.ClientInfo;
 import com.genie.common.security.CurrentUser;
@@ -13,6 +14,7 @@ import com.genie.support.dispute.application.AdminRefundService;
 import com.genie.support.dispute.application.DisputeService;
 import com.genie.support.dispute.application.EscrowFreezeService;
 import com.genie.support.refund.api.RefundRequestBodies;
+import com.genie.support.refund.application.RefundBankAccounts;
 import com.genie.support.refund.application.RefundQueries;
 import com.genie.support.refund.application.RefundViews;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,14 +38,16 @@ public class AdminDisputeController {
     private final AdminRefundService refunds;
     private final EscrowFreezeService escrows;
     private final RefundQueries queries;
+    private final RefundBankAccounts banks;
     private final ApiResponseFactory responses;
 
     public AdminDisputeController(DisputeService disputes, AdminRefundService refunds, EscrowFreezeService escrows,
-                                  RefundQueries queries, ApiResponseFactory responses) {
+                                  RefundQueries queries, RefundBankAccounts banks, ApiResponseFactory responses) {
         this.disputes = disputes;
         this.refunds = refunds;
         this.escrows = escrows;
         this.queries = queries;
+        this.banks = banks;
         this.responses = responses;
     }
 
@@ -98,6 +102,18 @@ public class AdminDisputeController {
                                                                       @RequestHeader(value = "Idempotency-Key",
                                                                               required = false) String key) {
         return responses.ok(refunds.retry(me.id(), id, key));
+    }
+
+    @Operation(summary = "UC-SUP-04 — VNPay từ chối hoàn: nhập tài khoản của khách, đổi sang chuyển khoản tay (hỏi VNPay trước)")
+    @PostMapping("/refunds/{id}/switch-to-transfer")
+    public ResponseEntity<ApiResponse<RefundViews.RefundBlock>> switchToTransfer(
+            @CurrentUser AuthUser me, @PathVariable long id, @RequestBody(required = false) RefundRequestBodies.BankBody b,
+            ClientInfo client) {
+        if (b == null) {
+            throw InvalidRequestException.of("bank_code", "REQUIRED", null, "Nhập tài khoản ngân hàng của khách.");
+        }
+        return responses.ok(refunds.switchToTransfer(me.id(), id,
+                banks.validate(b.bankCode(), b.accountNumber(), b.accountHolder()), client));
     }
 
     @Operation(summary = "UC-SUP-04 — Xác nhận đã chuyển khoản tay (VietQR / COD; webhook SePay TRRF… cũng tự đánh dấu)")

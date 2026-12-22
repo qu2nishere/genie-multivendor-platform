@@ -30,7 +30,9 @@ public enum AuditAction {                                                       
     // ===== Trả hàng & phân xử (UC-SUP-03 — plan C8 D13, D14, V32) =====
     ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,
     // ===== Kiểm duyệt đánh giá (UC-SOC-05 — plan 2026-11-28 C7 D14, V33) =====
-    REVIEW_RESTORED;
+    REVIEW_RESTORED,
+    // ===== VNPay từ chối hoàn → chuyển khoản tay (UC-SUP-04 — plan 2026-12-22 P07.07, V41) =====
+    REFUND_SWITCHED_TO_TRANSFER;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -42,7 +44,8 @@ public enum AuditAction {                                                       
                  OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED -> AuditCategory.AUTH;
             case KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED,
                  KYC_DOCUMENT_VIEWED -> AuditCategory.KYC;
-            case COD_RECONCILED, ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
+            case COD_RECONCILED, REFUND_SWITCHED_TO_TRANSFER,
+                 ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;
             case REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED -> AuditCategory.MODERATION;

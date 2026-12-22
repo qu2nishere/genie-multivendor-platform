@@ -7539,6 +7539,7 @@ enum AuditAction {                                                              
     FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED,  // Flash Sale (V30)
     COD_RECONCILED,                                                                        // Đối soát COD (V31)
     ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,                                      // Phong tỏa / gỡ ký quỹ, phán quyết tranh chấp (V32, plan C8 D13, D14) — nhóm FINANCE
+    REFUND_SWITCHED_TO_TRANSFER,                                                           // lệnh hoàn VNPay bị từ chối → chuyển khoản tay (V41, UC-SUP-04)
     REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V33, UC-SOC-05 — plan C7 D14)
 }
 ```
