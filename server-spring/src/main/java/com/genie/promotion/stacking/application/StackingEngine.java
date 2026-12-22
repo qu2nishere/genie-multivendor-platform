@@ -431,17 +431,28 @@ public final class StackingEngine {
         return cut;
     }
 
-    /** Bớt {@code cut} khỏi tổng voucher shop của phiên (Price Floor), chia theo số đang giảm của từng dòng. */
+    /**
+     * Bớt {@code cut} khỏi voucher shop của phiên (Price Floor), bắt đầu từ mã đang giảm nhiều nhất, hòa thì id nhỏ hơn
+     * (policy thanh toán tối thiểu 5.1).
+     */
     private static void cutShops(Input in, long cut, Map<Long, Long> shopAlloc, Map<Long, Applied> applied,
                                  List<Dropped> dropped) {
-        long[] now = in.lines().stream().mapToLong(l -> shopAlloc.getOrDefault(l.cartItemId(), 0L)).toArray();
-        long[] kept = DiscountAllocator.allocate(total(shopAlloc) - cut, now);
-        shopAlloc.clear();
-        put(in.lines(), kept, shopAlloc);
-        for (Map.Entry<Long, Applied> e : new ArrayList<>(applied.entrySet())) {
+        List<Map.Entry<Long, Applied>> order = new ArrayList<>(applied.entrySet());
+        order.sort(Comparator.<Map.Entry<Long, Applied>>comparingLong(e -> -e.getValue().discount())
+                .thenComparingLong(e -> e.getValue().voucher().id()));
+        long rest = cut;
+        for (Map.Entry<Long, Applied> e : order) {
+            if (rest <= 0) {
+                return;
+            }
             Candidate c = e.getValue().voucher();
-            long left = in.lines().stream().filter(l -> l.vendorUserId() == e.getKey())
-                    .mapToLong(l -> shopAlloc.getOrDefault(l.cartItemId(), 0L)).sum();
+            long left = Math.max(0, e.getValue().discount() - rest);
+            rest -= e.getValue().discount() - left;
+            List<Line> lines = in.lines().stream().filter(l -> l.vendorUserId() == e.getKey()).toList();
+            long[] kept = DiscountAllocator.allocate(left,
+                    lines.stream().mapToLong(l -> shopAlloc.getOrDefault(l.cartItemId(), 0L)).toArray());
+            lines.forEach(l -> shopAlloc.remove(l.cartItemId()));
+            put(lines, kept, shopAlloc);
             if (left > 0) {
                 applied.put(e.getKey(), new Applied(c, left));
             } else {

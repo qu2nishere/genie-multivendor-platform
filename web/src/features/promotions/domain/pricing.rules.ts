@@ -102,15 +102,22 @@ function layersOf(lines: PricingLine[], sel: VoucherSelection, ctx: PricingConte
       shop[hit[i].key] = Math.min(x, room(hit[i]));
     });
   }
-  const shopOver = floor - (subtotal - total(shop));
-  if (shopOver > 0) {
-    const keys = Object.keys(shop);
+  // Vượt Price Floor → bớt từ shop đang giảm nhiều nhất
+  let shopOver = floor - (subtotal - total(shop));
+  while (shopOver > 0) {
+    const cutOf = (id: number) =>
+      lines.filter((l) => l.shopId === id).reduce((n, l) => n + (shop[l.key] ?? 0), 0);
+    const top = shopsOf(lines).sort((a, b) => cutOf(b) - cutOf(a))[0];
+    const now = cutOf(top);
+    if (now <= 0) break;
+    const own = lines.filter((l) => l.shopId === top);
     allocate(
-      total(shop) - shopOver,
-      keys.map((k) => shop[k]),
+      Math.max(0, now - shopOver),
+      own.map((l) => shop[l.key] ?? 0),
     ).forEach((x, i) => {
-      shop[keys[i]] = x;
+      shop[own[i].key] = x;
     });
+    shopOver -= now;
   }
 
   const pv = byId(ctx, sel.platform);

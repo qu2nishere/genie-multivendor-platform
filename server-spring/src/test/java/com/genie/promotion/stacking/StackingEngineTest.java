@@ -231,7 +231,8 @@ class StackingEngineTest {
         List<Candidate> c = List.of(shopFixed(1, A, 1_700, 0), shopFixed(2, B, 850, 0));
         Result r = StackingEngine.evaluate(input(lines, shops, c, 0, false),
                 new Choice(Map.of(A, 1L, B, 2L), null, null));
-        assertThat(shopOf(r, A).shop() + shopOf(r, B).shop()).isEqualTo(2_000);   // 3.000 − 1.000
+        assertThat(shopOf(r, A).shop()).isEqualTo(1_150);   // mã giảm nhiều nhất bị cắt trước
+        assertThat(shopOf(r, B).shop()).isEqualTo(850);     // tổng 2.000 = 3.000 − 1.000
         assertThat(shopOf(r, A).shopVoucher().discount()).isEqualTo(shopOf(r, A).shop());
     }
 
