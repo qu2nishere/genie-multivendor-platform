@@ -88,7 +88,7 @@
 - Index B-Tree ghép theo thứ tự truy vấn, partial index (`WHERE status = 'HELD'`), GIN cho tsvector / JSONB.
 - `EXPLAIN ANALYZE` để kiểm tra truy vấn chậm.
 
-**Áp dụng:** 65 bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
+**Áp dụng:** 71 bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
 
 **Câu hỏi bảo vệ:** *Tại sao tiền dùng `DECIMAL(19,2)`?* → `double` sai số nhị phân, cộng dồn lệch sổ. *Snapshot là gì?* → chép tên / giá / địa chỉ vào đơn để đơn cũ không đổi khi shop sửa sản phẩm.
 
@@ -182,7 +182,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 <a id="p10"></a>
 ## PHẦN 10: TÍCH HỢP GHN (VÀ CÁC HÃNG 3PL KHÁC)
 
-- **Adapter pattern:** một interface `CarrierAdapter` (`quote`, `create`, `mapStatus`) và một lớp cho mỗi hãng (GHN, GHTK, ViettelPost, J&T) — thêm hãng không sửa luồng đơn hàng; điều phối (UC-LOG-15) gọi `quote` song song, timeout 3 giây, chọn hãng rẻ nhất trong nhóm giao nhanh.
+- **Adapter pattern:** một interface `CarrierAdapter` (`quote`, `create`, `mapStatus`) và một lớp cho mỗi hãng (GHN, GHTK, ViettelPost, J&T) — thêm hãng không sửa luồng đơn hàng; checkout gọi `quote` các hãng shop bật, timeout 3 giây; khách chọn hãng, mặc định GHN (UC-LOG-15).
 
 - Header `Token` (theo tài khoản), `ShopId` (theo cửa hàng con của từng shop).
 - Địa giới hành chính GHN (`ProvinceID`, `DistrictID`, `WardCode`) phải lưu trong `addresses` và `vendor_profiles.pickup*` — dùng mã GHN, không dùng tên.
@@ -267,9 +267,9 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 - **Tách đơn:** 1 phiên thanh toán → N đơn con theo shop; mỗi đơn con có vận đơn, ký quỹ, khiếu nại riêng.
 - **Ký quỹ 7 ngày & hoa hồng theo dòng hàng:** `netAmount = grossAmount − commissionFee − shopShippingSubsidy`.
-- **Ai chịu voucher:** voucher shop giảm tiền shop nhận; voucher sàn do sàn chịu.
+- **Ai chịu tiền:** voucher shop và ship shop tự miễn → shop; voucher sàn, mã freeship của sàn, Điểm → sàn 100%; ship trả hàng → bên có lỗi. Chi tiết: [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md).
 - **COD kết hợp ký quỹ:** hai mốc tiền — khách trả (lúc giao) ≠ tiền về sàn (đối soát); ký quỹ COD ở `PENDING_FUNDING` tới khi tiền về, sau đó dùng chung quy tắc 7 ngày với VNPay / VietQR.
-- **Voucher xếp chồng 3 tầng + Điểm:** Shop (mỗi shop 1) → Sàn (1) → Freeship (1) → Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫, hết hạn 12 tháng); chiết khấu phân bổ xuống từng dòng để hoàn một phần đúng.
+- **Voucher xếp chồng 3 tầng + Điểm:** shop tự miễn ship (xét trước voucher) → Shop (mỗi shop 1) → Sàn (1) → Freeship (1) → Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫, hết hạn 12 tháng); chiết khấu phân bổ xuống từng dòng để hoàn một phần đúng.
 - **Flash Sale:** suất giới hạn, giá snapshot vào đơn, shop đăng ký giảm ≥ 15% so với giá 30 ngày.
 - **Pháp lý tối thiểu:** quy chế sàn, chính sách quyền riêng tư & đồng ý sinh trắc, đổi trả 7 ngày, không giữ ví người mua, nghĩa vụ thuế khi vận hành thật.
 - **Quyền xóa dữ liệu (Luật Bảo vệ dữ liệu cá nhân 2025, hiệu lực 01/01/2026; trước đó Nghị định 13/2023/NĐ-CP):** người dùng tự yêu cầu xóa tài khoản (UC-AUTH-10) → 30 ngày để đổi ý → hệ thống **ẩn danh hóa** (không xóa cứng) vì chứng từ kế toán (đơn, thanh toán, sổ cái) phải lưu tối thiểu 10 năm theo Luật Kế toán; dữ liệu nhận dạng (email, họ tên, SĐT, ảnh, địa chỉ, liên kết Google) bị xóa / ghi đè, đánh giá hiển thị "Người dùng đã xóa". Mọi lần yêu cầu / hủy / ẩn danh ghi nhật ký kiểm toán.
@@ -319,11 +319,14 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 | Câu hỏi | Ý trả lời |
 |---|---|
-| Phạm vi đồ án có quá lớn không? | TLCN 87 use case / 65 bảng phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
+| Phạm vi đồ án có quá lớn không? | TLCN 87 use case / 71 bảng phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
 | Vì sao dùng Gemini mà không tự huấn luyện mô hình kiểm duyệt? | Không có dữ liệu gán nhãn; Gemini hiểu chữ + ảnh, trả JSON theo schema; chỉ sàng lọc — Moderator luôn duyệt cuối; ~40đ / lượt |
 | Gửi dữ liệu sang Gemini có lộ thông tin không? | Chỉ gửi nội dung sản phẩm công khai; không gửi CCCD, số tài khoản, nội dung giấy tờ |
 | Nhân viên sàn phân quyền thế nào? | Vai trò + 13 mã quyền; 3 chức danh chỉ là mẫu quyền mặc định; Admin chỉnh từng quyền; API kiểm `@PreAuthorize`, giao diện chỉ ẩn mục; không có Super Admin |
-| Xếp chồng voucher có làm âm tiền shop không? | Voucher Sàn / Freeship / Điểm do sàn chịu (ghi sổ cái `PLATFORM_VOUCHER`, `FREESHIP_COST`, `COIN_COST`); shop chỉ chịu voucher Shop của mình |
+| Xếp chồng voucher có làm âm tiền shop không? | Không. Voucher sàn / Freeship / Điểm do sàn chịu 100%. Shop chỉ chịu voucher shop (tối đa 85% tiền gốc) và ship tự miễn, mà ship tự miễn không vượt tiền còn lại sau hoa hồng nên tiền shop nhận thấp nhất là 0đ |
+| Vì sao cấm shop tạo voucher freeship? | Shop đã có hai cách miễn ship không cần mã (ngưỡng của shop, shop trả phí theo sản phẩm). Voucher freeship của shop trùng chức năng, chiếm suất voucher duy nhất của shop, và bị tính như giảm tiền hàng nên làm lệch hoa hồng |
+| Đơn 4.000đ trả VNPay được không? | Không, VNPay chỉ nhận từ 5.000đ. Hệ thống khóa VNPay trước khi giữ hàng và gợi ý VietQR, COD hoặc dùng bớt Điểm; API trả `422 GNE-PAY-4221` |
+| Khách trả hàng thì ai trả ship? | Bên có lỗi. Khách không trả chiều về. Shop có lỗi: trừ ký quỹ còn lại → ví → ghi nợ, ví không âm. Hãng có lỗi: sàn ứng trước rồi đòi hãng, shop vẫn nhận đủ |
 | Vì sao các "use case" Kafka, Saga… không còn? | Chúng không có tác nhân chủ động → là yêu cầu phi chức năng, không phải use case UML; MVP không cần hạ tầng đó |
 | Đảm bảo không bán vượt tồn thế nào? | UPDATE có điều kiện + `@Version` + giữ chỗ 15 phút + sweeper; có test 100 luồng |
 | Nếu IPN tới 2 lần? | Khóa dòng giao dịch, đã `SUCCESS` thì trả `02`, không ghi lại; webhook SePay chống trùng theo `id` |
