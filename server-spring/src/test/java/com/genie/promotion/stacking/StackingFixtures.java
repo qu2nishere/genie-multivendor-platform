@@ -65,6 +65,13 @@ final class StackingFixtures {
                 c.blocked(), c.saved(), c.priority());
     }
 
+    /** Giới hạn shop của voucher freeship sàn ({@code only} rỗng = mọi shop). */
+    static Candidate vendors(Candidate c, Set<Long> only, Set<Long> excluded) {
+        return new Candidate(c.id(), c.code(), c.tier(), c.vendorUserId(), c.discountType(), c.value(), c.maxCap(),
+                c.minOrder(), c.fundedBy(), c.scope(), c.categoryIds(), c.productIds(), c.excludedCategoryIds(),
+                c.excludedProductIds(), c.blocked(), c.saved(), c.priority(), only, excluded);
+    }
+
     static Candidate blocked(Candidate c, IneligibleReason reason) {
         return new Candidate(c.id(), c.code(), c.tier(), c.vendorUserId(), c.discountType(), c.value(), c.maxCap(),
                 c.minOrder(), c.fundedBy(), c.scope(), c.categoryIds(), c.productIds(), c.excludedCategoryIds(),

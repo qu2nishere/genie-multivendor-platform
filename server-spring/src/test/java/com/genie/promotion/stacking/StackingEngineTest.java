@@ -5,6 +5,7 @@ import static com.genie.promotion.stacking.StackingFixtures.B;
 import static com.genie.promotion.stacking.StackingFixtures.blocked;
 import static com.genie.promotion.stacking.StackingFixtures.freeShop;
 import static com.genie.promotion.stacking.StackingFixtures.freeship;
+import static com.genie.promotion.stacking.StackingFixtures.vendors;
 import static com.genie.promotion.stacking.StackingFixtures.line;
 import static com.genie.promotion.stacking.StackingFixtures.platformFixed;
 import static com.genie.promotion.stacking.StackingFixtures.platformPercent;
@@ -275,6 +276,39 @@ class StackingEngineTest {
     // ===== Bài mẫu trong policy phần C =====
 
     private static final long DIEN_TU = 1, DIEN_THOAI = 2, VI_TINH = 3, ME_BE = 4, THOI_TRANG = 5, NAM = 6, NU = 7;
+
+    /** Policy 5.3 bước 2: chỉ một số shop / trừ một số shop / vừa chọn vừa loại. */
+    @Test
+    void freeshipVendorScope() {
+        List<Line> lines = List.of(line(1, A, 101, 100_000L), line(2, B, 201, 300_000L));
+        List<ShopIn> shops = List.of(shop(A, 15_000), shop(B, 30_000));
+        Candidate any = freeship(7, 50_000L, 0);
+        Choice use = new Choice(Map.of(), null, 7L);
+
+        Result only = StackingEngine.evaluate(input(lines, shops, List.of(vendors(any, Set.of(A), Set.of())), 0, false), use);
+        assertThat(shopOf(only, A).freeship()).isEqualTo(15_000);
+        assertThat(shopOf(only, B).freeship()).isZero();
+        Result except = StackingEngine.evaluate(input(lines, shops, List.of(vendors(any, Set.of(), Set.of(A))), 0, false), use);
+        assertThat(shopOf(except, A).freeship()).isZero();
+        assertThat(shopOf(except, B).freeship()).isEqualTo(30_000);
+        Result both = StackingEngine.evaluate(input(lines, shops, List.of(vendors(any, Set.of(A, B), Set.of(A))), 0, false),
+                use);
+        assertThat(shopOf(both, A).freeship()).isZero();
+        assertThat(shopOf(both, B).freeship()).isEqualTo(30_000);
+
+        // đơn tối thiểu chỉ tính hàng của shop trong phạm vi: shop A có 100k dù cả giỏ 400k
+        Result min = StackingEngine.evaluate(input(lines, shops, List.of(vendors(freeship(7, 50_000L, 200_000), Set.of(A),
+                Set.of())), 0, false), use);
+        assertThat(min.dropped().get(0).reason()).isEqualTo(IneligibleReason.MIN_ORDER_NOT_MET);
+        assertThat(min.dropped().get(0).missing()).isEqualTo(100_000);
+        // không shop nào trong giỏ thuộc phạm vi
+        Result none = StackingEngine.evaluate(input(lines, shops, List.of(vendors(any, Set.of(99L), Set.of())), 0, false), use);
+        assertThat(none.dropped().get(0).reason()).isEqualTo(IneligibleReason.SHOP_NOT_IN_SCOPE);
+        // shop trong phạm vi đã tự miễn ship → lý do đúng, không phải "ngoài phạm vi"
+        Result free = StackingEngine.evaluate(input(lines, List.of(freeShop(A), shop(B, 30_000)),
+                List.of(vendors(any, Set.of(A), Set.of())), 0, false), use);
+        assertThat(free.dropped().get(0).reason()).isEqualTo(IneligibleReason.SHOP_ALREADY_FREESHIP);
+    }
 
     /** D3: shop miễn ship từ 300k; điện thoại 200k + bóp 50k; dùng thêm voucher shop 10k thì rớt freeship. */
     @Test
