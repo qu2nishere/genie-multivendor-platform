@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_tai_lieu_policy.md](./plan_sua_tai_lieu_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: lập plan, chưa bắt đầu |
-| **Trạng thái** | 0 / 50 task |
+| **Cập nhật gần nhất** | 2026-12-22: T00, T01, T02: BRD, PRD, HLD, LLD, SRS, Document_Vi và API_SPEC 1.20 theo policy 2.2; backend clean verify xanh (763 test tích hợp) |
+| **Trạng thái** | 20 / 50 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -12,14 +12,14 @@
 
 | Giai đoạn | Task | Xong | Phụ trách | PR | Trạng thái |
 |---|---:|---:|---|---|---|
-| T00 Chuẩn bị | 3 | 0 | | | Chờ chốt Q1 đến Q6 |
-| T01 Tài liệu tổng thể | 6 | 0 | | | Chưa bắt đầu |
-| T02 API_SPEC | 11 | 0 | | | Chưa bắt đầu |
+| T00 Chuẩn bị | 3 | 3 | | | ✅ Xong |
+| T01 Tài liệu tổng thể | 6 | 6 | | | ✅ Xong |
+| T02 API_SPEC | 11 | 11 | | | ✅ Xong |
 | T03 Use case | 9 | 0 | | | Chưa bắt đầu |
 | T04 Dữ liệu và sơ đồ lớp | 7 | 0 | | | Chưa bắt đầu |
 | T05 Kiến thức và báo cáo | 7 | 0 | | | Chưa bắt đầu |
 | T06 Kiểm thử, cấu hình | 7 | 0 | | theo PR code | Chưa bắt đầu |
-| **Tổng** | **50** | **0** | | | |
+| **Tổng** | **50** | **20** | | | |
 
 ## Đã xong trước plan
 
@@ -28,32 +28,32 @@
 
 ## T00. Chuẩn bị
 
-- [ ] T00.01 Chốt Q1 đến Q6 (ghi kết quả ở progress code)
-- [ ] T00.02 Cập nhật policy theo quyết định
-- [ ] T00.03 Tạo nhánh, quét lại tài liệu
+- [x] T00.01 Chốt Q1 đến Q6 (ghi kết quả ở progress code)
+- [x] T00.02 Cập nhật policy theo quyết định
+- [x] T00.03 Tạo nhánh, quét lại tài liệu
 
 ## T01. Tài liệu tổng thể
 
-- [ ] T01.01 BRD
-- [ ] T01.02 PRD, HLD
-- [ ] T01.03 LLD mục 6, 9.3, 9.4, 9.5, 10
-- [ ] T01.04 SRS
-- [ ] T01.05 Document_Vi
-- [ ] T01.06 Đối chiếu chéo SRS và Document_Vi
+- [x] T01.01 BRD
+- [x] T01.02 PRD, HLD
+- [x] T01.03 LLD mục 6, 9.3, 9.4, 9.5, 10
+- [x] T01.04 SRS
+- [x] T01.05 Document_Vi
+- [x] T01.06 Đối chiếu chéo SRS và Document_Vi
 
 ## T02. API_SPEC
 
-- [ ] T02.01 Lịch sử phiên bản 1.20
-- [ ] T02.02 `shipping-policies`
-- [ ] T02.03 6.8 xem trước, `payment_methods`
-- [ ] T02.04 6.9 và mô tả voucher shop
-- [ ] T02.05 6.10, 6.12 lỗi `GNE-PAY-4221`
-- [ ] T02.06 7.4a, 7.5, giao lại
-- [ ] T02.07 `shipping_payer`
-- [ ] T02.08 10.7, 10.11
-- [ ] T02.09 11.4 trả hàng
-- [ ] T02.10 11.9, 11.14
-- [ ] T02.11 Ví shop, mục 14, 15, 16
+- [x] T02.01 Lịch sử phiên bản 1.20
+- [x] T02.02 `shipping-policies`
+- [x] T02.03 6.8 xem trước, `payment_methods`
+- [x] T02.04 6.9 và mô tả voucher shop
+- [x] T02.05 6.10, 6.12 lỗi `GNE-PAY-4221`
+- [x] T02.06 7.4a, 7.5, giao lại
+- [x] T02.07 `shipping_payer`
+- [x] T02.08 10.7, 10.11
+- [x] T02.09 11.4 trả hàng
+- [x] T02.10 11.9, 11.14
+- [x] T02.11 Ví shop, mục 14, 15, 16
 
 ## T03. Use case
 
@@ -114,3 +114,4 @@
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-22 | Khảo sát tài liệu, lập plan và progress; nâng policy lên 2.2 | PR `docs/policy-terms-and-alignment-plan` |
+| 2026-12-22 | T00, T01, T02: BRD, PRD, HLD, LLD, SRS, Document_Vi và API_SPEC 1.20 theo policy 2.2; backend clean verify xanh (763 test tích hợp) | 4cfc24fe … 2e9372f0 |
