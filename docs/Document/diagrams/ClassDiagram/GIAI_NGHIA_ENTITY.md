@@ -1257,6 +1257,7 @@
 | `commissionFee` | tiền hoa hồng | số tiền (DECIMAL, không làm tròn sai) | Có | Tiền hoa hồng sàn thu = Σ OrderItem.commissionAmount của đơn (khớp tuyệt đối từng dòng). |
 | `platformShippingFee` | phí ship sàn trả hộ | số tiền (DECIMAL, không làm tròn sai) | Có | Phần phí ship sàn trả hộ. |
 | `shopShippingSubsidy` | phí ship shop hỗ trợ | số tiền (DECIMAL, không làm tròn sai) | Có | Phần phí ship shop tự hỗ trợ khách. |
+| `returnShippingCharge` | phí ship trả hàng shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Cộng dồn qua các lần trả do lỗi shop; thu khi ký quỹ đóng: ký quỹ → ví → nợ (V40). |
 | `netAmount` | số tiền thực nhận | số tiền (DECIMAL, không làm tròn sai) | Có | SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ. |
 | `refundedAmount` | số tiền đã hoàn | số tiền (DECIMAL, không làm tròn sai) | Có | Tổng tiền hàng đã hoàn một phần cho khách (mặc định 0) — grossAmount gốc = grossAmount + refundedAmount. Mặc định: `BigDecimal.ZERO`. |
 | `fundingSource` | nguồn tiền nạp ký quỹ | danh sách cố định `FundingSource` | Không | NULLABLE (NULL tới lần nạp đầu) — WALLET \| ONLINE_GATEWAY \| COD_CASH \| SPLIT (SPLIT = có từ 2 nguồn khác nhau trở lên). Giá trị: `ONLINE_GATEWAY` (cổng thanh toán online), `COD_CASH` (tiền COD đã đối soát). |
@@ -1388,6 +1389,23 @@
 # Nhóm 7 — Vận chuyển
 
 <a id="shipmenttracking"></a>
+## 6.10 `VendorDebt` — Khoản shop nợ sàn
+
+- **Bảng trong CSDL:** `vendor_debts` (V40)
+- Phần phí ship trả hàng mà ký quỹ và ví của shop không đủ trả. Mỗi lần giải ngân sau, hệ thống trừ khoản cũ nhất trước.
+
+| Trường | Nghĩa | Kiểu | Bắt buộc | Ghi chú |
+|---|---|---|---|---|
+| `id` | mã | số nguyên lớn | Có | Khoá chính. |
+| `vendorId` | shop nợ | số nguyên lớn | Có | FK → users.id. |
+| `orderId` | đơn phát sinh nợ | số nguyên lớn | Có | FK → orders.id, mỗi đơn tối đa một khoản. |
+| `amount` | số nợ ban đầu | số tiền (DECIMAL, không làm tròn sai) | Có | Lớn hơn 0. |
+| `remaining` | còn phải trả | số tiền (DECIMAL, không làm tròn sai) | Có | Từ 0 tới `amount`. |
+| `status` | trạng thái | danh sách cố định `VendorDebtStatus` | Có | OPEN còn nợ / SETTLED đã trả hết. |
+| `createdAt` | lúc phát sinh | ngày giờ | Có | |
+| `settledAt` | lúc trả hết | ngày giờ | Không | |
+| `version` | khóa lạc quan | số nguyên lớn | Có | |
+
 ## 7.1 `ShipmentTracking` — Vận đơn
 
 - **Đọc là:** theo dõi vận đơn
@@ -2211,6 +2229,8 @@ Dùng ở: WalletTransaction.type (mở rộng: CREDIT_TOPUP, DEBIT_PURCHASE, DE
 | `DEBIT_WITHDRAWAL` | trừ tiền rút |
 | `CREDIT_ADJUSTMENT` | cộng tiền điều chỉnh tay |
 | `DEBIT_ADJUSTMENT` | trừ tiền điều chỉnh tay |
+| `DEBIT_RETURN_SHIPPING` | trừ phí ship trả hàng do lỗi shop (V40) |
+| `DEBIT_DEBT_REPAYMENT` | trừ nợ cũ khi vừa giải ngân (V40) |
 
 ### `WalletReferenceType` — loại tham chiếu ví
 

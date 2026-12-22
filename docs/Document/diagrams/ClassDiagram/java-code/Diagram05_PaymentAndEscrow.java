@@ -46,7 +46,8 @@ public enum EscrowStatus {                                                      
 }
 
 public enum WalletTransactionType {                                                            // ← WalletTransaction.type (mở rộng: CREDIT_TOPUP, DEBIT_PURCHASE, DEBIT_AD_SPEND, DEBIT_SUBSCRIPTION_FEE, DEBIT_TAX_WITHHOLDING, DEBIT_COSMETIC_PURCHASE)
-    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT
+    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT,
+    DEBIT_RETURN_SHIPPING, DEBIT_DEBT_REPAYMENT   // V40
 }
 
 public enum WalletReferenceType { ORDER, WITHDRAWAL, REFUND, ADJUSTMENT }   // ← WalletTransaction.referenceType (mở rộng: SUBSCRIPTION, AD_CAMPAIGN, COSMETIC, TAX)
@@ -207,6 +208,10 @@ public class EscrowLedger {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shopShippingSubsidy;   // Phần phí ship shop tự hỗ trợ khách
 
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingCharge = BigDecimal.ZERO; // Phí ship trả hàng do lỗi của shop (V40), cộng dồn; thu khi ký quỹ đóng: ký quỹ → ví → vendor_debts
+
     @Column(name = "net_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal netAmount;             // SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ
 
@@ -309,7 +314,7 @@ public class EscrowLedger {
         this.refundedAmount = this.refundedAmount.add(refundGross);
         this.grossAmount = this.grossAmount.subtract(refundGross);                 // doanh thu còn lại của shop
         this.commissionFee = this.commissionFee.subtract(refundCommission);        // bỏ đúng hoa hồng của các dòng bị trả (mỗi dòng giữ tỷ lệ ngành hàng riêng)
-        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
+        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).subtract(this.returnShippingCharge).max(BigDecimal.ZERO);
     }
 
     /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
@@ -638,5 +643,53 @@ public class CodRemittance {
         this.reconciledByStaffId = staffId;
         this.reconciledAt = now;
         this.status = CodRemittanceStatus.DONE;
+    }
+}
+
+// 6.10 — Khoản shop nợ sàn (V40)
+enum VendorDebtStatus { OPEN, SETTLED }
+
+@Entity
+@Table(name = "vendor_debts")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+class VendorDebt {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;                          // Khoá chính
+
+    @Column(nullable = false)
+    private Long vendorId;                    // FK → users.id — shop nợ
+
+    @Column(nullable = false, unique = true)
+    private Long orderId;                     // FK → orders.id, UNIQUE — ký quỹ của đơn chỉ đóng một lần
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;                // Số nợ ban đầu
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal remaining;             // Còn phải trả (0 ≤ remaining ≤ amount)
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private VendorDebtStatus status;          // OPEN / SETTLED
+
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;         // Thời điểm phát sinh
+
+    private OffsetDateTime settledAt;         // NULLABLE — thời điểm trả hết
+
+    @Version
+    @Column(nullable = false)
+    private Long version;                     // Optimistic Lock
+
+    /** Trả tối đa available; trả về số thực trả — UC-PAY-07 */
+    public BigDecimal repay(BigDecimal available, OffsetDateTime now) {
+        BigDecimal paid = this.remaining.min(available.max(BigDecimal.ZERO));
+        this.remaining = this.remaining.subtract(paid);
+        if (this.remaining.signum() == 0) {
+            this.status = VendorDebtStatus.SETTLED;
+            this.settledAt = now;
+        }
+        return paid;
     }
 }
