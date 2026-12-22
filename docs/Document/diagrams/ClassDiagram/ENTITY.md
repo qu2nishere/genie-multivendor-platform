@@ -32,7 +32,7 @@
 | 1 | [Người dùng & định danh](#1-nhóm-người-dùng--định-danh) | User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission |
 | 2 | [Danh mục & sản phẩm](#2-nhóm-danh-mục--sản-phẩm) | Category, Product, ProductVariant, ProductImage, UserWishlist, CategoryAttribute, Brand, ProductDocument, CategoryProposal, ProductModerationResult, SearchKeywordStat, ProductViewStat |
 | 3 | [Giỏ hàng](#3-nhóm-giỏ-hàng) | Cart, CartItem |
-| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin |
+| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor, FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin |
 | 5 | [Đơn hàng](#5-nhóm-đơn-hàng) | CheckoutSession, Order, OrderItem, OrderDiscount, StockReservation |
 | 6 | [Thanh toán & ký quỹ](#6-nhóm-thanh-toán--ký-quỹ) | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance |
 | 7 | [Vận chuyển](#7-nhóm-vận-chuyển) | ShipmentTracking, ShipmentEvent, VendorShippingConfig |
@@ -2763,6 +2763,14 @@ public class Voucher {
     @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
     private List<VoucherExcludedProduct> excludedProducts;    // Sản phẩm BỊ LOẠI TRỪ
 
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherVendor> vendors;                      // Shop ĐƯỢC áp dụng (chỉ voucher freeship sàn; rỗng = mọi shop)
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherExcludedVendor> excludedVendors;      // Shop BỊ LOẠI TRỪ (chỉ voucher freeship sàn)
+
     // ===== QUAN HỆ =====
 
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
@@ -3109,10 +3117,12 @@ Trạng thái "đã dùng hết" không phải thuộc tính cố định của 
 
 ---
 
-## 4.4. `VoucherCategory` / `VoucherProduct` / `VoucherExcludedCategory` / `VoucherExcludedProduct`
+## 4.4. `VoucherCategory` / `VoucherProduct` / `VoucherExcludedCategory` / `VoucherExcludedProduct` / `VoucherVendor` / `VoucherExcludedVendor`
 Bảng: `voucher_categories`, `voucher_products`, `voucher_excluded_categories`, `voucher_excluded_products`
 
-> 💡 **Mục này đặc tả 4 entity bảng nối dưới một tiêu đề** (khóa chính gộp `@IdClass`) phục vụ phạm vi voucher theo danh mục / sản phẩm và danh sách loại trừ (UC-PRO-01, UC-PRO-02, UC-PRO-04):
+> **Bổ sung (V39 — policy 5.3, 2026-12-22):** hai bảng `voucher_vendors` (shop được áp dụng) và `voucher_excluded_vendors` (shop bị loại trừ) cho **voucher freeship của sàn**. Không có dòng nào = toàn sàn. Shop nằm ở cả hai bảng thì bị loại. `vendor_id` là `users.id` của chủ shop; API nhận và trả `shop_id`. Index `idx_voucher_vendors_vendor_id`, `idx_voucher_excluded_vendors_vendor_id`.
+
+> 💡 **Mục này đặc tả 6 entity bảng nối dưới một tiêu đề** (khóa chính gộp `@IdClass`) phục vụ phạm vi voucher theo danh mục / sản phẩm và danh sách loại trừ (UC-PRO-01, UC-PRO-02, UC-PRO-04):
 > 1. `VoucherCategory` (`voucher_categories` — danh mục áp dụng)
 > 2. `VoucherProduct` (`voucher_products` — sản phẩm áp dụng)
 > 3. `VoucherExcludedCategory` (`voucher_excluded_categories` — danh mục loại trừ)
@@ -3236,6 +3246,54 @@ public class VoucherExcludedProduct {
         return this.productId.equals(productId);
     }
 }
+
+@Entity
+@Table(name = "voucher_vendors")
+@IdClass(VoucherVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop ĐƯỢC áp dụng voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+@Entity
+@Table(name = "voucher_excluded_vendors")
+@IdClass(VoucherExcludedVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherExcludedVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop BỊ LOẠI TRỪ khỏi voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
 ```
 
 ### 💡 Kiến thức chuyên sâu
@@ -3251,7 +3309,7 @@ Trong JPA: Sử dụng `@IdClass` hoặc `@EmbeddedId` cho khoá chính phức h
 **c) Vì sao 4 bảng riêng mà không gộp 1 bảng có cột `type`?**
 Cách gộp: 1 bảng `voucher_rules(voucher_id, target_type, target_id, is_excluded)`. Ưu điểm: ít bảng hơn.
 Nhược điểm nghiêm trọng: **không đặt được Foreign Key**, vì `target_id` khi thì trỏ `categories`, khi thì trỏ `products`. Đây là anti-pattern **Polymorphic Association** — mất toàn vẹn tham chiếu ở tầng DB.
-Dự án chọn 4 bảng tường minh: mỗi bảng có FK đúng đắn, DB tự bảo vệ dữ liệu.
+Dự án chọn 6 bảng tường minh (danh mục, sản phẩm, shop × áp dụng / loại trừ): mỗi bảng có FK đúng đắn, DB tự bảo vệ dữ liệu.
 
 ---
 
@@ -7782,7 +7840,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ### C.2.3. Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
 * **Phạm vi nghiệp vụ:** Voucher 3 tầng (Shop / Sàn / Freeship) có phạm vi danh mục – sản phẩm, danh sách loại trừ, nhà tài trợ đồng tài trợ, ngân sách tự tắt; kho voucher của khách và lịch sử dùng.
-* **Các Entity tham gia (7 entity):**
+* **Các Entity tham gia (9 entity):**
   1. `Voucher` («PK» id, «UQ» code, «FK» vendorId, «version»)
   2. `VoucherCategory` («PK» voucherId+categoryId)
   3. `VoucherProduct` («PK» voucherId+productId)
@@ -7790,6 +7848,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   5. `VoucherExcludedProduct` («PK» voucherId+productId)
   6. `VoucherUsage` («PK» id, «FK» voucherId, «FK» userId, «FK» checkoutSessionId, «FK» orderId)
   7. `UserVoucher` («PK» id, «FK» userId, «FK» voucherId)
+  8. `VoucherVendor` («PK» voucherId+vendorId)
+  9. `VoucherExcludedVendor` («PK» voucherId+vendorId)
 * **Các Enum liên kết (4 enum):** `DiscountType`, `FundingParty`, `VoucherScope`, `VoucherType`.
 * **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `Voucher`: isApplicable(), calculateDiscount(), consume(), restore(), status(), budgetExhausted(), createShop(), createPlatform(), fullyEditable(), lockedChanges(), applyEdit(), disable(), isDeletable(), validateConfig() · `VoucherCategory`: matches() · `VoucherProduct`: matches() · `VoucherExcludedCategory`: matches() · `VoucherExcludedProduct`: matches() · `VoucherUsage`: of() · `UserVoucher`: markUsed()
 * **Ma trận quan hệ:**
@@ -7808,8 +7868,12 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   - `Voucher` ◆ 1 — 0..* `VoucherExcludedCategory`
   - `VoucherExcludedProduct` 0..* → 1 `Product`
   - `Voucher` ◆ 1 — 0..* `VoucherExcludedProduct`
+  - `VoucherVendor` 0..* → 1 `User` (vendor)
+  - `Voucher` ◆ 1 — 0..* `VoucherVendor`
+  - `VoucherExcludedVendor` 0..* → 1 `User` (vendor)
+  - `Voucher` ◆ 1 — 0..* `VoucherExcludedVendor`
 * **💡 Ghi chú kỹ thuật khi vẽ diagram:**
-  - `Voucher` ở giữa; 4 bảng phạm vi (`VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`) xếp dọc bên phải.
+  - `Voucher` ở giữa; 6 bảng phạm vi (`VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`, `VoucherVendor`, `VoucherExcludedVendor`) xếp dọc bên phải.
   - `UserVoucher` (kho voucher) bên trái, `VoucherUsage` (lượt dùng theo phiên) phía dưới; ô tham chiếu `Category`, `Product` «→ Sơ đồ 2».
 
 ---
@@ -8071,6 +8135,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | `VoucherProduct` | 4.4 | 4.2 |
 | `VoucherExcludedCategory` | 4.4 | 4.2 |
 | `VoucherExcludedProduct` | 4.4 | 4.2 |
+| `VoucherVendor` | 4.4 | 4.2 |
+| `VoucherExcludedVendor` | 4.4 | 4.2 |
 | `FlashSaleCampaign` | 4.5 | 13.1 |
 | `FlashSaleItem` | 4.6 | 13.2 |
 | `UserCoin` | 4.7 | 10.1 |
@@ -8279,6 +8345,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | `VoucherExcludedCategory` | `+ matches(categoryId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |
 | `VoucherExcludedProduct` | `+ matches(productId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |
 | `VoucherProduct` | `+ matches(productId: Long): boolean` | Phạm vi áp dụng của voucher | UC-PRO-01 |
+| `VoucherVendor` | `+ matches(vendorId: Long): boolean` | Shop được áp dụng voucher freeship sàn | UC-PRO-02 |
+| `VoucherExcludedVendor` | `+ matches(vendorId: Long): boolean` | Shop bị loại khỏi voucher freeship sàn | UC-PRO-02 |
 | `VoucherUsage` | `+ {static} of(voucherId: Long, userId: Long, checkoutSessionId: Long, shopOrderId: Long, now: OffsetDateTime): VoucherUsage` | Tạo bản ghi lượt dùng | UC-PRO-03 |
 
 ## E.5. Nhóm 5 — Đơn hàng

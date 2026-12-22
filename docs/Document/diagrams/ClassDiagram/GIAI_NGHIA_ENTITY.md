@@ -62,7 +62,7 @@
 - **Nhóm 1 — Người dùng & định danh:** [User](#user), [CustomerProfile](#customerprofile), [Address](#address), [VendorProfile](#vendorprofile), [AdminProfile](#adminprofile), [KycResult](#kycresult), [RefreshToken](#refreshtoken), [StaffPermission](#staffpermission)
 - **Nhóm 2 — Danh mục & sản phẩm:** [Category](#category), [Product](#product), [ProductVariant](#productvariant), [ProductImage](#productimage), [UserWishlist](#userwishlist), [CategoryAttribute](#categoryattribute), [Brand](#brand), [ProductDocument](#productdocument), [CategoryProposal](#categoryproposal), [ProductModerationResult](#productmoderationresult), [SearchKeywordStat](#searchkeywordstat), [ProductViewStat](#productviewstat)
 - **Nhóm 3 — Giỏ hàng:** [Cart](#cart), [CartItem](#cartitem)
-- **Nhóm 4 — Khuyến mãi, voucher, flash sale & điểm:** [Voucher](#voucher), [VoucherUsage](#voucherusage), [UserVoucher](#uservoucher), [VoucherCategory](#vouchercategory), [VoucherProduct](#voucherproduct), [VoucherExcludedCategory](#voucherexcludedcategory), [VoucherExcludedProduct](#voucherexcludedproduct), [FlashSaleCampaign](#flashsalecampaign), [FlashSaleItem](#flashsaleitem), [UserCoin](#usercoin), [CoinTransaction](#cointransaction), [DailyCheckin](#dailycheckin)
+- **Nhóm 4 — Khuyến mãi, voucher, flash sale & điểm:** [Voucher](#voucher), [VoucherUsage](#voucherusage), [UserVoucher](#uservoucher), [VoucherCategory](#vouchercategory), [VoucherProduct](#voucherproduct), [VoucherExcludedCategory](#voucherexcludedcategory), [VoucherExcludedProduct](#voucherexcludedproduct), [VoucherVendor](#vouchervendor), [VoucherExcludedVendor](#voucherexcludedvendor), [FlashSaleCampaign](#flashsalecampaign), [FlashSaleItem](#flashsaleitem), [UserCoin](#usercoin), [CoinTransaction](#cointransaction), [DailyCheckin](#dailycheckin)
 - **Nhóm 5 — Đơn hàng:** [CheckoutSession](#checkoutsession), [Order](#order), [OrderItem](#orderitem), [OrderDiscount](#orderdiscount), [StockReservation](#stockreservation)
 - **Nhóm 6 — Thanh toán & ký quỹ:** [PaymentTransaction](#paymenttransaction), [PaymentRefund](#paymentrefund), [EscrowLedger](#escrowledger), [VendorWallet](#vendorwallet), [WalletTransaction](#wallettransaction), [WithdrawalRequest](#withdrawalrequest), [FinancialLedger](#financialledger)
 - **Nhóm 7 — Vận chuyển:** [ShipmentTracking](#shipmenttracking), [ShipmentEvent](#shipmentevent), [VendorShippingConfig](#vendorshippingconfig)
@@ -790,6 +790,8 @@
 | `products` | các sản phẩm | danh sách `VoucherProduct` (quan hệ) | Không | Sản phẩm ĐƯỢC áp dụng. |
 | `excludedCategories` | các danh mục bị loại trừ | danh sách `VoucherExcludedCategory` (quan hệ) | Không | Danh mục BỊ LOẠI TRỪ. |
 | `excludedProducts` | các sản phẩm bị loại trừ | danh sách `VoucherExcludedProduct` (quan hệ) | Không | Sản phẩm BỊ LOẠI TRỪ. |
+| `vendors` | các shop áp dụng | danh sách `VoucherVendor` (quan hệ) | Không | Shop ĐƯỢC áp dụng voucher freeship sàn; rỗng = mọi shop. |
+| `excludedVendors` | các shop bị loại trừ | danh sách `VoucherExcludedVendor` (quan hệ) | Không | Shop BỊ LOẠI TRỪ khỏi voucher freeship sàn. |
 
 <a id="voucherusage"></a>
 ## 4.2 `VoucherUsage` — Lịch sử sử dụng voucher
@@ -900,6 +902,38 @@
 | `productId` | mã sản phẩm | số nguyên lớn | Có | FK → products.id — phần 2 của khoá chính. Một phần của khóa chính. **Khóa ngoại** → bảng của `Product`. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn sản phẩm BỊ LOẠI TRỪ khỏi voucher (@CreationTimestamp). Hệ thống tự ghi khi tạo dòng. |
 | `product` | sản phẩm | đối tượng `Product` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `Product` liên quan (JPA nạp khi cần). Sản phẩm BỊ LOẠI TRỪ khỏi voucher. |
+
+<a id="vouchervendor"></a>
+## 4.4 `VoucherVendor` — Phạm vi shop của voucher freeship sàn
+
+- **Đọc là:** shop được áp dụng voucher
+- **Bảng trong CSDL:** `voucher_vendors`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
+- **Liên kết với bảng khác:**
+  - Mỗi `VoucherVendor` **trỏ tới** đúng 1 `User` là chủ shop (qua cột `VoucherVendor.vendorId`).
+  - Mỗi `Voucher` **sở hữu** nhiều (0..n) `VoucherVendor`; `VoucherVendor` không tồn tại nếu thiếu `Voucher` (xóa cha thì xóa con) (qua cột `VoucherVendor.voucherId`).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `voucherId` | mã voucher | số nguyên lớn | Có | FK → vouchers.id — phần 1 của khoá chính. **Khóa ngoại** → bảng của `Voucher`. |
+| `vendorId` | mã chủ shop | số nguyên lớn | Có | FK → users.id — phần 2 của khoá chính. **Khóa ngoại** → bảng của `User`. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn shop được áp dụng voucher. Hệ thống tự ghi khi tạo dòng. |
+
+<a id="voucherexcludedvendor"></a>
+## 4.4 `VoucherExcludedVendor` — Phạm vi shop của voucher freeship sàn
+
+- **Đọc là:** shop bị loại trừ voucher
+- **Bảng trong CSDL:** `voucher_excluded_vendors`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
+- **Liên kết với bảng khác:**
+  - Mỗi `VoucherExcludedVendor` **trỏ tới** đúng 1 `User` là chủ shop (qua cột `VoucherExcludedVendor.vendorId`).
+  - Mỗi `Voucher` **sở hữu** nhiều (0..n) `VoucherExcludedVendor`; `VoucherExcludedVendor` không tồn tại nếu thiếu `Voucher` (xóa cha thì xóa con) (qua cột `VoucherExcludedVendor.voucherId`).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `voucherId` | mã voucher | số nguyên lớn | Có | FK → vouchers.id — phần 1 của khoá chính. **Khóa ngoại** → bảng của `Voucher`. |
+| `vendorId` | mã chủ shop | số nguyên lớn | Có | FK → users.id — phần 2 của khoá chính. **Khóa ngoại** → bảng của `User`. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn shop bị loại trừ khỏi voucher. Hệ thống tự ghi khi tạo dòng. |
 
 <a id="flashsalecampaign"></a>
 ## 4.5 `FlashSaleCampaign` — Chiến dịch Flash Sale
