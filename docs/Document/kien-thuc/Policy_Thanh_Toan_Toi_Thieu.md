@@ -1,6 +1,6 @@
 # POLICY THANH TOÁN TỐI THIỂU & ĐƠN GIÁ TRỊ NHỎ
 
-**Phiên bản:** 0.2 (chưa hiện thực; bản 0.1 dùng thuật ngữ tiếng Việt)
+**Phiên bản:** 1.0 (đã làm mục 4, 5, 7; mục 6 còn chờ phần hoàn tiền)
 **Ngày:** 2026-12-22
 **Liên quan:** UC-PAY-01, UC-ORD-04, UC-ORD-07, UC-PRO-04, UC-PRO-10, UC-SUP-04 · API_SPEC 6.8, 6.10, 6.12 · `Policy_Voucher_Commission_Escrow_Refund.md`
 
@@ -8,7 +8,7 @@
 
 - VNPay chỉ nhận giao dịch **từ 5.000đ** ([FAQ VNPay](https://sandbox.vnpayment.vn/apis/docs/faqs/)). Mức tối đa không cố định, tùy hạn mức tài khoản của khách tại ngân hàng.
 - BRD và LLD 9.3 có luật "giá trị hàng sau giảm ≥ 1.000đ". Đây là Price Floor (sàn giá) của Genie, không phải mức tối thiểu của VNPay. Hai số phải tách riêng.
-- Mã hiện tại chưa kiểm số nào trong hai số trên: Checkout Session có tổng dưới 5.000đ vẫn được tạo URL VNPay. Khách không trả được, còn đơn giữ hàng tới khi hết 15 phút.
+- Trước đây mã không kiểm số nào trong hai số trên: Checkout Session có tổng dưới 5.000đ vẫn được tạo URL VNPay. Khách không trả được, còn đơn giữ hàng tới khi hết 15 phút.
 
 ## 2. Thuật ngữ
 
@@ -68,7 +68,7 @@ Cắt xong mới phân bổ xuống từng dòng. Luật này chạy sau trần 
 
 | P | VNPay | VietQR | COD |
 |---|---|---|---|
-| P = 0 | Không gọi cổng (mục 5.4) | Không gọi cổng | Không gọi cổng |
+| P = 0 (không xảy ra, mục 5.4) | Khóa | Khóa | Không gọi cổng |
 | 0 < P < 1.000đ | Khóa | Khóa | Được |
 | 1.000đ ≤ P < 5.000đ | **Khóa** | Được | Được |
 | P ≥ 5.000đ | Được | Được | Được |
@@ -82,11 +82,7 @@ Cắt xong mới phân bổ xuống từng dòng. Luật này chạy sau trần 
 
 ### 5.4. Đơn 0đ
 
-Price Floor ở mục 5.1 khiến P = 0 không xảy ra trong luồng thường. Nhánh này chỉ để phòng vệ:
-
-- Không gọi VNPay, không sinh QR.
-- Xác nhận nội bộ trong cùng transaction: giao dịch số tiền 0, `SUCCESS`, đi chung đường xử lý với thanh toán thành công để Escrow (ký quỹ) và Ledger (sổ cái) vẫn cân.
-- Gửi lại cùng `Idempotency-Key` không xác nhận lần hai.
+Giá sản phẩm luôn lớn hơn 0 và Price Floor ở mục 5.1 giữ lại ít nhất `min(1.000đ, G)` tiền hàng, nên P luôn lớn hơn 0. Nếu cấu hình sai khiến P = 0 thì VNPay và VietQR bị khóa vì dưới mức tối thiểu, không có lời gọi cổng nào. Không làm luồng "đơn 0đ" riêng.
 
 ### 5.5. Thanh toán lại, đổi phương thức
 
@@ -102,9 +98,9 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 4. Khi chuyển khoản tay, Ledger ghi Credit (ghi có) `BANK`, không ghi Credit `GATEWAY_CLEARING`.
 5. Tiền mặt phải hoàn bằng 0 (phần trả chỉ gồm Điểm): không tạo lệnh hoàn, chỉ hoàn Điểm và đóng yêu cầu.
 
-## 7. Hợp đồng API đề xuất
+## 7. Hợp đồng API
 
-**6.8 Xem trước** trả thêm:
+**6.8 Xem trước** nhận thêm `coin_limit` (dùng tối đa chừng đó Điểm, trống = theo mức cho phép) và trả thêm khối dưới đây. 6.10, 6.11, 6.12 trả cùng khối này để màn thanh toán lại biết phương thức nào bị khóa:
 
 ```json
 "payment_methods": [
@@ -116,7 +112,7 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 
 `coin_reduction_needed` là `null` khi giảm Điểm không đủ để đạt ngưỡng.
 
-**6.10 Đặt hàng** và **6.12 Thanh toán lại**: phương thức dưới ngưỡng trả lỗi mới, rollback toàn bộ:
+**6.10 Đặt hàng** (cũng nhận `coin_limit`) và **6.12 Thanh toán lại**: phương thức dưới ngưỡng trả lỗi mới, rollback toàn bộ:
 
 ```
 422 GNE-PAY-4221  details { method, amount, min_amount }
@@ -135,16 +131,15 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 
 ## 9. Checklist QA
 
-- [ ] P = 4.999đ khóa VNPay; P = 5.000đ mở VNPay.
-- [ ] Gọi thẳng API 6.10 với VNPay và P = 4.999đ → `422 GNE-PAY-4221`; không có phiên, đơn, giữ hàng; voucher và Điểm không bị trừ.
-- [ ] API 6.12 cũng chặn như trên; giao dịch đang chờ trước đó không bị hủy.
-- [ ] Checkout Session nhiều shop xét tổng, không xét từng Sub-order.
-- [ ] Bật / tắt Điểm hoặc đổi voucher → trạng thái phương thức cập nhật theo.
-- [ ] Price Floor cắt đúng thứ tự Điểm → Platform Voucher → Shop Voucher; tổng phân bổ theo dòng khớp số giảm.
-- [ ] Hàng có giá dưới 1.000đ không bị thu quá giá hàng.
-- [ ] P = 0 không gọi cổng; Ledger cân; gửi lại không xác nhận hai lần.
+- [x] P = 4.999đ khóa VNPay; P = 5.000đ mở VNPay.
+- [x] Gọi thẳng API 6.10 với VNPay và P = 4.999đ → `422 GNE-PAY-4221`; không có phiên, đơn, giữ hàng; voucher và Điểm không bị trừ.
+- [x] API 6.12 cũng chặn như trên; giao dịch đang chờ trước đó không bị hủy.
+- [x] Checkout Session nhiều shop xét tổng, không xét từng Sub-order.
+- [x] Bật / tắt Điểm hoặc đổi voucher → trạng thái phương thức cập nhật theo.
+- [x] Price Floor cắt đúng thứ tự Điểm → Platform Voucher → Shop Voucher; tổng phân bổ theo dòng khớp số giảm.
+- [x] Hàng có giá dưới 1.000đ không bị thu quá giá hàng.
 - [ ] Hoàn VNPay dưới 5.000đ có đường xử lý tới cùng, không hoàn trùng.
-- [ ] Đổi ngưỡng bằng biến môi trường, không sửa mã.
+- [x] Đổi ngưỡng bằng biến môi trường, không sửa mã.
 
 ## 10. Nơi cần sửa khi duyệt policy
 
