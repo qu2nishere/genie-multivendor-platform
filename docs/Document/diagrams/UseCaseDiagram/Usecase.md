@@ -2387,7 +2387,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Quá thời hạn 7 ngày kể từ khi Delivered:* Nút "Trả hàng / Hoàn tiền" bị ẩn, hệ thống hiển thị thông báo: "Đơn hàng đã quá thời hạn 7 ngày bảo vệ khiếu nại".
   - *Shop yêu cầu bổ sung bằng chứng (`AWAITING_EVIDENCE`, UC-SUP-02):* khách nhận thông báo kèm nội dung `evidenceRequestNote`, tải thêm ảnh/video (`refund_evidences.submission_round = 2`) trong 48 giờ → `RefundRequest.submitAdditionalEvidence()` đưa yêu cầu về `REQUESTED` và shop có lại đủ 48 giờ (`shopResponseDueAt`). Quá 48 giờ không nộp → Cron `closeIfEvidenceNotProvided()` đóng yêu cầu (`REJECTED`). Khách cũng có thể bấm "Khiếu nại lên Sàn" nếu cho rằng yêu cầu bổ sung là vô lý (→ `DISPUTED`).
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage; `<<extend>>` Khách hàng xác nhận "Đã nhận hàng thành công" (`UC-ORD-11`) tại điểm mở rộng «Báo hàng có vấn đề» khi {hàng lỗi / thiếu / sai mô tả, còn trong hạn 7 ngày}.
-- **Ràng buộc nghiệp vụ & Kỹ thuật:** Số tiền hoàn không bao giờ vượt quá số tiền thực tế khách đã trả cho các sản phẩm đó (`item_refund_amount <= prorated_price * quantity`).
+- **Ràng buộc nghiệp vụ & Kỹ thuật:** Số tiền hoàn không bao giờ vượt quá số tiền thực tế khách đã trả cho các sản phẩm đó (`item_refund_amount <= prorated_price * quantity`). Không có lý do "đổi ý", nên khách không bao giờ trả ship chiều về. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -2405,6 +2405,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Người bán nhận thông báo, mở chi tiết yêu cầu Trả hàng / Hoàn tiền.
   2. Xem video mở hộp và hình ảnh khách tải lên.
+  2a. Màn hình báo trước **số ship shop phải chịu** nếu đồng ý (chiều về; thêm chiều đi khi trả hết đơn).
   3. Người bán chọn 1 trong 4 hướng giải quyết trong vòng 48 giờ (tính đến `shopResponseDueAt`):
      - **Phương án 0 - Yêu cầu bổ sung bằng chứng (tối đa 1 lần):** Bấm "Yêu cầu bổ sung" và ghi rõ cần gì → `RefundRequest.requestMoreEvidence(note)` → `AWAITING_EVIDENCE`; đồng hồ của shop tạm dừng, khách có 48 giờ để nộp (UC-SUP-01).
      - **Phương án 1 - Đồng ý hoàn tiền ngay, không thu hồi hàng (Chấp nhận lỗi thuộc về shop):** Bấm "Đồng ý hoàn tiền" → `approveByShop(APPROVE_REFUND_ONLY, …)` → `APPROVED`. Hệ thống kích hoạt `UC-SUP-04` hoàn tiền tức thì. Áp dụng cho mọi `requestType` (với `RETURN_AND_REFUND`, shop chủ động miễn gửi trả các món giá trị thấp).
@@ -2416,6 +2417,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
        + *Trường hợp 3b (Khách leo thang hoặc Shop chủ động nhờ Sàn can thiệp):* Chuyển trạng thái `refund_requests.status = 'DISPUTED'` để Chuyên viên sàn tiến hành điều tra độc lập (`UC-SUP-03`). Sau khi phân xử, nếu Sàn bác bỏ yêu cầu của khách thì cập nhật `status = 'REJECTED'` (đóng tranh chấp, giải phóng Escrow cho Shop).
 - **Luồng thay thế / Ngoại lệ:**
   - *Quá 48 giờ người bán không bấm phản hồi:* Hệ thống coi như người bán mặc nhiên đồng ý theo đúng phương án khách đã chọn (Auto-Approval Policy): Cron `RefundDeadlineJob` (15 phút/lần) gọi `RefundRequest.autoApproveIfShopSilent()` → `APPROVED` (khách chọn `REFUND_ONLY`, kích hoạt hoàn tiền `UC-SUP-04` ngay) hoặc `AWAITING_RETURN_SHIPMENT` (khách chọn `RETURN_AND_REFUND`, sinh vận đơn chiều về như Phương án 2); đơn hàng `RETURN_APPROVED`. Bảng đồng bộ trạng thái `RefundRequest` ↔ `Order` ↔ `EscrowLedger`: [ENTITY.md mục 8.1](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền).
+  - *Lý do lỗi hãng vận chuyển (vỡ khi vận chuyển, không nhận được hàng) mà shop đồng ý hoặc im lặng 48 giờ:* chưa hoàn ngay — chuyển `DISPUTED` cho nhân viên sàn xác nhận, vì tiền hoàn do sàn ứng.
 - **Quan hệ Use Case:** được mở rộng bởi `UC-SUP-03` (điểm «Phản hồi của shop»), `UC-SUP-04` (điểm «Phản hồi của shop»).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
@@ -2429,7 +2431,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-CS` CS Specialist (Nhân viên CSKH); `ACT-ADM` Admin
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Trọng tài công tâm độc lập của sàn; xem xét chứng cứ của cả hai bên (Người mua vs Người bán) để đưa ra phán quyết cuối cùng có giá trị cưỡng chế thi hành về mặt tài chính.
-- **Tiền điều kiện:** Yêu cầu hoàn tiền ở trạng thái tranh chấp `DISPUTED` — do khách bấm "Khiếu nại lên Sàn" trong 48 giờ sau khi Shop từ chối (`SHOP_REJECTED`), hoặc do Shop chủ động nhờ Sàn can thiệp. *Shop im lặng quá 48 giờ **không** tạo tranh chấp mà được tự động chấp thuận hoàn tiền (Auto-Approval, UC-SUP-02).*
+- **Tiền điều kiện:** Yêu cầu hoàn tiền ở trạng thái tranh chấp `DISPUTED` — do khách bấm "Khiếu nại lên Sàn" trong 48 giờ sau khi Shop từ chối (`SHOP_REJECTED`), hoặc do Shop chủ động nhờ Sàn can thiệp. *Shop im lặng quá 48 giờ **không** tạo tranh chấp mà được tự động chấp thuận hoàn tiền (Auto-Approval, UC-SUP-02), trừ lý do lỗi hãng vận chuyển thì chuyển sàn xác nhận.*
 - **Hậu điều kiện:** Phán quyết được lưu trữ; thực hiện giải ngân cho shop hoặc hoàn tiền cho khách; ghi log kiểm toán.
 - **Luồng sự kiện chính:**
   1. Chuyên viên CSKH mở màn hình "Phân xử tranh chấp đơn hàng" trên Admin Portal, xem xét chứng cứ và ra quyết định: `approve(staffId, resolution, note)` → `APPROVED` (hoàn ngay, `APPROVE_REFUND_ONLY`) hoặc `AWAITING_RETURN_SHIPMENT` (buộc gửi trả hàng, `APPROVE_WITH_RETURN`); hoặc `reject()` → `REJECTED`. Khi hoàn tiền thành công, chuyển sang `REFUNDED`.
@@ -2441,7 +2443,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - **Trường hợp A - Người mua đúng (Hàng lỗi từ người bán):** Phán quyết hoàn tiền 100% cho người mua. Tiền ký quỹ bị hủy/hoàn trả (`REFUNDED`); số khiếu nại thua của shop hiển thị trong báo cáo shop (`UC-VND-08`).
        + *Hàng giả / hàng nhái được xác minh (lý do "Hàng giả/nhái"):* vẫn hoàn **100%** giá trị phần hàng khiếu nại — không bồi thường vượt giá trị đơn, giữ đúng "khách + shop + sàn = tiền đơn"; đồng thời khóa sản phẩm (`UC-CAT-11`), ghi cảnh báo shop; shop có nhãn Chính hãng (`isMall`) có thể bị gỡ nhãn khi Moderator / Admin xét lại hồ sơ.
      - **Trường hợp B - Người bán đúng (Khách cố tình đánh tráo hoặc làm hỏng):** Phán quyết bác bỏ yêu cầu hoàn tiền. Mở khóa giải ngân số tiền ký quỹ vào ví người bán, gửi thông báo cảnh cáo tài khoản khách hàng.
-     - **Trường hợp C - Lỗi thuộc về Đơn vị vận chuyển (Làm mất/vỡ trên đường):** Bảo hiểm vận chuyển bồi thường: Hoàn tiền cho khách hàng và đền bù tiền hàng cho người bán theo giá trị khai giá.
+     - **Trường hợp C - Lỗi thuộc về Đơn vị vận chuyển (làm mất / vỡ trên đường):** sàn ứng tiền hoàn đủ cho khách rồi đòi hãng (`CARRIER_CLAIM_RECEIVABLE`); shop không có lỗi nên vẫn nhận đủ `netAmount`. Phán quyết của sàn quyết định bên có lỗi, ghi đè lý do khách chọn.
   4. Nhập biên bản kết luận phân xử vào hệ thống và bấm "Thực thi phán quyết".
 - **Quan hệ Use Case:** `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop từ chối và khách khiếu nại lên sàn trong 48 giờ}; được mở rộng bởi `UC-SUP-04` (điểm «Phán quyết»).
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -2461,19 +2463,25 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Hệ thống đọc `Order.paymentMethod` và `EscrowLedger.fundingSource`:
      - **VNPay (`ONLINE_GATEWAY`):** tạo `PaymentRefund` (`PENDING`), gọi API refund VNPay (`vnp_Command = refund`, toàn phần `02` / một phần `03`) với `vnp_TxnRef` gốc; thành công → `PaymentRefund.markSuccess()`, `PaymentTransaction.recordRefund(amount)`.
-     - **Chuyển khoản VietQR (SePay) và COD (`COD_CASH`):** không có API hoàn qua cổng. Staff chuyển khoản từ tài khoản sàn tới số tài khoản người mua cung cấp (nhập trong form yêu cầu hoàn tiền / chat) với nội dung bắt buộc `TRRF{refundRequestId}`; SePay báo **tiền ra** khớp mã và số tiền → hệ thống tự ghi `referenceCode` vào `RefundRequest.resolutionNote` và hoàn tất (không khớp sau 24 giờ → Staff xác nhận tay). Với COD nếu GHN **chưa** chuyển tiền thu hộ (`PENDING_FUNDING`), sàn vẫn hoàn cho khách và trừ vào lần đối soát COD kế tiếp.
+     - **Chuyển khoản VietQR (SePay) và COD (`COD_CASH`):** không có API hoàn qua cổng. Staff chuyển khoản từ tài khoản sàn tới số tài khoản người mua cung cấp (nhập trong form yêu cầu hoàn tiền / chat) với nội dung bắt buộc `TRRF{refundRequestId}`; SePay báo **tiền ra** khớp mã và số tiền → hệ thống tự ghi `referenceCode` vào `RefundRequest.resolutionNote` và hoàn tất (không khớp sau 24 giờ → Staff xác nhận tay). Với COD nếu GHN **chưa** chuyển tiền thu hộ (`PENDING_FUNDING`), lệnh hoàn chờ tới khi đối soát xong mới mở.
   2. Mở transaction:
      - `RefundRequest.markRefunded()`; `Order.markRefunded(refundAmount)` → `REFUNDED` hoặc `PARTIALLY_REFUNDED`.
      - **Hoàn toàn phần:** `EscrowLedger.markRefunded()` → `REFUNDED`.
      - **Hoàn một phần:** `EscrowLedger.applyPartialRefund(refundGross, refundCommission)` giảm `grossAmount` và hoa hồng đúng các dòng bị trả, tính lại `netAmount`; rồi `releaseDisputeHold()` → `HELD` để Cron giải ngân phần còn lại cho shop.
-     - Nếu ký quỹ đã giải ngân trước đó (hiếm — khiếu nại muộn được sàn chấp nhận): `VendorWallet.debit()` thu hồi từ ví shop, ghi `WalletTransaction` `DEBIT_REFUND`.
+     - *Mở rộng DATN:* hoàn sau khi ký quỹ đã giải ngân (trừ ví shop, `DEBIT_REFUND`). Bản TLCN không nhận yêu cầu sau giải ngân.
      - Nhập lại tồn kho cho số lượng hàng đã trả về (`RefundRequestItem`).
      - Ghi `system_logs` `REFUND_PROCESSED`.
   3. Gửi thông báo in-app + email hoàn tiền thành công cho khách (`UC-NOT-01`, `UC-NOT-03`).
   4. Màn **"Trạng thái hoàn tiền Gateway"**: VNPay — mã GD gốc, mã hoàn tiền, "Đồng bộ trạng thái", "Thử lại hoàn tiền" khi lỗi; VietQR & COD — trạng thái **"Chờ chuyển khoản thủ công"**, nhân viên chuyển khoản rồi bấm "Đã chuyển khoản" hoặc webhook SePay (nội dung `TRRF{id}`) tự xác nhận.
   5. Hoàn Điểm đã dùng cho các dòng được hoàn (`ORDER_REFUND`); ghi sổ cái `REFUND` (UC-PAY-06).
+  6. **Ship:** trả hết đơn (tính ở lần cuối nếu trả nhiều lần) thì hoàn cả ship khách đã trả, trả một phần thì không. Bên có lỗi chịu:
+     - *Shop có lỗi:* chiều về theo vận đơn thật, cộng chiều đi (gồm cả phần mã freeship sàn đã trả) khi trả hết. Cộng dồn qua các lần trả, thu một lần khi ký quỹ của đơn đóng: ký quỹ còn lại → ví (`DEBIT_RETURN_SHIPPING`) → nợ `vendor_debts`.
+     - *Hãng có lỗi, giao thất bại:* sàn chịu / ứng trước, shop không bị trừ.
+     - Hủy trước khi giao: chưa phát sinh ship, khách nhận lại 100%.
+     Bảng tính và ví dụ: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11 và 12.
+  7. Phần trả chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu, không tạo lệnh hoàn tiền.
 - **Luồng thay thế / Ngoại lệ:**
-  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại hoặc chuyển khoản tay như đơn COD. Không giải ngân cho shop khi chưa hoàn xong.
+  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại, hoặc đổi sang chuyển khoản tay sau khi hệ thống hỏi `querydr` chắc chắn VNPay chưa hoàn. Không giải ngân cho shop khi chưa hoàn xong.
   - *1b. Số tiền hoàn ≥ `grossAmount`:* xử lý như hoàn toàn phần.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop chấp thuận hoặc im lặng quá 48 giờ}; `<<extend>>` Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) (`UC-SUP-03`) tại điểm mở rộng «Phán quyết» khi {phán quyết có lợi cho người mua}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Tổng hoàn không vượt `PaymentTransaction.refundableAmount()` (VNPay) hoặc `Order.grandTotal` (COD); khách + shop + sàn luôn bằng đúng số tiền gốc của đơn (ví dụ số ở ENTITY.md mục 8.1).
