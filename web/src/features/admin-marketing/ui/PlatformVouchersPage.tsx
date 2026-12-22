@@ -69,8 +69,6 @@ const toValues = (v: PlatformVoucherInput): VoucherValues => ({
   categoryIds: v.categoryIds,
   excludedCategoryIds: v.excludedCategoryIds,
   title: v.title,
-  fundedBy: v.fundedBy,
-  platformSharePercent: v.platformSharePercent,
 });
 
 const toInput = (v: VoucherValues): PlatformVoucherInput => ({
@@ -93,8 +91,6 @@ const toInput = (v: VoucherValues): PlatformVoucherInput => ({
   scope: v.scope === 'CATEGORY' ? 'CATEGORY' : 'ALL',
   categoryIds: v.categoryIds,
   excludedCategoryIds: v.excludedCategoryIds,
-  fundedBy: v.fundedBy,
-  platformSharePercent: v.platformSharePercent,
 });
 
 interface FormTarget {
@@ -233,7 +229,6 @@ export default function PlatformVouchersPage() {
                 <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.cap')}</th>
                 <th className={th}>{t('admin-marketing.vouchers.col.usage')}</th>
                 <th className={th}>{t('admin-marketing.vouchers.col.period')}</th>
-                <th className={th}>{t('admin-marketing.vouchers.col.sponsor')}</th>
                 <th className={th}>{t('admin-marketing.vouchers.col.status')}</th>
                 <th
                   className={cn(
@@ -301,11 +296,6 @@ export default function PlatformVouchersPage() {
                     <td className={cn(td, 'text-muted text-xs')}>
                       {formatDate(v.validFrom, { locale })}
                       <br />→ {formatDate(v.validTo, { locale })}
-                    </td>
-                    <td className={td}>
-                      <Badge variant={v.fundedBy === 'PLATFORM' ? 'primary' : 'neutral'}>
-                        {v.fundedBy === 'PLATFORM' ? 'Genie' : 'Co-sponsor'}
-                      </Badge>
                     </td>
                     <td className={td}>
                       <Badge variant={STATUS[v.status]}>

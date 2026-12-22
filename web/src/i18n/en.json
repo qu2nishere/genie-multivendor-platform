@@ -3025,7 +3025,7 @@
       "gen": "Generate",
       "code_hint": "6–12 characters, UPPERCASE letters and digits only.",
       "kind": "Discount type",
-      "freeship_note": "Free shipping on qualifying orders.",
+      "freeship_note": "Paid by Genie. Shipping fee is reduced up to this amount.",
       "value": "Value",
       "cap": "Maximum discount (₫)",
       "min": "Minimum order (₫)",
@@ -3058,19 +3058,19 @@
         "title": "Enter the campaign name",
         "title_long": "At most 100 characters",
         "scope_platform": "Platform vouchers apply to the whole platform or to categories",
-        "share": "Enter a platform share from 1 to 100%",
-        "past": "Start date can't be in the past"
+        "past": "Start date can't be in the past",
+        "shop_freeship": "Shops cannot create free shipping vouchers. Choose another discount type.",
+        "ship_cap": "Enter a maximum shipping discount of at least 1,000₫"
       },
       "title_new_platform": "Create platform voucher",
       "title": "Voucher campaign name",
       "title_placeholder": "E.g. Mid-month Mega Sale",
-      "sponsor": "Sponsor",
-      "sponsor_platform": "Genie",
-      "sponsor_co": "Co-sponsored with shops",
-      "share": "Platform share (%)",
       "scope_platform": "Whole platform",
       "locked_note": "This voucher is running or already saved by buyers: you can only rename it, extend the end date or raise the quantity or budget.",
-      "locked_error": "Cannot change: {fields}. Duplicate it to create a new voucher."
+      "locked_error": "Cannot change: {fields}. Duplicate it to create a new voucher.",
+      "ship_cap": "Maximum shipping discount (₫)",
+      "shop_ship_hint": "Want to offer free shipping? Set the order amount that ships free in Settings.",
+      "shop_ship_link": "Open Settings"
     },
     "flash": {
       "banner": "{name} — Register your products",
@@ -3111,8 +3111,6 @@
       "product_ids": "Products",
       "excluded_category_ids": "Excluded categories",
       "excluded_product_ids": "Excluded products",
-      "funded_by": "Sponsor",
-      "platform_share_percent": "Platform share",
       "notification_body": "Notification text",
       "status": "Status"
     }
@@ -4277,7 +4275,6 @@
         "cap": "Max. discount",
         "usage": "Usage",
         "period": "Period",
-        "sponsor": "Sponsor",
         "status": "Status",
         "action": "Action"
       },

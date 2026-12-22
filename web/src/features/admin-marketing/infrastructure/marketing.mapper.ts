@@ -30,7 +30,6 @@ export const toVoucher = (d: PlatformVoucherDto): PlatformVoucher => ({
   usagePerUser: d.usage_per_user,
   validFrom: d.valid_from,
   validTo: d.valid_to,
-  fundedBy: d.funded_by,
   status: d.status,
   isCoinReward: d.is_coin_reward ?? false,
 });
@@ -60,8 +59,8 @@ export const toVoucherInputDto = (v: PlatformVoucherInput): PlatformVoucherInput
   scope: v.scope,
   category_ids: v.scope === 'CATEGORY' ? v.categoryIds : [],
   excluded_category_ids: v.excludedCategoryIds,
-  funded_by: v.fundedBy,
-  platform_share_percent: v.fundedBy === 'CO_SPONSOR' ? v.platformSharePercent : null,
+  // Voucher sàn luôn do Genie chịu 100% (policy mục 3)
+  funded_by: 'PLATFORM',
 });
 
 export const toVoucherInput = (d: PlatformVoucherInputDto): PlatformVoucherInput => ({
@@ -79,8 +78,6 @@ export const toVoucherInput = (d: PlatformVoucherInputDto): PlatformVoucherInput
   scope: d.scope,
   categoryIds: d.category_ids,
   excludedCategoryIds: d.excluded_category_ids,
-  fundedBy: d.funded_by,
-  platformSharePercent: d.platform_share_percent,
   lockedFields: d.locked_fields ?? [],
   validFromIso: d.valid_from,
   validToIso: d.valid_to,

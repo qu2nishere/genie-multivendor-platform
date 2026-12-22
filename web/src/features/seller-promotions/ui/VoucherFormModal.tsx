@@ -1,9 +1,9 @@
 // "Tạo / Chỉnh sửa / Nhân bản voucher" (prototype VendorPages.jsx VoucherFormModal) — plan G11.40:
-// react-hook-form + zod; mã (Tự tạo), loại Giảm % / Giảm ₫ / Freeship, giá trị + giảm tối đa, đơn tối thiểu,
+// react-hook-form + zod; mã (Tự tạo), loại Giảm % / Giảm ₫ (Freeship chỉ có ở voucher sàn), giá trị + giảm tối đa, đơn tối thiểu,
 // số lượng, giới hạn / người, ngân sách, thời gian, phạm vi (tất cả / danh mục / sản phẩm + ngoại trừ).
 // `VoucherEditor` là phần form dùng chung: Seller (voucher shop) và Admin (voucher sàn — plan G12.33,
-// prototype admin/Vouchers.jsx PlatformVoucherModal: thêm tên chương trình, nhà tài trợ, tỷ lệ sàn
-// tài trợ; phạm vi chỉ Toàn sàn / Danh mục). Nơi gọi cấp dữ liệu và hàm lưu.
+// prototype admin/Vouchers.jsx PlatformVoucherModal: thêm tên chương trình, loại Freeship
+// có trần bắt buộc; phạm vi chỉ Toàn sàn / Danh mục). Nơi gọi cấp dữ liệu và hàm lưu.
 import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { errorMessage, isApiError } from '@/shared/api/errors';
@@ -35,7 +35,7 @@ const KINDS: [DiscountType, IconName][] = [
   ['FREESHIP', 'truck'],
 ];
 
-/** Giá trị trống của form (voucher shop bỏ qua 3 trường cuối). */
+/** Giá trị trống của form (voucher shop bỏ qua `title`). */
 export const EMPTY_VOUCHER: VoucherValues = {
   code: '',
   discountType: 'PERCENTAGE',
@@ -52,8 +52,6 @@ export const EMPTY_VOUCHER: VoucherValues = {
   productIds: [],
   excludedCategoryIds: [],
   title: '',
-  fundedBy: 'PLATFORM',
-  platformSharePercent: null,
 };
 
 const int = (s: string): number | null => {
@@ -230,7 +228,7 @@ export function VoucherEditor({
         <fieldset className="border-0 p-0 m-0">
           <legend className={labCls}>{t('seller-promotions.form.kind')}</legend>
           <div className="flex gap-2 mt-2 max-sm:flex-col">
-            {KINDS.map(([id, icon]) => {
+            {KINDS.filter(([id]) => platform || id !== 'FREESHIP').map(([id, icon]) => {
               const on = v.discountType === id;
               return (
                 <button
@@ -252,12 +250,33 @@ export function VoucherEditor({
               );
             })}
           </div>
+          {errors.discountType && (
+            <p className="m-0 mt-1.5 text-xs text-red-600" role="alert">
+              {err(errors.discountType.message)}
+            </p>
+          )}
+          {!platform && (
+            <p className="m-0 mt-2 text-[13px] text-muted">
+              {t('seller-promotions.form.shop_ship_hint')}{' '}
+              <a href="/seller/settings" className="text-brand-600 font-semibold">
+                {t('seller-promotions.form.shop_ship_link')}
+              </a>
+            </p>
+          )}
         </fieldset>
         {v.discountType === 'FREESHIP' ? (
-          <div className="flex gap-[9px] items-center bg-mint-50 rounded-md px-[13px] py-[11px] text-sm text-body">
-            <Icon name="truck" size={16} className="text-mint-600" />
-            {t('seller-promotions.form.freeship_note')}
-          </div>
+          <Input
+            label={t('seller-promotions.form.ship_cap')}
+            required
+            inputMode="numeric"
+            iconRight="truck"
+            placeholder="30000"
+            value={v.maxDiscount ?? ''}
+            disabled={lk('maxDiscount')}
+            onChange={(e) => set('maxDiscount', int(e.target.value))}
+            error={err(errors.maxDiscount?.message)}
+            hint={errors.maxDiscount ? undefined : t('seller-promotions.form.freeship_note')}
+          />
         ) : (
           <div className="flex gap-3.5 max-sm:flex-col">
             <div className="flex-1">
@@ -362,34 +381,6 @@ export function VoucherEditor({
             </p>
           )}
         </fieldset>
-        {platform && (
-          <div className="flex gap-3.5 items-end max-sm:flex-col max-sm:items-stretch">
-            <Select<'PLATFORM' | 'CO_SPONSOR'>
-              label={t('seller-promotions.form.sponsor')}
-              className="flex-1"
-              value={v.fundedBy ?? 'PLATFORM'}
-              disabled={lk('fundedBy')}
-              onChange={(x) => set('fundedBy', x)}
-              options={[
-                { value: 'PLATFORM', label: t('seller-promotions.form.sponsor_platform') },
-                { value: 'CO_SPONSOR', label: t('seller-promotions.form.sponsor_co') },
-              ]}
-            />
-            {v.fundedBy === 'CO_SPONSOR' && (
-              <Input
-                label={t('seller-promotions.form.share')}
-                wrapperClassName="flex-1"
-                inputMode="numeric"
-                iconRight="percent"
-                placeholder="50"
-                value={v.platformSharePercent ?? ''}
-                disabled={lk('platformSharePercent')}
-                onChange={(e) => set('platformSharePercent', int(e.target.value.slice(0, 3)))}
-                error={err(errors.platformSharePercent?.message)}
-              />
-            )}
-          </div>
-        )}
         <fieldset className="border-0 p-0 m-0">
           <legend className={labCls}>{t('seller-promotions.form.scope')}</legend>
           {!categories ? (
@@ -502,17 +493,22 @@ export function VoucherFormModal({
   if (target.id !== null && !q.data) return null;
   const editing = target.id !== null && !target.duplicate;
   const base = q.data ? toValues(q.data) : EMPTY_VOUCHER;
+  // Nhân bản mã freeship cũ của shop (không còn được tạo) → đổi về giảm %
+  const copy: VoucherValues =
+    base.discountType === 'FREESHIP'
+      ? { ...base, code: '', discountType: 'PERCENTAGE', maxDiscount: null }
+      : { ...base, code: '' };
   return (
     <VoucherEditor
       mode="shop"
       editing={editing}
-      initial={target.duplicate ? { ...base, code: '' } : base}
+      initial={target.duplicate ? copy : base}
       categories={targets.data?.categories}
       products={targets.data?.products}
       saving={save.isPending}
       lockedFields={editing ? (q.data?.lockedFields ?? []) : []}
       onSave={(vals) => {
-        const { title: _t, fundedBy: _f, platformSharePercent: _p, ...input } = vals;
+        const { title: _t, ...input } = vals;
         // sửa: giữ mốc giờ gốc khi ngày không đổi (form chỉ có ngày)
         const times = editing
           ? { validFromIso: q.data?.validFromIso, validToIso: q.data?.validToIso }

@@ -1,4 +1,5 @@
 // Khuyến mãi của shop (API_SPEC 10.7; prototype VendorPages.jsx Promo, VoucherFormModal).
+/** `FREESHIP` chỉ còn ở voucher sàn và mã cũ của shop (đọc được, không tạo mới). */
 export type DiscountType = 'PERCENTAGE' | 'FIXED' | 'FREESHIP';
 export type VoucherStatus = 'ACTIVE' | 'SCHEDULED' | 'ENDED' | 'DISABLED';
 export type VoucherScope = 'ALL' | 'CATEGORY' | 'PRODUCT';
