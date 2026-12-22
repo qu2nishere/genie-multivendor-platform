@@ -90,15 +90,15 @@ class ShippingFeeQuoterTest {
     }
 
     @Test
-    void freeshipThresholdOrSellerPaysMakesCustomerFeeZero() {
+    void shopFreeshipThresholdAndSellerPaysAreDisabled() {
         when(configs.findByVendorId(5L)).thenReturn(Optional.of(
                 VendorShippingConfig.builder().vendorId(5L).freeshipThreshold(new BigDecimal("299000")).build()));
         ShippingQuote reached = quoter(null).quote(parcel(1, null, 299_000, false));
-        assertThat(reached.freeByShop()).isTrue();
-        assertThat(reached.customerFee()).isZero();
+        assertThat(reached.freeByShop()).isFalse();
+        assertThat(reached.freeShipThreshold()).isNull();
+        assertThat(reached.customerFee()).isEqualTo(30_000);
         assertThat(reached.carrierFee()).isEqualTo(30_000);
-        assertThat(quoter(null).quote(parcel(1, null, 298_999, false)).freeByShop()).isFalse();
-        assertThat(quoter(null).quote(parcel(1, null, 1_000, true)).customerFee()).isZero();
+        assertThat(quoter(null).quote(parcel(1, null, 1_000, true)).customerFee()).isEqualTo(30_000);
     }
 
     @Test
@@ -142,7 +142,7 @@ class ShippingFeeQuoterTest {
     }
 
     @Test
-    void mixedParcelChargesCustomerOnlyForBuyerPortionAndKeepsFullCarrierFee() {
+    void mixedParcelChargesFullCarrierFeeWhenShopFreeshipIsDisabled() {
         when(ghn.fee(any())).thenAnswer(inv -> {
             Parcel p = inv.getArgument(0);
             return p.weightGrams() > 1000 ? 33_590L : 22_001L;
@@ -152,7 +152,7 @@ class ShippingFeeQuoterTest {
                 new Parcel.BuyerPortion(500, null, null, null, 279_000));
         ShippingQuote q = quoter(ghn).quote(mixed);
         assertThat(q.carrierFee()).isEqualTo(33_590);
-        assertThat(q.customerFee()).isEqualTo(22_001);
+        assertThat(q.customerFee()).isEqualTo(33_590);
         assertThat(q.freeByShop()).isFalse();
         assertThat(q.estimated()).isFalse();
     }

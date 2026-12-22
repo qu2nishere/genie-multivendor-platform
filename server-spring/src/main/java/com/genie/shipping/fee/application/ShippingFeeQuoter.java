@@ -4,7 +4,6 @@ import com.genie.common.cache.JsonCache;
 import com.genie.shipping.shipment.domain.CarrierType;
 import com.genie.shipping.shipment.domain.VendorShippingConfig;
 import com.genie.shipping.shipment.domain.VendorShippingConfigRepository;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,7 +14,6 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -61,9 +59,10 @@ public class ShippingFeeQuoter {
     public ShippingQuote quote(Parcel p, String requestedCarrier) {
         VendorShippingConfig cfg = configs.findByVendorId(p.vendorUserId())
                 .orElseGet(() -> VendorShippingConfig.builder().build());
-        Long threshold = p.allSellerPays() ? Long.valueOf(0L) : threshold(cfg);
-        boolean freeByShop = threshold != null && p.subtotal() >= threshold;
-        Parcel buyerOnly = freeByShop ? null : p.forBuyerOnly();
+        // Tạm tắt freeship từ phía shop (ngưỡng freeship shop & sản phẩm shop trả ship — để dành làm phần mở rộng
+        // sau này); toàn bộ ưu đãi miễn phí vận chuyển hiện đi qua voucher FREESHIP của sàn.
+        Long threshold = null;
+        boolean freeByShop = false;
 
         List<CarrierType> enabled = enabledCarriers(cfg);
         List<Candidate> candidates = new ArrayList<>();
@@ -76,21 +75,8 @@ public class ShippingFeeQuoter {
                 }
                 continue;
             }
-            long customerFee;
+            long customerFee = fee.amount();
             boolean estimated = fee.estimated();
-            if (freeByShop) {
-                customerFee = 0L;
-            } else if (buyerOnly != null) {
-                Fee buyerFee = carrierFee(buyerOnly, carrier);
-                if (!buyerFee.unavailable()) {
-                    customerFee = Math.min(buyerFee.amount(), fee.amount());
-                    estimated = estimated || buyerFee.estimated();
-                } else {
-                    customerFee = fee.amount();
-                }
-            } else {
-                customerFee = fee.amount();
-            }
             candidates.add(new Candidate(carrier, fee.amount(), customerFee, estimatedDays(carrier), estimated));
         }
 
@@ -215,13 +201,6 @@ public class ShippingFeeQuoter {
             log.warn("GHTK tính phí lỗi cho shop {} → dùng bảng phí dự phòng: {}", p.vendorUserId(), e.getMessage());
             return new Fee(flat, true, false);
         }
-    }
-
-    /** Ngưỡng freeship của shop (VND, làm tròn lên); không bật / ≤ 0 → NULL. */
-    private static Long threshold(VendorShippingConfig cfg) {
-        Optional<BigDecimal> t = Optional.ofNullable(cfg.getFreeshipThreshold());
-        return t.filter(v -> v.signum() > 0).map(v -> v.setScale(0, java.math.RoundingMode.CEILING).longValueExact())
-                .orElse(null);
     }
 
     /** Khóa cache = SHA-256 các tham số ảnh hưởng tới phí (không đưa tên / SĐT / địa chỉ người nhận vào khóa). */

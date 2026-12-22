@@ -95,14 +95,15 @@ class ShopSettingsIT extends KycTestSupport {
                 + "\"JNT_EXPRESS\":false,\"GENIE_EXPRESS\":false},\"free_shipping_enabled\":true,\"free_shipping_threshold\":99000}}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.shipping.carriers.VIETTEL_POST").value(true))
-                .andExpect(jsonPath("$.data.shipping.free_shipping_threshold").value(99000));
+                .andExpect(jsonPath("$.data.shipping.free_shipping_enabled").value(false))
+                .andExpect(jsonPath("$.data.shipping.free_shipping_threshold").isEmpty());
         patchSettings(t, "{\"auto_reply\":{\"enabled\":true,\"greeting\":\" \",\"away_message\":null}}")
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("GNE-VND-4222"));
         // chỉ gửi pre_order_enabled → các khối khác giữ nguyên
         patchSettings(t, "{\"pre_order_enabled\":true}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.pre_order_enabled").value(true))
-                .andExpect(jsonPath("$.data.shipping.free_shipping_threshold").value(99000))
+                .andExpect(jsonPath("$.data.shipping.free_shipping_enabled").value(false))
                 .andExpect(jsonPath("$.data.shipping.carriers.GHTK").value(false));
     }
 

@@ -1,5 +1,6 @@
 package com.genie.catalog.product.application;
 
+import com.genie.catalog.search.application.ProductSearchSqlBuilder;
 import com.genie.catalog.search.domain.SlugUtil;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -26,7 +27,8 @@ public class ProductCardAssembler {
     static final String SQL = """
             SELECT p.id, p.name, p.base_price, p.sold, p.rating, p.is_pre_order,
                    vp.id AS shop_id, vp.shop_name, vp.is_mall,
-                   (vsc.freeship_threshold IS NOT NULL) AS free_ship,
+                   (""" + ProductSearchSqlBuilder.PLATFORM_FREESHIP_EXISTS + """
+                   ) AS free_ship,
                    (vp.vacation_starts_at IS NOT NULL AND vp.vacation_starts_at <= :now
                         AND (vp.vacation_ends_at IS NULL OR vp.vacation_ends_at > :now)) AS on_vacation,
                    (SELECT MIN(v.price) FROM product_variants v
@@ -42,7 +44,6 @@ public class ProductCardAssembler {
                     WHERE fi.product_id = p.id AND fi.status = 'APPROVED' AND fc.status = 'ACTIVE'
                       AND fc.starts_at <= :now AND fc.ends_at > :now) fs ON TRUE
               JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
-              LEFT JOIN vendor_shipping_config vsc ON vsc.vendor_id = p.vendor_id
              WHERE p.id IN (:ids)
             """;
 

@@ -23,6 +23,7 @@ class FacetIT extends CatalogITSupport {
         long cheapGood = data.product(mallHcm).name("A " + w).rating(4.6).sku(100_000, 5).create();
         long pricey = data.product(mallHcm).name("B " + w).rating(4.9).sku(900_000, 5).create();
         long lowRated = data.product(plainHn).name("C " + w).rating(3.0).sku(150_000, 5).create();
+        data.voucher(null, now()).type("FREESHIP").products(cheapGood, pricey).create();
 
         assertThat(ids(call(URL, "q", w, "price_min", "90000", "price_max", "200000"))).containsExactlyInAnyOrder(cheapGood, lowRated);
         assertThat(ids(call(URL, "q", w, "rating_min", "4"))).containsExactlyInAnyOrder(cheapGood, pricey);
