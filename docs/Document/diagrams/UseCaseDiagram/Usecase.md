@@ -2002,7 +2002,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. **Tầng 3 — Freeship** (tối đa 1 mã của sàn): bỏ qua shop đã tự miễn ship (kể cả khi xét đơn tối thiểu, không mất lượt) và shop ngoài phạm vi; một món hợp lệ thì giảm ship cả kiện; chia theo phí ship từng shop, không vượt mức giảm tối đa.
   7. **Sau cùng — Điểm** (UC-PRO-10): tối đa 50% tiền hàng còn lại sau 3 tầng, 1 Điểm = 1₫.
   8. Hệ thống tự gợi ý bộ mã cho tổng giảm lớn nhất **tính cả ship** (bằng nhau thì chọn bộ ít mã hơn; thử các tổ hợp hợp lệ, mỗi tầng ≤ 5 ứng viên); khách đổi tay được.
-  8. Hiển thị bảng chi tiết: tổng tiền hàng, phí ship, giảm Shop / Sàn / Freeship / Điểm, "Voucher Sàn phân bổ" theo shop, tổng thanh toán.
+  9. Hiển thị bảng chi tiết: tổng tiền hàng, phí ship, giảm Shop / Sàn / Freeship / Điểm, "Voucher Sàn phân bổ" theo shop, tổng thanh toán.
 - **Luồng thay thế / Ngoại lệ:**
   - *Mã hết lượt / hết ngân sách / hết hạn lúc bấm Đặt hàng:* báo "Mã voucher không còn hiệu lực", tính lại không có mã đó (khóa lạc quan `Voucher.version`).
   - *Mã không đủ điều kiện:* hiển thị lý do ("Chưa đạt giá trị tối thiểu …", "Giỏ hàng chưa có sản phẩm phù hợp").
