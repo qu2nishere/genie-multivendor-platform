@@ -127,12 +127,12 @@ Chỉ cộng tiền các **Eligible Item**, không lấy cả đơn. Shop Vouche
 
 | Giới hạn | Luật |
 |---|---|
-| Shop Voucher + Platform Voucher | Tối đa **85%** Subtotal của từng dòng. Vượt thì cắt Platform Voucher trước. Shop Voucher một mình cũng không được vượt 85% **[Chưa làm phần này]** |
-| Tiền hàng còn lại sau voucher và Điểm | Ít nhất 1.000đ mỗi Checkout Session, hoặc bằng tiền hàng nếu hàng rẻ hơn 1.000đ **[Chưa làm]** |
+| Shop Voucher + Platform Voucher | Tối đa **85%** Subtotal của từng dòng. Vượt thì cắt Platform Voucher trước. Shop Voucher một mình cũng không được vượt 85% |
+| Tiền hàng còn lại sau voucher và Điểm | Ít nhất 1.000đ mỗi Checkout Session, hoặc bằng tiền hàng nếu hàng rẻ hơn 1.000đ. Vượt thì cắt Điểm trước, rồi Platform Voucher, rồi Shop Voucher |
 
 ### 4.6. Tự chọn mã
 
-Khách tự chọn thì theo lựa chọn của khách. Khách để hệ thống chọn thì lấy bộ mã có **tổng giảm lớn nhất**, tính cả ship. **[Chưa làm đủ]** Hiện hệ thống chọn Shop Voucher trước nên có thể bỏ sót bộ tốt hơn (xem bài D3).
+Khách tự chọn thì theo lựa chọn của khách. Khách để hệ thống chọn thì lấy bộ mã có **tổng giảm lớn nhất**, tính cả ship (xem bài D3). Bằng nhau thì chọn bộ dùng ít mã hơn.
 
 ## 5. Shipping Fee (phí ship) và Freeship
 
@@ -164,7 +164,7 @@ Thứ tự kiểm tra:
 
 1. Mã còn hạn, còn lượt, còn ngân sách.
 2. Shop nằm trong phạm vi. Shop vừa được chọn vừa bị loại thì bị loại.
-3. Shop đã tự miễn ship thì bỏ qua shop đó, kể cả tiền hàng của shop đó khi xét Min Order Value. **[Chưa làm phần Min Order Value]**
+3. Shop đã tự miễn ship thì bỏ qua shop đó, kể cả tiền hàng của shop đó khi xét Min Order Value.
 4. Shop có ít nhất một món thuộc danh mục hợp lệ.
 5. Tổng tiền Eligible Item, sau Shop Voucher và Platform Voucher, đạt Min Order Value.
 6. Giảm trên phí ship **cả kiện** của các shop đạt điều kiện, chia theo phí ship từng shop.
@@ -519,14 +519,14 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | # | Việc | Mục |
 |---|---|---|
 | 1 | Khóa VNPay dưới 5.000đ | 6 |
-| 2 | Trần 85% cho cả Shop Voucher; tiền hàng còn lại ít nhất 1.000đ | 4.5 |
+| 2 | ✅ Trần 85% cho cả Shop Voucher; tiền hàng còn lại ít nhất 1.000đ | 4.5 |
 | 3 | ✅ Đã bỏ voucher Co-sponsor | 3 |
 | 4 | ✅ Đã cấm voucher freeship của shop; mã cũ bị tắt | 5.2 |
 | 5 | ✅ Đã bắt buộc Max Discount cho Freeship Voucher | 5.3 |
-| 6 | Không cộng hàng của shop đã tự miễn ship vào Min Order Value freeship | 5.3 |
+| 6 | ✅ Không cộng hàng của shop đã tự miễn ship vào Min Order Value freeship | 5.3 |
 | 7 | Hủy trước khi giao: xóa khoản Shipping Payable. Hiện sổ vẫn ghi như đã giao, sàn bị ghi lỗ phí ship | 10.3 |
 | 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. Ghi sổ phần ship vượt mức shop chịu | 5.2, 11.4 |
-| 9 | Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
+| 9 | ✅ Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
 | 10 | Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
 | 11 | ✅ Đã khôi phục Freeship Threshold và Seller-paid Shipping (PR #154 từng tạm tắt) | 5.2 |
 | 12 | ✅ Nhãn và bộ lọc Freeship tính cả shop tự miễn ship | 5.2 |
