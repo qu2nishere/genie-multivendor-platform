@@ -14,6 +14,8 @@
 > 🔁 **Quy tắc tương thích để mở rộng:** tên entity, tên bảng, tên cột và tên enum của bản MVP **trùng 100%** với bản đầy đủ. Các cột / bảng / giá trị enum bị cắt
 > được liệt kê trong `TLCN/BAO_CAO_PHAM_VI_MVP.md`. Khi mở rộng chỉ cần **thêm** bảng / cột / giá trị enum bằng migration Flyway mới — không phải đổi tên hay chuyển dữ liệu.
 
+> 📝 **TLCN v1.5 (2026-12-22) — theo policy tiền 2.2** (`kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md`): bỏ đồng tài trợ và voucher freeship của shop (`V38`). Enum `CO_SPONSOR` và cột `platform_share_percent` giữ tên để đọc dữ liệu cũ.
+
 > 📝 **TLCN v1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform`:** 65 entity + `V1…V12` đã sinh 1-1 từ tài liệu này; AUTH bổ sung bằng `V14__auth_additions.sql` (không đổi tên bảng / cột / enum cũ): `User.deletionRequestedAt`, `RefreshToken.familyId` + `lastUsedAt`, 8 giá trị `AuditAction`, 5 index (mục 13.1), `User.anonymize()` xóa cả `oauthProvider`, thêm phương thức nghiệp vụ AUTH (mục 1.1, 1.7). Kho tệp **MinIO → Silo** (fork cộng đồng của MinIO, cùng API S3 — ADR 0009 trong repo).
 
 > 📝 **TLCN v1.3 (2026-11-08) — đồng bộ với `document/API_SPEC.md`:** thêm `Address.label`, `VendorProfile.isFavorite`, `Category.description`, `FlashSaleItem.status`, `ProductReview.isAnonymous`, `PlatformNotification.sendAt` + `recipientUserIdsJson`, `Message.orderId`; thêm entity `CodRemittance` (bảng `cod_remittances`, mục 6.8) và 3 enum `AddressLabel`, `FlashSaleItemStatus`, `CodRemittanceStatus`. Tổng: 65 entity, 55 enum, 101 quan hệ, 202 phương thức, 744 thuộc tính.
@@ -2742,7 +2744,7 @@ public class Voucher {
     private FundingParty sponsorType;         // Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop)
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal platformSharePercent;  // NULLABLE — Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu
+    private BigDecimal platformSharePercent;  // KHÔNG DÙNG NỮA (policy mục 3: sàn chịu 100%) — chỉ còn ở dữ liệu cũ, cột giữ theo NFR-12
 
     // ===== Phạm vi áp dụng (scope = CATEGORY / PRODUCT) và danh sách loại trừ =====
     @OneToMany
@@ -2819,18 +2821,17 @@ public class Voucher {
         return v;
     }
 
-    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn hoặc đồng tài trợ (D7) — UC-PRO-02 */
-    public static Voucher createPlatform(VoucherTerms t, FundingParty sponsor, BigDecimal platformSharePercent) {
+    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn chịu 100% — UC-PRO-02 */
+    public static Voucher createPlatform(VoucherTerms t) {
         boolean freeship = t.discountType() == DiscountType.FREESHIP;
         Voucher v = fromTerms(t, freeship ? VoucherType.FREESHIP : VoucherType.PLATFORM, freeship ? 3 : 2);
-        v.sponsorType = sponsor;
-        v.platformSharePercent = sponsor == FundingParty.CO_SPONSOR ? platformSharePercent : null;
+        v.sponsorType = FundingParty.PLATFORM;
         v.validateConfig();
         return v;
     }
 
     private static Voucher fromTerms(VoucherTerms t, VoucherType type, int priority) {
-        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = hỗ trợ toàn bộ phí ship) — D8
+        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = dữ liệu cũ không có trần) — D8
         BigDecimal value = t.discountType() == DiscountType.FREESHIP
                 ? (t.maxDiscountCap() == null ? BigDecimal.ZERO : t.maxDiscountCap()) : t.discountValue();
         return Voucher.builder().code(t.code()).title(t.title()).scope(t.scope()).type(type)
@@ -2916,20 +2917,18 @@ public class Voucher {
 
     /**
      * Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn tài trợ
-     * hoặc đồng tài trợ ({@code platformSharePercent} 1–99) — UC-PRO-01, UC-PRO-02 (plan 2026-11-26 voucher D7)
+     * 100%. Shop không có voucher freeship; voucher freeship của sàn phải có trần — UC-PRO-01, UC-PRO-02 (policy 3, 5.2, 5.3)
      */
     public void validateConfig() {
         if (this.type == VoucherType.SHOP && (this.vendorId == null || this.sponsorType != FundingParty.VENDOR))
             throw new IllegalArgumentException("Voucher SHOP phải có vendorId và sponsorType = VENDOR");
-        if (this.type != VoucherType.SHOP) {
-            if (this.vendorId != null || this.sponsorType == FundingParty.VENDOR)
-                throw new IllegalArgumentException("Voucher sàn không gắn shop và sponsorType ∈ PLATFORM, CO_SPONSOR");
-            boolean co = this.sponsorType == FundingParty.CO_SPONSOR;
-            boolean shareOk = this.platformSharePercent != null && this.platformSharePercent.compareTo(BigDecimal.ONE) >= 0
-                    && this.platformSharePercent.compareTo(BigDecimal.valueOf(99)) <= 0;
-            if (co != shareOk || (!co && this.platformSharePercent != null))
-                throw new IllegalArgumentException("platformSharePercent 1–99 chỉ dùng khi CO_SPONSOR");
-        }
+        if (this.type == VoucherType.SHOP && this.discountType == DiscountType.FREESHIP)
+            throw new IllegalArgumentException("Shop không tạo voucher freeship");
+        if (this.type == VoucherType.FREESHIP && (this.maxDiscountCap == null || this.maxDiscountCap.signum() <= 0))
+            throw new IllegalArgumentException("Voucher freeship phải có mức giảm tối đa");
+        if (this.type != VoucherType.SHOP && (this.vendorId != null || this.sponsorType != FundingParty.PLATFORM
+                || this.platformSharePercent != null))
+            throw new IllegalArgumentException("Voucher sàn không gắn shop và do sàn chịu 100%");
         if (!this.validTo.isAfter(this.validFrom)) throw new IllegalArgumentException("validTo phải sau validFrom");
     }
 }
@@ -8269,13 +8268,13 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ status(now): VoucherStatus` | Trạng thái quản lý `ACTIVE / SCHEDULED / ENDED / DISABLED` suy từ cột (hết ngân sách → `ENDED`) | UC-PRO-01, UC-PRO-02 |
 |  | `+ budgetExhausted(): boolean` | `totalDiscountUsed ≥ budget` | UC-PRO-02 |
 |  | `+ createShop(vendorUserId, terms): Voucher` | Voucher shop: `type = SHOP`, shop tài trợ, ưu tiên 1 | UC-PRO-01 |
-|  | `+ createPlatform(terms, sponsor, share): Voucher` | Voucher sàn `PLATFORM` (ưu tiên 2) hoặc `FREESHIP` (ưu tiên 3); sàn / đồng tài trợ | UC-PRO-02 |
+|  | `+ createPlatform(terms): Voucher` | Voucher sàn `PLATFORM` (ưu tiên 2) hoặc `FREESHIP` (ưu tiên 3); sàn chịu 100% | UC-PRO-02 |
 |  | `+ fullyEditable(hasSavers, now): boolean` | Sửa mọi trường khi `SCHEDULED` và chưa ai lưu vào Kho | UC-PRO-01, UC-PRO-02 |
 |  | `+ lockedChanges(draft, hasSavers, now): List<String>` | Trường bị khóa khi sửa voucher đang chạy (chỉ được đổi tiêu đề, kéo dài hạn, tăng lượt / ngân sách) | UC-PRO-01, UC-PRO-02 |
 |  | `+ applyEdit(draft, full): void` | Chép bản nháp đã kiểm (đủ trường hoặc chỉ trường được phép) | UC-PRO-01, UC-PRO-02 |
 |  | `+ disable(): void` | Tắt một chiều (tắt bản sắp diễn ra = huỷ lịch) | UC-PRO-01, UC-PRO-02 |
 |  | `+ isDeletable(hasUsages, now): boolean` | Xóa vĩnh viễn khi đã kết thúc / đã tắt và chưa có lượt dùng | UC-PRO-02 |
-|  | `+ validateConfig(): void` | Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn tài trợ hoặc đồng tài trợ (`platformSharePercent` 1–99) | UC-PRO-01, UC-PRO-02 |
+|  | `+ validateConfig(): void` | Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn chịu 100%; shop không có voucher freeship, voucher freeship phải có trần | UC-PRO-01, UC-PRO-02 |
 | `VoucherCategory` | `+ matches(categoryId: Long): boolean` | Phạm vi áp dụng của voucher | UC-PRO-01 |
 | `VoucherExcludedCategory` | `+ matches(categoryId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |
 | `VoucherExcludedProduct` | `+ matches(productId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |

@@ -784,8 +784,8 @@
 | `budget` | ngân sách | số tiền (DECIMAL, không làm tròn sai) | Không | Trần NGÂN SÁCH tính bằng tiền cho cả chiến dịch. |
 | `totalDiscountUsed` | tổng tiền đã giảm | số tiền (DECIMAL, không làm tròn sai) | Có | Tổng số tiền đã giảm tích luỹ — đối chiếu với budget. Mặc định: `BigDecimal.ZERO`. |
 | `notificationBody` | nội dung thông báo kèm voucher | văn bản dài | Không | Nội dung thông báo đẩy khi tung mã mới. |
-| `sponsorType` | bên tài trợ | danh sách cố định `FundingParty` | Có | Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (sàn và shop cùng chịu). |
-| `platformSharePercent` | phần trăm sàn chịu | số tiền (DECIMAL, không làm tròn sai) | Không | Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu. |
+| `sponsorType` | bên tài trợ | danh sách cố định `FundingParty` | Có | Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (không dùng nữa). |
+| `platformSharePercent` | phần trăm sàn chịu | số tiền (DECIMAL, không làm tròn sai) | Không | Không dùng nữa (sàn chịu 100% voucher sàn); giữ cột để đọc dữ liệu cũ. |
 | `categories` | các danh mục | danh sách `VoucherCategory` (quan hệ) | Không | Danh mục ĐƯỢC áp dụng. |
 | `products` | các sản phẩm | danh sách `VoucherProduct` (quan hệ) | Không | Sản phẩm ĐƯỢC áp dụng. |
 | `excludedCategories` | các danh mục bị loại trừ | danh sách `VoucherExcludedCategory` (quan hệ) | Không | Danh mục BỊ LOẠI TRỪ. |
@@ -1133,7 +1133,7 @@
 | `voucherCodeSnapshot` | mã voucher chụp lại | chuỗi ≤ 50 ký tự | Không | Mã voucher CHỤP LẠI, phòng khi voucher bị xoá. |
 | `discountAmount` | số tiền giảm | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền mã này đã giảm. |
 | `voucherType` | loại voucher | danh sách cố định `VoucherType` | Không | PLATFORM / SHOP / FREESHIP / PAYMENT. NULL = dòng giảm giá từ Điểm (xem Order.coinDiscountAmount). Giá trị: `SHOP` (shop), `PLATFORM` (sàn), `FREESHIP` (miễn phí vận chuyển). |
-| `fundedBy` | bên chịu tiền giảm | danh sách cố định `FundingParty` | Không | AI TRẢ TIỀN: PLATFORM hay VENDOR (enum, cùng enum với Voucher.sponsorType). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (sàn và shop cùng chịu). |
+| `fundedBy` | bên chịu tiền giảm | danh sách cố định `FundingParty` | Không | AI TRẢ TIỀN: PLATFORM hay VENDOR (enum, cùng enum với Voucher.sponsorType). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (không dùng nữa). |
 
 <a id="stockreservation"></a>
 ## 5.5 `StockReservation` — Giữ chỗ tồn kho
@@ -2017,7 +2017,7 @@ Dùng ở: Voucher.discountType
 
 ### `FundingParty` — bên nguồn tiền
 
-Dùng ở: Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+Dùng ở: Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa)
 
 | Giá trị | Nghĩa |
 |---|---|
