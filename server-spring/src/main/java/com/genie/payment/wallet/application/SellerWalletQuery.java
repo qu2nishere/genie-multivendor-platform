@@ -69,7 +69,7 @@ public class SellerWalletQuery {
     public record Revenue(long value, long previous) {
     }
 
-    public record CommissionExample(long gross, BigDecimal commissionRate, long commission, long net) {
+    public record CommissionExample(long gross, BigDecimal commissionRate, long commission, long shipping, long net) {
     }
 
     public record PayoutAccountView(String bankName, String accountHolder, String accountNumberMasked, boolean isVerified) {
@@ -91,25 +91,27 @@ public class SellerWalletQuery {
         long[] escrow = jdbc.queryForObject("""
                 SELECT coalesce(sum(net_amount) FILTER (WHERE status IN ('HELD', 'FROZEN', 'DISPUTED')), 0) AS held,
                        coalesce(sum(net_amount) FILTER (WHERE status = 'PENDING_FUNDING'), 0) AS cod,
-                       coalesce(sum(gross_amount - refunded_amount) FILTER (WHERE status <> 'REFUNDED'
+                       coalesce(sum(gross_amount) FILTER (WHERE status <> 'REFUNDED'
                            AND created_at >= :d30 AND created_at < :now), 0) AS rev,
-                       coalesce(sum(gross_amount - refunded_amount) FILTER (WHERE status <> 'REFUNDED'
+                       coalesce(sum(gross_amount) FILTER (WHERE status <> 'REFUNDED'
                            AND created_at >= :d60 AND created_at < :d30), 0) AS prev
                 FROM escrow_ledgers WHERE vendor_id = :v""", p, (rs, n) -> new long[] {
                 money(rs.getBigDecimal("held")), money(rs.getBigDecimal("cod")), money(rs.getBigDecimal("rev")),
                 money(rs.getBigDecimal("prev"))});
         CommissionExample example = jdbc.query("""
-                SELECT gross_amount, commission_fee, net_amount FROM escrow_ledgers
+                SELECT gross_amount, commission_fee, net_amount, shop_shipping_subsidy + return_shipping_charge AS shipping
+                FROM escrow_ledgers
                 WHERE vendor_id = :v AND gross_amount > 0
                   AND NOT (status = 'REFUNDED' AND gateway_funded_amount + cod_funded_amount = 0)
                 ORDER BY created_at DESC, id DESC LIMIT 1""", p, rs -> {
             if (!rs.next()) {
-                return new CommissionExample(0, defaultRatePercent(), 0, 0);
+                return new CommissionExample(0, defaultRatePercent(), 0, 0, 0);
             }
             BigDecimal gross = rs.getBigDecimal(1);
             BigDecimal commission = rs.getBigDecimal(2);
             BigDecimal rate = commission.multiply(BigDecimal.valueOf(100)).divide(gross, 1, RoundingMode.HALF_UP);
-            return new CommissionExample(money(gross), rate, money(commission), money(rs.getBigDecimal(3)));
+            return new CommissionExample(money(gross), rate, money(commission), money(rs.getBigDecimal(4)),
+                    money(rs.getBigDecimal(3)));
         });
         BigDecimal debt = jdbc.queryForObject("SELECT coalesce(sum(remaining), 0) FROM vendor_debts WHERE vendor_id = :v "
                 + "AND status = 'OPEN'", p, BigDecimal.class);
