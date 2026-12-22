@@ -107,26 +107,33 @@ Authorization: Bearer {{fo}}
 GET {{base}}/admin/vouchers
 Authorization: Bearer {{mod}}
 
-### 16. ĐÚNG — tạo voucher sàn đồng tài trợ (60% sàn) có ngân sách → 201, nhật ký VOUCHER_CREATED
+### 16. ĐÚNG — tạo voucher sàn (Genie chịu 100%) có ngân sách → 201, nhật ký VOUCHER_CREATED
 POST {{base}}/admin/vouchers
 Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Siêu Sale Giữa Tháng", "code": "GENIE15DEC", "discount_type": "PERCENTAGE", "discount_value": 15, "max_discount": 100000,
   "min_order_value": 500000, "usage_limit": 10000, "usage_per_user": 1, "budget": 500000000,
-  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL",
-  "funded_by": "CO_SPONSOR", "platform_share_percent": 60 }
+  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL" }
 
 @pv = <data.id bước 16>
 
-### 17. SAI — CO_SPONSOR thiếu platform_share_percent → 422 (errors[0].field = platform_share_percent)
+### 17. SAI — đồng tài trợ không còn được nhận → 422 (errors[0].field = funded_by)
 POST {{base}}/admin/vouchers
 Authorization: Bearer {{fo}}
 Content-Type: application/json
 
-{ "title": "Thiếu phần sàn", "code": "GENIENOSH", "discount_type": "FIXED_AMOUNT", "discount_value": 20000, "min_order_value": 100000,
+{ "title": "Đồng tài trợ", "code": "GENIENOSH", "discount_type": "FIXED_AMOUNT", "discount_value": 20000, "min_order_value": 100000,
   "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00",
   "funded_by": "CO_SPONSOR" }
+
+### 17b. SAI — voucher freeship của sàn thiếu trần → 422 (errors[0].field = max_discount)
+POST {{base}}/admin/vouchers
+Authorization: Bearer {{fo}}
+Content-Type: application/json
+
+{ "title": "Freeship không trần", "code": "GENIESHIPX", "discount_type": "FREESHIP", "min_order_value": 100000,
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00" }
 
 ### 18. ĐÚNG — sửa (đổi tên) → 200, nhật ký VOUCHER_UPDATED kèm details.changes
 PUT {{base}}/admin/vouchers/{{pv}}
@@ -135,8 +142,7 @@ Content-Type: application/json
 
 { "title": "Siêu Sale 15.12", "code": "GENIE15DEC", "discount_type": "PERCENTAGE", "discount_value": 15, "max_discount": 100000,
   "min_order_value": 500000, "usage_limit": 10000, "usage_per_user": 1, "budget": 500000000,
-  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL",
-  "funded_by": "CO_SPONSOR", "platform_share_percent": 60 }
+  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL" }
 
 ### 19. SAI — xóa khi còn sắp diễn ra → 409 GNE-VCH-4094 (tắt trước)
 DELETE {{base}}/admin/vouchers/{{pv}}
