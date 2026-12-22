@@ -14,6 +14,9 @@ export interface ApiVoucherDto {
   scope: 'ALL' | 'CATEGORY' | 'PRODUCT';
   included_categories: string[];
   excluded_categories: string[];
+  /** Tên shop được áp dụng / bị loại trừ — voucher freeship sàn; vắng mặt = mọi shop. */
+  included_shops?: string[];
+  excluded_shops?: string[];
   valid_from: string;
   valid_to: string;
   state: 'AVAILABLE' | 'UPCOMING' | 'USED' | 'EXPIRED';

@@ -49,6 +49,21 @@ export function sponsorLabelOf(d: ApiVoucherDto): string {
   return 'Genie tài trợ';
 }
 
+/** Ba tên đầu + số còn lại: "A, B, C và 4 shop khác". */
+const shopList = (names: string[]) =>
+  names.length > 3
+    ? `${names.slice(0, 3).join(', ')} và ${names.length - 3} shop khác`
+    : names.join(', ');
+
+export function scopeLabelOf(
+  d: Pick<ApiVoucherDto, 'shop' | 'included_shops' | 'excluded_shops'>,
+): string {
+  if (d.shop) return `Shop ${d.shop.name}`;
+  if (d.included_shops?.length) return `Chỉ áp dụng tại ${shopList(d.included_shops)}`;
+  if (d.excluded_shops?.length) return `Toàn sàn, trừ ${shopList(d.excluded_shops)}`;
+  return 'Toàn sàn';
+}
+
 export function fromApiVoucher(d: ApiVoucherDto): Voucher {
   const type = typeOf(d.discount_type);
   return {
@@ -67,7 +82,7 @@ export function fromApiVoucher(d: ApiVoucherDto): Voucher {
     excluded: d.excluded_categories.length ? d.excluded_categories : null,
     validFrom: isoDateVN(new Date(d.valid_from)),
     expiresAt: isoDateVN(new Date(d.valid_to)),
-    scopeLabel: d.shop ? `Shop ${d.shop.name}` : 'Toàn sàn',
+    scopeLabel: scopeLabelOf(d),
     sponsorLabel: sponsorLabelOf(d),
     content: d.description ?? d.title,
     saved: d.is_saved ?? false,
