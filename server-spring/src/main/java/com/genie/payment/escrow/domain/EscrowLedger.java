@@ -42,6 +42,10 @@ public class EscrowLedger {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shopShippingSubsidy;   // Phần phí ship shop tự hỗ trợ khách
 
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingCharge = BigDecimal.ZERO; // Phí ship trả hàng do lỗi của shop (V40) — cộng dồn qua các lần trả, thu khi ký quỹ đóng: ký quỹ → ví → nợ
+
     @Column(name = "net_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal netAmount;             // SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ
 
@@ -149,7 +153,7 @@ public class EscrowLedger {
         this.grossAmount = this.grossAmount.subtract(refundGross);                 // doanh thu còn lại của shop
         this.commissionFee = this.commissionFee.subtract(refundCommission);        // bỏ đúng hoa hồng của các dòng bị trả (mỗi dòng giữ tỷ lệ ngành hàng riêng)
         this.shopShippingSubsidy = this.shopShippingSubsidy.min(this.grossAmount.subtract(this.commissionFee)); // shop chịu ship tối đa bằng tiền còn lại sau hoa hồng (policy 5.2)
-        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy);
+        recomputeNet();
     }
 
     /**
@@ -163,8 +167,24 @@ public class EscrowLedger {
         BigDecimal room = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
         BigDecimal added = fee.min(room);
         this.shopShippingSubsidy = this.shopShippingSubsidy.add(added);
-        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
+        recomputeNet();
         return added;
+    }
+
+    /** Cộng phí ship trả hàng shop phải chịu — có thể vượt tiền còn lại, phần vượt thu từ ví / ghi nợ khi đóng — UC-SUP-04 (V40) */
+    public void addReturnShippingCharge(BigDecimal fee) {
+        if (fee.signum() < 0) throw new IllegalArgumentException("Phí ship không được âm");
+        this.returnShippingCharge = this.returnShippingCharge.add(fee);
+        recomputeNet();
+    }
+
+    /** Phần phí ship trả hàng trừ được ngay trong ký quỹ (phần thiếu thu từ ví / ghi nợ) — UC-PAY-07 (V40) */
+    public BigDecimal returnChargeCoveredByEscrow() {
+        return this.returnShippingCharge.min(this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO));
+    }
+
+    private void recomputeNet() {
+        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).subtract(this.returnShippingCharge).max(BigDecimal.ZERO);
     }
 
     /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */

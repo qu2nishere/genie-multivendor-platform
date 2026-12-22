@@ -91,7 +91,7 @@ public class RefundRequest {
     private OffsetDateTime disputedAt;         // NULLABLE — lần chuyển DISPUTED gần nhất
 
     @Column(length = 20)
-    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR — ai nhờ sàn phân xử
+    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai chuyển sàn phân xử (SYSTEM: lỗi hãng, shop im lặng 48 giờ)
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
@@ -116,6 +116,19 @@ public class RefundRequest {
     @Builder.Default
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shippingRefundAmount = BigDecimal.ZERO;   // phí ship khách đã trả được hoàn (trả cả đơn)
+
+    // ---- V40 — policy 11.4: bên có lỗi chịu phí ship ----
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AtFaultParty atFaultParty;        // NULLABLE — chụp lúc duyệt; yêu cầu hệ thống = NULL
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingFee = BigDecimal.ZERO;      // phí chiều về thu của shop (ghi khi hoàn xong)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal outboundShippingCharge = BigDecimal.ZERO; // phí chiều đi thu của shop — chỉ khi trả hết đơn
 
     @UpdateTimestamp
     @Column(nullable = false)
@@ -227,6 +240,19 @@ public class RefundRequest {
         escalateToDispute();
         this.escalatedBy = by;
         this.disputedAt = now;
+    }
+
+    /** Bên có lỗi theo phán quyết của sàn, không có thì theo lý do khách chọn — policy 11.4 (V40) */
+    public AtFaultParty faultParty() {
+        return AtFaultParty.of(RefundReasonCode.valueOf(this.reason), this.disputeOutcome);
+    }
+
+    /**
+     * Lý do thuộc lỗi hãng thì shop đồng ý hoặc im lặng cũng chưa đủ để hoàn: tiền do sàn ứng nên sàn phải xác nhận trước —
+     * UC-SUP-02 (V40)
+     */
+    public boolean needsPlatformConfirmation() {
+        return this.disputeOutcome == null && !this.systemGenerated && faultParty() == AtFaultParty.CARRIER;
     }
 
     /** Ghi phán quyết của sàn (D14) — gọi cùng {@link #approve} / {@link #reject} */

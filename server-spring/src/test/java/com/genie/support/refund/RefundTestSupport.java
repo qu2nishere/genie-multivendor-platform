@@ -128,10 +128,14 @@ public abstract class RefundTestSupport extends BuyerOrderTestSupport {
 
     static final String BANK = "{\"bank_code\":\"VCB\",\"account_number\":\"0071000006712\",\"account_holder\":\"tran thi mai\"}";
 
-    /** Yêu cầu chuẩn: {@code qty} món của dòng đầu, có ảnh + video. Trả id yêu cầu. */
+    /** Yêu cầu chuẩn (hàng lỗi — shop có lỗi): {@code qty} món của dòng đầu, có ảnh + video. Trả id yêu cầu. */
     protected long openRefund(One o, String type, int qty) throws Exception {
+        return openRefund(o, type, qty, "DEFECTIVE");
+    }
+
+    protected long openRefund(One o, String type, int qty, String reason) throws Exception {
         String bank = "VNPAY".equals(paymentMethod(o.orderId())) ? null : BANK;
-        var r = createRefund(o.buyer(), o.orderId(), type, "DAMAGED_IN_TRANSIT",
+        var r = createRefund(o.buyer(), o.orderId(), type, reason,
                 List.<long[]>of(new long[] {itemId(o.orderId()), qty}), imageAndVideo(o.buyer()), bank,
                 OrderTestData.key()).andExpect(status().isCreated()).andReturn();
         return Long.parseLong(json(r, "$.data.id"));

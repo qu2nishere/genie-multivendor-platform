@@ -13,7 +13,7 @@ import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.payment.event.PaymentRefundSucceededEvent;
 import com.genie.payment.refund.application.RefundPaymentFacade;
 import com.genie.promotion.coin.application.CoinFacade;
-import com.genie.support.refund.domain.DisputeOutcome;
+import com.genie.support.refund.domain.AtFaultParty;
 import com.genie.support.refund.domain.RefundRequest;
 import com.genie.support.refund.domain.RefundRequestItem;
 import com.genie.support.refund.domain.RefundRequestItemRepository;
@@ -44,6 +44,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class RefundWorkflow {
 
     private static final Logger log = LoggerFactory.getLogger(RefundWorkflow.class);
+
+    /** Cách hoàn khi yêu cầu chỉ gồm Điểm, không có tiền mặt. */
+    static final String COINS_ONLY = "COINS_ONLY";
 
     /** Lệnh hoàn VNPay cần gọi cổng sau commit. */
     record GatewayDue(long paymentRefundId) {
@@ -88,6 +91,7 @@ public class RefundWorkflow {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void afterApproval(RefundRequest r, OrderReturnService.Actor actor, Long actorUserId, ClientInfo client) {
+        r.setAtFaultParty(r.faultParty());
         orderReturns.approveReturn(r.getOrderId(), actor, actorUserId, client);
         requests.save(r);
         if (r.getStatus() == RefundStatus.APPROVED) {
@@ -95,6 +99,23 @@ public class RefundWorkflow {
         } else if (r.getStatus() == RefundStatus.AWAITING_RETURN_SHIPMENT) {
             events.publishEvent(new ReturnWaybillDue(r.getId()));
         }
+    }
+
+    /**
+     * Shop đồng ý (hoặc im lặng 48 giờ) với lý do thuộc lỗi hãng: chưa hoàn, chuyển sàn xác nhận (policy 11.4). Sàn chọn
+     * {@code CARRIER_FAULT} thì sàn ứng tiền, chọn {@code REFUND_NOW / RETURN_THEN_REFUND} thì tính là lỗi shop.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void askPlatformToConfirm(RefundRequest r, String by) {
+        r.escalateToDispute(by, OffsetDateTime.now(clock));
+        requests.save(r);
+        OrderRefundFacade.Snapshot o = orders.find(r.getOrderId()).orElseThrow();
+        String why = "VENDOR".equals(by) ? "Shop đã đồng ý" : "Shop không phản hồi trong 48 giờ";
+        notifier.updated(r, o, "ESCALATED", "Genie đang xác nhận lỗi vận chuyển",
+                why + ". Yêu cầu " + r.displayCode() + " thuộc lỗi vận chuyển nên Genie xác nhận trước khi hoàn tiền cho bạn.");
+        notifier.toShop(r, o, "Yêu cầu trả hàng chờ sàn xác nhận", "Yêu cầu " + r.displayCode() + " (đơn " + o.code()
+                + ") thuộc lỗi vận chuyển. Nếu đúng lỗi của hãng, shop vẫn nhận đủ tiền.");
+        notifier.disputeOpened(r, o);
     }
 
     /** Yêu cầu đóng không hoàn tiền ({@code REJECTED} / {@code RETURN_FAILED}): đơn → {@code COMPLETED}, ký quỹ → {@code HELD}. */
@@ -127,6 +148,10 @@ public class RefundWorkflow {
                     "Đơn " + o.code() + " (COD) chưa đối soát tiền thu hộ — lệnh chuyển khoản hoàn mở khi tiền về.");
             return;
         }
+        if (r.getRefundAmount().signum() == 0) {   // chỉ còn Điểm: không có tiền để gọi cổng → hoàn Điểm rồi đóng luôn (policy 11.2)
+            finish(r, COINS_ONLY, null, null, OffsetDateTime.now(clock));
+            return;
+        }
         RefundPaymentFacade.RefundView v = payments.open(new RefundPaymentFacade.OpenCommand(r.getId(), o.id(), o.code(),
                 o.checkoutSessionId(), o.paymentMethod(), r.getRefundAmount().longValueExact()));
         if (!v.manual() && "PENDING".equals(v.status())) {
@@ -152,8 +177,13 @@ public class RefundWorkflow {
                     event.paymentRefundId(), event.refundRequestId(), r == null ? "không có" : r.getStatus());
             return;
         }
+        finish(r, event.method(), event.gatewayRefundId(), event.bankReference(), event.at());
+    }
+
+    /** {@code method} ∈ {@code VNPAY_API, MANUAL_TRANSFER}, {@link #COINS_ONLY}. */
+    private void finish(RefundRequest r, String method, String gatewayRefundId, String bankReference, OffsetDateTime at) {
+        orderReturns.lockOrder(r.getOrderId());
         OrderRefundFacade.Snapshot o = orders.find(r.getOrderId()).orElseThrow();
-        orderReturns.lockOrder(o.id());
         OffsetDateTime now = OffsetDateTime.now(clock);
         EscrowFacade.OnlineChannel channel = "VNPAY".equals(o.paymentMethod()) ? EscrowFacade.OnlineChannel.VNPAY
                 : EscrowFacade.OnlineChannel.VIETQR;   // VIETQR = tài khoản ngân hàng của sàn (cả COD)
@@ -161,12 +191,12 @@ public class RefundWorkflow {
         java.math.BigDecimal amount = r.getRefundAmount();
         int coinsBack = 0;
         r.markRefunded();
-        requests.save(r);
+        requests.saveAndFlush(r);   // sổ phí ship đọc return_received_at bằng JDBC trong cùng transaction
         String orderStatus;
         if (r.isSystemGenerated()) {
             escrow.refund(posting(r, o.id(), reference, channel));
             orderStatus = orderReturns.recordCancellationRefund(o.id(), amount, ClientInfo.system());
-        } else if (r.getDisputeOutcome() == DisputeOutcome.CARRIER_FAULT) {
+        } else if (fault(r) == AtFaultParty.CARRIER) {
             escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel);
             escrow.releaseDisputeHold(o.id());
             orderStatus = orderReturns.recordReturnRefund(o.id(), amount, List.of(), ClientInfo.system());
@@ -175,7 +205,13 @@ public class RefundWorkflow {
             }
             coinsBack = refundCoins(r, o);
         } else {
-            escrow.refund(posting(r, o.id(), reference, channel));
+            boolean wholeOrder = amount.longValueExact() == o.netPaid();
+            EscrowFacade.ReturnCharge charge = escrow.returnCharge(o.id(), r.getId(), r.getReturnReceivedAt() != null,
+                    wholeOrder, r.getRefundGrossAmount().longValueExact());
+            r.setReturnShippingFee(java.math.BigDecimal.valueOf(charge.returnFee()));
+            r.setOutboundShippingCharge(java.math.BigDecimal.valueOf(charge.outboundFee()));
+            requests.save(r);
+            String escrowStatus = escrow.refund(posting(r, o.id(), reference, channel));
             List<OrderReturnService.Restock> restock = new ArrayList<>();
             if (r.getReturnReceivedAt() != null) {
                 for (RefundRequestItem i : items.findByRefundRequestIdOrderByIdAsc(r.getId())) {
@@ -184,6 +220,10 @@ public class RefundWorkflow {
                 }
             }
             orderStatus = orderReturns.recordReturnRefund(o.id(), amount, restock, ClientInfo.system());
+            if (wholeOrder && "HELD".equals(escrowStatus)) {
+                // các món trả trước đó do lỗi hãng nên tiền của shop còn trong ký quỹ; đơn REFUNDED không bao giờ COMPLETED
+                escrow.releaseNow(o.id(), now, "RETURN_CLOSED");
+            }
             coinsBack = refundCoins(r, o);
         }
         Map<String, Object> details = new LinkedHashMap<>();
@@ -191,15 +231,17 @@ public class RefundWorkflow {
         details.put("order_code", o.code());
         details.put("amount", amount.longValueExact());
         details.put("coins", coinsBack);
-        details.put("method", event.method());
-        details.put("gateway_refund_id", event.gatewayRefundId());
-        details.put("bank_reference", event.bankReference());
+        details.put("method", method);
+        details.put("gateway_refund_id", gatewayRefundId);
+        details.put("bank_reference", bankReference);
+        details.put("at_fault_party", r.getAtFaultParty() == null ? null : r.getAtFaultParty().name());
+        details.put("vendor_shipping_charge", vendorCharge(r));
         details.put("order_status", orderStatus);
         details.put("outcome", r.getDisputeOutcome() == null ? null : r.getDisputeOutcome().name());
         audit.record(AuditAction.REFUND_PROCESSED, AuditActor.SYSTEM, String.valueOf(r.getId()), details,
                 ClientInfo.system(), true);
-        notifier.refunded(r, o, coinsBack, event.method(),
-                event.gatewayRefundId() != null ? event.gatewayRefundId() : event.bankReference(), event.at());
+        notifier.refunded(r, o, coinsBack, method, gatewayRefundId != null ? gatewayRefundId : bankReference, at,
+                vendorCharge(r));
     }
 
     /** Tiền COD vừa về (C4 đối soát — D23): yêu cầu đã duyệt đang chờ tiền → mở lệnh chuyển khoản hoàn (D11). */
@@ -239,6 +281,15 @@ public class RefundWorkflow {
         return amount;
     }
 
+    /** Bên có lỗi đã chụp lúc duyệt; yêu cầu duyệt trước V40 chưa chụp → suy từ lý do / phán quyết. */
+    private static AtFaultParty fault(RefundRequest r) {
+        return r.getAtFaultParty() != null ? r.getAtFaultParty() : r.faultParty();
+    }
+
+    private static long vendorCharge(RefundRequest r) {
+        return r.getReturnShippingFee().add(r.getOutboundShippingCharge()).longValueExact();
+    }
+
     /** Yêu cầu hệ thống lưu {@link CancellationRefunds.Cause}; còn lại là khách trả hàng. */
     private static EscrowFacade.RefundKind kindOf(RefundRequest r) {
         if (!r.isSystemGenerated()) {
@@ -255,6 +306,6 @@ public class RefundWorkflow {
         return new EscrowFacade.RefundPosting(orderId, reference, kindOf(r), r.getRefundGrossAmount().longValueExact(),
                 r.getRefundCommissionAmount().longValueExact(), r.getPlatformDiscountRefund().longValueExact(),
                 r.getCoinRefundAmount().longValueExact(), r.getShippingRefundAmount().longValueExact(),
-                r.getRefundAmount().longValueExact(), channel);
+                r.getRefundAmount().longValueExact(), vendorCharge(r), channel);
     }
 }

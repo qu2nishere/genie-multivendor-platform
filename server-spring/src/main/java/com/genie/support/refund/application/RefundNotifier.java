@@ -71,13 +71,16 @@ public class RefundNotifier {
     }
 
     public void refunded(RefundRequest r, OrderRefundFacade.Snapshot o, int coins, String method, String transactionRef,
-                         java.time.OffsetDateTime at) {
-        String body = "Đã hoàn " + String.format("%,d", money(r)).replace(',', '.') + "đ cho đơn " + o.code()
+                         java.time.OffsetDateTime at, long vendorCharge) {
+        String body = money(r) == 0 ? "Đã hoàn " + coins + " Điểm Genie cho đơn " + o.code() + "."
+                : "Đã hoàn " + vnd(money(r)) + " cho đơn " + o.code()
                 + (coins > 0 ? " và " + coins + " Điểm Genie" : "") + ". Tiền về tài khoản trong 1–7 ngày làm việc.";
         send(o.customerId(), NotificationKind.REFUND_PROCESSED, "Đã hoàn tiền", body, o.id(), "REFUND_COMPLETED", r);
         if (!r.isSystemGenerated()) {
             send(o.vendorUserId(), NotificationKind.ORDER_STATUS_CHANGED, "Yêu cầu trả hàng đã hoàn tiền",
-                    "Yêu cầu " + r.displayCode() + " của đơn " + o.code() + " đã hoàn tiền cho khách.", o.id(),
+                    "Yêu cầu " + r.displayCode() + " của đơn " + o.code() + " đã hoàn tiền cho khách."
+                            + (vendorCharge > 0 ? " Shop chịu " + vnd(vendorCharge) + " phí vận chuyển của lần trả hàng này." : ""),
+                    o.id(),
                     "REFUND_COMPLETED", r);
         }
         events.publishEvent(new RefundCompletedEvent(r.getId(), r.displayCode(), o.id(), o.code(), o.customerId(),
@@ -104,6 +107,10 @@ public class RefundNotifier {
             case "CARRIER_FAULT" -> "lỗi vận chuyển — sàn hoàn tiền cho khách";
             default -> outcome;
         };
+    }
+
+    private static String vnd(long amount) {
+        return String.format("%,d", amount).replace(',', '.') + "đ";
     }
 
     static long money(RefundRequest r) {

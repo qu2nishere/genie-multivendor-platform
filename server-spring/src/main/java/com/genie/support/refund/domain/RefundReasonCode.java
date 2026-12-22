@@ -14,6 +14,11 @@ public enum RefundReasonCode {
     public static final Set<RefundReasonCode> CUSTOMER = Set.of(DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT,
             MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE);
 
+    /** Lỗi thường do hãng vận chuyển (policy 11.4) — sàn phải xác nhận trước khi ứng tiền hoàn. */
+    public boolean carrierRelated() {
+        return this == DAMAGED_IN_TRANSIT || this == NOT_RECEIVED;
+    }
+
     /** Không cần ảnh + video (chỉ cần ghi chú) — D2. */
     public boolean evidenceOptional() {
         return this == NOT_RECEIVED;

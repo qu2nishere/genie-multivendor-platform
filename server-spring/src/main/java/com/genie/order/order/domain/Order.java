@@ -320,8 +320,8 @@ public class Order {
 
     /** Đồng bộ khi RefundRequest → REFUNDED; cộng dồn refundedAmount: đủ grandTotal → REFUNDED, chưa đủ → PARTIALLY_REFUNDED (hoàn nhiều đợt được) — UC-SUP-04 */
     public void markRefunded(BigDecimal amount) {
-        if (amount.signum() <= 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
-            throw new IllegalArgumentException("Số hoàn phải > 0 và tổng hoàn không vượt grandTotal");
+        if (amount.signum() < 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
+            throw new IllegalArgumentException("Số hoàn không được âm và tổng hoàn không vượt grandTotal");   // = 0 khi phần trả chỉ gồm Điểm
         this.refundedAmount = this.refundedAmount.add(amount);
         boolean full = this.refundedAmount.compareTo(this.grandTotal) >= 0;
         transitionTo(full ? OrderStatus.REFUNDED : OrderStatus.PARTIALLY_REFUNDED);   // từ RETURN_APPROVED, hoặc RETURNED_TO_VENDOR (hoàn toàn bộ)
