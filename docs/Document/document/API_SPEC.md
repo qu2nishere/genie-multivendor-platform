@@ -293,7 +293,7 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
 - `type` ∈ `PLATFORM, SHOP, FREESHIP`; `discount_type` ∈ `PERCENTAGE, FIXED_AMOUNT, FREESHIP`.
 - `shop` = `null` với voucher sàn; `shop.id` là **`shop_id`** (`vendor_profiles.id`, dùng cho `/shop/{id}`), không phải `users.id` chủ shop. `included_categories` / `excluded_categories` là mảng **tên** danh mục (để hiện "Chỉ áp dụng: Điện tử" / "Ngoại trừ: Điện tử").
 - `state` ∈ `AVAILABLE` (dùng được), `UPCOMING` (chưa tới giờ), `USED`, `EXPIRED` — suy từ trạng thái quản lý (10.7): `SCHEDULED` → `UPCOMING`, `ACTIVE` → `AVAILABLE`, `ENDED` / `DISABLED` → `EXPIRED`; người dùng đã dùng đủ `usage_per_user` lượt → `USED`.
-- Voucher shop có `discount_type = FREESHIP` (shop tài trợ phí ship) vẫn `type = SHOP`; tab "Freeship" của Kho gom cả loại này.
+- Freeship Voucher (mã freeship) chỉ do sàn phát hành (`type = FREESHIP`). Voucher shop kiểu freeship cũ đã bị tắt, chỉ còn trong lịch sử.
 - `is_saved` chỉ có khi gọi kèm token; `used_order_code` có thêm khi `state = USED`.
 
 ### `$OrderItem` — dòng hàng trên đơn
@@ -812,7 +812,7 @@ UC-PRO-08, UC-PRO-09 · **Màn hình:** Tài khoản › Điểm Genie (số dư
 UC-PRO-03 · **Màn hình:** Tài khoản › Kho Voucher (tab Tất cả / Voucher Sàn / Voucher Shop / Freeship; "Xem lịch sử voucher" với tab Hết hiệu lực / Đã sử dụng; nhập mã để lưu; xóa; modal chi tiết)
 
 #### `GET /me/vouchers?state=AVAILABLE&type=SHOP&page&size=20`
-- `state` ∈ `AVAILABLE` (gồm cả `UPCOMING`), `USED`, `EXPIRED`; `type` ∈ `PLATFORM, SHOP, FREESHIP` (`FREESHIP` gồm voucher shop miễn phí ship); bỏ `type` = tất cả.
+- `state` ∈ `AVAILABLE` (gồm cả `UPCOMING`), `USED`, `EXPIRED`; `type` ∈ `PLATFORM, SHOP, FREESHIP`; bỏ `type` = tất cả.
 - `200` `$Voucher[]` + `summary.counts: { "ALL": 13, "PLATFORM": 7, "SHOP": 5, "FREESHIP": 2 }` (đếm theo `state` đang xem). Sắp: dùng được trước, sắp hết hạn trước. `state = USED` kèm `used_order_code`.
 - Modal chi tiết dùng luôn dữ liệu trong danh sách (không có endpoint chi tiết riêng).
 
@@ -1136,7 +1136,7 @@ Giao diện đã gọi các endpoint dưới đây ở nhánh gọi thật; spec
 | `GET /public/categories/{category_id}/attribute-filters` | Bộ lọc thuộc tính theo ngành ở trang danh mục / tìm kiếm (UC-CAT-05) | `[ { "code": "ram", "name": "RAM", "type": "ENUM", "options": ["8GB", "16GB"] } ]` — chỉ thuộc tính `is_filterable` của ngành (bảng `category_attributes`). Có thể trả gộp trong `include_facets=true` của 5.3 |
 | `GET /public/brands/verified` | Dấu tích "thương hiệu chính hãng" ở bộ lọc Thương hiệu | `[ { "id": 3, "name": "Logitech", "logo_url": "…" } ]` — có thể thay bằng cờ `verified` trong facet thương hiệu của 5.3 |
 | `GET /public/variants?ids=1801,5012` | Giỏ của khách vãng lai (chỉ lưu `variant_id` + số lượng ở trình duyệt) cần dòng hiển thị | `[ { "variant_id", "product_id", "product_slug", "product_name", "variant_name", "image_url", "unit_price", "original_price", "stock", "is_available", "unavailable_reason", "shop": $ShopMini } ]` — tối đa 50 id |
-| `GET /public/shops/shipping-policies?ids=15,22` | Trang giỏ hiển thị mức miễn phí vận chuyển / phí dự kiến theo shop trước khi vào Thanh toán | `[ { "shop_id": 15, "free_ship_threshold": 299000, "carriers": ["GHN"], "estimated_fee_from": 15000 } ]` — số chính xác vẫn tính ở `POST /me/checkout/preview` (6.8) |
+| ~~`GET /public/shops/shipping-policies?ids=15,22`~~ | **Không hiện thực** — giỏ và trang thanh toán đọc `free_ship_threshold`, `base_shipping_fee` trong khối shop của `POST /me/checkout/preview` (6.8) | |
 
 ---
 
@@ -1248,7 +1248,9 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
     "freeship_voucher_id": 2,
     "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ]
   },
-  "use_coins": true
+  "use_coins": true,
+  "coin_limit": null,
+  "carriers": [ { "shop_id": 15, "carrier": "GHN" } ]
 }
 ```
 - `address_id` bỏ trống → dùng địa chỉ mặc định (Giỏ hàng chưa chọn địa chỉ).
@@ -1279,11 +1281,14 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
   },
   "best_selection": { "is_current_best": false, "extra_saving": 20000, "vouchers": { "platform_voucher_id": 5, "freeship_voucher_id": 2, "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ] } },
   "coins": { "balance": 1250, "max_usable": 312000, "applied": 1250 },
-  "summary": { "subtotal": 1261000, "shipping_total": 41000, "platform_discount": 30000, "freeship_discount": 30000, "shop_discount": 50000, "coin_discount": 1250, "grand_total": 1190750, "order_count": 2, "item_count": 3 }
+  "summary": { "subtotal": 1261000, "shipping_total": 41000, "platform_discount": 30000, "freeship_discount": 30000, "shop_discount": 50000, "coin_discount": 1250, "grand_total": 1190750, "order_count": 2, "item_count": 3 },
+  "payment_methods": [ { "method": "VNPAY", "is_available": true, "reason": null, "min_amount": 5000, "coin_reduction_needed": null }, { "method": "VIETQR", "is_available": true, "reason": null, "min_amount": 1000, "coin_reduction_needed": null }, { "method": "COD", "is_available": true, "reason": null, "min_amount": null, "coin_reduction_needed": null } ]
 }
 ```
-- Thứ tự tính: Voucher Shop → Voucher Sàn (phân bổ theo dòng, phần dư dồn dòng cuối) → Freeship → Điểm (≤ 50% tiền hàng còn lại, 1 Điểm = 1₫). Tổng giảm tầng 1+2 ≤ 85% tiền hàng (LLD 9.3).
-- `is_free_shipping_by_shop = true` → "Shop miễn phí vận chuyển" (đạt ngưỡng freeship của shop, hoặc mọi món có `shipping_payer = SELLER`); `shipping_fee` khách trả = 0.
+- Thứ tự tính ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 4 đến 6): **(1)** shop tự miễn ship, xét trên `subtotal` của shop **trước voucher** → (2) Shop Voucher → (3) Platform Voucher, tính trên tiền còn lại sau bước 2 → (4) Freeship Voucher trên phí ship còn lại → (5) Điểm (≤ 50% tiền hàng còn lại, 1 Điểm = 1₫) → (6) mức tối thiểu của phương thức. Shop + Platform ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của cả phiên ≥ 1.000đ (không gồm ship). Phần dư khi chia cộng vào dòng có số tiền còn lại lớn nhất.
+- `payment_methods[]` *(v1.20 — [Policy_Thanh_Toan_Toi_Thieu.md](../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md))*: `[{ "method": "VNPAY", "is_available": false, "reason": "BELOW_MIN_AMOUNT", "min_amount": 5000, "coin_reduction_needed": 1000 }]`. `coin_reduction_needed` = số Điểm cần dùng bớt để mở phương thức; `null` khi đã dùng được hoặc bớt hết Điểm vẫn không đủ. COD không có mức (`min_amount = null`).
+- Yêu cầu nhận thêm `coin_limit` (số Điểm tối đa muốn dùng; trống = theo mức cho phép) và `carriers: [{ "shop_id": 15, "carrier": "GHTK" }]`. Khối shop trả `selected_carrier` và `carriers[] { carrier, fee, base_fee, estimated_days, is_estimated, is_selected }`: `fee` khách trả, `base_fee` hãng thu. Không gửi thì chọn GHN, shop không bật GHN thì hãng rẻ nhất. Đổi hãng → gọi lại 6.8, phí ship, Freeship Voucher và `grand_total` tính lại.
+- `is_free_shipping_by_shop = true` → "Shop miễn phí vận chuyển" khi `subtotal` đạt Freeship Threshold (ngưỡng miễn ship của shop), hoặc mọi món có `shipping_payer = SELLER`; `shipping_fee` khách trả = 0 với mọi hãng, Freeship Voucher không áp và không mất lượt. Kiện trộn: khách chỉ trả phí tính riêng cho phần món thường, shop bù phần chênh.
 - `is_estimated_fee` *(plan C2 D4–D6, 2026-11-26)* — `true` khi phí lấy từ bảng dự phòng (15.000đ cùng tỉnh / 30.000đ khác tỉnh): shop chưa cấu hình kho lấy hàng hoặc chưa có mã shop GHN, GHN lỗi / quá 3 giây (phí thật tính theo địa giới 2 cấp qua GHN `POST /v2/shipping-order/preview` + `is_new_to_address` — spike D4, plan C2 O11.01) → web ghi "phí tạm tính". `GHN_MODE=stub` (máy dev) trả bảng phí như phí thật (`false`).
 - GHN báo không phục vụ tuyến → các dòng của shop đó `is_available = false`, `unavailable_reason = "SHIPPING_UNAVAILABLE"` (chỉ ở 6.8 / 6.10, không phải enum CSDL); đặt hàng có dòng như vậy → `409 GNE-ORD-4093` `details.shop_ids`.
 - Voucher đã chọn mà không còn hợp lệ → bị bỏ và có `warnings: [{ "voucher_id": 1, "code": "GNE-VCH-4221", "message": "..." }]` trong phản hồi (không trả lỗi, để giỏ vẫn hiển thị).
@@ -1292,7 +1297,7 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
 - **Trước khi có voucher / Điểm (chuỗi C6 — plan C2 D2):** server nhận `vouchers`, `use_coins` nhưng bỏ qua; mọi khoản giảm = 0, `shop_voucher = null`, `vouchers_applied = null`, `best_selection = null`, `coins = null`. Web khi `PUBLIC_REAL_API` có `checkout` mà chưa có nhóm voucher thì ẩn ô Voucher / Điểm. Dòng của người khác / id lạ trong `cart_item_ids` bị bỏ qua; tối đa 100 id.
 - **Hiện thực C6 (2026-12-03 — plan C6 D2–D9, D16):**
   - `vouchers` **bỏ trống** → server tự chọn bộ giảm nhiều nhất từ Kho của khách + voucher shop công khai của các shop trong giỏ + voucher sàn / freeship công khai đang chạy (quà đổi Điểm chỉ khi có trong Kho); gửi `vouchers` (kể cả `{}`) = khách chọn tay.
-  - Tầng 1 Shop (≤ 1 mã / shop; voucher shop FREESHIP trừ phí ship của shop đó nhưng tính vào `shop_discount` — shop chịu); tầng 2 Sàn (≤ 1 mã, đơn tối thiểu tính trên tiền hàng **sau** tầng 1, phân bổ theo dòng, **Shop + Sàn ≤ 85% thành tiền mỗi dòng** — vượt thì cắt phần sàn, `capped = true`); tầng 3 Freeship sàn (chia theo phí ship từng shop, không vượt phí thật); Điểm `≤ ⌊50% × (tiền hàng − giảm Shop − giảm Sàn)⌋`, không vượt số dư. Phân bổ theo tỷ lệ, làm tròn xuống, phần dư dồn dòng lớn nhất — tổng phân bổ đúng bằng số giảm.
+  - Tầng 1 Shop (≤ 1 mã / shop; chỉ `PERCENTAGE` / `FIXED_AMOUNT`, một mình cũng ≤ 85%); tầng 2 Sàn (≤ 1 mã, đơn tối thiểu tính trên tiền hàng **sau** tầng 1, phân bổ theo dòng, **Shop + Sàn ≤ 85% thành tiền mỗi dòng** — vượt thì cắt phần sàn, `capped = true`); tầng 3 Freeship sàn (chia theo phí ship từng shop, không vượt phí thật); Điểm `≤ ⌊50% × (tiền hàng − giảm Shop − giảm Sàn)⌋`, không vượt số dư. Phân bổ theo tỷ lệ, làm tròn xuống, phần dư dồn dòng lớn nhất — tổng phân bổ đúng bằng số giảm.
   - Khối shop thêm `shop_discount`, `coin_discount`; `shop_voucher = {id, code, discount}`. Dòng thêm `line_total`, `shop_discount`, `coin_discount`, `flash_sale {flash_price, quantity: 1, remaining, ends_at}` (một đơn vị đầu tính giá Flash — UC-PRO-06). `vouchers_applied = null` khi không có mã sàn / freeship nào. `coins = {balance, max_usable, applied}` luôn có. `warnings[]` có thêm `reason` (như 6.9). `best_selection.vouchers` cùng hình dạng `vouchers`.
 
 ### 6.9 `POST /me/checkout/applicable-vouchers` — Danh sách cho Voucher Picker
@@ -1309,6 +1314,8 @@ UC-PRO-03, UC-PRO-04 · **Màn hình:** modal "Chọn Voucher Genie" (nhóm Mã 
 ```
 `ineligible_reason` ∈ `NO_MATCHING_ITEMS, MIN_ORDER_NOT_MET, NOT_STARTED, OUT_OF_QUOTA, BUDGET_EXHAUSTED, STACKING_LIMIT`. Nhập mã không tồn tại → `404 GNE-VCH-4041`.
 
+*v1.20:* thân nhận thêm `carriers` (như 6.8) để ước tính đúng phí ship của hãng đang chọn. Freeship Voucher có thêm lý do `SHOP_NOT_IN_SCOPE` (shop trong đơn ngoài phạm vi mã) và `SHOP_ALREADY_FREESHIP` (mọi shop hợp lệ đã tự miễn ship — không mất lượt). Tiền hàng của shop đã tự miễn ship không tính vào đơn tối thiểu của Freeship Voucher.
+
 *Hiện thực (plan C6 D4, D7 — 2026-12-03):* controller ở module `promotion`, đọc dòng giỏ qua `CheckoutPricer.amounts` (cổng đọc của `order`). Thân có thêm `address_id` (trống = địa chỉ mặc định — để ước tính freeship). `current_selection` trống = bộ tốt nhất. Mỗi phần tử thêm `is_best` (thuộc bộ tốt nhất), `is_selected`; `estimated_discount` = số giảm nếu thay mã này vào bộ đang chọn. `ineligible_reason` mở rộng: `EXPIRED, DISABLED, USER_LIMIT_REACHED, NOT_IN_WALLET` (quà đổi Điểm chưa có trong Kho), `SHOP_MISMATCH`, `NO_SHIPPING_FEE`; `ineligible_message` ghép sẵn số tiền còn thiếu. Danh sách: mã trong Kho (mọi trạng thái) + mã công khai đang chạy / sắp chạy; `code` không phân biệt hoa thường.
 
 ### 6.10 `POST /me/checkout-sessions` 🔁 — Đặt hàng
@@ -1320,6 +1327,8 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
   "address_id": 1,
   "vouchers": { "platform_voucher_id": 1, "freeship_voucher_id": 2, "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ] },
   "use_coins": true,
+  "coin_limit": null,
+  "carriers": [ { "shop_id": 15, "carrier": "GHN" } ],
   "notes": [ { "shop_id": 15, "note": "Giao giờ hành chính giúp mình nhé." } ],
   "payment_method": "VNPAY",
   "return_url": "https://genie.vn/checkout/result"
@@ -1356,6 +1365,7 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
 | `409 GNE-ORD-4093` | Shop tạm nghỉ | `{ "shop_ids": [19] }` |
 | `403 GNE-ORD-4031` | Tài khoản nội bộ (`STAFF` / `ADMIN`) không đặt hàng | |
 | `422 GNE-VCH-4221` | Voucher hết hiệu lực giữa chừng | `{ "voucher_id": 1 }` |
+| `422 GNE-PAY-4221` | Tổng khách trả dưới mức tối thiểu của phương thức (VNPay 5.000đ, VietQR 1.000đ) — kiểm **trước** khi giữ hàng, không tạo phiên | `{ "method": "VNPAY", "amount": 4000, "min_amount": 5000 }` |
 | `503 GNE-SYS-5030` | Không kiểm được Idempotency-Key | Thử lại với **cùng** key |
 
 *Hiện thực cổng thanh toán (plan C3 — 2026-11-29):*
@@ -1380,7 +1390,7 @@ UC-ORD-07, UC-PAY-03 · **Màn hình:** "Thanh toán thành công / Đặt hàng
   "summary": { "subtotal": 1261000, "shipping_total": 41000, "discount_total": 110000, "coin_discount": 1250, "grand_total": 1190750 }
 }
 ```
-`status` ∈ `INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED`.
+`status` ∈ `INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED`. `payment_methods[]` như 6.8: phương thức chọn được khi thanh toán lại (6.12).
 
 *Plan C3:* phiên `PAYMENT_PENDING` có khối `payment` của **giao dịch mới nhất** (để vẽ lại QR / mở lại cổng; không tạo giao dịch mới) kèm `payment.status` — `FAILED` nghĩa là lần trả vừa rồi thất bại, khách bấm "Thanh toán lại" (6.12). Phiên `COMPLETED` (online) có `payment.status = SUCCESS`; COD chỉ `{ "method": "COD" }`. Web hỏi lại mỗi 3 giây và nghe `/user/queue/payments`.
 
@@ -1390,7 +1400,7 @@ UC-PAY-01 · **Màn hình:** "Thử thanh toán lại", "Đổi phương thức"
 ```json
 { "payment_method": "VIETQR", "return_url": "https://genie.vn/checkout/result" }
 ```
-`200` → cả phiên như 6.11 (có khối `payment` mới như 6.10; plan C3 — web chỉ đọc `data.payment` vẫn chạy). Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút.
+`200` → cả phiên như 6.11 (có khối `payment` mới như 6.10; plan C3 — web chỉ đọc `data.payment` vẫn chạy). Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút. `422 GNE-PAY-4221` khi phương thức mới có mức tối thiểu cao hơn tổng khách trả (như 6.10), giao dịch cũ giữ nguyên.
 
 *Plan C3 (2026-11-29):* header `Idempotency-Key` bắt buộc. Phiên phải của người gọi (`404 GNE-PAY-4041`) và còn `PAYMENT_PENDING` (`409 GNE-PAY-4094` khi đã `COMPLETED` / `EXPIRED`); quá `reservation_expires_at` → `409 GNE-INV-4093`. Giao dịch `PENDING` cũ → `CANCELLED`, tạo giao dịch mới (mã `TR` mới). Một lần thanh toán **thất bại không nhả giữ chỗ** — khách còn trả lại được tới hết 15 phút; hết hạn thì cron UC-ORD-08 nhả. Chọn `COD` → mọi đơn con đổi `payment_method = COD`, chốt tồn kho, phiên `COMPLETED`, ký quỹ `PENDING_FUNDING`, báo shop như đơn COD mới.
 
