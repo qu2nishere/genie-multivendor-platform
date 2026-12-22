@@ -1908,7 +1908,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-PRO-01`
 - **Tác nhân chính:** `ACT-VND` Vendor (người bán/shop)
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Cho phép người bán tự thiết kế các chương trình kích cầu riêng cho shop: Mã giảm giá theo phần trăm, giảm tiền mặt cố định, hoặc hỗ trợ một phần phí vận chuyển; chi phí chiết khấu do Người bán tự chi trả.
+- **Mục đích nghiệp vụ:** Cho phép người bán tự thiết kế các chương trình kích cầu riêng cho shop: Mã giảm giá theo phần trăm hoặc giảm tiền mặt cố định; chi phí chiết khấu do Người bán tự chi trả.
 - **Tiền điều kiện:** Người bán đã đăng nhập và được duyệt KYC.
 - **Hậu điều kiện:** Tạo bản ghi trong `vouchers` với `type = 'SHOP'`, `scope = 'ALL'` (hoặc `CATEGORY` / `PRODUCT` theo cấu hình), `vendorId = currentVendorId`.
 - **Luồng sự kiện chính:**
@@ -1922,10 +1922,12 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Phạm vi áp dụng: tất cả sản phẩm của Shop (`scope = ALL`; giới hạn theo sản phẩm / danh mục để bản mở rộng).
   7. Bấm "Lưu và Kích hoạt".
   8. Hệ thống validate dữ liệu (lỗi trả một lần theo từng ô), **tự sinh tiêu đề** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫"), tạo bản ghi `vouchers`. Trạng thái: `ACTIVE` (nếu bắt đầu ngay) hoặc `SCHEDULED`.
-  9. Loại giảm: **%**, **tiền**, **Freeship** (shop tài trợ); phạm vi: **toàn shop / danh mục cụ thể / sản phẩm cụ thể**, kèm **loại trừ** danh mục / sản phẩm (4 bảng phạm vi); mã 6–12 ký tự chữ HOA và số (nút "Tự tạo").
+  9. Loại giảm: **%**, **tiền** (không có loại freeship); phạm vi: **toàn shop / danh mục cụ thể / sản phẩm cụ thể**, kèm **loại trừ** danh mục / sản phẩm (4 bảng phạm vi); mã 6–12 ký tự chữ HOA và số (nút "Tự tạo").
   10. Danh sách voucher shop: Đang chạy / Đã lên lịch / Đã kết thúc / Đã tắt; thao tác **Chỉnh sửa**, **Nhân bản**, **Tắt** (hộp xác nhận; tắt bản đã lên lịch = huỷ lịch; tắt là một chiều). Công bằng với người đã lưu mã: voucher **đã lên lịch và chưa ai lưu** sửa được mọi trường; **đang chạy** (hoặc đã có người lưu) chỉ được kéo dài ngày kết thúc, tăng số lượt / ngân sách — trường khác bị khóa (`409 GNE-VCH-4094`); đã kết thúc / đã tắt thì dùng *Nhân bản*.
   11. Thẻ thống kê: Voucher đang chạy, **Lượt dùng tháng này**, **Doanh thu từ khuyến mãi** (Σ giá trị đơn đã hoàn tất có `OrderDiscount` của shop — bằng 0 tới khi luồng đặt hàng áp voucher, UC-PRO-04).
   12. Thẻ "FLASH SALE — Đăng ký gian hàng" dẫn tới UC-PRO-05.
+- **Luồng thay thế / Ngoại lệ:**
+  - *Shop gửi loại `FREESHIP`:* từ chối `422 GNE-VAL-4220` (`discount_type`, `NOT_ALLOWED`) và chỉ sang hai cách tự miễn ship: ngưỡng miễn ship ở Cài đặt (UC-VND-21) hoặc "Shop trả phí vận chuyển" theo sản phẩm (UC-CAT-09). Lý do cấm: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 5.2. Voucher freeship cũ của shop đã bị tắt (`V38`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
    - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `promotion/voucher`: `/seller/vouchers` (danh sách theo trạng thái + 3 chỉ số, chi tiết kèm `locked_fields`, tạo / sửa / tắt một chiều), tiêu đề tự sinh, giới hạn giá trị, phạm vi ALL / CATEGORY / PRODUCT + loại trừ, luật sửa khi đang chạy (`409 GNE-VCH-4094`), xóa cache bộ lọc "Shop có voucher" sau commit; web nối thật cờ `seller-vouchers`. Test `VoucherTest`, `VoucherInputValidatorTest`, `SellerVoucherIT`; chạy thật `docs/kiem-thu/kich-ban-2026-11-26-voucher.md` (plan `plan/2026-11-26/server-spring/plan_voucher_b5.md`). Áp voucher khi mua thuộc UC-PRO-04 (C6).
@@ -1938,22 +1940,22 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-PRO-02`
 - **Tác nhân chính:** `ACT-FIN` Finance Officer (Nhân viên tài chính); `ACT-ADM` Admin
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Staff / Admin phát hành mã giảm giá áp dụng chung toàn sàn (Platform Voucher, Tầng 2 — áp cho cả phiên thanh toán); chi phí do sàn chi trả (`sponsorType = PLATFORM`). Mã miễn phí vận chuyển và đồng tài trợ để bản mở rộng.
+- **Mục đích nghiệp vụ:** Staff / Admin phát hành voucher sàn (Platform Voucher, tầng 2) và mã freeship của sàn (Freeship Voucher, tầng 3) áp cho cả phiên thanh toán; sàn chịu 100% chi phí (`sponsorType = PLATFORM`).
 - **Tiền điều kiện:** Đăng nhập vai trò `STAFF` / `ADMIN`.
-- **Hậu điều kiện:** Tạo `vouchers` với `type = 'PLATFORM'`, `scope = 'ALL'`, quản lý hạn mức ngân sách (`budget`).
+- **Hậu điều kiện:** Tạo `vouchers` với `type = 'PLATFORM'` hoặc `'FREESHIP'`, `scope = 'ALL'` / `'CATEGORY'`, quản lý hạn mức ngân sách (`budget`).
 - **Luồng sự kiện chính:**
   1. Admin truy cập Quản trị Khuyến mãi > Tạo Voucher Sàn.
   2. Nhập Mã, Loại giảm giá, Giá trị chiết khấu, Mức giảm tối đa, Đơn tối thiểu.
   3. Cài đặt **Hạn mức Ngân sách chiến dịch (Budget Cap)**: Ví dụ 100.000.000 VNĐ. Khi tổng số tiền giảm thực tế đạt ngưỡng ngân sách, voucher tự động ngừng kích hoạt kể cả khi chưa hết hạn ngày.
-  4. Chọn Nhà tài trợ (`sponsorType: FundingParty`): Sàn chi trả (`PLATFORM`) hoặc Shop đồng tài trợ (`VENDOR`).
+  4. Chi phí luôn do sàn chịu (`sponsorType = PLATFORM`), không có bước chọn nhà tài trợ. `CO_SPONSOR` chỉ còn khi đọc voucher cũ.
   5. Chọn thời gian hiệu lực và bấm "Phát hành".
   6. Hệ thống hiển thị Voucher trên mục "Mã giảm giá hot" ở trang chủ storefront.
   7. Trường: **tên chương trình**, mã (6–12 ký tự), loại %, tiền, **Freeship**; mức giảm, giảm tối đa, đơn tối thiểu, số lượng phát hành, giới hạn / người, **ngân sách tối đa** (voucher tự tắt khi tổng giảm vượt `budget`), thời gian hiệu lực (ngày bắt đầu không ở quá khứ).
-  8. Phạm vi toàn sàn / danh mục cụ thể kèm **loại trừ**; nhà tài trợ **Genie** hoặc **Co-sponsor với Shop** (`sponsorType = CO_SPONSOR`, `platformSharePercent` 1–99 — voucher không gắn shop cụ thể; phần shop chịu chia cho shop có sản phẩm trong đơn khi áp voucher, UC-PRO-04).
+  8. Phạm vi toàn sàn / danh mục cụ thể kèm **loại trừ** danh mục, sản phẩm. Riêng **Freeship**: bắt buộc **mức giảm tối đa** (từ 1.000đ) và chọn được **phạm vi shop** — toàn sàn, chỉ một số shop (`voucher_vendors`), hoặc trừ một số shop (`voucher_excluded_vendors`).
   9. Thao tác Nhân bản, Sửa (luật khóa trường như UC-PRO-01 b10, thêm được đổi tên chương trình), Tắt, **Xóa vĩnh viễn** (chỉ khi đã kết thúc / đã tắt **và** chưa có lượt dùng; voucher là quà đổi Điểm không đổi mã, không xóa); mọi thao tác ghi nhật ký `VOUCHER_*`; thẻ thống kê: đang chạy, lượt dùng hệ thống, tổng giảm giá đã dùng, voucher sắp ra mắt, ngân sách còn lại.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn tài trợ hoặc đồng tài trợ (`platformSharePercent`), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca. Chia chi phí đồng tài trợ khi áp voucher thuộc C6.
+   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn chịu 100%, mã freeship có phạm vi shop và bắt buộc mức giảm tối đa (policy 2.2, 2026-12-22), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct).
 
@@ -1994,19 +1996,20 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Hệ thống quét Kho voucher (`user_vouchers` chưa dùng, còn hạn) và mã khách nhập; nhóm theo tầng.
   2. Kiểm tra từng mã: còn hiệu lực (`validFrom ≤ now ≤ validTo`, `isActive`), còn lượt toàn hệ thống (`usageLimit`) và theo người (`usagePerUser`), còn ngân sách (`totalDiscountUsed < budget`), đúng phạm vi (`scope` ALL / CATEGORY / PRODUCT qua bảng phạm vi) và không thuộc danh sách loại trừ.
-  3. **Tầng 1 — Voucher Shop** (mỗi shop tối đa 1 mã): điều kiện đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop đó; giảm trực tiếp trên tiền hàng của shop.
-  4. **Tầng 2 — Voucher Sàn** (tối đa 1 mã): đơn tối thiểu tính trên tổng sau tầng 1; số giảm phân bổ về từng shop rồi từng dòng theo tỷ lệ giá trị (`Item Platform Discount = lineTotal / tổng hợp lệ × số giảm`); nhà tài trợ `PLATFORM` hoặc `CO_SPONSOR` (chia theo `platformSharePercent`).
-  5. **Tầng 3 — Freeship** (tối đa 1 mã): trừ vào tổng phí ship GHN, phân bổ theo phí ship từng shop, không vượt phí ship thực tế.
-  6. **Sau cùng — Điểm** (UC-PRO-10): tối đa 50% tiền hàng còn lại sau 3 tầng, 1 Điểm = 1₫.
-  7. Hệ thống tự gợi ý bộ mã cho tổng giảm lớn nhất (thử các tổ hợp hợp lệ, mỗi tầng ≤ 5 ứng viên); khách đổi tay được.
+  3. **Xét shop tự miễn ship trước** (UC-ORD-06), trên tiền gốc của shop, trước mọi voucher.
+  4. **Tầng 1 — Voucher Shop** (mỗi shop tối đa 1 mã): điều kiện đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop đó; giảm trực tiếp trên tiền hàng của shop.
+  5. **Tầng 2 — Voucher Sàn** (tối đa 1 mã): đơn tối thiểu tính trên tiền hàng hợp lệ sau tầng 1; chia xuống từng dòng theo **số tiền còn lại**, làm tròn xuống, phần dư cộng vào dòng có số tiền còn lại lớn nhất; sàn chịu 100%. Tầng 1 + 2 ≤ 85% tiền gốc từng dòng.
+  6. **Tầng 3 — Freeship** (tối đa 1 mã của sàn): bỏ qua shop đã tự miễn ship (kể cả khi xét đơn tối thiểu, không mất lượt) và shop ngoài phạm vi; một món hợp lệ thì giảm ship cả kiện; chia theo phí ship từng shop, không vượt mức giảm tối đa.
+  7. **Sau cùng — Điểm** (UC-PRO-10): tối đa 50% tiền hàng còn lại sau 3 tầng, 1 Điểm = 1₫.
+  8. Hệ thống tự gợi ý bộ mã cho tổng giảm lớn nhất **tính cả ship** (bằng nhau thì chọn bộ ít mã hơn; thử các tổ hợp hợp lệ, mỗi tầng ≤ 5 ứng viên); khách đổi tay được.
   8. Hiển thị bảng chi tiết: tổng tiền hàng, phí ship, giảm Shop / Sàn / Freeship / Điểm, "Voucher Sàn phân bổ" theo shop, tổng thanh toán.
 - **Luồng thay thế / Ngoại lệ:**
   - *Mã hết lượt / hết ngân sách / hết hạn lúc bấm Đặt hàng:* báo "Mã voucher không còn hiệu lực", tính lại không có mã đó (khóa lạc quan `Voucher.version`).
   - *Mã không đủ điều kiện:* hiển thị lý do ("Chưa đạt giá trị tối thiểu …", "Giỏ hàng chưa có sản phẩm phù hợp").
-  - *Hủy đơn / hoàn tiền:* trả lượt dùng (`usedCount − 1`, xóa `voucher_usages`) và hoàn Điểm theo phần đã phân bổ của các dòng bị hủy.
+  - *Hủy đơn:* trả lượt voucher shop của đơn đó; voucher sàn và mã freeship chỉ trả lượt khi **mọi** đơn con của phiên đều hủy; hoàn Điểm theo phần đã phân bổ. *Trả hàng sau khi giao:* hoàn Điểm nhưng **không** trả lượt voucher, không tính lại voucher của phần còn lại.
 - **Quan hệ Use Case:** `<<extend>>` Xem trước đơn hàng & Tách giỏ hàng đa nhà bán (Cart Preview & Splitting) (`UC-ORD-04`) tại điểm mở rộng «Chọn voucher» khi {khách chọn hoặc nhập mã voucher}; được mở rộng bởi `UC-PRO-10` (điểm «Dùng Điểm»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
-  - `grandTotal ≥ 0` luôn đúng; thứ tự áp dụng cố định Shop → Sàn → Freeship → Điểm (khớp `Voucher.priority`).
+  - Tiền hàng còn lại của phiên ≥ 1.000đ; thứ tự cố định: shop tự miễn ship → Shop → Sàn → Freeship → Điểm (khớp `Voucher.priority`).
   - Giảm giá do sàn tài trợ không làm giảm hoa hồng / tiền shop nhận (UC-PAY-05).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai — code + test xong (`./mvnw verify`, `npm run verify` xanh), chờ chạy thật** (plan C6, 2026-12-03) — backend `promotion/stacking`: bộ tính thuần `StackingEngine` (tầng Shop → Sàn → Freeship, trần Shop + Sàn ≤ 85% mỗi dòng, bộ tốt nhất ≤ 5 ứng viên / tầng, phân bổ theo dòng `DiscountAllocator`), `PromotionCheckoutPolicy` cài cổng `CheckoutDiscountPolicy` (xem trước 6.8 tự chọn bộ tốt nhất khi không gửi `vouchers`; đặt hàng khóa voucher `FOR UPDATE` theo id, `consume`, `voucher_usages`, `order_discounts`, `422 GNE-VCH-4221` khi mã vừa hết hiệu lực), Voucher Picker `POST /me/checkout/applicable-vouchers` (lý do + số giảm ước tính + `is_best`), `PromotionCompensation` hoàn khi phiên hết hạn / hủy đơn (voucher sàn chỉ hoàn khi mọi đơn con đã hủy). Test `StackingEngineTest`, `DiscountAllocatorTest`, `CheckoutPromotionIT` (gồm đồng thời lượt cuối). Web: Giỏ / Thanh toán / Picker lấy số từ 6.8 / 6.9 theo cờ `checkout-vouchers`. Quà đổi Điểm chỉ dùng được khi có trong Kho; voucher shop FREESHIP do shop chịu (tính vào giảm của shop).
