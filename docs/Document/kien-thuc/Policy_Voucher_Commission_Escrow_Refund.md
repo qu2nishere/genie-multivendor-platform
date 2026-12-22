@@ -374,7 +374,9 @@ Tiền ship shop phải chịu được thu theo thứ tự:
 2. Trừ vào số dư Vendor Wallet.
 3. Còn thiếu thì ghi nợ, trừ vào các lần Release sau. Vendor Wallet không bị âm.
 
-Toàn bộ mục thu ship này **[Chưa làm]**. Hiện hệ thống chỉ tạo vận đơn chiều về, có lưu phí thật của vận đơn, nhưng chưa ghi Ledger và chưa thu của shop.
+Phí tính theo vận đơn thật. Hệ thống cộng dồn qua các lần trả rồi thu một lần khi Escrow của đơn đóng (Release hoặc hoàn hết). Không trừ vào phần tiền shop đang chờ rút. Màn trả hàng báo trước cho shop số ship phải chịu trước khi bấm đồng ý.
+
+Lý do lỗi hãng mà shop đồng ý, hoặc im lặng quá 48 giờ, thì chưa hoàn ngay: yêu cầu chuyển cho nhân viên sàn xác nhận, vì tiền hoàn do sàn ứng. Sàn kết luận lỗi hãng thì shop vẫn nhận đủ tiền; kết luận lỗi shop thì shop chịu ship như bảng trên.
 
 ### 11.5. Ledger Entry khi hoàn, trước Release
 
@@ -525,14 +527,14 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | 5 | ✅ Đã bắt buộc Max Discount cho Freeship Voucher | 5.3 |
 | 6 | ✅ Không cộng hàng của shop đã tự miễn ship vào Min Order Value freeship | 5.3 |
 | 7 | ✅ Hủy trước khi giao: xóa khoản Shipping Payable | 10.3 |
-| 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. (✅ Đã ghi sổ phần ship vượt mức shop chịu) | 5.2, 11.4 |
+| 8 | ✅ Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable | 5.2, 11.4 |
 | 9 | ✅ Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
 | 10 | ✅ Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
 | 11 | ✅ Đã khôi phục Freeship Threshold và Seller-paid Shipping (PR #154 từng tạm tắt) | 5.2 |
 | 12 | ✅ Nhãn và bộ lọc Freeship tính cả shop tự miễn ship | 5.2 |
 | 13 | ✅ Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
-| 14 | Refund chỉ gồm Điểm (tiền mặt 0đ): hiện báo lỗi, phải hoàn Điểm rồi đóng yêu cầu | 11.2 |
-| 15 | Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: hiện vẫn trừ tiền shop | 11.4 |
+| 14 | ✅ Refund chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu | 11.2 |
+| 15 | ✅ Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: chuyển sàn xác nhận, không tự trừ tiền shop | 11.4 |
 
 Cách làm từng việc nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md).
 

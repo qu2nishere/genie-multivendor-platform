@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 |
-| **Trạng thái** | 45 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 |
+| **Trạng thái** | 55 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -18,11 +18,11 @@
 | P04 Mức tối thiểu VNPay | API, UI, test | 7 | 7 | | | ✅ Xong |
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 8 | | | ✅ Xong |
 | P06 Ghi sổ phí ship | API, test | 7 | 7 | | | ✅ Xong |
-| P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 0 | | | Chưa bắt đầu |
+| P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 10 | | | ✅ Xong |
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
 | P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **45** | | | |
+| **Tổng** | | **69** | **55** | | | |
 
 ## Quyết định
 
@@ -107,16 +107,16 @@
 
 ## P07. Trả hàng và nợ shop
 
-- [ ] P07.01 Migration `V40` (dự kiến)
-- [ ] P07.02 Xác định bên có lỗi
-- [ ] P07.03 Lỗi hãng không qua tranh chấp (Q4)
-- [ ] P07.04 Phí từ vận đơn thật
-- [ ] P07.05 Thu ship: Escrow, ví, nợ
-- [ ] P07.06 Trừ nợ khi Release
-- [ ] P07.07 Refund chỉ gồm Điểm, VNPay từ chối
-- [ ] P07.08 API
-- [ ] P07.09 Giao diện khách, shop, Admin
-- [ ] P07.10 Test
+- [x] P07.01 Migration `V40` (dự kiến)
+- [x] P07.02 Xác định bên có lỗi
+- [x] P07.03 Lỗi hãng không qua tranh chấp (Q4)
+- [x] P07.04 Phí từ vận đơn thật
+- [x] P07.05 Thu ship: Escrow, ví, nợ
+- [x] P07.06 Trừ nợ khi Release
+- [x] P07.07 Refund chỉ gồm Điểm, VNPay từ chối
+- [x] P07.08 API
+- [x] P07.09 Giao diện khách, shop, Admin
+- [x] P07.10 Test
 
 ## P08. Giao diện, nội dung
 
@@ -185,3 +185,4 @@
 | 2026-12-22 | P04 xong: VNPay từ 5.000đ, VietQR từ 1.000đ, lỗi GNE-PAY-4221, nút dùng bớt Điểm; bài D4 khớp. Bỏ nhánh đơn 0đ riêng vì tổng luôn lớn hơn 0 | nhánh `feature/payment-min-amount` |
 | 2026-12-22 | P05: voucher freeship sàn chọn / loại trừ shop (V39), form Admin có ô tìm shop; kiểm trên trình duyệt làm ở P10 | feature/freeship-vendor-scope |
 | 2026-12-22 | P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 | bugfix/shipping-ledger-entries |
+| 2026-12-22 | P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 | feature/return-shipping-at-fault |

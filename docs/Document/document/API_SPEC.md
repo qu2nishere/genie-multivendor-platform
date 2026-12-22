@@ -1873,6 +1873,12 @@ Mọi action trả `200` với yêu cầu đã cập nhật.
 
 Hiện thực (v1.14 — plan C8 D4, D6, D7): thêm `GET /seller/refund-requests/{id}`; `POST /seller/refund-requests/{id}/evidence` `{ "evidence": [ { "object_key": "..." } ] }` (shop gửi bằng chứng trước khi sàn phân xử — `uploaded_by = VENDOR`). Phản hồi thêm `deadline_at` (hạn bước hiện tại), `shop_message`, `evidence_requested`; `evidence[].url` ký tạm 10 phút. `status` có thêm `APPROVED` (đang hoàn), `REJECTED` (đã đóng), `RETURN_FAILED` (khách không gửi hàng trong 7 ngày). `APPROVE_WITH_RETURN` cho yêu cầu `REFUND_ONLY` / sai bước → `409 GNE-SUP-4093`; không phải yêu cầu của shop → `404 GNE-SUP-4041`. Từ chối giữ đơn `RETURN_REQUESTED`. `APPROVE_WITH_RETURN` tạo vận đơn chiều về cùng hãng của vận đơn đi (sau commit — hãng lỗi thì báo Staff tạo tay); webhook vận đơn `RETURN` `PICKED_UP` → ghi nhận đã gửi, `DELIVERED` → hoàn tiền. Yêu cầu hệ thống (hủy đơn đã trả) không hiện ở shop.
 
+Bên có lỗi và phí ship (policy 11.4, `V40`): phần tử thêm `at_fault_party` ∈ `VENDOR, CARRIER` và `shipping_charge`:
+```json
+{ "at_fault_party": "VENDOR", "shipping_charge": { "return_fee": 30000, "outbound_fee": 30000, "total": 60000, "estimated": true } }
+```
+`return_fee` là phí chiều về, `outbound_fee` là phí chiều đi (chỉ khi lần này trả hết đơn). `estimated = true` khi chưa hoàn xong. Chọn `APPROVE_REFUND_ONLY` thì shop chỉ chịu `outbound_fee`. `shipping_charge = null` khi lỗi hãng hoặc yêu cầu bị đóng. Lý do lỗi hãng (`DAMAGED_IN_TRANSIT`, `NOT_RECEIVED`): `approve` trả về `DISPUTED` và chờ sàn xác nhận; shop im lặng 48 giờ cũng vậy (`escalated_by = SYSTEM`).
+
 ### 10.5 Sản phẩm
 UC-CAT-09, UC-CAT-10, UC-CAT-11 · **Màn hình:** Sản phẩm (tab Tất cả / Đang bán / Bản nháp / Chờ duyệt / Không hợp lệ / Đã ẩn + số đếm; bảng Sản phẩm, SKU, Giá, Kho, Đã bán, Trạng thái; Sửa / Xem / Ẩn / Hiện / Xóa); Form 7 khối (Hình ảnh + video, Giấy tờ chứng thực, Thông tin cơ bản, Thông số kỹ thuật, Mô tả, Phân loại & Giá, Vận chuyển)
 
@@ -2181,18 +2187,19 @@ UC-VND-20, UC-ADM-04 · **Màn hình:** Ví & Escrow (Số dư khả dụng, Đa
   "revenue_30d": { "value": 46500000, "previous": 38680000 },
   "commission_example": { "gross": 778000, "commission_rate": 5.0, "commission": 38900, "net": 739100 },
   "payout_account": { "bank_name": "Vietcombank", "account_holder": "DANG QUOC HUY", "account_number_masked": "•••• •••• 6712", "is_verified": true },
-  "min_withdrawal": 100000
+  "min_withdrawal": 100000,
+  "outstanding_debt": 0
 }
 ```
 `commission_example` lấy từ đơn bán gần nhất (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
-Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `Cache-Control: no-store`.
+Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `outstanding_debt` = Σ `vendor_debts.remaining` còn mở: phí ship trả hàng chưa thu đủ, trừ dần vào các lần giải ngân sau. `Cache-Control: no-store`.
 
 #### `GET /seller/wallet/transactions?month=2026-06&type=SALE&q=TR-2026&page&size`
-`type` ∈ `SALE, RELEASE, PAYOUT, REFUND`.
+`type` ∈ `SALE, RELEASE, PAYOUT, REFUND, RETURN_SHIPPING`.
 ```json
 [ { "id": 90012, "created_at": "2026-06-08T14:22:00+07:00", "reference_code": "TR-20260608-000141", "type": "SALE", "description": "Bán hàng — vào escrow", "gross_amount": 778000, "commission_amount": 38900, "net_amount": 739100, "state": "HELD" } ]
 ```
-`state` ∈ `HELD` (Escrow), `AVAILABLE` (Khả dụng), `PAYOUT_PENDING` (Chờ duyệt), `PAYOUT_DONE` (Đã rút), `REFUNDED` (Hoàn). `summary.available_months: ["2026-06", "2026-05"]` cho ô chọn tháng. Đây là **sổ hợp nhất** từ `escrow_ledgers` + `wallet_transactions` + lệnh rút còn mở (xem mục 17).
+`state` ∈ `HELD` (Escrow), `AVAILABLE` (Khả dụng), `PAYOUT_PENDING` (Chờ duyệt), `PAYOUT_DONE` (Đã rút), `REFUNDED` (Hoàn), `DEDUCTED` (Đã trừ — dòng `RETURN_SHIPPING`: phí ship trả hàng hoặc trừ nợ). `summary.available_months: ["2026-06", "2026-05"]` cho ô chọn tháng. Đây là **sổ hợp nhất** từ `escrow_ledgers` + `wallet_transactions` + lệnh rút còn mở (xem mục 17).
 Hiện thực (plan C9 D6): `month` = `YYYY-MM` theo giờ VN (mặc định tháng hiện tại); `q` tìm theo mã tham chiếu (mã đơn `TR-…`, `PAYOUT-…`); `page` ≥ 1, `size` 1–100 (mặc định 20) — vỏ phân trang số (0.4). `summary`: `month`, `available_months` (≤ 24 tháng, luôn có tháng đang xem), `total_in` / `total_out` (Σ `net_amount` dương / âm của bộ lọc). Nguồn: ký quỹ → `SALE` (`HELD` khi còn giữ / chờ COD / khiếu nại, `AVAILABLE` khi đã giải ngân, `REFUNDED`; bỏ ký quỹ đơn COD hủy chưa nhận đồng nào), `CREDIT_ESCROW_RELEASE` / `CREDIT_ADJUSTMENT` → `RELEASE`, `DEBIT_WITHDRAWAL` → `PAYOUT` (`PAYOUT_DONE`), `DEBIT_REFUND` / `DEBIT_ADJUSTMENT` → `REFUND`, lệnh rút `PENDING / APPROVED` → `PAYOUT` (`PAYOUT_PENDING`, số âm). Sai tham số → `422 GNE-VAL-4220`.
 
 #### `GET /seller/wallet/transactions/export?month=2026-06&type=` → `text/csv`
@@ -2527,6 +2534,9 @@ Hiện thực (v1.14 — plan C8 D10–D14): `status` Admin ← trạng thái y�
 | `POST /admin/escrows/{id}/freeze` | "Phong tỏa ký quỹ" — body `{ "reason": "Nghi gian lận…" }` (bắt buộc). Ký quỹ → `FROZEN`, không giải ngân kể cả quá 7 ngày; ghi `system_logs`. `409 GNE-PAY-4093` khi ký quỹ đã `RELEASED / REFUNDED` |
 | `POST /admin/escrows/{id}/unfreeze` | "Gỡ phong tỏa" → về trạng thái trước (`HELD` / `DISPUTED`) |
 | `POST /admin/refunds/{id}/mark-transferred` | Xác nhận đã chuyển khoản tay (VietQR/COD). Body `{ "bank_reference": "FT26170123456" }` (tùy chọn — webhook SePay `TRRF…` cũng tự đánh dấu) |
+| `POST /admin/refunds/{id}/switch-to-transfer` | VNPay từ chối hoàn → đổi sang chuyển khoản tay. Body `{ "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" }`. Server hỏi `querydr` trước: đã hoàn → trả `status = SUCCESS`, không tạo lệnh chuyển; đang xử lý hoặc không hỏi được → `409 GNE-SUP-4093`. Chỉ cho lệnh VNPay `FAILED`. Ghi nhật ký `REFUND_SWITCHED_TO_TRANSFER` |
+
+Phần tử tranh chấp thêm `at_fault_party` và `shipping_charge` như mục 10.4. Phán quyết của sàn ghi đè lý do khách chọn: `REFUND_NOW / RETURN_THEN_REFUND` → `VENDOR`, `CARRIER_FAULT` → `CARRIER`. Phần trả chỉ gồm Điểm (tiền mặt 0đ) → hoàn Điểm rồi đóng, `refund = null`.
 
 ### 11.5 Kiểm duyệt đánh giá
 UC-SOC-05 · `MODERATE_REVIEW` · **Màn hình:** danh sách đánh giá bị báo cáo (sắp theo số báo cáo; người dùng che tên, số sao, sản phẩm, mã, nội dung, "Cờ: …", số báo cáo; Giữ hiển thị / Ẩn đánh giá / Hiện lại)
