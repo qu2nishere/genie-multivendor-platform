@@ -62,3 +62,26 @@ INSERT INTO voucher_excluded_categories (voucher_id, category_id, created_at)
 SELECT v.id, c.id, now() FROM vouchers v JOIN categories c ON c.slug = 'phu-kien-dien-tu'
 WHERE v.code = 'TECHAUDIO10'
 ON CONFLICT DO NOTHING;
+
+-- plan 2026-12-22 P09.02 (policy 5.3): hai mã freeship có phạm vi shop — không có dòng ở 2 bảng dưới = toàn sàn (FREESHIP30K).
+-- GENIESHIPTECH: chỉ TechZone và Shoe Republic. GENIESHIP20K: mọi shop trừ Home & Living.
+INSERT INTO vouchers (code, title, scope, type, discount_type, discount_value, max_discount_cap, min_order_value,
+                      usage_limit, usage_per_user, used_count, priority, vendor_id, valid_from, valid_to, is_active,
+                      version, budget, total_discount_used, notification_body, sponsor_type, platform_share_percent)
+SELECT v.code, v.title, 'ALL', 'FREESHIP', 'FREESHIP', v.cap, v.cap, v.min_order, 1000, 2, 0, 3, NULL,
+       now() - interval '1 day', now() + interval '60 days', TRUE, 0, v.budget, 0, NULL, 'PLATFORM', NULL
+FROM (VALUES
+    ('GENIESHIPTECH', 'Giảm phí ship tối đa 35.000₫ tại TechZone và Shoe Republic', 35000, 150000, 20000000),
+    ('GENIESHIP20K',  'Giảm phí ship tối đa 20.000₫ (trừ Home & Living)',           20000, 50000,  20000000)
+) AS v(code, title, cap, min_order, budget)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO voucher_vendors (voucher_id, vendor_id, created_at)
+SELECT v.id, u.id, now() FROM vouchers v JOIN users u ON u.email IN ('mai.tran@gmail.com', 'owner.shoe@genie.example')
+WHERE v.code = 'GENIESHIPTECH'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO voucher_excluded_vendors (voucher_id, vendor_id, created_at)
+SELECT v.id, u.id, now() FROM vouchers v JOIN users u ON u.email = 'owner.home@genie.example'
+WHERE v.code = 'GENIESHIP20K'
+ON CONFLICT DO NOTHING;
