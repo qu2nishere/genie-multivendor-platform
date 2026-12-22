@@ -200,7 +200,8 @@ public class BuyerOrderQuery {
         return new BuyerOrderViews.Detail(s.id(), s.code(), s.checkoutSessionId(), s.status(), s.paymentMethod(), s.shop(),
                 s.items(), s.subtotal(), s.shippingFee(), s.discountTotal(), s.grandTotal(), s.paymentExpiresAt(),
                 s.deliveredAt(), s.customerConfirmedAt(), s.isReviewed(), s.allowedActions(), r.createdAt(),
-                new BuyerOrderViews.Money(r.subTotal(), r.shippingFee(), r.discountTotal(), r.coinDiscount(), r.grandTotal()),
+                new BuyerOrderViews.Money(r.subTotal(), r.shippingFee(), r.discountTotal(), r.discount(), r.platformDiscount(),
+                        r.shippingDiscount(), r.coinDiscount(), r.grandTotal()),
                 address(r.addressJson()), shipment(r.id(), milestones), milestones, releaseAt,
                 OrderActions.returnWindowClosed(r.deliveredAt(), now), refund(r.id()), r.cancelReason(), r.cancelledBy(),
                 r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt());

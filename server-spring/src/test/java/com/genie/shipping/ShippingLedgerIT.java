@@ -1,7 +1,9 @@
 package com.genie.shipping;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.genie.common.domain.UserRole;
@@ -193,6 +195,12 @@ class ShippingLedgerIT extends PaymentTestSupport {
     void platformCoversShippingTheShopCannotAfford() throws Exception {
         Placed p = order("VNPAY", 20_000, true);
         assertThat(p.total()).isEqualTo(20_000);
+        mvc.perform(get("/api/v1/seller/orders/" + p.orderId()).header("Authorization", seller(p.shop())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.money.gross_amount").value(20_000))
+                .andExpect(jsonPath("$.data.money.commission").value(1_000))
+                .andExpect(jsonPath("$.data.money.shop_shipping").value(19_000))
+                .andExpect(jsonPath("$.data.money.net_amount").value(0));
         webhook(handOver(p), "delivered", 5);
         release(p);
         assertThat(shopReceived(p)).isZero();

@@ -86,6 +86,12 @@ public class SellerOrderQuery {
                                    WHERE s.order_id = o.id AND s.direction = 'OUTBOUND'
                                      AND s.id > (SELECT min(x.id) FROM shipment_trackings x
                                                  WHERE x.order_id = o.id AND x.direction = 'OUTBOUND')),
+                'money', (SELECT jsonb_build_object('subtotal', o.sub_total, 'shop_discount', o.discount_amount,
+                              'refunded', e.refunded_amount, 'gross_amount', e.gross_amount,
+                              'commission', e.commission_fee, 'shop_shipping', e.shop_shipping_subsidy,
+                              'return_shipping', e.return_shipping_charge, 'net_amount', e.net_amount,
+                              'escrow_status', e.status)
+                          FROM escrow_ledgers e WHERE e.order_id = o.id),
                 'refund', (SELECT jsonb_build_object('status', r.status, 'amount', r.refund_amount, 'reason', r.reason)
                            FROM refund_requests r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1),
                 'restocked', o.status = 'RETURNED_TO_VENDOR' OR (o.status = 'REFUNDED' AND o.delivered_at IS NULL))

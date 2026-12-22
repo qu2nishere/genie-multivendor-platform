@@ -1,6 +1,7 @@
 package com.genie.promotion.stacking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -163,6 +164,12 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
         assertThat(((Number) a.get("shipping_discount_amount")).longValue()).isEqualTo(10_000);
         assertThat(((Number) a.get("coin_used_count")).intValue()).isEqualTo(700);
         assertThat(((Number) a.get("grand_total")).longValue()).isEqualTo(400_000 + 15_000 - 50_000 - 21_000 - 10_000 - 700);
+        mvc.perform(get("/api/v1/me/orders/" + orderA).header("Authorization", auth(c.user()))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.money.shop_discount").value(50_000))
+                .andExpect(jsonPath("$.data.money.platform_discount").value(21_000))
+                .andExpect(jsonPath("$.data.money.freeship_discount").value(10_000))
+                .andExpect(jsonPath("$.data.money.coin_discount").value(700))
+                .andExpect(jsonPath("$.data.money.discount_total").value(81_700));
         assertThat(jdbc.queryForObject("SELECT sum(shop_discount) FROM order_items WHERE order_id = ?", Long.class, orderA))
                 .isEqualTo(50_000);
         assertThat(jdbc.queryForObject("SELECT sum(gross_amount) FROM order_items WHERE order_id = ?", Long.class, orderA))
