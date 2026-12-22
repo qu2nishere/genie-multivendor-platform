@@ -258,20 +258,35 @@ public final class StackingEngine {
         for (List<Long> o : shopOptions.values()) {
             combos = Math.min(MAX_EXHAUSTIVE + 1, combos * o.size());
         }
+        // Mỗi mã giảm nhiều nhất khi đứng riêng (mã khác, trần 85 % và Price Floor chỉ làm giảm bớt) → tổng số giảm khi
+        // đứng riêng là cận trên của mọi bộ
+        long shopMax = 0;
+        for (Map.Entry<Long, Long> e : independent.entrySet()) {
+            shopMax += evaluate(small, new Choice(Map.of(e.getKey(), e.getValue()), null, null)).voucherTotal();
+        }
         Scored best = score(small, Choice.NONE);
+        List<Scored> pairs = new ArrayList<>();
         for (Long p : platforms) {
             for (Long f : freeships) {
                 Scored plain = score(small, new Choice(Map.of(), p, f));
-                if (plain == null) {
-                    continue;   // mã sàn / freeship không đủ điều kiện ngay cả khi chưa dùng voucher shop nào
+                if (plain != null) {   // null = không đủ điều kiện ngay cả khi chưa dùng voucher shop nào
+                    pairs.add(plain);
                 }
-                best = better(best, plain);
-                if (combos <= MAX_EXHAUSTIVE) {
-                    best = exhaustive(small, p, f, new ArrayList<>(shopOptions.entrySet()), 0, new LinkedHashMap<>(), best);
-                } else {
-                    best = better(best, improve(small, plain, shopOptions));
-                    best = better(best, improve(small, score(small, new Choice(independent, p, f)), shopOptions));
-                }
+            }
+        }
+        pairs.sort(Comparator.comparingLong((Scored s) -> -s.total()));
+        for (Scored plain : pairs) {
+            if (plain.total() + shopMax < best.total()) {
+                break;   // các cặp còn lại có cận trên thấp hơn bộ đang có
+            }
+            Long p = plain.choice().platformVoucherId();
+            Long f = plain.choice().freeshipVoucherId();
+            best = better(best, plain);
+            if (combos <= MAX_EXHAUSTIVE) {
+                best = exhaustive(small, p, f, new ArrayList<>(shopOptions.entrySet()), 0, new LinkedHashMap<>(), best);
+            } else {
+                best = better(best, improve(small, plain, shopOptions));
+                best = better(best, improve(small, score(small, new Choice(independent, p, f)), shopOptions));
             }
         }
         return best.choice();
