@@ -1803,7 +1803,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. GHN xử lý và trả về mã vận đơn (Tracking Code, ví dụ: `GHN-ABC123XYZ`) và thời gian dự kiến bưu tá đến lấy hàng.
   4. Backend lưu `orders.ghnOrderCode = trackingCode`.
   5. Người bán bấm nút "In phiếu gửi hàng": Hệ thống sinh file nhãn PDF khổ chuẩn 100x150mm (A6) chứa thông tin người gửi, người nhận, danh sách hàng ẩn giá, và mã vạch Barcode Code128 để dán lên kiện hàng.
-  6. Hãng vận chuyển do UC-LOG-15 chọn trong các hãng shop đã bật; có thể "In lại vận đơn" bất kỳ lúc nào trước khi hãng lấy hàng.
+  6. Hãng vận chuyển là hãng khách đã chọn lúc đặt hàng (UC-LOG-15); có thể "In lại vận đơn" bất kỳ lúc nào trước khi hãng lấy hàng.
 - **Luồng thay thế / Ngoại lệ:**
   - *2a. GHN API gặp sự cố timeout:* Hệ thống giữ nguyên trạng thái `PREPARING`, báo lỗi cho người bán thử lại sau vài phút mà không làm mất thông tin đóng gói.
 - **Quan hệ Use Case:** `<<include>>` Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) (`UC-LOG-15`).
@@ -1838,7 +1838,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Sau `markPaid()`: nếu khách đã xác nhận (`customerConfirmedAt ≠ null`) hoặc đã quá 7 ngày từ `deliveredAt` và không có khiếu nại mở → `Order.complete()` + `EscrowLedger.scheduleRelease(now)` ngay; ký quỹ được giải ngân ở lượt Cron kế tiếp (`UC-PAY-07`). Còn lại chờ `UC-ORD-12`.
 - **Luồng phụ — Hãng hoàn hàng về shop (`returned`) — chờ xử lý (2026-12-18, `V36`):** hàng chưa tới tay khách (sai địa chỉ, khách không nhận, đóng gói hư…) nên **không hoàn tiền ngay**. Đơn chuyển `RETURNED_AWAITING_ACTION`, hạn xử lý `returnDecisionDueAt = mốc returned + 48 giờ`; shop và khách nhận thông báo.
   1. **Shop giao lại** (`POST /seller/orders/{id}/redeliver`): đơn về `PREPARING`, shop chọn hãng và tạo **vận đơn chiều đi mới** như `UC-LOG-02` (mã gửi hãng thêm hậu tố `-G<lần>`; vận đơn cũ giữ làm lịch sử). **Phí vận đơn mới shop chịu** — cộng vào `EscrowLedger.shopShippingSubsidy`, trừ khi giải ngân.
-  2. **Shop kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), **khách hủy và nhận lại tiền** (`POST /me/orders/{id}/refund-returned`), hoặc **quá 48 giờ** chưa ai xử lý (`ReturnDecisionTimeoutJob`, 15 phút / lần): đơn → `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do `DELIVERY_FAILED_RETURNED`) và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí vận chuyển hai chiều do sàn ghi nhận vào chi phí.
+  2. **Shop kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), **khách hủy và nhận lại tiền** (`POST /me/orders/{id}/refund-returned`), hoặc **quá 48 giờ** chưa ai xử lý (`ReturnDecisionTimeoutJob`, 15 phút / lần): đơn → `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do `DELIVERY_FAILED_RETURNED`) và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí thật của mọi lượt vận chuyển do sàn chịu và ghi vào chi phí (cả đơn trả trước lẫn COD, kể cả đơn shop tự miễn ship).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
@@ -1851,13 +1851,13 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-LOG-15`
 - **Tác nhân chính:** — (use case nội bộ, được «include» bởi `UC-LOG-02`)
 - **Tác nhân phụ:** `ACT-3PL` Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T)
-- **Mục đích nghiệp vụ:** Chọn hãng vận chuyển cho từng đơn trong số các hãng shop đã bật (GHN, GHTK, ViettelPost, J&T Express; Genie Express chỉ giao nội thành) theo phí và thời gian giao dự kiến.
-- **Tiền điều kiện:** Shop bấm "Yêu cầu lấy hàng (3PL)" ở UC-LOG-02; `vendor_shipping_config` có ít nhất 1 hãng được bật (mặc định GHN).
+- **Mục đích nghiệp vụ:** Cho khách chọn hãng vận chuyển cho từng shop trong số các hãng shop đã bật (GHN, GHTK, ViettelPost, J&T Express; Genie Express chỉ giao nội thành), kèm phí và thời gian giao dự kiến; shop bàn giao đúng hãng đó.
+- **Tiền điều kiện:** Khách ở trang thanh toán (chọn hãng) hoặc shop bấm "Yêu cầu lấy hàng (3PL)" ở UC-LOG-02 (dùng hãng đã chọn); `vendor_shipping_config` có ít nhất 1 hãng được bật (mặc định GHN).
 - **Hậu điều kiện:** Đơn được gán `carrierType`; vận đơn được tạo ở hãng đã chọn.
 - **Luồng sự kiện chính:**
   1. Hệ thống đọc `VendorShippingConfig` của shop và lấy danh sách hãng đang bật.
   2. Gọi API tính phí song song tới các hãng đang bật (timeout 3 giây mỗi hãng) với cân nặng / kích thước kiện và địa chỉ lấy – giao.
-  3. Chọn hãng có điểm tốt nhất: phí thấp nhất trong các hãng có thời gian giao dự kiến ≤ hãng nhanh nhất + 1 ngày; nội thành ≤ 15 km và ≤ 30 kg có thể chọn Genie Express nếu shop bật.
+  3. Khách chọn hãng ở trang thanh toán. Không chọn thì lấy GHN; shop không bật GHN thì lấy hãng rẻ nhất. Hãng đã chọn lưu ở `Order.shippingCarrier`.
   4. Trả hãng đã chọn cho UC-LOG-02 để tạo vận đơn; `ShipmentTracking.carrierType` ghi nhận hãng.
   5. Webhook hành trình của mọi hãng chuẩn hóa về cùng `ShipmentTrackingStatus` (UC-LOG-03) qua lớp adapter theo hãng.
 - **Luồng thay thế / Ngoại lệ:**
