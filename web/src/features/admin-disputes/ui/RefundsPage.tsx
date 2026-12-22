@@ -299,11 +299,16 @@ function StatusChips({ d }: { d: Dispute }) {
           {t('admin-disputes.state.AWAITING_RETURN')}
         </Badge>
       )}
-      {d.status === 'REFUNDED' && (
-        <Badge variant="success" icon="circle-check">
-          {t('admin-disputes.state.REFUNDED')}
-        </Badge>
-      )}
+      {d.status === 'REFUNDED' &&
+        (d.refund && d.refund.status !== 'SUCCESS' ? (
+          <Badge variant="warning" icon="clock">
+            {t('admin-disputes.state.REFUND_PENDING')}
+          </Badge>
+        ) : (
+          <Badge variant="success" icon="circle-check">
+            {t('admin-disputes.state.REFUNDED')}
+          </Badge>
+        ))}
       {d.status === 'DENIED' && (
         <Badge variant="danger" icon="ban">
           {t('admin-disputes.state.DENIED')}
