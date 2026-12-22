@@ -183,6 +183,45 @@ class VoucherInputValidatorTest {
                 .containsExactly("funded_by");
     }
 
+    private static VoucherInput shipFor(String scope, List<Long> shops, List<Long> excluded) {
+        VoucherInput p = percent();
+        return new VoucherInput("Freeship chọn shop", p.code(), "FREESHIP", null, BigDecimal.valueOf(30_000),
+                p.minOrderValue(), p.usageLimit(), p.usagePerUser(), null, p.validFrom(), p.validTo(), "ALL", null, null,
+                null, null, null, null, null, scope, shops, excluded);
+    }
+
+    @Test
+    void vendorScopeOnlyForPlatformFreeship() {
+        Result all = VoucherInputValidator.validate(shipFor(null, null, null), Kind.PLATFORM, NOW, true);
+        assertThat(all.draft().vendorIds()).isEmpty();
+        assertThat(all.draft().excludedVendorIds()).isEmpty();
+        Result some = VoucherInputValidator.validate(shipFor("SELECTED", List.of(5L, 5L, 6L), null), Kind.PLATFORM, NOW, true);
+        assertThat(some.draft().vendorIds()).containsExactly(5L, 6L);
+        // đổi về ALL / EXCLUDED thì danh sách không còn dùng bị bỏ
+        assertThat(VoucherInputValidator.validate(shipFor("ALL", List.of(5L), List.of(6L)), Kind.PLATFORM, NOW, true)
+                .draft().vendorIds()).isEmpty();
+        assertThat(VoucherInputValidator.validate(shipFor("EXCLUDED", List.of(5L), List.of(6L)), Kind.PLATFORM, NOW, true)
+                .draft().vendorIds()).isEmpty();
+
+        assertThat(fields(VoucherInputValidator.validate(shipFor("SELECTED", List.of(), null), Kind.PLATFORM, NOW, true)))
+                .containsExactly("vendor_ids");
+        assertThat(fields(VoucherInputValidator.validate(shipFor("EXCLUDED", null, List.of()), Kind.PLATFORM, NOW, true)))
+                .containsExactly("excluded_vendor_ids");
+        assertThat(fields(VoucherInputValidator.validate(shipFor("SELECTED", List.of(5L), List.of(5L)), Kind.PLATFORM, NOW,
+                true))).containsExactly("excluded_vendor_ids");
+        assertThat(fields(VoucherInputValidator.validate(shipFor("SELECTED",
+                java.util.stream.LongStream.rangeClosed(1, 201).boxed().toList(), null), Kind.PLATFORM, NOW, true)))
+                .containsExactly("vendor_ids");
+        assertThat(fields(VoucherInputValidator.validate(shipFor("NHIEU", null, null), Kind.PLATFORM, NOW, true)))
+                .containsExactly("vendor_scope");
+        VoucherInput p = percent();
+        VoucherInput percentForShop = new VoucherInput("Giảm chọn shop", p.code(), "PERCENTAGE", p.discountValue(),
+                p.maxDiscount(), p.minOrderValue(), p.usageLimit(), p.usagePerUser(), null, p.validFrom(), p.validTo(), "ALL",
+                null, null, null, null, null, null, null, "SELECTED", List.of(5L), null);
+        assertThat(fields(VoucherInputValidator.validate(percentForShop, Kind.PLATFORM, NOW, true)))
+                .containsExactly("vendor_scope");
+    }
+
     @Test
     void allErrorsAreReportedAtOnce() {
         VoucherInput bad = new VoucherInput(null, "x", "WHAT", null, null, null, null, null, null, null, null, "ALL",

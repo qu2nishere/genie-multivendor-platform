@@ -34,6 +34,7 @@ public final class VoucherInputValidator {
     static final int MAX_CATEGORIES = 20;
     static final int MAX_PRODUCTS = 100;
     static final int MAX_EXCLUDED = 50;
+    static final int MAX_VENDORS = 200;
     static final Duration MAX_DURATION = Duration.ofDays(180);
     static final Duration START_GRACE = Duration.ofMinutes(5);
 
@@ -163,6 +164,28 @@ public final class VoucherInputValidator {
             v.add(err("excluded_category_ids", "OVERLAP", in.excludedCategoryIds(), "Ngành vừa áp dụng vừa loại trừ."));
         }
 
+        Set<Long> vendors = ids(in.vendorIds());
+        Set<Long> exVendors = ids(in.excludedVendorIds());
+        VendorScope vendorScope = in.vendorScope() != null ? parse(VendorScope.class, in.vendorScope())
+                : !vendors.isEmpty() ? VendorScope.SELECTED : !exVendors.isEmpty() ? VendorScope.EXCLUDED : VendorScope.ALL;
+        if (vendorScope == null) {
+            v.add(err("vendor_scope", "INVALID", in.vendorScope(), "Phạm vi shop: ALL, SELECTED hoặc EXCLUDED."));
+        } else if (vendorScope != VendorScope.ALL && (kind == Kind.SHOP || type != DiscountType.FREESHIP)) {
+            v.add(err("vendor_scope", "NOT_ALLOWED", in.vendorScope(), "Chỉ voucher freeship của sàn chọn được phạm vi shop."));
+        } else if (vendorScope == VendorScope.SELECTED) {
+            if (vendors.isEmpty() || vendors.size() > MAX_VENDORS) {
+                v.add(err("vendor_ids", "REQUIRED", vendors.size(), "Chọn 1–200 shop được áp dụng."));
+            }
+            if (!java.util.Collections.disjoint(vendors, exVendors)) {
+                v.add(err("excluded_vendor_ids", "OVERLAP", in.excludedVendorIds(), "Shop vừa được chọn vừa bị loại trừ."));
+            }
+        }
+        if (vendorScope == VendorScope.EXCLUDED && exVendors.isEmpty() || exVendors.size() > MAX_VENDORS) {
+            v.add(err("excluded_vendor_ids", "REQUIRED", exVendors.size(), "Chọn 1–200 shop bị loại trừ."));
+        }
+        if (vendorScope != VendorScope.SELECTED) vendors = Set.of();
+        if (vendorScope == VendorScope.ALL) exVendors = Set.of();
+
         // Voucher sàn do sàn chịu 100% (policy mục 3) — CO_SPONSOR chỉ còn để đọc dữ liệu cũ
         if (kind == Kind.PLATFORM && in.fundedBy() != null
                 && parse(FundingParty.class, in.fundedBy()) != FundingParty.PLATFORM) {
@@ -178,7 +201,7 @@ public final class VoucherInputValidator {
         String body = in.notificationBody() == null || in.notificationBody().isBlank() ? null : in.notificationBody().strip();
         VoucherTerms terms = new VoucherTerms(code, title, type, value, max, minOrder, limit, perUser, budget, from, to,
                 scope, kind == Kind.PLATFORM ? body : null);
-        return new Result(new VoucherDraft(terms, cats, prods, exCats, exProds), v);
+        return new Result(new VoucherDraft(terms, cats, prods, exCats, exProds, vendors, exVendors), v);
     }
 
     public static void throwIfAny(List<Violation> violations) {

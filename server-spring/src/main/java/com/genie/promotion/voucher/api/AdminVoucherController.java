@@ -61,7 +61,8 @@ public class AdminVoucherController {
     }
 
     @Operation(summary = "UC-PRO-02 — Tạo voucher sàn / freeship",
-            description = "funded_by luôn PLATFORM (sàn chịu 100%); FREESHIP bắt buộc max_discount; 409 GNE-VCH-4092 trùng mã.")
+            description = "funded_by luôn PLATFORM (sàn chịu 100%); FREESHIP bắt buộc max_discount, "
+                    + "chọn được phạm vi shop bằng vendor_scope ALL / SELECTED / EXCLUDED + vendor_ids / excluded_vendor_ids (shop_id); 409 GNE-VCH-4092 trùng mã.")
     @PostMapping
     public ResponseEntity<ApiResponse<VoucherAdminViews.Detail>> create(@CurrentUser AuthUser me,
             @RequestBody VoucherInput body, ClientInfo client) {
