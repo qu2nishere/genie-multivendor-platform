@@ -1,25 +1,25 @@
 # POLICY THANH TOÁN TỐI THIỂU & ĐƠN GIÁ TRỊ NHỎ
 
-**Phiên bản:** 0.1 (bản đề xuất, chưa hiện thực)
+**Phiên bản:** 0.2 (chưa hiện thực; bản 0.1 dùng thuật ngữ tiếng Việt)
 **Ngày:** 2026-12-22
 **Liên quan:** UC-PAY-01, UC-ORD-04, UC-ORD-07, UC-PRO-04, UC-PRO-10, UC-SUP-04 · API_SPEC 6.8, 6.10, 6.12 · `Policy_Voucher_Commission_Escrow_Refund.md`
 
 ## 1. Vấn đề
 
 - VNPay chỉ nhận giao dịch **từ 5.000đ** ([FAQ VNPay](https://sandbox.vnpayment.vn/apis/docs/faqs/)). Mức tối đa không cố định, tùy hạn mức tài khoản của khách tại ngân hàng.
-- BRD và LLD 9.3 có luật "giá trị hàng sau giảm ≥ 1.000đ". Đây là sàn giá của Genie, không phải mức tối thiểu của VNPay. Hai số phải tách riêng.
-- Mã hiện tại chưa kiểm số nào trong hai số trên: phiên có tổng dưới 5.000đ vẫn được tạo URL VNPay. Khách không trả được, còn đơn giữ hàng tới khi hết 15 phút.
+- BRD và LLD 9.3 có luật "giá trị hàng sau giảm ≥ 1.000đ". Đây là Price Floor (sàn giá) của Genie, không phải mức tối thiểu của VNPay. Hai số phải tách riêng.
+- Mã hiện tại chưa kiểm số nào trong hai số trên: Checkout Session có tổng dưới 5.000đ vẫn được tạo URL VNPay. Khách không trả được, còn đơn giữ hàng tới khi hết 15 phút.
 
 ## 2. Thuật ngữ
 
 | Ký hiệu | Nghĩa |
 |---|---|
-| **P** | Số tiền khách phải trả của **cả phiên checkout** (`grand_total`), gồm tiền hàng và phí ship sau mọi khoản giảm |
-| **G** | Tiền hàng của cả phiên trước giảm giá (`subtotal`) |
-| **Sàn giá Genie** | Tiền hàng tối thiểu còn lại sau voucher và Điểm: 1.000đ |
-| **Ngưỡng cổng** | Số tiền nhỏ nhất một phương thức nhận |
+| **P** = Grand Total (tổng khách trả) | Số tiền khách phải trả của **cả Checkout Session (phiên đặt hàng)**, field `grand_total`, gồm tiền hàng và phí ship sau mọi khoản giảm |
+| **G** = Subtotal (tiền gốc) | Tiền hàng của cả Checkout Session trước giảm giá, field `subtotal` |
+| **Price Floor** (sàn giá Genie) | Tiền hàng tối thiểu còn lại sau voucher và Điểm: 1.000đ |
+| **Min Amount** (ngưỡng cổng thanh toán) | Số tiền nhỏ nhất một phương thức nhận |
 
-Ngưỡng cổng xét trên **P của cả phiên**, không xét từng đơn con, vì một phiên chỉ có một giao dịch thanh toán.
+Min Amount xét trên **P của cả Checkout Session**, không xét từng Sub-order (đơn con), vì một Checkout Session chỉ có một giao dịch thanh toán.
 
 ## 3. Nguyên tắc
 
@@ -34,7 +34,7 @@ Ngưỡng cổng xét trên **P của cả phiên**, không xét từng đơn co
 | Phương thức | Tối thiểu | Căn cứ |
 |---|---:|---|
 | VNPay | 5.000đ | FAQ VNPay |
-| VietQR (SePay) | 1.000đ | Genie tự đặt, bằng sàn giá. **Cần chuyển khoản thử** với ngân hàng nhận tiền trước khi chốt |
+| VietQR (SePay) | 1.000đ | Genie tự đặt, bằng Price Floor. **Cần chuyển khoản thử** với ngân hàng nhận tiền trước khi chốt |
 | COD | Không đặt ngưỡng | Theo điều kiện COD đang có |
 
 Các mức này nằm trong cấu hình, không viết cứng trong mã:
@@ -52,17 +52,17 @@ genie:
 
 ## 5. Luật khi checkout
 
-### 5.1. Sàn giá Genie
+### 5.1. Price Floor (sàn giá Genie)
 
-Tiền hàng sau voucher Shop, voucher Sàn và Điểm phải ≥ `min(1.000đ, G)`, tính trên cả phiên.
+Tiền hàng sau Shop Voucher, Platform Voucher và Điểm phải ≥ `min(1.000đ, G)`, tính trên cả Checkout Session.
 
 Nếu thấp hơn, giảm bớt ưu đãi theo thứ tự sau cho tới khi vừa đủ:
 
 1. Điểm (phần không dùng vẫn ở trong ví của khách).
-2. Voucher Sàn.
-3. Voucher Shop, bắt đầu từ mã đang giảm nhiều nhất; hòa thì ID nhỏ hơn trước.
+2. Platform Voucher.
+3. Shop Voucher, bắt đầu từ mã đang giảm nhiều nhất; hòa thì ID nhỏ hơn trước.
 
-Cắt xong mới phân bổ xuống từng dòng. Luật này chạy sau trần Shop + Sàn ≤ 85% và trần Điểm ≤ 50%, và không áp cho phí ship.
+Cắt xong mới phân bổ xuống từng dòng. Luật này chạy sau trần Shop Voucher + Platform Voucher ≤ 85% và trần Điểm ≤ 50%, và không áp cho phí ship.
 
 ### 5.2. Phương thức dùng được
 
@@ -82,24 +82,24 @@ Cắt xong mới phân bổ xuống từng dòng. Luật này chạy sau trần 
 
 ### 5.4. Đơn 0đ
 
-Sàn giá ở mục 5.1 khiến P = 0 không xảy ra trong luồng thường. Nhánh này chỉ để phòng vệ:
+Price Floor ở mục 5.1 khiến P = 0 không xảy ra trong luồng thường. Nhánh này chỉ để phòng vệ:
 
 - Không gọi VNPay, không sinh QR.
-- Xác nhận nội bộ trong cùng transaction: giao dịch số tiền 0, `SUCCESS`, đi chung đường xử lý với thanh toán thành công để ký quỹ và sổ cái vẫn cân.
+- Xác nhận nội bộ trong cùng transaction: giao dịch số tiền 0, `SUCCESS`, đi chung đường xử lý với thanh toán thành công để Escrow (ký quỹ) và Ledger (sổ cái) vẫn cân.
 - Gửi lại cùng `Idempotency-Key` không xác nhận lần hai.
 
 ### 5.5. Thanh toán lại, đổi phương thức
 
-Áp đúng bảng 5.2 trên tổng tiền đã chốt của phiên. Lúc này không đổi được voucher hay Điểm, nên chỉ gợi ý phương thức khác.
+Áp đúng bảng 5.2 trên tổng tiền đã chốt của Checkout Session. Lúc này không đổi được voucher hay Điểm, nên chỉ gợi ý phương thức khác.
 
-## 6. Hoàn tiền số nhỏ
+## 6. Refund (hoàn tiền) số nhỏ
 
 Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không nêu mức hoàn tối thiểu, nên không được suy ra là có hoặc không có.
 
 1. Hoàn đúng số khách được nhận, kể cả vài trăm đồng. Không giữ lại, không quy đổi thành Điểm nếu khách chưa đồng ý.
 2. Giao dịch VNPay: gọi API hoàn như bình thường.
 3. VNPay từ chối và Staff kiểm tra xác nhận **chưa hoàn**: chuyển lệnh sang chuyển khoản tay `TRRF{id}`, dùng tài khoản nhận hoàn do khách cung cấp. Phải truy vấn `querydr` trước khi chuyển để tránh hoàn hai lần.
-4. Khi chuyển khoản tay, sổ cái ghi Có `BANK`, không ghi Có `GATEWAY_CLEARING`.
+4. Khi chuyển khoản tay, Ledger ghi Credit (ghi có) `BANK`, không ghi Credit `GATEWAY_CLEARING`.
 5. Tiền mặt phải hoàn bằng 0 (phần trả chỉ gồm Điểm): không tạo lệnh hoàn, chỉ hoàn Điểm và đóng yêu cầu.
 
 ## 7. Hợp đồng API đề xuất
@@ -129,8 +129,8 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 |---|---|---|
 | 1 | Hàng 20.000đ, voucher 16.000đ, ship 0đ → P = 4.000đ | Khóa VNPay; còn VietQR, COD |
 | 2 | Hàng 6.000đ, dùng 3.000 Điểm, ship 0đ → P = 3.000đ | Gợi ý dùng bớt 2.000 Điểm → P = 5.000đ, VNPay mở |
-| 3 | Hai shop, mỗi đơn con 3.000đ → P = 6.000đ | VNPay dùng được vì xét cả phiên |
-| 4 | Hàng 1.500đ, dùng 750 Điểm, ship 0đ | Sàn giá cắt còn 500 Điểm → P = 1.000đ |
+| 3 | Hai shop, mỗi Sub-order 3.000đ → P = 6.000đ | VNPay dùng được vì xét cả Checkout Session |
+| 4 | Hàng 1.500đ, dùng 750 Điểm, ship 0đ | Price Floor cắt còn 500 Điểm → P = 1.000đ |
 | 5 | Hàng 4.000đ, ship 15.000đ → P = 19.000đ | VNPay dùng được |
 
 ## 9. Checklist QA
@@ -138,11 +138,11 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 - [ ] P = 4.999đ khóa VNPay; P = 5.000đ mở VNPay.
 - [ ] Gọi thẳng API 6.10 với VNPay và P = 4.999đ → `422 GNE-PAY-4221`; không có phiên, đơn, giữ hàng; voucher và Điểm không bị trừ.
 - [ ] API 6.12 cũng chặn như trên; giao dịch đang chờ trước đó không bị hủy.
-- [ ] Phiên nhiều shop xét tổng, không xét từng đơn.
+- [ ] Checkout Session nhiều shop xét tổng, không xét từng Sub-order.
 - [ ] Bật / tắt Điểm hoặc đổi voucher → trạng thái phương thức cập nhật theo.
-- [ ] Sàn giá cắt đúng thứ tự Điểm → Sàn → Shop; tổng phân bổ theo dòng khớp số giảm.
+- [ ] Price Floor cắt đúng thứ tự Điểm → Platform Voucher → Shop Voucher; tổng phân bổ theo dòng khớp số giảm.
 - [ ] Hàng có giá dưới 1.000đ không bị thu quá giá hàng.
-- [ ] P = 0 không gọi cổng; sổ cái cân; gửi lại không xác nhận hai lần.
+- [ ] P = 0 không gọi cổng; Ledger cân; gửi lại không xác nhận hai lần.
 - [ ] Hoàn VNPay dưới 5.000đ có đường xử lý tới cùng, không hoàn trùng.
 - [ ] Đổi ngưỡng bằng biến môi trường, không sửa mã.
 
@@ -150,9 +150,9 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 
 | Nơi | Nội dung |
 |---|---|
-| BRD (bảng quy tắc voucher), LLD 9.3, BAO_CAO_KIEN_THUC_KINH_DOANH | Ghi rõ 1.000đ là sàn giá Genie, khác ngưỡng cổng |
+| BRD (bảng quy tắc voucher), LLD 9.3, BAO_CAO_KIEN_THUC_KINH_DOANH | Ghi rõ 1.000đ là Price Floor, khác Min Amount của cổng |
 | Usecase UC-PAY-01, UC-ORD-07 | Thêm nhánh dưới ngưỡng; ghi lại đơn 0đ là nhánh phòng vệ |
 | API_SPEC 6.8, 6.10, 6.12, 15 | `payment_methods`, `GNE-PAY-4221` |
 | `docs/cau-hinh-moi-truong.md`, `.env.example` | Ba biến cấu hình mới |
-| Backend | `StackingEngine` (sàn giá), `CheckoutService.doPlace` và `CheckoutPaymentService.switchMethod` (kiểm ngưỡng), `RefundPaymentFacade` (chuyển sang chuyển khoản tay) |
+| Backend | `StackingEngine` (Price Floor), `CheckoutService.doPlace` và `CheckoutPaymentService.switchMethod` (kiểm Min Amount), `RefundPaymentFacade` (chuyển sang chuyển khoản tay) |
 | Web | Chọn phương thức ở trang Thanh toán và màn thanh toán lại; khóa `errors.GNE-PAY-4221` vi / en |
