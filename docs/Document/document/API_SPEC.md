@@ -2263,12 +2263,13 @@ Gửi khối nào cập nhật khối đó:
   "pre_order_enabled": false
 }
 ```
-`200` → như `GET`.
+`200` → như `GET`. `free_shipping_threshold` (Freeship Threshold — ngưỡng miễn ship của shop) ≥ 0, xét trên tiền gốc của shop trước voucher, shop chịu phí; `free_shipping_enabled = false` = tắt, lưu `NULL`.
 
 | Lỗi | Khi nào |
 |---|---|
 | `409 GNE-VND-4091` | Đổi tên shop lần 2 trong 30 ngày (`details.next_rename_allowed_at`) |
 | `422 GNE-VND-4221` | Tắt hết hãng vận chuyển |
+| `422 GNE-VAL-4220` | `free_shipping_enabled = true` mà `free_shipping_threshold` trống hoặc âm |
 | `422 GNE-VND-4222` | Bật tự trả lời mà cả 2 nội dung đều rỗng |
 
 #### `PUT /seller/pickup-address` — "Lưu và Đồng bộ với GHN"
@@ -2640,7 +2641,7 @@ UC-PAY-06 · `VIEW_FINANCE` · **Màn hình:** "Append-only · bất biến", t�
 ```json
 [ { "seq": 100482, "created_at": "2026-06-08T14:22:07+07:00", "event_type": "ESCROW_IN", "reference": "TR-20260608-000141", "account": "ESCROW_LIABILITY", "debit": null, "credit": 778000 } ]
 ```
-`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE`. `account` ∈ 11 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE` (thay danh sách 5 tài khoản cũ — 2026-12-05).
+`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE`. `account` ∈ 12 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE, VENDOR_RECEIVABLE` (`VENDOR_RECEIVABLE` = ship trả hàng shop còn nợ — `V40`) (thay danh sách 5 tài khoản cũ — 2026-12-05).
 Luật (plan C10 D8): sắp `seq` giảm dần; `limit` 1–100 (mặc định 50); `pagination` cursor (`next_cursor`, `has_more`) — dòng mới ghi giữa hai trang không làm trùng / sót; `q` khớp một phần `reference` (mã đơn, `TR…`, mã rút / hoàn) hoặc tên tài khoản, không phân biệt hoa thường; `from`, `to` (`YYYY-MM-DD` giờ VN, bao gồm) lọc `created_at`; `summary { "debit_total", "credit_total" }` của cả bộ lọc. Tham số sai → `422 GNE-VAL-4220`.
 
 #### `GET /admin/ledger-entries/export?event_type&q&from&to` → `text/csv` (`so-cai-tai-chinh.csv`)
@@ -2845,7 +2846,7 @@ UC-PRO-02 · `MANAGE_VOUCHER` · **Màn hình:** 5 chỉ số (Đang chạy, Lư
   "funded_by": "PLATFORM"
 }
 ```
-- `title` bắt buộc 5–100 ký tự. `discount_type = FREESHIP` → voucher `type = FREESHIP` (`max_discount` = trần hỗ trợ phí ship); còn lại `type = PLATFORM`. Giới hạn giá trị như 10.7.
+- `title` bắt buộc 5–100 ký tự. `discount_type = FREESHIP` → voucher `type = FREESHIP` (không có `discount_value`; `max_discount` **bắt buộc** ≥ 1.000 = trần hỗ trợ phí ship, thiếu → `422`); còn lại `type = PLATFORM`. Giới hạn giá trị như 10.7.
 - `scope` ∈ `ALL, CATEGORY` (+ `excluded_product_ids`). `funded_by` chỉ nhận `PLATFORM`: sàn chịu 100% voucher sàn và freeship. `CO_SPONSOR` / `platform_share_percent` chỉ còn khi đọc voucher cũ.
 - `vendor_scope` ∈ `ALL` (mặc định), `SELECTED` (kèm `vendor_ids`), `EXCLUDED` (kèm `excluded_vendor_ids`) — **chỉ** với `discount_type = FREESHIP`; loại khác gửi `SELECTED / EXCLUDED` → `422`. Danh sách là `shop_id`, 1–200 shop đang hoạt động; một shop không được nằm ở cả hai danh sách. Khi đọc có thêm `vendor_refs: [{ id, name }]`. Voucher đang chạy thì khóa phạm vi shop. Ô tìm shop dùng `GET /admin/shops?q&limit`.
 - `budget` hết → voucher tự tắt (trạng thái `ENDED`).
@@ -3133,7 +3134,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Khung (nav, chuông, badge) | — | `GET /admin/me`, `GET /admin/queues`, `GET /me/notifications`, WS |
 | Tổng quan | `VIEW_DASHBOARD` (+`VIEW_FINANCE`) | `GET /admin/queues`, `GET /admin/dashboard/finance`, `GET /admin/dashboard/gmv-chart`, `GET /admin/dashboard/operations`, `GET /admin/dashboard/growing-shops`, `GET /admin/dashboard/export` |
 | Duyệt KYC | `REVIEW_KYC` | `GET /admin/kyc-submissions`, `GET /admin/kyc-submissions/{id}`, `POST …/approve|reject|request-supplement|requeue` |
-| Trả hàng & Hoàn tiền | `HANDLE_DISPUTE` | `GET /admin/disputes`, `POST /admin/disputes/{id}/resolve|confirm-return-received|reopen`, `POST /admin/refunds/{id}/sync|retry|mark-transferred`, `POST /admin/escrows/{id}/freeze|unfreeze` |
+| Trả hàng & Hoàn tiền | `HANDLE_DISPUTE` | `GET /admin/disputes`, `POST /admin/disputes/{id}/resolve|confirm-return-received|reopen`, `POST /admin/refunds/{id}/sync|retry|mark-transferred|switch-to-transfer`, `POST /admin/escrows/{id}/freeze|unfreeze` |
 | Kiểm duyệt đánh giá | `MODERATE_REVIEW` | `GET /admin/review-reports`, `PATCH /admin/reviews/{id}` |
 | Xử lý rút tiền | `PROCESS_PAYOUT` | `GET /admin/withdrawals`, `POST …/approve|reject|complete`, `GET …/transfer` |
 | Đối soát COD | `PROCESS_PAYOUT` | `GET /admin/cod-remittances`, `GET /admin/cod-remittances/{id}`, `POST …/reconciliation-preview`, `POST …/confirm` |
@@ -3221,6 +3222,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-VCH-4092` | 409 | Trùng mã voucher | mới |
 | `GNE-VCH-4093` | 409 | Voucher đã có lượt dùng, không xóa được | mới |
 | `GNE-VCH-4094` | 409 | Không sửa / xóa được ở trạng thái hiện tại (`details.locked_fields`) | mới (v1.10) |
+| `GNE-PAY-4221` | 422 | Tổng khách trả dưới mức tối thiểu của phương thức (`details.method, amount, min_amount`) | mới (v1.20) |
 | `GNE-VCH-4221` | 422 | Voucher không áp dụng được (hết hạn, chưa đạt tối thiểu, vượt 85%…) | LLD |
 | `GNE-PRO-4091` | 409 | Đã điểm danh hôm nay | mới |
 | `GNE-PRO-4092` | 409 | Đổi Điểm lấy voucher đang có trong Kho Voucher (còn lượt dùng) hoặc đã dùng hết lượt / người (`details.reason = "USAGE_LIMIT_REACHED"`) | mới |
@@ -3315,9 +3317,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `RefundResolution` | `APPROVE_WITH_RETURN, APPROVE_REFUND_ONLY` |
 | `RefundStatus` | `REQUESTED, AWAITING_EVIDENCE, SHOP_REJECTED, DISPUTED, AWAITING_RETURN_SHIPMENT, RETURN_FAILED, APPROVED, REJECTED, REFUNDED` |
 | `VoucherType` | `SHOP, PLATFORM, FREESHIP` |
-| `DiscountType` | `PERCENTAGE, FIXED_AMOUNT, FREESHIP` |
+| `DiscountType` | `PERCENTAGE, FIXED_AMOUNT, FREESHIP` (`FREESHIP` chỉ voucher sàn) |
 | `VoucherScope` | `ALL, CATEGORY, PRODUCT` |
-| `FundingParty` | `PLATFORM, VENDOR, CO_SPONSOR` |
+| `FundingParty` | `PLATFORM, VENDOR, CO_SPONSOR` (`CO_SPONSOR` không dùng nữa, chỉ còn ở voucher cũ) |
 | `FlashSaleStatus` | `DRAFT, SCHEDULED, ACTIVE, ENDED` |
 | `CoinTransactionType` | `CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECKOUT, ORDER_REFUND, VOUCHER_REDEEM, EXPIRED` |
 | `MessageType` | `TEXT, IMAGE, PRODUCT_CARD, ORDER_CARD` |
@@ -3340,6 +3342,8 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `StaffStatus` | `ACTIVE, LOCKED, PENDING_ACTIVATION, INVITATION_EXPIRED` — ánh xạ từ `users.status` + khóa Redis lời mời (11.18) | 11.18 |
 | `CustomerOrderAction` | `PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW, BUY_AGAIN, REFUND_RETURNED` | 7.1, 7.2 |
 | `VendorOrderAction` | `CONFIRM, REJECT, PREPARE, HAND_OVER, PRINT_LABEL` | 10.3 |
+| `VendorScope` | `ALL, SELECTED, EXCLUDED` — phạm vi shop của Freeship Voucher | 11.14 |
+| `AtFaultParty` | `VENDOR, CARRIER` — bên chịu ship khi trả hàng | 10.4, 11.4 |
 | `VoucherState` | `AVAILABLE, UPCOMING, USED, EXPIRED` | `$Voucher` |
 | `ManagedVoucherStatus` | `ACTIVE, SCHEDULED, ENDED, DISABLED` | 10.7, 11.14 |
 | `BannerState` | `LIVE, SCHEDULED, ENDED, OFF` | 11.16 |
