@@ -112,6 +112,7 @@ genie:
       pay-url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}   # backend — chuyển tiếp về web
       fee-percent: ${VNPAY_FEE_PERCENT:0}
+      min-amount: ${VNPAY_MIN_AMOUNT:5000}       # VNPay không nhận giao dịch dưới 5.000₫ (policy thanh toán tối thiểu mục 4)
       api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}   # hoàn tiền / truy vấn (plan C8 D10)
     sepay:
       api-key: ${SEPAY_API_KEY:}
@@ -120,6 +121,7 @@ genie:
       bank-name: ${SEPAY_BANK_NAME:MB Bank}
       bank-code: ${SEPAY_BANK_CODE:MB}
       bank-bin: ${SEPAY_BANK_BIN:970422}
+      min-amount: ${VIETQR_MIN_AMOUNT:1000}      # mức Genie tự đặt cho chuyển khoản VietQR
   seed:
     # Dữ liệu mẫu: R__seed_demo.sql + thư mục db/seed (SeedDataFlywayCustomizer). Production luôn false (ADR 0010)
     demo-data: ${GENIE_SEED_DEMO:false}
