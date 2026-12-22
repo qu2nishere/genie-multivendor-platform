@@ -83,7 +83,7 @@ function Evidence({ items, empty }: { items: Media[]; empty: string }) {
             className="inline-flex gap-1 items-center text-xs text-muted no-underline hover:underline"
           >
             <Icon name="file-text" size={14} />
-            {m.url.split('/').pop()}
+            {m.url.split('?')[0]?.split('/').pop()}
           </a>
         ),
       )}
