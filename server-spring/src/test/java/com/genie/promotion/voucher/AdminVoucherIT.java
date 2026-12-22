@@ -56,13 +56,16 @@ class AdminVoucherIT extends VoucherTestSupport {
         assertThat(ship.status()).isEqualTo(201);
         assertThat(ship.data().get("type").asText()).isEqualTo("FREESHIP");
 
-        Res noShare = post_("/api/v1/admin/vouchers", fo, platformBody(code(), from, to, "\"funded_by\":\"CO_SPONSOR\""));
-        assertThat(noShare.status()).isEqualTo(422);
-        assertThat(noShare.body().at("/errors/0/field").asText()).isEqualTo("platform_share_percent");
+        // sàn chịu 100%: không còn đồng tài trợ; freeship phải có trần
         Res co = post_("/api/v1/admin/vouchers", fo, platformBody(code(), from, to,
                 "\"funded_by\":\"CO_SPONSOR\",\"platform_share_percent\":60"));
-        assertThat(co.status()).isEqualTo(201);
-        assertThat(co.data().get("platform_share_percent").asInt()).isEqualTo(60);
+        assertThat(co.status()).isEqualTo(422);
+        assertThat(co.body().at("/errors/0/field").asText()).isEqualTo("funded_by");
+        Res noCap = post_("/api/v1/admin/vouchers", fo, "{\"title\":\"Freeship toàn sàn\",\"code\":\"" + code() + "\","
+                + "\"discount_type\":\"FREESHIP\",\"min_order_value\":99000,\"usage_limit\":100,"
+                + "\"usage_per_user\":1,\"valid_from\":\"" + from + "\",\"valid_to\":\"" + to + "\"}");
+        assertThat(noCap.status()).isEqualTo(422);
+        assertThat(noCap.body().at("/errors/0/field").asText()).isEqualTo("max_discount");
 
         assertThat(post_("/api/v1/admin/vouchers", fo, platformBody(code(), now().minusDays(1), to, null)).status())
                 .isEqualTo(422);

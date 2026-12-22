@@ -60,10 +60,8 @@ class SellerVoucherIT extends VoucherTestSupport {
         Res ship = post_("/api/v1/seller/vouchers", vendor(s), "{\"code\":\"" + code() + "\",\"discount_type\":\"FREESHIP\","
                 + "\"max_discount\":30000,\"min_order_value\":99000,\"usage_limit\":100,\"usage_per_user\":1,"
                 + "\"valid_from\":\"" + from + "\",\"valid_to\":\"" + to + "\"}");
-        assertThat(ship.status()).isEqualTo(201);
-        assertThat(ship.data().get("title").asText()).isEqualTo("Freeship tối đa 30.000₫ đơn từ 99.000₫");
-        assertThat(ship.data().get("type").asText()).isEqualTo("SHOP");
-        assertThat(ship.data().get("discount_value").isNull()).isTrue();
+        assertThat(ship.status()).isEqualTo(422);   // shop miễn ship bằng ngưỡng đơn, không bằng voucher (policy 5.2)
+        assertThat(ship.body().at("/errors/0/field").asText()).isEqualTo("discount_type");
     }
 
     @Test

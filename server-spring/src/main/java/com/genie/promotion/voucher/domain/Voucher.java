@@ -94,7 +94,7 @@ public class Voucher {
     private FundingParty sponsorType;         // Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop)
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal platformSharePercent;  // NULLABLE — Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu
+    private BigDecimal platformSharePercent;  // KHÔNG DÙNG NỮA (policy mục 3) — chỉ còn ở voucher CO_SPONSOR cũ
 
     // ===== Phạm vi áp dụng (scope = CATEGORY / PRODUCT) và danh sách loại trừ =====
     @OneToMany
@@ -171,18 +171,17 @@ public class Voucher {
         return v;
     }
 
-    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn hoặc đồng tài trợ (D7) — UC-PRO-02 */
-    public static Voucher createPlatform(VoucherTerms t, FundingParty sponsor, BigDecimal platformSharePercent) {
+    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn chịu 100% — UC-PRO-02 */
+    public static Voucher createPlatform(VoucherTerms t) {
         boolean freeship = t.discountType() == DiscountType.FREESHIP;
         Voucher v = fromTerms(t, freeship ? VoucherType.FREESHIP : VoucherType.PLATFORM, freeship ? 3 : 2);
-        v.sponsorType = sponsor;
-        v.platformSharePercent = sponsor == FundingParty.CO_SPONSOR ? platformSharePercent : null;
+        v.sponsorType = FundingParty.PLATFORM;
         v.validateConfig();
         return v;
     }
 
     private static Voucher fromTerms(VoucherTerms t, VoucherType type, int priority) {
-        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = hỗ trợ toàn bộ phí ship) — D8
+        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = dữ liệu cũ không có trần) — D8
         BigDecimal value = t.discountType() == DiscountType.FREESHIP
                 ? (t.maxDiscountCap() == null ? BigDecimal.ZERO : t.maxDiscountCap()) : t.discountValue();
         return Voucher.builder().code(t.code()).title(t.title()).scope(t.scope()).type(type)
@@ -268,20 +267,18 @@ public class Voucher {
 
     /**
      * Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn tài trợ
-     * hoặc đồng tài trợ ({@code platformSharePercent} 1–99) — UC-PRO-01, UC-PRO-02 (plan 2026-11-26 voucher D7)
+     * 100%. Shop không có voucher freeship; voucher freeship của sàn phải có trần — UC-PRO-01, UC-PRO-02 (policy 3, 5.2, 5.3)
      */
     public void validateConfig() {
         if (this.type == VoucherType.SHOP && (this.vendorId == null || this.sponsorType != FundingParty.VENDOR))
             throw new IllegalArgumentException("Voucher SHOP phải có vendorId và sponsorType = VENDOR");
-        if (this.type != VoucherType.SHOP) {
-            if (this.vendorId != null || this.sponsorType == FundingParty.VENDOR)
-                throw new IllegalArgumentException("Voucher sàn không gắn shop và sponsorType ∈ PLATFORM, CO_SPONSOR");
-            boolean co = this.sponsorType == FundingParty.CO_SPONSOR;
-            boolean shareOk = this.platformSharePercent != null && this.platformSharePercent.compareTo(BigDecimal.ONE) >= 0
-                    && this.platformSharePercent.compareTo(BigDecimal.valueOf(99)) <= 0;
-            if (co != shareOk || (!co && this.platformSharePercent != null))
-                throw new IllegalArgumentException("platformSharePercent 1–99 chỉ dùng khi CO_SPONSOR");
-        }
+        if (this.type == VoucherType.SHOP && this.discountType == DiscountType.FREESHIP)
+            throw new IllegalArgumentException("Shop không tạo voucher freeship");
+        if (this.type == VoucherType.FREESHIP && (this.maxDiscountCap == null || this.maxDiscountCap.signum() <= 0))
+            throw new IllegalArgumentException("Voucher freeship phải có mức giảm tối đa");
+        if (this.type != VoucherType.SHOP && (this.vendorId != null || this.sponsorType != FundingParty.PLATFORM
+                || this.platformSharePercent != null))
+            throw new IllegalArgumentException("Voucher sàn không gắn shop và do sàn chịu 100%");
         if (!this.validTo.isAfter(this.validFrom)) throw new IllegalArgumentException("validTo phải sau validFrom");
     }
 }

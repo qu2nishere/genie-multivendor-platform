@@ -3,7 +3,6 @@ package com.genie.promotion.voucher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.genie.common.domain.FundingParty;
 import com.genie.promotion.voucher.domain.DiscountType;
 import com.genie.promotion.voucher.domain.Voucher;
 import com.genie.promotion.voucher.domain.VoucherRepository;
@@ -37,8 +36,7 @@ class VoucherStatusSqlIT extends IntegrationTestBase {
 
     private Voucher make(OffsetDateTime from, OffsetDateTime to) {
         return Voucher.createPlatform(new VoucherTerms(code(), "Kiểm trạng thái", DiscountType.PERCENTAGE,
-                BigDecimal.TEN, BigDecimal.valueOf(10_000), BigDecimal.ZERO, 10, 1, null, from, to, VoucherScope.ALL, null),
-                FundingParty.PLATFORM, null);
+                BigDecimal.TEN, BigDecimal.valueOf(10_000), BigDecimal.ZERO, 10, 1, null, from, to, VoucherScope.ALL, null));
     }
 
     @Test
