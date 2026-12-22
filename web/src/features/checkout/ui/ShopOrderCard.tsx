@@ -29,6 +29,8 @@ export interface ShopOrderCardProps {
   shipCut: number;
   shipFee: number;
   freeByShop: boolean;
+  /** Tiền hàng còn thiếu để shop miễn ship; 0 = không gợi ý. */
+  freeShipGap?: number;
   /** Phí ship tạm tính (bảng dự phòng — API 6.8 `is_estimated_fee`). */
   estimatedShip?: boolean;
   /** Danh sách đơn vị vận chuyển khả dụng cho shop này để khách so sánh & chọn. */
@@ -57,6 +59,7 @@ export function ShopOrderCard({
   shipCut,
   shipFee,
   freeByShop,
+  freeShipGap = 0,
   estimatedShip = false,
   carriers = [],
   selectedCarrier = null,
@@ -309,6 +312,11 @@ export function ShopOrderCard({
           {shipCut > 0 && (
             <span className="text-mint-600 ml-1.5">
               ({t('checkout.order.freeship', { amount: vnd(shipCut) })})
+            </span>
+          )}
+          {freeShipGap > 0 && live.length > 0 && (
+            <span className="block text-xs text-muted mt-0.5">
+              {t('checkout.order.free_ship_gap', { amount: vnd(freeShipGap) })}
             </span>
           )}
         </span>

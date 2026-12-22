@@ -267,6 +267,7 @@ function CheckoutScreen() {
               shipCut={price.shipCutByShop[g.shop.id] ?? 0}
               shipFee={pricing.shipOfShop(g.shop.id)}
               freeByShop={pricing.freeByShop(g.shop.id)}
+              freeShipGap={pricing.freeShipGap(g.shop.id)}
               estimatedShip={pricing.estimatedShip(g.shop.id)}
               carriers={pricing.carriersOfShop(g.shop.id)}
               selectedCarrier={carriers[g.shop.id] ?? pricing.selectedCarrierOfShop(g.shop.id)}

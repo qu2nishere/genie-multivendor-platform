@@ -47,6 +47,8 @@ export interface ServerPricing {
   shipByShop: Record<number, number>;
   /** Shop tự miễn phí vận chuyển theo shop_id (`is_free_shipping_by_shop`). */
   freeByShop: Record<number, boolean>;
+  /** Số tiền hàng còn thiếu để shop miễn ship theo shop_id; không có khóa = shop không đặt ngưỡng hoặc đã đạt. */
+  freeShipGapByShop: Record<number, number>;
   /** Phí ship tạm tính theo shop_id (`is_estimated_fee`). */
   estimatedShipByShop: Record<number, boolean>;
   /** Hãng vận chuyển đang được chọn theo shop_id (`selected_carrier`). */

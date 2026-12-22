@@ -31,6 +31,7 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
   const shipCutByShop: Record<number, number> = {};
   const shipByShop: Record<number, number> = {};
   const freeByShop: Record<number, boolean> = {};
+  const freeShipGapByShop: Record<number, number> = {};
   const estimatedShipByShop: Record<number, boolean> = {};
   const selectedCarrierByShop: Record<number, string> = {};
   const carriersByShop: ServerPricing['carriersByShop'] = {};
@@ -44,6 +45,8 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
     shipCutByShop[s.shop.id] = s.freeship_discount ?? 0;
     shipByShop[s.shop.id] = s.shipping_fee ?? 0;
     freeByShop[s.shop.id] = !!s.is_free_shipping_by_shop;
+    const gap = (s.free_ship_threshold ?? 0) - (s.subtotal ?? 0);
+    if (gap > 0 && !s.is_free_shipping_by_shop) freeShipGapByShop[s.shop.id] = gap;
     estimatedShipByShop[s.shop.id] = !!s.is_estimated_fee;
     if (s.selected_carrier) selectedCarrierByShop[s.shop.id] = s.selected_carrier;
     carriersByShop[s.shop.id] = (s.carriers ?? []).map((c) => ({
@@ -85,6 +88,7 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
     shipCutByShop,
     shipByShop,
     freeByShop,
+    freeShipGapByShop,
     estimatedShipByShop,
     selectedCarrierByShop,
     carriersByShop,

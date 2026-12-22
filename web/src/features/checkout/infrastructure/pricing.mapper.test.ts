@@ -146,6 +146,19 @@ describe('pricing.mapper', () => {
     expect(toPlaceOrderDto(input, false).vouchers).toBeNull();
   });
 
+  it('báo số tiền còn thiếu để shop miễn ship', () => {
+    const gapOf = (threshold: number | null, free = false) =>
+      toServerPricing({
+        ...dto,
+        shops: [
+          { ...dto.shops[0], free_ship_threshold: threshold, is_free_shipping_by_shop: free },
+        ],
+      }).freeShipGapByShop;
+    expect(gapOf(400_000)).toEqual({ 15: 20_000 });
+    expect(gapOf(380_000, true)).toEqual({});
+    expect(gapOf(null)).toEqual({});
+  });
+
   it('chính sách phí từ 6.8 ưu tiên shipping_fee thực khách trả khi shop bù một phần', () => {
     expect(
       toPreviewPolicy({
