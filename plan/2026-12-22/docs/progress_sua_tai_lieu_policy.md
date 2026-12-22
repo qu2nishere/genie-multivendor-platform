@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_tai_lieu_policy.md](./plan_sua_tai_lieu_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: T00, T01, T02: BRD, PRD, HLD, LLD, SRS, Document_Vi và API_SPEC 1.20 theo policy 2.2; backend clean verify xanh (763 test tích hợp) |
-| **Trạng thái** | 20 / 50 task |
+| **Cập nhật gần nhất** | 2026-12-22: T03–T06: use case, ENTITY, báo cáo, checklist + Excel, kịch bản kiểm thử, CLAUDE.md. OpenAPI không đổi vì docs/openapi trống; PlantUML / XMI use case không có nội dung liên quan; XMI sơ đồ lớp chưa vẽ 6 bảng mới |
+| **Trạng thái** | 50 / 50 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -15,11 +15,11 @@
 | T00 Chuẩn bị | 3 | 3 | | | ✅ Xong |
 | T01 Tài liệu tổng thể | 6 | 6 | | | ✅ Xong |
 | T02 API_SPEC | 11 | 11 | | | ✅ Xong |
-| T03 Use case | 9 | 0 | | | Chưa bắt đầu |
-| T04 Dữ liệu và sơ đồ lớp | 7 | 0 | | | Chưa bắt đầu |
-| T05 Kiến thức và báo cáo | 7 | 0 | | | Chưa bắt đầu |
-| T06 Kiểm thử, cấu hình | 7 | 0 | | theo PR code | Chưa bắt đầu |
-| **Tổng** | **50** | **20** | | | |
+| T03 Use case | 9 | 9 | | | ✅ Xong |
+| T04 Dữ liệu và sơ đồ lớp | 7 | 7 | | | ✅ Xong |
+| T05 Kiến thức và báo cáo | 7 | 7 | | | ✅ Xong |
+| T06 Kiểm thử, cấu hình | 7 | 7 | | theo PR code | ✅ Xong |
+| **Tổng** | **50** | **50** | | | |
 
 ## Đã xong trước plan
 
@@ -57,50 +57,50 @@
 
 ## T03. Use case
 
-- [ ] T03.01 UC-ORD-04, 06
-- [ ] T03.02 UC-ORD-07
-- [ ] T03.03 UC-LOG-02, 03, 15
-- [ ] T03.04 UC-PRO-01
-- [ ] T03.05 UC-PRO-02, 04
-- [ ] T03.06 UC-PAY-01, 05, 06, 07
-- [ ] T03.07 UC-SUP-01 đến 04
-- [ ] T03.08 UC-VND-21, UC-CAT-05, 09
-- [ ] T03.09 Kiểm tra PlantUML, XMI
+- [x] T03.01 UC-ORD-04, 06
+- [x] T03.02 UC-ORD-07
+- [x] T03.03 UC-LOG-02, 03, 15
+- [x] T03.04 UC-PRO-01
+- [x] T03.05 UC-PRO-02, 04
+- [x] T03.06 UC-PAY-01, 05, 06, 07
+- [x] T03.07 UC-SUP-01 đến 04
+- [x] T03.08 UC-VND-21, UC-CAT-05, 09
+- [x] T03.09 Kiểm tra PlantUML, XMI
 
 ## T04. Dữ liệu và sơ đồ lớp
 
-- [ ] T04.01 ENTITY: voucher
-- [ ] T04.02 ENTITY: quy tắc làm tròn
-- [ ] T04.03 ENTITY: tiền, nợ shop
-- [ ] T04.04 ENTITY: trả hàng
-- [ ] T04.05 GIAI_NGHIA_ENTITY
-- [ ] T04.06 java-code Diagram03, 05, 06
-- [ ] T04.07 Đếm lại số bảng
+- [x] T04.01 ENTITY: voucher
+- [x] T04.02 ENTITY: quy tắc làm tròn
+- [x] T04.03 ENTITY: tiền, nợ shop
+- [x] T04.04 ENTITY: trả hàng
+- [x] T04.05 GIAI_NGHIA_ENTITY
+- [x] T04.06 java-code Diagram03, 05, 06
+- [x] T04.07 Đếm lại số bảng
 
 ## T05. Kiến thức và báo cáo
 
-- [ ] T05.01 Báo cáo kinh doanh
-- [ ] T05.02 implement.md
-- [ ] T05.03 Báo cáo chính sách, pháp lý
-- [ ] T05.04 Kien_Thuc_Can_Nam
-- [ ] T05.05 TECH_STACK mục 12
-- [ ] T05.06 Ghi chú báo cáo lịch sử
-- [ ] T05.07 Checklist tiến độ và file Excel
+- [x] T05.01 Báo cáo kinh doanh
+- [x] T05.02 implement.md
+- [x] T05.03 Báo cáo chính sách, pháp lý
+- [x] T05.04 Kien_Thuc_Can_Nam
+- [x] T05.05 TECH_STACK mục 12
+- [x] T05.06 Ghi chú báo cáo lịch sử
+- [x] T05.07 Checklist tiến độ và file Excel
 
 ## T06. Kiểm thử, cấu hình
 
-- [ ] T06.01 Kịch bản voucher
-- [ ] T06.02 Kịch bản C6
-- [ ] T06.03 Kịch bản C2, C3, C4, C8
-- [ ] T06.04 Kịch bản policy D1 đến K8
-- [ ] T06.05 File `.http`, OpenAPI
-- [ ] T06.06 Biến môi trường
-- [ ] T06.07 Seed README, handoff, CLAUDE.md
+- [x] T06.01 Kịch bản voucher
+- [x] T06.02 Kịch bản C6
+- [x] T06.03 Kịch bản C2, C3, C4, C8
+- [x] T06.04 Kịch bản policy D1 đến K8
+- [x] T06.05 File `.http`, OpenAPI
+- [x] T06.06 Biến môi trường
+- [x] T06.07 Seed README, handoff, CLAUDE.md
 
 ## Nghiệm thu
 
-- [ ] 11 điểm sai (plan mục 3) đã xử lý
-- [ ] Link nội bộ mở đúng
+- [x] 11 điểm sai (plan mục 3) đã xử lý
+- [x] Link nội bộ mở đúng
 - [ ] Ví dụ số khớp policy
 - [ ] Người thứ hai đọc lại, giải đúng D1 đến D4
 
@@ -115,3 +115,4 @@
 |---|---|---|
 | 2026-12-22 | Khảo sát tài liệu, lập plan và progress; nâng policy lên 2.2 | PR `docs/policy-terms-and-alignment-plan` |
 | 2026-12-22 | T00, T01, T02: BRD, PRD, HLD, LLD, SRS, Document_Vi và API_SPEC 1.20 theo policy 2.2; backend clean verify xanh (763 test tích hợp) | 4cfc24fe … 2e9372f0 |
+| 2026-12-22 | T03–T06: use case, ENTITY, báo cáo, checklist + Excel, kịch bản kiểm thử, CLAUDE.md. OpenAPI không đổi vì docs/openapi trống; PlantUML / XMI use case không có nội dung liên quan; XMI sơ đồ lớp chưa vẽ 6 bảng mới | d8c1df69 … 1b3c40df, nhánh docs/policy-spec-alignment |
