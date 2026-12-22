@@ -84,7 +84,7 @@ public class OrderItem {
         this.vendorReceivable = this.grossAmount.subtract(this.commissionAmount);
     }
 
-    /** Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) — UC-PRO-03 */
+    /** Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) — UC-PRO-03 */
     public void allocateDiscount(BigDecimal prorated) {
         this.proratedDiscount = prorated;
     }
