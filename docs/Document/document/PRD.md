@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-PRD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.1 (đồng bộ bộ tài liệu TLCN v1.4 và mã nguồn 2026-11-16) |
+| Phiên bản | 1.2 (đồng bộ policy tiền 2.2, 2026-12-22) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -20,6 +20,7 @@
 |---|---|---|
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
+| 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
 ## Mục lục
 
 1. Tầm nhìn & định vị
@@ -100,7 +101,7 @@ journey
 | Tài khoản | Đăng ký email + OTP, đăng nhập mật khẩu / OTP / Google / Apple, quên & đổi mật khẩu, liên kết đăng nhập, thiết bị đăng nhập, hồ sơ, sổ địa chỉ GHN, xóa tài khoản | AUTH-01…11 | MUST / SHOULD |
 | Khám phá | Trang chủ (banner 6 vị trí, Flash Sale, voucher, "Gợi ý cho bạn" → "Gợi ý hôm nay"), cây danh mục, tìm kiếm có gợi ý & xu hướng, bộ lọc (thương hiệu, giá, sao, Shop Chính Hãng, freeship), trang chiến dịch | CAT-01, 02, 04, 05, 07, ADM-12 | MUST / SHOULD |
 | Sản phẩm & shop | Chi tiết SKU (ma trận biến thể, tồn, đặt trước, tạm nghỉ), yêu thích, chia sẻ deeplink + Open Graph, sản phẩm tương tự, trang shop (điểm, người theo dõi, tỉ lệ phản hồi chat), theo dõi shop | CAT-06, 07, 08, 16, 18, SOC-06 | MUST / SHOULD |
-| Mua hàng | Giỏ nhiều shop (cả khách vãng lai), mini-cart, checkout tách đơn, phí ship theo hãng, voucher 3 tầng + Điểm, VNPay / chuyển khoản qua SePay (VietQR) / COD, giữ hàng 15 phút | ORD-01, 04, 06, 07, PAY-01, PRO-03, 04, 10 | MUST |
+| Mua hàng | Giỏ nhiều shop (cả khách vãng lai), mini-cart, checkout tách đơn, khách chọn hãng vận chuyển cho từng shop, shop tự miễn ship, voucher 3 tầng + Điểm, VNPay (từ 5.000đ) / chuyển khoản qua SePay (VietQR) / COD, giữ hàng 15 phút | ORD-01, 04, 06, 07, PAY-01, PRO-03, 04, 10 | MUST |
 | Sau mua | Đơn của tôi (nhóm theo phiên), theo dõi hành trình, hủy đơn, đã nhận hàng, đánh giá có ảnh / video, trả hàng có bằng chứng, khiếu nại lên sàn | ORD-09…12, SOC-03, SUP-01…03 | MUST |
 | Tương tác & giữ chân | Chat với shop (ảnh, thẻ sản phẩm / đơn), thông báo, kho voucher, Điểm Genie (điểm danh, lịch sử, đổi voucher), Flash Sale | SOC-01, 02, NOT-01, PRO-03, 05, 06, 08, 09 | SHOULD |
 
@@ -111,11 +112,11 @@ journey
 | Mở shop | Trở thành người bán, KYC (CCCD 2 mặt + selfie, đồng ý sinh trắc), trạng thái hồ sơ | VND-01…04 | MUST |
 | Sản phẩm | Thêm / sửa / ẩn / xóa, ≤ 8 ảnh + 1 video, ≤ 2 nhóm phân loại, giấy tờ chứng thực, đặt trước, đề xuất danh mục mới | CAT-09…11, 17 | MUST / SHOULD |
 | Đơn hàng | Xác nhận / từ chối đơn, so sánh hãng, tạo vận đơn, in phiếu A6, trả hàng 48 giờ | LOG-01, 02, 15, 16, SUP-02 | MUST |
-| Khuyến mãi | Voucher shop (phạm vi, ngoại trừ), đăng ký Flash Sale | PRO-01, 05 | MUST / SHOULD |
+| Khuyến mãi | Voucher shop giảm % hoặc số tiền (phạm vi, ngoại trừ; không có loại freeship), đăng ký Flash Sale | PRO-01, 05 | MUST / SHOULD |
 | Tương tác | Chat + tự trả lời, phản hồi & báo cáo đánh giá | SOC-01, 04, 05, VND-06 | SHOULD |
 | Tiền | Ví & sổ giao dịch (xuất CSV), tài khoản nhận tiền chính chủ, rút tiền có OTP | VND-07, 20, ADM-04 | MUST |
 | Phân tích | Doanh thu, đơn, kết quả đơn, nguồn truy cập, sản phẩm bán chạy, **cảm xúc đánh giá (PhoBERT)** | VND-08, AI-07 | SHOULD |
-| Cài đặt | Thông tin gian hàng, kho lấy hàng GHN, hãng vận chuyển & freeship, chế độ nghỉ | VND-05, 19, 21 | MUST / SHOULD |
+| Cài đặt | Thông tin gian hàng, kho lấy hàng GHN, hãng vận chuyển, ngưỡng miễn ship của shop (shop chịu phí, khác Freeship Voucher của sàn), chế độ nghỉ | VND-05, 19, 21 | MUST / SHOULD |
 
 ### 5.3 Admin Portal (nhân viên sàn — React SPA, nav theo 13 mã quyền)
 
