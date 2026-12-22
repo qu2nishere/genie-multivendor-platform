@@ -34,6 +34,14 @@ public final class RefundViews {
     public record StatusOnly(long id, String status) {
     }
 
+    /**
+     * Phí ship shop phải chịu khi có lỗi (policy 11.4): {@code return_fee} chiều về, {@code outbound_fee} chiều đi (chỉ khi trả hết
+     * đơn). {@code estimated = true} khi chưa hoàn xong. Shop chọn "hoàn tiền, không cần gửi lại" thì chỉ chịu
+     * {@code outbound_fee}.
+     */
+    public record ShippingCharge(long returnFee, long outboundFee, long total, boolean estimated) {
+    }
+
     // ===== shop (10.4) =====
 
     public record OrderRef(long id, String code) {
@@ -44,7 +52,8 @@ public final class RefundViews {
 
     public record Seller(long id, String code, OrderRef order, String customerName, List<SellerItem> items,
                          String requestType, String reasonCode, List<Evidence> evidence, long refundAmount,
-                         String status, OffsetDateTime deadlineAt, boolean evidenceRequested, String shopMessage) {
+                         String status, OffsetDateTime deadlineAt, boolean evidenceRequested, String shopMessage,
+                         String atFaultParty, ShippingCharge shippingCharge) {
     }
 
     // ===== Admin (11.4) =====
@@ -79,6 +88,7 @@ public final class RefundViews {
                           long amount, String status, String requestStatus, OffsetDateTime openedAt,
                           List<Media> customerEvidence, List<Media> shopEvidence, String refundAccount,
                           EscrowRef escrow, RefundBlock refund, String verdict, String outcome, boolean systemGenerated,
-                          OffsetDateTime resolvedAt, List<String> suggestedActions) {
+                          OffsetDateTime resolvedAt, List<String> suggestedActions, String atFaultParty,
+                          ShippingCharge shippingCharge) {
     }
 }

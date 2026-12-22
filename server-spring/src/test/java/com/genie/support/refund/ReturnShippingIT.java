@@ -1,6 +1,7 @@
 package com.genie.support.refund;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -326,6 +329,53 @@ class ReturnShippingIT extends RefundTestSupport {
         assertThat(escrowStatus(o.orderId())).isEqualTo("RELEASED");
         assertThat(wallet(o.vendor())).isEqualByComparingTo("130000");   // 200.000 − 10.000 − 60.000
         assertBooks(o, 130_000, 10_000, 60_000);
+    }
+
+    // ===== API báo trước số shop phải chịu =====
+
+    @Test
+    void shopSeesTheShippingItWillPayBeforeApproving() throws Exception {
+        One o = order(100_000, 2);
+        long part = openRefund(o, "RETURN_AND_REFUND", 1);
+        sellerDetail(o, part).andExpect(jsonPath("$.data.at_fault_party").value("VENDOR"))
+                .andExpect(jsonPath("$.data.shipping_charge.return_fee").value(SHIP))
+                .andExpect(jsonPath("$.data.shipping_charge.outbound_fee").value(0))
+                .andExpect(jsonPath("$.data.shipping_charge.estimated").value(true));
+        seller(o.vendor(), part, "approve", "{\"resolution\":\"APPROVE_WITH_RETURN\"}").andExpect(status().isOk());
+        goodsBack(o, part);
+        long rest = openRefund(o, "RETURN_AND_REFUND", 1);
+        sellerDetail(o, rest).andExpect(jsonPath("$.data.shipping_charge.total").value(2 * SHIP));
+        sellerDetail(o, part).andExpect(jsonPath("$.data.shipping_charge.total").value(SHIP))
+                .andExpect(jsonPath("$.data.shipping_charge.estimated").value(false));
+
+        One broken = order(100_000, 1);
+        sellerDetail(broken, openRefund(broken, "REFUND_ONLY", 1, "DAMAGED_IN_TRANSIT"))
+                .andExpect(jsonPath("$.data.at_fault_party").value("CARRIER"))
+                .andExpect(jsonPath("$.data.shipping_charge").doesNotExist());
+    }
+
+    private ResultActions sellerDetail(One o, long id) throws Exception {
+        return mvc.perform(get("/api/v1/seller/refund-requests/" + id)
+                .header(HttpHeaders.AUTHORIZATION, vendorAuth(o.vendor()))).andExpect(status().isOk());
+    }
+
+    @Test
+    void walletShowsDebtAndReturnShippingRows() throws Exception {
+        One paid = order(42_000, 1);
+        release(paid);
+        One returned = order("VNPAY", 500_000, 1, false, paid.vendor());
+        returnGoods(returned, 1);
+        mvc.perform(get("/api/v1/seller/wallet").header(HttpHeaders.AUTHORIZATION, vendorAuth(paid.vendor())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.outstanding_debt").value(20_100));
+        One next = order("VNPAY", 100_000, 1, false, paid.vendor());
+        release(next);
+        mvc.perform(get("/api/v1/seller/wallet/transactions?type=RETURN_SHIPPING")
+                        .param("month", java.time.YearMonth.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toString())   // created_at = giờ hệ thống
+                        .header(HttpHeaders.AUTHORIZATION, vendorAuth(paid.vendor())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].net_amount").value(-20_100))
+                .andExpect(jsonPath("$.data[0].state").value("DEDUCTED"))
+                .andExpect(jsonPath("$.data[1].net_amount").value(-39_900));
     }
 
     // ===== Phần trả chỉ gồm Điểm =====

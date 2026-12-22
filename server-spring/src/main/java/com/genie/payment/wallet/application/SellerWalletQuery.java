@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>ký quỹ của shop → {@code SALE} (trạng thái {@code HELD} khi còn giữ / chờ COD / khiếu nại, {@code AVAILABLE} khi đã giải
  *       ngân, {@code REFUNDED} khi đã hoàn) — bỏ ký quỹ đóng khi chưa nhận đồng nào (đơn COD hủy trước giao);</li>
  *   <li>{@code wallet_transactions} → {@code RELEASE} (giải ngân / điều chỉnh tăng), {@code PAYOUT} (rút xong), {@code REFUND}
- *       (thu hồi / điều chỉnh giảm);</li>
+ *       (thu hồi / điều chỉnh giảm), {@code RETURN_SHIPPING} (phí ship trả hàng, trừ nợ — V40);</li>
  *   <li>lệnh rút còn mở → {@code PAYOUT} trạng thái {@code PAYOUT_PENDING} (tiền đang giữ, số dư chưa đổi — D2).</li>
  * </ol>
  */
@@ -46,7 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SellerWalletQuery {
 
     public static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
-    public static final Set<String> TYPES = Set.of("SALE", "RELEASE", "PAYOUT", "REFUND");
+    public static final Set<String> TYPES = Set.of("SALE", "RELEASE", "PAYOUT", "REFUND", "RETURN_SHIPPING");
     public static final int MAX_SIZE = 100;
     public static final int EXPORT_MAX = 10_000;
     static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -77,7 +77,7 @@ public class SellerWalletQuery {
 
     public record WalletOverview(long availableBalance, long heldBalance, long codPending, long pendingWithdrawal,
                                  @JsonProperty("revenue_30d") Revenue revenue30d, CommissionExample commissionExample,
-                                 PayoutAccountView payoutAccount, long minWithdrawal) {
+                                 PayoutAccountView payoutAccount, long minWithdrawal, long outstandingDebt) {
     }
 
     public WalletOverview overview(long vendorUserId) {
@@ -111,11 +111,13 @@ public class SellerWalletQuery {
             BigDecimal rate = commission.multiply(BigDecimal.valueOf(100)).divide(gross, 1, RoundingMode.HALF_UP);
             return new CommissionExample(money(gross), rate, money(commission), money(rs.getBigDecimal(3)));
         });
+        BigDecimal debt = jdbc.queryForObject("SELECT coalesce(sum(remaining), 0) FROM vendor_debts WHERE vendor_id = :v "
+                + "AND status = 'OPEN'", p, BigDecimal.class);
         PayoutAccountView account = shops.payoutAccount(vendorUserId)
                 .map(a -> new PayoutAccountView(a.bankName(), a.accountHolder(), maskAccount(a.accountNumber()), a.verified()))
                 .orElse(null);
         return new WalletOverview(wallet[0] - wallet[1], escrow[0], escrow[1], wallet[1], new Revenue(escrow[2], escrow[3]),
-                example, account, minWithdrawal);
+                example, account, minWithdrawal, money(debt));
     }
 
     /** Ví dụ "Cách tính tiền về ví" khi shop chưa bán đơn nào: hoa hồng mặc định của sàn ({@code platform_settings}). */
@@ -153,7 +155,7 @@ public class SellerWalletQuery {
         }
         String t = type == null || type.isBlank() ? null : type.trim().toUpperCase();
         if (t != null && !TYPES.contains(t)) {
-            throw InvalidRequestException.of("type", "ONE_OF", type, "Loại giao dịch: SALE, RELEASE, PAYOUT, REFUND.");
+            throw InvalidRequestException.of("type", "ONE_OF", type, "Loại giao dịch: SALE, RELEASE, PAYOUT, REFUND, RETURN_SHIPPING.");
         }
         String needle = q == null || q.isBlank() ? null : q.trim();
         if (needle != null && needle.length() > 50) {
@@ -217,6 +219,7 @@ public class SellerWalletQuery {
             case "RELEASE" -> "Giải ngân";
             case "PAYOUT" -> "Rút tiền";
             case "REFUND" -> "Hoàn tiền";
+            case "RETURN_SHIPPING" -> "Ship trả hàng";
             default -> type;
         };
     }
@@ -237,15 +240,19 @@ public class SellerWalletQuery {
                 UNION ALL
                 SELECT t.id * 3 + 1, t.created_at, coalesce(t.reference_id, ''),
                        CASE t.type WHEN 'CREDIT_ESCROW_RELEASE' THEN 'RELEASE' WHEN 'CREDIT_ADJUSTMENT' THEN 'RELEASE'
-                                   WHEN 'DEBIT_WITHDRAWAL' THEN 'PAYOUT' ELSE 'REFUND' END,
+                                   WHEN 'DEBIT_WITHDRAWAL' THEN 'PAYOUT' WHEN 'DEBIT_RETURN_SHIPPING' THEN 'RETURN_SHIPPING'
+                                   WHEN 'DEBIT_DEBT_REPAYMENT' THEN 'RETURN_SHIPPING' ELSE 'REFUND' END,
                        CASE t.type WHEN 'CREDIT_ESCROW_RELEASE' THEN 'Giải ngân — đơn hoàn tất'
                                    WHEN 'CREDIT_ADJUSTMENT' THEN 'Điều chỉnh tăng'
                                    WHEN 'DEBIT_WITHDRAWAL' THEN 'Rút tiền về ngân hàng'
                                    WHEN 'DEBIT_REFUND' THEN 'Hoàn tiền — thu hồi từ ví'
+                                   WHEN 'DEBIT_RETURN_SHIPPING' THEN 'Phí ship trả hàng do lỗi của shop'
+                                   WHEN 'DEBIT_DEBT_REPAYMENT' THEN t.note
                                    ELSE 'Điều chỉnh giảm' END,
                        t.amount, 0, t.amount,
                        CASE t.type WHEN 'DEBIT_WITHDRAWAL' THEN 'PAYOUT_DONE' WHEN 'DEBIT_REFUND' THEN 'REFUNDED'
-                                   WHEN 'DEBIT_ADJUSTMENT' THEN 'REFUNDED' ELSE 'AVAILABLE' END
+                                   WHEN 'DEBIT_ADJUSTMENT' THEN 'REFUNDED' WHEN 'DEBIT_RETURN_SHIPPING' THEN 'DEDUCTED'
+                                   WHEN 'DEBIT_DEBT_REPAYMENT' THEN 'DEDUCTED' ELSE 'AVAILABLE' END
                 FROM wallet_transactions t JOIN vendor_wallets w ON w.id = t.wallet_id
                 WHERE w.vendor_id = :v
                 UNION ALL
