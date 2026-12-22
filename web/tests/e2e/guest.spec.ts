@@ -54,11 +54,13 @@ test.describe('khách vãng lai', () => {
     // Sang giỏ → "Mua hàng" → hộp nhắc đăng nhập
     await page.goto('/cart', { waitUntil: 'networkidle' });
     await expect(page.getByText('Tai nghe Bluetooth chống ồn ANC Pro 5').first()).toBeVisible();
-    // Giỏ nạp xong thì mọi dòng mua được đã được chọn sẵn; bỏ chọn rồi chọn lại bằng bàn phím
+    // Giỏ mở ra chưa chọn món nào; chọn, bỏ chọn rồi chọn lại bằng bàn phím
     const buy = page.locator('button:visible', { hasText: 'Mua hàng (1)' }).first();
-    await expect(buy).toBeEnabled();
     const all = page.getByRole('checkbox', { name: /Chọn tất cả \(/ });
     await all.focus();
+    await page.keyboard.press('Space');
+    await expect(all).toBeChecked();
+    await expect(buy).toBeEnabled();
     await page.keyboard.press('Space');
     await expect(all).not.toBeChecked();
     await page.keyboard.press('Space');
