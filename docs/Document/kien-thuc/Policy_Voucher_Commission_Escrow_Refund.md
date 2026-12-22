@@ -3,13 +3,13 @@
 **Phiên bản:** 2.2 · **Ngày:** 2026-12-22 · **Thay thế:** bản 2.1 (không đổi số liệu; dùng thuật ngữ tiếng Anh, thêm mục 5.5 và 10.5)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
-Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc Net Amount tiền hoặc khách được hoàn. Luật nào hệ thống chưa làm được đánh dấu **[Chưa làm]** và gom ở mục 14.
+Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Mọi luật ở đây hệ thống đã làm (danh sách ở mục 14). Luật mới thêm mà chưa có trong code thì đánh dấu **[Chưa làm]**.
 
 ## Mục lục
 
 - **Phần A. Luật tính tiền:** [1. Tóm tắt](#1-tóm-tắt) · [2. Thuật ngữ](#2-thuật-ngữ) · [3. Ai chịu tiền](#3-ai-chịu-tiền) · [4. Voucher (mã giảm giá)](#4-voucher-mã-giảm-giá) · [5. Shipping Fee (phí ship) và Freeship](#5-shipping-fee-phí-ship-và-freeship) · [6. Điểm và Grand Total (tổng khách trả)](#6-điểm-và-grand-total-tổng-khách-trả) · [7. Commission (hoa hồng) và Net Amount (tiền shop nhận)](#7-commission-hoa-hồng-và-net-amount-tiền-shop-nhận) · [8. Làm tròn](#8-làm-tròn)
 - **Phần B. Dòng tiền và Refund:** [9. Money Flow (dòng tiền)](#9-money-flow-dòng-tiền) · [10. Refund Flow (luồng hoàn tiền) theo ngày](#10-refund-flow-luồng-hoàn-tiền-theo-ngày) · [11. Cách tính Refund (tiền hoàn)](#11-cách-tính-refund-tiền-hoàn) · [12. Refund mẫu từng bước](#12-refund-mẫu-từng-bước)
-- **Phần C. Kiểm thử:** [13. Đề bài](#13-đề-bài) · [14. Việc hệ thống chưa làm](#14-việc-hệ-thống-chưa-làm) · [15. Checklist QA](#15-checklist-qa) · [16. Lời giải](#16-lời-giải)
+- **Phần C. Kiểm thử:** [13. Đề bài](#13-đề-bài) · [14. Tình trạng làm vào hệ thống](#14-tình-trạng-làm-vào-hệ-thống) · [15. Checklist QA](#15-checklist-qa) · [16. Lời giải](#16-lời-giải)
 
 ---
 
@@ -458,7 +458,7 @@ Ship 30.000đ khách đã trả không được hoàn, vì vẫn giữ quần. S
 
 ## 13. Đề bài
 
-**Quy ước chung**, trừ khi đề ghi khác: Commission 5%, trả VNPay, không tính phí cổng, ship là phí hãng thu cho một chiều. Áp dụng **policy trong tài liệu này**, kể cả phần chưa làm.
+**Quy ước chung**, trừ khi đề ghi khác: Commission 5%, trả VNPay, không tính phí cổng, ship là phí hãng thu cho một chiều. Áp dụng **policy trong tài liệu này**.
 
 Mỗi bài tính: **khách trả**, **Net Amount**, **sàn lãi / lỗ**. Có hoàn tiền thì tính thêm khách nhận lại bao nhiêu và ba bên còn lại bao nhiêu. Trả hàng thì mặc định là **lỗi của shop**, và Return Fee bằng chiều đi. Shop ra số âm nghĩa là shop phải trả thêm.
 
@@ -516,7 +516,7 @@ a) Trả A3, có gửi lại hàng. b) Trả hết đơn C sau khi nhận. c) H�
 **K8. Bài về ngày.** Đơn giao thành công 10/03 lúc 09:00. Khách yêu cầu trả hàng và hoàn tiền 16/03 lúc 20:00. Shop im lặng.
 a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? c) Hạn cuối gửi hàng? d) Khách không gửi hàng thì sao? e) Ngày 17/03 đơn có tự hoàn tất và Release không?
 
-## 14. Việc hệ thống chưa làm
+## 14. Tình trạng làm vào hệ thống
 
 | # | Việc | Mục |
 |---|---|---|
@@ -539,6 +539,8 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 Cách làm từng việc nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md).
 
 ## 15. Checklist QA
+
+Ca thử và kết quả gần nhất: [kich-ban-policy-2-2.md](../../kiem-thu/kich-ban-policy-2-2.md).
 
 **Voucher**
 - [ ] Danh mục cha gồm con, con không lan lên cha; loại trừ luôn thắng.
