@@ -3,7 +3,7 @@
 
 > **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân (8 con người / chức danh + 8 hệ thống) · 4 use case phụ dùng chung — phủ **toàn bộ giao diện client + prototype** (đối chiếu ở [BAO_CAO_DOI_CHIEU_GIAO_DIEN.md](../../BAO_CAO_DOI_CHIEU_GIAO_DIEN.md)).
 > **Mã và tên use case lấy theo bản hoàn chỉnh DATN** (`DATN/diagrams/UseCaseDiagram/Usecase.md`) để đối chiếu và mở rộng; khoảng trống trong dãy số là use case chỉ có ở DATN. `UC-CAT-16/17/18`, `UC-VND-20/21`, `UC-LOG-16` là use case mới phát sinh từ giao diện — đã thêm cả vào DATN.
-> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) (65 entity) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
+> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) (71 entity) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
 > **Phạm vi so với DATN và lý do cắt:** [BAO_CAO_PHAM_VI_MVP.md](../../BAO_CAO_PHAM_VI_MVP.md).
 > **Tiến độ hiện thực từng UC:** [CHECKLIST_TIEN_DO_UC.md](../../CHECKLIST_TIEN_DO_UC.md) · **Phiên bản:** TLCN v1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform` (xem CHANGELOG cuối file).
 
@@ -39,7 +39,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
    - **Backend:** **Spring Boot 3 (Java 21) dạng modular monolith** — mỗi phân hệ là một module; sự kiện nội bộ Spring `ApplicationEvent` + `@Async`, tác vụ định kỳ `@Scheduled`; WebSocket (STOMP) cho chat và thông báo; phân quyền `@PreAuthorize` theo 13 mã quyền.
    - **AI Worker (Python FastAPI):** KYC (QR, MRZ, so khớp khuôn mặt ONNX) và phân tích cảm xúc đánh giá bằng mô hình **PhoBERT** công khai [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis) (PhoBERT-base fine-tune trên 31.436 đánh giá sản phẩm tiếng Việt — có ghi nguồn) (ONNX Runtime, CPU).
    - **Google Gemini API:** kiểm duyệt sản phẩm tự động (structured output JSON).
-   - **Dữ liệu:** PostgreSQL 16 (65 bảng), Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
+   - **Dữ liệu:** PostgreSQL 16 (71 bảng), Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
 2. **Quy tắc bất biến trong giao dịch:** tiền `DECIMAL(19,2)`; snapshot dữ liệu đơn hàng; khóa lạc quan `version` chống bán vượt tồn kho / suất Flash Sale / tiêu Điểm / rút tiền 2 lần; IPN / webhook idempotent; sổ cái kép chỉ ghi thêm.
 3. **Thuộc DATN, không làm ở TLCN:** ví khách hàng, MoMo / ZaloPay / thẻ quốc tế / BNPL, Genie Express kèm app tài xế & Hub, voucher tầng 4 (ưu đãi thanh toán), gamification ngoài Điểm (hạng thành viên, nhiệm vụ, vòng quay, vật phẩm trang trí), AI gợi ý vector / trợ lý mua sắm, đa kho, tài khoản phụ shop, livestream, B2B, đa tiền tệ, A/B testing, Kafka / Saga / feature flag, ticket CSKH.
 
@@ -124,7 +124,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 <a id="phan-ii"></a>
 # PHẦN II: MA TRẬN TRUY VẾT YÊU CẦU & THỰC THỂ DỮ LIỆU (TRACEABILITY MATRIX)
 
-> Liên kết hai chiều giữa **87 use case**, **65 entity** (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
+> Liên kết hai chiều giữa **87 use case**, **71 entity** (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
 
 | Mã UC | Tên Use Case | Phân Hệ | Tác Nhân Chính · Phụ | Thực Thể CSDL | Kế hoạch | Nguồn |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
@@ -627,7 +627,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   2. Người dùng chọn tiêu chí sắp xếp: Phổ biến nhất, Bán chạy nhất, Giá tăng dần, Giá giảm dần, Hàng mới về (`sort` = `RELEVANCE` / `BEST_SELLING` / `PRICE_ASC` / `PRICE_DESC` / `NEWEST`; "Phổ biến nhất" = `RELEVANCE` khi có từ khóa, `BEST_SELLING` khi không — API_SPEC 5.3).
   3. Client cập nhật URL params và gửi request đến Backend.
   4. Backend dựng câu truy vấn kết hợp các facet filters và order clauses, trả về danh sách phân trang.
-  5. Bộ lọc bổ sung theo giao diện: **Shop Chính Hãng** (`VendorProfile.isMall`), **Chính hãng** (shop `isMall` hoặc thương hiệu đã xác minh `Brand.isVerified`), **Thương hiệu** (`brandId`), **Miễn phí vận chuyển** (shop có `freeshipThreshold`), số sao (≥ N★), khoảng giá, thuộc tính `isFilterable` của ngành (UC-CAT-15).
+  5. Bộ lọc bổ sung theo giao diện: **Shop Chính Hãng** (`VendorProfile.isMall`), **Chính hãng** (shop `isMall` hoặc thương hiệu đã xác minh `Brand.isVerified`), **Thương hiệu** (`brandId`), **Miễn phí vận chuyển** (sản phẩm đủ điều kiện từ một trong ba nguồn: giá đã đạt ngưỡng miễn ship của shop, sản phẩm cài người bán trả ship, hoặc mã freeship của sàn đang chạy), số sao (≥ N★), khoảng giá, thuộc tính `isFilterable` của ngành (UC-CAT-15).
   6. Tìm **trong shop** (từ trang shop) ↔ "Mở rộng tìm toàn sàn"; sắp xếp Liên quan / Mới nhất / Bán chạy / Giá.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -741,7 +741,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   14. **Mô tả rich-text** ≤ 10.000 ký tự: in đậm / nghiêng / gạch chân, tiêu đề, danh sách, chèn liên kết và ảnh (ảnh tải lên Silo); HTML được lọc whitelist chống XSS.
   15. **Ảnh:** tối đa 8 ảnh sản phẩm (ảnh đầu là ảnh chính, kéo thả sắp xếp); chọn **thuộc tính có ảnh** để mỗi giá trị phân loại (vd. màu) có ảnh riêng (`variantImageAttribute`).
   16. **Giấy tờ chứng thực:** tối đa 4 tệp PDF / DOC / XLS ≤ 10 MB (không nhận ảnh) → `product_documents`; bắt buộc ít nhất 1 tệp khi danh mục `requiresBusinessLicense = true`.
-  17. **Vận chuyển:** cân nặng, kích thước đóng gói, "Gửi hàng từ" (lấy theo kho VND-05), phí ship do người mua chịu hoặc shop hỗ trợ; **Đặt trước** 7–30 ngày nếu shop bật (`markPreOrder`).
+  17. **Vận chuyển:** cân nặng, kích thước đóng gói, "Gửi hàng từ" (lấy theo kho VND-05), người trả phí ship: người mua (mặc định) hoặc **Shop trả phí vận chuyển** (`shippingPayer = SELLER`, Seller-paid Shipping — shop chịu, trừ vào tiền thực nhận; form cảnh báo với hàng giá rẻ); **Đặt trước** 7–30 ngày nếu shop bật (`markPreOrder`).
   18. Bấm "Đăng bán" → `PENDING_APPROVAL` và kích hoạt kiểm duyệt tự động (UC-CAT-12); "Lưu nháp" giữ `DRAFT`. Biến thể có giá = 0 và tồn = 0 → hỏi xác nhận trước khi lưu.
 - **Luồng thay thế / Ngoại lệ:**
   - *8a. Dữ liệu không hợp lệ:* Rollback transaction, đánh dấu lỗi cụ thể trên các ô nhập liệu SKU.
@@ -1744,7 +1744,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Shop tải ảnh bìa (khuyến nghị 1200×300, ≤ 2 MB) và logo qua Silo Presigned URL.
   2. Sửa tên shop (kiểm tra trùng, tối đa 1 lần / 30 ngày) và mô tả.
-  3. Mục Đơn vị vận chuyển: bật / tắt GHN (mặc định), GHTK, ViettelPost, J&T Express, Genie Express nội thành → `vendor_shipping_config`; đặt "Miễn phí vận chuyển cho đơn từ …" (`freeshipThreshold`, shop tự chịu).
+  3. Mục Đơn vị vận chuyển: bật / tắt GHN (mặc định), GHTK, ViettelPost, J&T Express, Genie Express nội thành → `vendor_shipping_config`; đặt "Miễn phí vận chuyển cho đơn từ …" (`freeshipThreshold`: Freeship Threshold — xét trên tiền gốc trước voucher, áp cho mọi hãng, shop tự chịu; để trống = tắt).
   4. Tuỳ chọn vận hành: "Cho phép đặt trước (Pre-order)" (`preOrderEnabled`), "Tự động trả lời chat" (UC-VND-06), "Chế độ nghỉ" (UC-VND-19).
   5. Bấm "Lưu cài đặt"; trang shop (UC-CAT-16) phản ánh ngay.
 - **Luồng thay thế / Ngoại lệ:**
