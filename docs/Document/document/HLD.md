@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-HLD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.1 (đồng bộ bộ tài liệu TLCN v1.4 và mã nguồn 2026-11-16) |
+| Phiên bản | 1.2 (đồng bộ policy tiền 2.2, 2026-12-22) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -20,6 +20,7 @@
 |---|---|---|
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
+| 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
 ## Mục lục
 
 1. Mục tiêu & nguyên tắc thiết kế
@@ -100,7 +101,7 @@ flowchart LR
 | Frontend | Astro + React 19 + Tailwind | Storefront SSR (SEO, Open Graph), Seller Center và Admin Portal dạng SPA |
 | Backend API | Spring Boot 3.3 | Toàn bộ nghiệp vụ 11 phân hệ, REST, WebSocket, Cron, tích hợp ngoài |
 | AI Worker | Python 3.12, FastAPI, ONNX Runtime | KYC (QR, MRZ, khuôn mặt) và phân tích cảm xúc PhoBERT |
-| PostgreSQL | 16 | Nguồn sự thật — 65 bảng, full-text search |
+| PostgreSQL | 16 | Nguồn sự thật — 71 bảng, full-text search |
 | Redis | 7 | OTP, rate limit, idempotency, cache, bộ đếm |
 | Silo | S3-compatible | Ảnh, video, giấy tờ, hồ sơ KYC, mô hình ONNX |
 
@@ -124,7 +125,7 @@ flowchart LR
     AI["AI Worker\nFastAPI · ONNX\n(KYC · PhoBERT cảm xúc)"]
     GEM["Google Gemini API\nkiểm duyệt sản phẩm"]
     IDP["Google / Apple\nOAuth2 · OIDC"]
-    PG[("PostgreSQL 16\n65 bảng")]
+    PG[("PostgreSQL 16\n71 bảng")]
     RD[("Redis 7")]
     MN[("Silo")]
     VNP["VNPay"]
@@ -202,7 +203,7 @@ Thiết kế chi tiết từng module (bảng sở hữu, facade, sự kiện): 
 Client xin Presigned PUT URL (5 phút) cho từng ảnh, tải thẳng lên Silo, gửi danh sách khóa ảnh cùng dữ liệu SPU + SKU. Backend kiểm tra shop đã `VERIFIED` và `isPickupConfigured()`, kiểm tra thuộc tính bắt buộc của danh mục (`category_attributes`) và giấy tờ bắt buộc (`requiresBusinessLicense`), tạo `products` (`PENDING_APPROVAL`), `product_variants`, `product_images`, `product_documents` trong 1 transaction → sự kiện `ProductSubmitted` → Gemini chấm (mục 7.8) → `REJECTED` tự động hoặc hàng chờ Moderator → Moderator duyệt → `PUBLISHED`.
 
 ### 7.4 Checkout nhiều shop (UC-ORD-04, UC-ORD-07)
-Nhóm dòng giỏ theo `vendorId` → phí ship GHN từng shop → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING`, đơn chờ shop xác nhận.
+Nhóm dòng giỏ theo `vendorId` → phí ship từng shop theo hãng khách chọn (mặc định GHN) → xét shop tự miễn ship → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING`, đơn chờ shop xác nhận. Trước khi ghi, tổng khách trả phải đạt mức tối thiểu của phương thức (VNPay 5.000đ) — thiếu thì `422 GNE-PAY-4221`, chưa giữ hàng.
 
 ### 7.5 IPN VNPay & ký quỹ (UC-PAY-03, UC-PAY-05)
 Kiểm tra `vnp_SecureHash` (HMAC-SHA512) → tìm giao dịch theo `vnp_TxnRef` → đã `SUCCESS` thì trả `02` (idempotent) → số tiền khớp → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop.
@@ -211,13 +212,13 @@ Kiểm tra `vnp_SecureHash` (HMAC-SHA512) → tìm giao dịch theo `vnp_TxnRef`
 Bưu tá GHN thu tiền khi giao (`DELIVERED`) → GHN chuyển tiền thu hộ về tài khoản sàn theo chu kỳ kèm bảng kê → Staff tải bảng kê → hệ thống khớp `trackingCode` + số tiền → `EscrowLedger.fund(COD_CASH)` → `HELD`, `Order.markPaid()`, ghi bút toán sổ cái. Ký quỹ COD chỉ giải ngân sau bước này — COD dùng **cùng** cơ chế Escrow 7 ngày với VNPay / VietQR, khác ở thời điểm tiền vào ký quỹ.
 
 ### 7.7 Giải ngân 7 ngày (UC-ORD-11, UC-ORD-12, UC-PAY-07)
-Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction.
+Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction. `netAmount` đã trừ ship shop tự miễn; lúc giải ngân còn trừ ship trả hàng, giao lại do shop chịu và nợ cũ (`vendor_debts`), ví không bao giờ âm.
 
 ### 7.8 Kiểm duyệt sản phẩm bằng Gemini (UC-CAT-12, UC-CAT-13)
 Sau commit, listener `@Async` dựng yêu cầu (tên, mô tả đã bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh, tên + loại giấy tờ chứng thực, chính sách cấm bán) và gọi `generateContent` với `responseMimeType = application/json` + `responseSchema` (`decision` APPROVE / REJECT / NEED_REVIEW, `riskScore` 0–100, `violations[]`, `reasoning`). Kết quả lưu `product_moderation_results` (`modelName`, phản hồi gốc). `REJECT` và `riskScore` ≥ 85 → `REJECTED` + thông báo lý do; `NEED_REVIEW` / `REJECT` dưới ngưỡng → `Product.flag()` vào hàng chờ ưu tiên cao; `APPROVE` → hàng chờ thường; Moderator duyệt cuối (UC-CAT-13) kèm ô "Phân tích từ AI". Gemini lỗi / quá 20 s / hết hạn mức: thử lại 3 lần (2 s, 8 s, 30 s) rồi `ProductModerationResult.fallback()` (`fallbackToManual = true`). Sửa tên / mô tả / ảnh của sản phẩm đã duyệt → chấm lại.
 
 ### 7.9 Xếp chồng voucher 3 tầng + Điểm (UC-PRO-04, UC-PRO-10)
-Tầng 1 — mỗi shop tối đa 1 voucher Shop, đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop, giảm trực tiếp tiền hàng của shop. Tầng 2 — 1 voucher Sàn trên tổng sau tầng 1, phân bổ về từng shop rồi từng dòng theo tỷ lệ giá trị. Tầng 3 — 1 mã Freeship trừ vào tổng phí ship, phân bổ theo phí ship từng shop, không vượt phí thực tế. Sau cùng — Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Ghi `order_discounts` từng tầng, `order_items` (`shopDiscount`, `platformDiscount`, `coinDiscount`, `proratedDiscount`). Điểm trừ trong cùng transaction tạo đơn (`UserCoin.spend()` có `version`), hoàn lại theo phần phân bổ khi đơn hủy / quá hạn / hoàn tiền; sàn chịu phần giảm Điểm (bút toán `COIN_COST`).
+Bước 0 — shop tự miễn ship: tiền gốc của shop đạt Freeship Threshold (ngưỡng miễn ship của shop) hoặc món cài Seller-paid Shipping (người bán trả ship) thì shop chịu phí ship; tính **trước** mọi voucher. Tầng 1 — mỗi shop tối đa 1 Shop Voucher (voucher của shop), đơn tối thiểu chỉ cộng món hợp lệ. Tầng 2 — 1 Platform Voucher (voucher sàn) trên tiền món hợp lệ sau tầng 1, chia xuống từng dòng theo số tiền còn lại. Tầng 3 — 1 Freeship Voucher (mã freeship của sàn) trừ vào phí ship còn lại, bỏ qua shop đã tự miễn ship và shop ngoài phạm vi, chia theo phí ship từng shop. Sau cùng — Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Hai trần: tầng 1 + 2 ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của cả phiên ≥ 1.000đ. Ghi `order_discounts` từng tầng, `order_items` (`shopDiscount`, `platformDiscount`, `coinDiscount`, `proratedDiscount`). Điểm trừ trong cùng transaction tạo đơn (`UserCoin.spend()` có `version`), hoàn lại theo phần phân bổ khi đơn hủy / quá hạn / hoàn tiền; sàn chịu 100% Platform Voucher, Freeship Voucher và Điểm. Luật đầy đủ: Policy_Voucher_Commission_Escrow_Refund.md, mục 4 đến 8.
 
 ### 7.10 Mua Flash Sale chống bán vượt suất (UC-PRO-05, UC-PRO-06)
 Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi tạo đơn: `UPDATE flash_sale_items SET reserved_count = reserved_count + :q WHERE id = :id AND flash_stock - sold_count - reserved_count >= :q` (0 dòng → `GNE-INV-4091`, khách mua giá thường); giá Flash Sale snapshot vào `order_items`; thanh toán thành công `recordSale()` chuyển suất giữ thành đã bán; phiên hết hạn `releaseReservation()`.
@@ -247,7 +248,7 @@ Lưu đánh giá có chữ → sự kiện `ReviewCreatedEvent` sau commit → b
 
 | Kho | Vai trò | Nguyên tắc |
 |---|---|---|
-| PostgreSQL 16 | Nguồn sự thật 65 bảng / 12 nhóm | ACID, snapshot giao dịch, sổ chỉ ghi thêm, khóa lạc quan, full-text `tsvector` |
+| PostgreSQL 16 | Nguồn sự thật 71 bảng / 12 nhóm | ACID, snapshot giao dịch, sổ chỉ ghi thêm, khóa lạc quan, full-text `tsvector` |
 | Redis 7 | Dữ liệu tạm có TTL | Không bao giờ là nguồn của tiền / tồn kho / Điểm; mất Redis chỉ chậm hơn |
 | Silo | Tệp nhị phân | DB chỉ lưu object key; tải thẳng qua Presigned URL; bucket riêng tư cho KYC, giấy tờ, bằng chứng, chat |
 | Trình duyệt | Trạng thái giao diện | Access token chỉ trong bộ nhớ; refresh token cookie HttpOnly; giỏ khách vãng lai localStorage |
