@@ -142,12 +142,12 @@ Mỗi shop có một kho. Trong một Checkout Session, các món cùng shop g�
 
 ### 5.2. Shop tự miễn ship (Shop-funded Freeship)
 
-Có hai cách, không cần mã, shop chịu tiền. **[Đang bị tắt trong hệ thống, phải khôi phục]**
+Có hai cách, không cần mã, shop chịu tiền.
 
 1. **Freeship Threshold:** ví dụ miễn ship từ 300.000đ, tính trên Subtotal của shop, **trước voucher**.
-2. **Seller-paid Shipping:** cài theo sản phẩm. Mọi món mua của shop đó đều phải được cài thì mới miễn. *(Kiện trộn món có cài và không cài đang chờ chốt, xem quyết định Q1 trong plan sửa code.)*
+2. **Seller-paid Shipping:** cài theo sản phẩm. Mọi món mua của shop đó đều được cài thì miễn trọn. Kiện trộn cả món thường thì khách chỉ trả phí ship tính riêng cho phần món thường, shop bù phần chênh.
 
-Đủ cả hai điều kiện vẫn chỉ miễn một lần. Shop chịu tối đa bằng số tiền còn lại sau Commission, nên Net Amount không âm. Phần ship còn thiếu do sàn chịu.
+Đủ cả hai điều kiện vẫn chỉ miễn một lần. Miễn ship áp dụng cho mọi hãng khách chọn; shop không muốn chịu hãng đắt thì tắt hãng đó. Shop chịu tối đa bằng số tiền còn lại sau Commission, nên Net Amount không âm. Phần ship còn thiếu do sàn chịu.
 
 **Shop không được tạo voucher freeship. [Chưa làm]** Lý do: trùng chức năng với hai cách trên, chiếm suất voucher duy nhất của shop, và bị tính như giảm tiền hàng nên làm lệch Commission.
 
@@ -528,8 +528,8 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. Ghi sổ phần ship vượt mức shop chịu | 5.2, 11.4 |
 | 9 | Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
 | 10 | Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
-| 11 | **Khôi phục** Freeship Threshold và Seller-paid Shipping. PR #154 đã tạm tắt cả hai, trong khi thứ cần bỏ là voucher freeship của shop (việc 4) thì vẫn còn | 5.2 |
-| 12 | Nhãn và bộ lọc Freeship phải tính cả shop tự miễn ship. Hiện chỉ xét Freeship Voucher | 5.2 |
+| 11 | ✅ Đã khôi phục Freeship Threshold và Seller-paid Shipping (PR #154 từng tạm tắt) | 5.2 |
+| 12 | ✅ Nhãn và bộ lọc Freeship tính cả shop tự miễn ship | 5.2 |
 | 13 | Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
 | 14 | Refund chỉ gồm Điểm (tiền mặt 0đ): hiện báo lỗi, phải hoàn Điểm rồi đóng yêu cầu | 11.2 |
 | 15 | Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: hiện vẫn trừ tiền shop | 11.4 |

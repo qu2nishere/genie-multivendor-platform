@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: lập plan, chưa sửa dòng code nào |
-| **Trạng thái** | 0 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán |
+| **Trạng thái** | 8 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
 |---|---|---:|---:|---|---|---|
-| P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 0 | | | **Làm trước**, chờ Q1 và Q2 |
+| P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 8 | | | ✅ Xong |
 | P02 Luật tạo voucher | DB, API, UI, test | 7 | 0 | | | Chưa bắt đầu |
 | P03 Bộ máy tính giảm giá | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
 | P04 Mức tối thiểu VNPay | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
@@ -22,18 +22,18 @@
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
 | P09 Seed | Seed | 5 | 0 | | | Chưa bắt đầu |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **0** | | | |
+| **Tổng** | | **69** | **8** | | | |
 
 ## Quyết định
 
 | # | Vấn đề | Đề xuất | Kết quả chốt / ngày |
 |---|---|---|---|
-| Q1 | Kiện trộn món Seller-paid và món thường | Khách chỉ trả phần món thường | |
-| Q2 | Shop miễn ship, khách chọn hãng đắt hơn | Shop chịu trọn | |
-| Q3 | Nơi lưu nợ shop | Bảng `vendor_debts` | |
-| Q4 | Lỗi hãng mà shop tự đồng ý hoặc quá 48 giờ | Nhân viên sàn xác nhận | |
-| Q5 | Mức tối thiểu VietQR | Thử 1.000đ rồi chốt | |
-| Q6 | Freeship Voucher cũ thiếu Max Discount | Tắt, Admin sửa lại | |
+| Q1 | Kiện trộn món Seller-paid và món thường | Khách chỉ trả phần món thường | Theo đề xuất, 2026-12-22 |
+| Q2 | Shop miễn ship, khách chọn hãng đắt hơn | Shop chịu trọn | Theo đề xuất, 2026-12-22 |
+| Q3 | Nơi lưu nợ shop | Bảng `vendor_debts` | Theo đề xuất, 2026-12-22 |
+| Q4 | Lỗi hãng mà shop tự đồng ý hoặc quá 48 giờ | Nhân viên sàn xác nhận | Theo đề xuất, 2026-12-22 |
+| Q5 | Mức tối thiểu VietQR | Thử 1.000đ rồi chốt | Theo đề xuất, 2026-12-22 |
+| Q6 | Freeship Voucher cũ thiếu Max Discount | Tắt, Admin sửa lại | Theo đề xuất, 2026-12-22 |
 
 ## Kiểm tra ban đầu
 
@@ -45,14 +45,14 @@
 
 ## P01. Khôi phục shop tự miễn ship
 
-- [ ] P01.01 Chốt Q1, Q2
-- [ ] P01.02 `ShippingFeeQuoter` xét lại ngưỡng và Seller-paid
-- [ ] P01.03 Lưu cài đặt không mất ngưỡng
-- [ ] P01.04 Sửa sản phẩm không mất `SELLER`
-- [ ] P01.05 Nhãn và bộ lọc Freeship theo ba nguồn
-- [ ] P01.06 Giao diện shop: cài đặt, sản phẩm
-- [ ] P01.07 Giao diện Admin, giỏ, thanh toán
-- [ ] P01.08 Test
+- [x] P01.01 Chốt Q1, Q2
+- [x] P01.02 `ShippingFeeQuoter` xét lại ngưỡng và Seller-paid
+- [x] P01.03 Lưu cài đặt không mất ngưỡng
+- [x] P01.04 Sửa sản phẩm không mất `SELLER`
+- [x] P01.05 Nhãn và bộ lọc Freeship theo ba nguồn
+- [x] P01.06 Giao diện shop: cài đặt, sản phẩm
+- [x] P01.07 Giao diện Admin, giỏ, thanh toán
+- [x] P01.08 Test
 
 ## P02. Luật tạo voucher
 
@@ -179,3 +179,4 @@
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-22 | Khảo sát code, rà PR #154, lập plan và progress | PR `docs/policy-terms-and-alignment-plan` |
+| 2026-12-22 | P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán | nhánh `bugfix/restore-shop-funded-shipping` |
