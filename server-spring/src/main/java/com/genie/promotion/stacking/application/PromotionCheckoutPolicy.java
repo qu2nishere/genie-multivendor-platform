@@ -60,7 +60,7 @@ public class PromotionCheckoutPolicy implements CheckoutDiscountPolicy {
         if (sel.freeshipVoucherId() != null) chosen.add(sel.freeshipVoucherId());
         sel.shopVouchers().forEach(v -> chosen.add(v.voucherId()));
         CandidateLoader.Loaded data = loader.load(userId, shops, chosen, null, now);
-        Input in = new Input(data.lines(), data.shops(), data.candidates(), data.coinBalance(), sel.useCoins());
+        Input in = data.input(sel.useCoins());
 
         Choice best = StackingEngine.best(in);
         Choice choice = sel.auto() ? best : toChoice(sel, data.shopIdToVendor());

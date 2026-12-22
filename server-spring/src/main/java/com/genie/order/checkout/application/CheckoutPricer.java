@@ -160,11 +160,13 @@ public class CheckoutPricer {
 
     /**
      * Tiền hàng theo shop (đã tính giá Flash Sale, phí ship theo địa chỉ mặc định khi {@code addressId} trống) — đầu vào
-     * Voucher Picker (API 6.9) của {@code promotion} (plan C6 D7). Không áp giảm giá.
+     * Voucher Picker (API 6.9) của {@code promotion} (plan C6 D7). Không áp giảm giá. {@code carriersByShop} = hãng khách
+     * đang chọn, để số giảm phí ship ở Picker khớp trang thanh toán.
      */
     @Transactional(readOnly = true)
-    public List<ShopAmount> amounts(long userId, Collection<Long> cartItemIds, Long addressId) {
-        return draft(userId, cartItemIds, addressId, Map.of()).shops().stream().map(CheckoutPricer::amount).toList();
+    public List<ShopAmount> amounts(long userId, Collection<Long> cartItemIds, Long addressId,
+                                    Map<Long, String> carriersByShop) {
+        return draft(userId, cartItemIds, addressId, carriersByShop == null ? Map.of() : carriersByShop).shops().stream().map(CheckoutPricer::amount).toList();
     }
 
     private record Draft(AddressSnapshot address, List<PricedShop> shops) {
@@ -287,7 +289,7 @@ public class CheckoutPricer {
         List<LineAmount> lines = p.available().stream().map(i -> new LineAmount(i.cartItemId(), i.variantId(),
                 i.line().productId(), i.line().categoryId(), i.lineTotal())).toList();
         return new ShopAmount(p.vendorUserId(), p.shop() == null ? 0 : p.shop().shopId(), p.subtotal(),
-                p.shippingFee() == null ? 0 : p.shippingFee(), lines);
+                p.shippingFee() == null ? 0 : p.shippingFee(), p.freeByShop(), lines);
     }
 
     /**

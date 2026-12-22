@@ -55,7 +55,7 @@ public class VoucherPickerService {
 
     @Transactional(readOnly = true)
     public List<Option> list(long userId, List<Long> cartItemIds, Long addressId, String scope, Long shopId,
-                             Current current, String code) {
+                             Current current, String code, Map<Long, String> carriersByShop) {
         String sc = scope == null || scope.isBlank() ? "PLATFORM" : scope.trim().toUpperCase(Locale.ROOT);
         boolean byCode = code != null && !code.isBlank();
         if (!byCode && !sc.equals("PLATFORM") && !sc.equals("SHOP")) {
@@ -65,7 +65,7 @@ public class VoucherPickerService {
             throw InvalidRequestException.of("shop_id", "REQUIRED", null, "Chọn shop để xem voucher của shop.");
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
-        List<ShopAmount> shops = pricer.amounts(userId, cartItemIds, addressId);
+        List<ShopAmount> shops = pricer.amounts(userId, cartItemIds, addressId, carriersByShop);
         List<Long> extra = new ArrayList<>();
         if (current != null) {
             if (current.platformVoucherId() != null) extra.add(current.platformVoucherId());
@@ -73,7 +73,7 @@ public class VoucherPickerService {
             if (current.shopVouchers() != null) extra.addAll(current.shopVouchers().values());
         }
         CandidateLoader.Loaded data = loader.load(userId, shops, extra, byCode ? code : null, now);
-        Input in = new Input(data.lines(), data.shops(), data.candidates(), data.coinBalance(), false);
+        Input in = data.input(false);
         Choice best = StackingEngine.best(in);
         Choice cur = current == null ? best : toChoice(current, data.shopIdToVendor());
         Long vendorOfShop = shopId == null ? null : data.shopIdToVendor().get(shopId);

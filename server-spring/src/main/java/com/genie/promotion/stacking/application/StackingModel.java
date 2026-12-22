@@ -20,8 +20,11 @@ public final class StackingModel {
     public record Line(long cartItemId, long vendorUserId, long productId, Set<Long> categoryPath, long amount) {
     }
 
-    /** Một shop trong giỏ. {@code shippingFee} = phí ship khách trả (sau freeship của shop, 0 khi chưa có địa chỉ). */
-    public record ShopIn(long vendorUserId, long shopId, long shippingFee) {
+    /**
+     * Một shop trong giỏ. {@code shippingFee} = phí ship khách trả (sau khi shop tự miễn, 0 khi chưa có địa chỉ).
+     * {@code freeByShop} = shop đã tự miễn trọn phí ship → Freeship Voucher bỏ qua cả shop này (policy 5.3 bước 3).
+     */
+    public record ShopIn(long vendorUserId, long shopId, long shippingFee, boolean freeByShop) {
     }
 
     /**
@@ -57,9 +60,9 @@ public final class StackingModel {
         }
     }
 
-    /** Đầu vào một lần tính. */
+    /** Đầu vào một lần tính. {@code minNetGoods} = tiền hàng tối thiểu còn lại của cả phiên (Price Floor — policy 4.5). */
     public record Input(List<Line> lines, List<ShopIn> shops, List<Candidate> candidates, int coinBalance,
-                        boolean useCoins) {
+                        boolean useCoins, long minNetGoods) {
     }
 
     /** Một mã đã áp và tổng số tiền giảm của nó. */
@@ -80,7 +83,7 @@ public final class StackingModel {
 
     /**
      * Kết quả. {@code voucherTotal} = tổng giảm từ voucher (không tính Điểm) — dùng so bộ tốt nhất. {@code coinMax} = trần
-     * Điểm của đơn (50% tiền hàng sau voucher — API 6.8 {@code max_usable}, không phụ thuộc số dư); {@code coinApplied} =
+     * Điểm của đơn (50% tiền hàng sau voucher, chừa lại Price Floor — API 6.8 {@code max_usable}, không phụ thuộc số dư); {@code coinApplied} =
      * min(số dư, trần) khi bật dùng Điểm.
      */
     public record Result(Choice choice, List<ShopShare> shops, List<LineShare> lines, Applied platform,
