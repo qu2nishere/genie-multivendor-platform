@@ -234,14 +234,16 @@ function Panel() {
                   </span>
                   {!old && (
                     <span className="ml-auto inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        aria-label={t('promotions.wallet.remove', { label: v.label })}
-                        onClick={() => setDel(v)}
-                        className="border-0 bg-transparent text-muted cursor-pointer grid place-items-center w-9 h-9 rounded-md hover:bg-gray-50"
-                      >
-                        <Icon name="trash-2" size={16} />
-                      </button>
+                      {v.saved && v.kind === 'shop' && (
+                        <button
+                          type="button"
+                          aria-label={t('promotions.wallet.remove', { label: v.label })}
+                          onClick={() => setDel(v)}
+                          className="border-0 bg-transparent text-muted cursor-pointer grid place-items-center w-9 h-9 rounded-md hover:bg-gray-50"
+                        >
+                          <Icon name="trash-2" size={16} />
+                        </button>
+                      )}
                       {v.status === 'upcoming' ? (
                         <Button size="sm" disabled>
                           {t('promotions.wallet.not_yet')}
