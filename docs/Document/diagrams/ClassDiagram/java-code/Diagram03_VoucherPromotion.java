@@ -6,7 +6,7 @@
  *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
  * Nhóm thực thể  : 04. NHÓM KHUYẾN MÃI, VOUCHER, FLASH SALE & ĐIỂM
  * Thành phần     : 7 @Entity, 4 @IdClass, 4 enum, 57 thuộc tính, 11 phương thức nghiệp vụ
- * Entity         : Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct
+ * Entity         : Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor
  * Enum           : VoucherScope, VoucherType, DiscountType, FundingParty
  * @IdClass       : VoucherCategoryId, VoucherProductId, VoucherExcludedCategoryId, VoucherExcludedProductId
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
