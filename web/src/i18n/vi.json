@@ -122,6 +122,7 @@
     "GNE-PAY-4092": "Giao dịch đã được xử lý trước đó.",
     "GNE-PAY-4093": "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được.",
     "GNE-PAY-4094": "Phiên này không còn chờ thanh toán — vui lòng xem lại đơn hàng.",
+    "GNE-PAY-4221": "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này. Vui lòng chọn phương thức khác.",
     "GNE-VCH-4041": "Mã voucher không tồn tại hoặc đã hết hạn.",
     "GNE-VCH-4091": "Bạn đã lưu voucher này.",
     "GNE-VCH-4092": "Mã voucher đã tồn tại.",
@@ -964,7 +965,8 @@
       "qr_title": "Thanh toán VietQR",
       "pay": "Thanh toán {amount}",
       "cod": "Xác nhận COD {amount}",
-      "cod_meta": "Chờ shop xác nhận"
+      "cod_meta": "Chờ shop xác nhận",
+      "min_amount": "Chỉ nhận từ {amount}"
     },
     "gateway": {
       "title": "Cổng thanh toán VNPAY (mô phỏng)",
@@ -1330,7 +1332,10 @@
       "COD": {
         "name": "Thanh toán tiền mặt (COD)",
         "meta": "Nhận hàng rồi thanh toán"
-      }
+      },
+      "below_min": "{method} chỉ nhận thanh toán từ {amount}. Vui lòng chọn phương thức khác.",
+      "reduce_points": "Dùng bớt {points} Điểm để thanh toán bằng {method}",
+      "pick_again": "Phương thức bạn chọn không nhận số tiền này. Vui lòng chọn lại phương thức thanh toán."
     },
     "hold": {
       "left": "Tồn kho được giữ trong",

@@ -4,6 +4,16 @@
 export type PaymentMethod = 'VNPAY' | 'VIETQR' | 'COD';
 export const PAYMENT_METHODS: PaymentMethod[] = ['VNPAY', 'VIETQR', 'COD'];
 
+/** Phương thức thanh toán ở mức tiền hiện tại (API 6.8, 6.11 `payment_methods` — policy thanh toán tối thiểu mục 5.2). */
+export interface PaymentOption {
+  method: PaymentMethod;
+  available: boolean;
+  /** Số tiền nhỏ nhất phương thức nhận; `null` = không đặt mức. */
+  minAmount: number | null;
+  /** Số Điểm cần dùng bớt để phương thức mở lại; `null` = không cần hoặc bớt hết vẫn không đủ. */
+  coinReduction: number | null;
+}
+
 /** Giữ chỗ tồn kho 15 phút sau khi đặt (soft-lock). */
 export const HOLD_MINUTES = 15;
 /** Lời nhắn cho shop tối đa 500 ký tự. */
@@ -72,6 +82,8 @@ export interface CheckoutSession {
   payment: PaymentInstruction | null;
   /** `null` = COD / chưa có giao dịch. */
   paymentStatus: PaymentState | null;
+  /** Phương thức chọn được khi thanh toán lại. */
+  paymentMethods: PaymentOption[];
 }
 
 /** Yêu cầu đặt hàng (6.10). Server tính lại giá — client không gửi tiền. */
@@ -84,6 +96,8 @@ export interface PlaceOrderInput {
     shop: { shopId: number; voucherId: string }[];
   };
   useCoins: boolean;
+  /** Chỉ dùng tối đa chừng này Điểm (`null` = dùng hết mức cho phép). */
+  coinLimit?: number | null;
   notes: { shopId: number; note: string }[];
   carriers?: { shopId: number; carrier: string }[];
   paymentMethod: PaymentMethod;

@@ -1,5 +1,11 @@
 // Quy tắc trang thanh toán — TS thuần (plan G10.16, G10.19).
-import { HOLD_MINUTES, type CheckoutSession, type PaymentMethod } from './checkout.types';
+import {
+  HOLD_MINUTES,
+  PAYMENT_METHODS,
+  type CheckoutSession,
+  type PaymentMethod,
+  type PaymentOption,
+} from './checkout.types';
 import type { DiscountSelection } from './discount.types';
 
 /** Hạn giữ chỗ tính từ lúc bắt đầu (ms epoch). */
@@ -16,6 +22,34 @@ export const placeLabelKey = (m: PaymentMethod): string =>
     : m === 'VIETQR'
       ? 'checkout.place.vietqr'
       : 'checkout.place.vnpay';
+
+/** Mức tối thiểu khi giá do client tính (chế độ mock); API thật trả mức của server trong `payment_methods`. */
+const CLIENT_MIN_AMOUNT: Record<PaymentMethod, number | null> = {
+  VNPAY: 5_000,
+  VIETQR: 1_000,
+  COD: null,
+};
+
+/** Phương thức dùng được theo tổng tiền cả phiên; `coinsApplied` = số Điểm đang dùng (còn bớt được). */
+export function paymentOptions(total: number, coinsApplied: number): PaymentOption[] {
+  return PAYMENT_METHODS.map((method) => {
+    const minAmount = CLIENT_MIN_AMOUNT[method];
+    const missing = (minAmount ?? 0) - total;
+    return {
+      method,
+      available: missing <= 0,
+      minAmount,
+      coinReduction: missing > 0 && coinsApplied >= missing ? missing : null,
+    };
+  });
+}
+
+/** Phương thức đang chọn còn dùng được không; không → bỏ chọn, khách tự chọn lại (không tự chuyển sang COD). */
+export const keepMethod = (
+  method: PaymentMethod | null,
+  options: readonly PaymentOption[],
+): PaymentMethod | null =>
+  options.some((o) => o.method === method && !o.available) ? null : method;
 
 /** Phương thức giữ tiền qua Genie (VNPay, VietQR) — COD trả tiền cho người giao. */
 export const isEscrowed = (m: PaymentMethod): boolean => m !== 'COD';

@@ -23,6 +23,7 @@ import {
   droppedVoucherId,
   hasStaleCartItems,
   holdDeadline,
+  keepMethod,
   outOfStockIds,
   withoutVoucher,
 } from '../domain/checkout.rules';
@@ -50,7 +51,7 @@ function CheckoutScreen() {
   const [draft, setDraft] = useState<CheckoutDraft | null>(null);
   useEffect(() => setDraft(loadCheckoutDraft()), []);
   const [dead, setDead] = useState<Set<string>>(new Set());
-  const [method, setMethod] = useState<PaymentMethod>('VNPAY');
+  const [method, setMethod] = useState<PaymentMethod | null>('VNPAY');
   const [carriers, setCarriers] = useState<Record<number, string>>({});
   // Đồng hồ giữ hàng trước khi đặt chỉ có ở chế độ mock; API thật giữ hàng sau khi đặt (plan O11.03)
   const [deadline, setDeadline] = useState(() => holdDeadline(Date.now()));
@@ -101,7 +102,11 @@ function CheckoutScreen() {
     groups.map((g) => g.shop.id),
     shipScope,
   );
-  const { price } = pricing;
+  const { price, paymentMethods } = pricing;
+  // Tổng tiền tụt dưới mức của phương thức đang chọn → bỏ chọn, không tự chuyển sang COD
+  useEffect(() => {
+    if (pricing.ready) setMethod((m) => keepMethod(m, paymentMethods));
+  }, [pricing.ready, paymentMethods]);
   const saving = useMemo(
     () =>
       pricing.best
@@ -129,6 +134,7 @@ function CheckoutScreen() {
   };
 
   const submit = () => {
+    if (!method) return;
     if (!address) {
       setAddrOpen(true);
       return;
@@ -190,6 +196,7 @@ function CheckoutScreen() {
           .map(([sid, voucherId]) => ({ shopId: Number(sid), voucherId })),
       },
       useCoins: pricing.usePoints && price.pointsDiscount > 0,
+      coinLimit: pricing.pointsLimit,
       notes: Object.entries(notes)
         .filter(([, v]) => v.trim())
         .map(([sid, note]) => ({ shopId: Number(sid), note: note.trim() })),
@@ -244,7 +251,7 @@ function CheckoutScreen() {
     );
   }
 
-  const canPlace = live.length > 0 && pricing.ready && !place.isPending;
+  const canPlace = live.length > 0 && pricing.ready && !!method && !place.isPending;
   return (
     <div className="mx-auto max-w-[1280px] px-6 pt-[18px] pb-[60px] max-md:px-3">
       <h1 className="m-0 mb-4 text-3xl font-bold text-strong">{t('checkout.title')}</h1>
@@ -308,7 +315,15 @@ function CheckoutScreen() {
               />
             </>
           )}
-          <PaymentMethodList value={method} onChange={setMethod} />
+          <PaymentMethodList
+            options={paymentMethods}
+            value={method}
+            onChange={setMethod}
+            onReduceCoins={(m, amount) => {
+              pricing.limitPoints(price.pointsDiscount - amount);
+              setMethod(m);
+            }}
+          />
         </div>
         <CheckoutSummary
           price={price}

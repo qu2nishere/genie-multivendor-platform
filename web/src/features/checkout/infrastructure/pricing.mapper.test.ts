@@ -75,6 +75,22 @@ const dto: PreviewDto = {
   coins: { balance: 1_000, max_usable: 156_250, applied: 700 },
   warnings: [{ voucher_id: 9, code: 'OLD', reason: 'EXPIRED', message: 'Mã đã hết hạn.' }],
   capped: false,
+  payment_methods: [
+    {
+      method: 'VNPAY',
+      is_available: false,
+      reason: 'BELOW_MIN_AMOUNT',
+      min_amount: 400_000,
+      coin_reduction_needed: 500,
+    },
+    {
+      method: 'COD',
+      is_available: true,
+      reason: null,
+      min_amount: null,
+      coin_reduction_needed: null,
+    },
+  ],
   summary: {
     subtotal: 380_000,
     shipping_total: 15_000,
@@ -110,6 +126,11 @@ describe('pricing.mapper', () => {
       selection: { platform: '5', freeship: '2', shop: { 15: '3' } },
     });
     expect(p.coins).toEqual({ balance: 1_000, maxUsable: 156_250, applied: 700 });
+    // mức tối thiểu lấy của server, không dùng số viết sẵn ở client
+    expect(p.paymentMethods).toEqual([
+      { method: 'VNPAY', available: false, minAmount: 400_000, coinReduction: 500 },
+      { method: 'COD', available: true, minAmount: null, coinReduction: null },
+    ]);
     expect(p.warnings[0]).toMatchObject({ voucherId: '9', reason: 'EXPIRED' });
   });
 

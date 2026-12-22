@@ -1,6 +1,13 @@
 // 6.8 (server tính giảm giá) → ServerPricing; lựa chọn của UI → `vouchers` của 6.8 / 6.10 (plan C6 X08.01).
 import type { DiscountSelection, ServerPricing } from '../domain/discount.types';
-import type { PreviewDto, PreviewSelectionDto, PreviewVoucherRefDto } from './shipping.dto';
+import { paymentOptions } from '../domain/checkout.rules';
+import type { PaymentOption } from '../domain/checkout.types';
+import type {
+  PaymentOptionDto,
+  PreviewDto,
+  PreviewSelectionDto,
+  PreviewVoucherRefDto,
+} from './shipping.dto';
 
 const ref = (r: PreviewVoucherRefDto | null | undefined) =>
   r ? { id: String(r.id), code: r.code, discount: r.discount } : null;
@@ -25,6 +32,14 @@ export const fromSelectionDto = (d: PreviewSelectionDto | null | undefined): Dis
   freeship: d?.freeship_voucher_id != null ? String(d.freeship_voucher_id) : null,
   shop: Object.fromEntries((d?.shop_vouchers ?? []).map((v) => [v.shop_id, String(v.voucher_id)])),
 });
+
+export const toPaymentOptions = (list: PaymentOptionDto[]): PaymentOption[] =>
+  list.map((m) => ({
+    method: m.method,
+    available: m.is_available,
+    minAmount: m.min_amount ?? null,
+    coinReduction: m.coin_reduction_needed ?? null,
+  }));
 
 export function toServerPricing(d: PreviewDto): ServerPricing {
   const shopByShop: Record<number, number> = {};
@@ -118,5 +133,8 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
       message: w.message,
     })),
     capped: d.capped ?? false,
+    paymentMethods: d.payment_methods
+      ? toPaymentOptions(d.payment_methods)
+      : paymentOptions(sum?.grand_total ?? 0, sum?.coin_discount ?? 0),
   };
 }

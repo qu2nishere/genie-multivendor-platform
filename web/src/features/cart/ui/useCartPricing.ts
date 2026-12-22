@@ -7,6 +7,7 @@ import {
   DISCOUNTS_ENABLED,
   loadCheckoutDraft,
   makeShipFn,
+  paymentOptions,
   saveCheckoutDraft,
   SERVER_DISCOUNTS,
   useServerPricing,
@@ -14,6 +15,7 @@ import {
   type AppliedVoucherRef,
   type CarrierOption,
   type DiscountWarning,
+  type PaymentOption,
   type ServerPricing,
   type ShipQuoteScope,
   shopSubtotal,
@@ -50,6 +52,11 @@ export interface CartPricing {
   setSelection: (s: VoucherSelection) => void;
   usePoints: boolean;
   setUsePoints: (on: boolean) => void;
+  /** Giới hạn số Điểm muốn dùng (nút "Dùng bớt Điểm"); `null` = dùng hết mức cho phép. */
+  pointsLimit: number | null;
+  limitPoints: (max: number) => void;
+  /** Phương thức thanh toán dùng được với tổng tiền hiện tại. */
+  paymentMethods: PaymentOption[];
   pointsBalance: number;
   /** Số Điểm dùng được với các dòng hiện tại. */
   pointsUsable: number;
@@ -157,6 +164,7 @@ export function useCartPricing(
   const [extra, setExtra] = useState<Voucher[]>([]);
   const [selection, setSel] = useState<VoucherSelection | null>(null);
   const [usePoints, setUse] = useState(() => loadCheckoutDraft().usePoints);
+  const [pointsLimit, setPointsLimit] = useState<number | null>(null);
 
   const policies = useMemo(() => policiesQ.data ?? {}, [policiesQ.data]);
   const ctx = useMemo<PricingContext>(
@@ -194,8 +202,11 @@ export function useCartPricing(
     [server, picked, scope?.addressId, scope?.carriers],
   );
   const serverReq = useMemo(
-    () => (pickedScope ? { ...pickedScope, selection, useCoins: usePoints } : null),
-    [pickedScope, selection, usePoints],
+    () =>
+      pickedScope
+        ? { ...pickedScope, selection, useCoins: usePoints, coinLimit: pointsLimit }
+        : null,
+    [pickedScope, selection, usePoints, pointsLimit],
   );
   const serverQ = useServerPricing(serverReq);
   const serverData = server && pickedScope ? serverQ.data : undefined;
@@ -226,19 +237,24 @@ export function useCartPricing(
     () =>
       serverData
         ? fromServer(serverData, picked, ctx.vouchers)
-        : priceCart(lines, sel, ctx, { use: usePoints && discountsOn, balance }),
-    [serverData, picked, lines, sel, ctx, usePoints, balance, discountsOn],
+        : priceCart(lines, sel, ctx, {
+            use: usePoints && discountsOn,
+            balance: Math.min(balance, pointsLimit ?? balance),
+          }),
+    [serverData, picked, lines, sel, ctx, usePoints, balance, discountsOn, pointsLimit],
   );
 
   const setSelection = useCallback(
     (s: VoucherSelection) => {
       setSel(s);
+      setPointsLimit(null);
       saveCheckoutDraft({ voucherCodes: selectionToCodes(s, ctx.vouchers) });
     },
     [ctx.vouchers],
   );
   const setUsePoints = useCallback((on: boolean) => {
     setUse(on);
+    setPointsLimit(null);
     saveCheckoutDraft({ usePoints: on });
   }, []);
 
@@ -250,6 +266,9 @@ export function useCartPricing(
     setSelection,
     usePoints,
     setUsePoints,
+    pointsLimit,
+    limitPoints: setPointsLimit,
+    paymentMethods: serverData?.paymentMethods ?? paymentOptions(price.total, price.pointsDiscount),
     pointsBalance: balance,
     pointsUsable: Math.min(balance, price.pointsCap),
     price,

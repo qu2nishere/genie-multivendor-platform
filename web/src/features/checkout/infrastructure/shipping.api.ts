@@ -88,6 +88,7 @@ export async function getShipPolicies(
 export interface PricingRequest extends ShipQuoteScope {
   selection: DiscountSelection | null;
   useCoins: boolean;
+  coinLimit?: number | null;
 }
 
 /** POST /me/checkout/preview (6.8) — số tiền, phân bổ, bộ mã đã áp, bộ tốt nhất, Điểm (plan C6 X08.01). */
@@ -97,6 +98,7 @@ export async function previewPricing(r: PricingRequest): Promise<ServerPricing> 
     cart_item_ids: r.cartItemIds,
     address_id: r.addressId,
     use_coins: r.useCoins,
+    ...(r.useCoins && r.coinLimit != null ? { coin_limit: r.coinLimit } : {}),
     ...(r.selection ? { vouchers: toSelectionDto(r.selection) } : {}),
     ...(carriersDto ? { carriers: carriersDto } : {}),
   };
