@@ -80,6 +80,7 @@ export function PlatformVoucherCard({
     </div>
   );
   const any = price.platformVoucher || price.freeshipVoucher;
+  const anyDiscount = any || price.shopDiscount > 0;
   return (
     <section className={cardClass} aria-labelledby="co-voucher">
       <div className="flex items-center gap-2 mb-3">
@@ -148,10 +149,12 @@ export function PlatformVoucherCard({
             </Button>
           </>
         ) : (
-          <>
-            <Icon name="circle-check" size={14} className="text-mint-600" />
-            <span>{t('checkout.voucher.is_best')}</span>
-          </>
+          anyDiscount && (
+            <>
+              <Icon name="circle-check" size={14} className="text-mint-600" />
+              <span>{t('checkout.voucher.is_best')}</span>
+            </>
+          )
         )}
       </div>
     </section>
