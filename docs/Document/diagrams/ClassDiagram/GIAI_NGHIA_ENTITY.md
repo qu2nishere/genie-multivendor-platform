@@ -1506,6 +1506,22 @@
 | `returnDueAt` | hạn gửi hàng hoàn | ngày + giờ (có múi giờ) | Không | Hạn khách bàn giao hàng hoàn cho ĐVVC = thời điểm duyệt + 7 ngày (chỉ khi APPROVE_WITH_RETURN). |
 | `returnShippedAt` | thời điểm hãng lấy hàng hoàn | ngày + giờ (có múi giờ) | Không | ĐVVC đã lấy hàng hoàn (vận đơn RETURN → PICKED_UP); từ mốc này Cron không còn đóng yêu cầu vì quá hạn. |
 | `returnReceivedAt` | thời điểm shop nhận lại hàng | ngày + giờ (có múi giờ) | Không | Hàng hoàn đã về kho shop (vận đơn RETURN → DELIVERED) → chuyển APPROVED để hoàn tiền. |
+| `refundCode` | mã hoàn tiền | chữ (tối đa 30) | Không | Nội dung chuyển khoản hoàn tay `TRRF{id}`; có sau khi yêu cầu có id. |
+| `refundBankSnapshotJson` | tài khoản nhận hoàn | chữ dài (đã mã hóa) | Không | Số tài khoản khách nhập, mã hóa AES-GCM; chỉ nhân viên sàn xem được bản rõ. |
+| `refundBankMasked` | tài khoản đã che số | chữ (tối đa 120) | Không | Ví dụ "Vietcombank ••4471", hiện cho khách và shop. |
+| `customerNote` | ghi chú của khách | chữ (tối đa 500) | Không | Khách ghi thêm khi gửi yêu cầu. |
+| `systemGenerated` | do hệ thống tạo | đúng / sai | Có | Đúng khi yêu cầu sinh ra từ hủy đơn hoặc hãng hoàn hàng về shop. |
+| `disputedAt` | thời điểm chuyển sàn phân xử | ngày + giờ (có múi giờ) | Không | Lần chuyển sang tranh chấp gần nhất. |
+| `escalatedBy` | ai chuyển lên sàn | chữ (tối đa 20) | Không | `CUSTOMER`, `VENDOR` hoặc `SYSTEM` (lỗi hãng, hoặc shop im lặng 48 giờ). |
+| `disputeOutcome` | phán quyết của sàn | danh sách cố định `DisputeOutcome` | Không | Phán quyết gần nhất: hoàn ngay, trả hàng rồi hoàn, từ chối, lỗi hãng. |
+| `refundGrossAmount` | tiền hàng rút khỏi ký quỹ | số tiền (DECIMAL, không làm tròn sai) | Có | Subtotal trừ voucher shop của phần bị trả. |
+| `refundCommissionAmount` | hoa hồng của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Sàn không còn được thu phần này. |
+| `platformDiscountRefund` | voucher sàn của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Phần sàn không còn phải tài trợ. |
+| `coinRefundAmount` | Điểm của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Khách nhận lại bằng Điểm, không bằng tiền. |
+| `shippingRefundAmount` | ship hoàn cho khách | số tiền (DECIMAL, không làm tròn sai) | Có | Chỉ khác 0 khi trả hết đơn. |
+| `atFaultParty` | bên có lỗi | danh sách cố định `AtFaultParty` | Không | `VENDOR` (shop) hoặc `CARRIER` (hãng vận chuyển); quyết định ai chịu ship trả hàng (V40). |
+| `returnShippingFee` | ship chiều về shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Theo vận đơn thật; bằng 0 khi lỗi hãng (V40). |
+| `outboundShippingCharge` | ship chiều đi shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Chỉ khi shop có lỗi và khách trả hết đơn (V40). |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Lần thay đổi gần nhất (@UpdateTimestamp) — truy vấn "yêu cầu không cập nhật quá 24 giờ" cho BI/SLA. Hệ thống tự ghi mỗi lần sửa. |
 | `items` | các dòng hàng | danh sách `RefundRequestItem` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `RefundRequestItem` liên quan (JPA nạp khi cần). Các sản phẩm cụ thể muốn trả. |
 | `evidences` | các bằng chứng | danh sách `RefundEvidence` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `RefundEvidence` liên quan (JPA nạp khi cần). Ảnh/video bằng chứng. |
