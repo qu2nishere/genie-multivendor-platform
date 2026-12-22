@@ -1,0 +1,116 @@
+# PROGRESS SỬA TÀI LIỆU THEO POLICY 2.2
+
+| | |
+|---|---|
+| **Plan** | [plan_sua_tai_lieu_policy.md](./plan_sua_tai_lieu_policy.md) |
+| **Cập nhật gần nhất** | 2026-12-22: lập plan, chưa bắt đầu |
+| **Trạng thái** | 0 / 50 task |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
+
+## Tổng quan
+
+| Giai đoạn | Task | Xong | Phụ trách | PR | Trạng thái |
+|---|---:|---:|---|---|---|
+| T00 Chuẩn bị | 3 | 0 | | | Chờ chốt Q1 đến Q6 |
+| T01 Tài liệu tổng thể | 6 | 0 | | | Chưa bắt đầu |
+| T02 API_SPEC | 11 | 0 | | | Chưa bắt đầu |
+| T03 Use case | 9 | 0 | | | Chưa bắt đầu |
+| T04 Dữ liệu và sơ đồ lớp | 7 | 0 | | | Chưa bắt đầu |
+| T05 Kiến thức và báo cáo | 7 | 0 | | | Chưa bắt đầu |
+| T06 Kiểm thử, cấu hình | 7 | 0 | | theo PR code | Chưa bắt đầu |
+| **Tổng** | **50** | **0** | | | |
+
+## Đã xong trước plan
+
+- [x] Policy tiền bản 2.2: thuật ngữ tiếng Anh, thêm mục 5.5 (chọn hãng) và 10.5 (giao thất bại), mục 14 có 15 việc chưa làm.
+- [x] Policy thanh toán tối thiểu bản 0.2: thuật ngữ tiếng Anh.
+
+## T00. Chuẩn bị
+
+- [ ] T00.01 Chốt Q1 đến Q6 (ghi kết quả ở progress code)
+- [ ] T00.02 Cập nhật policy theo quyết định
+- [ ] T00.03 Tạo nhánh, quét lại tài liệu
+
+## T01. Tài liệu tổng thể
+
+- [ ] T01.01 BRD
+- [ ] T01.02 PRD, HLD
+- [ ] T01.03 LLD mục 6, 9.3, 9.4, 9.5, 10
+- [ ] T01.04 SRS
+- [ ] T01.05 Document_Vi
+- [ ] T01.06 Đối chiếu chéo SRS và Document_Vi
+
+## T02. API_SPEC
+
+- [ ] T02.01 Lịch sử phiên bản 1.20
+- [ ] T02.02 `shipping-policies`
+- [ ] T02.03 6.8 xem trước, `payment_methods`
+- [ ] T02.04 6.9 và mô tả voucher shop
+- [ ] T02.05 6.10, 6.12 lỗi `GNE-PAY-4221`
+- [ ] T02.06 7.4a, 7.5, giao lại
+- [ ] T02.07 `shipping_payer`
+- [ ] T02.08 10.7, 10.11
+- [ ] T02.09 11.4 trả hàng
+- [ ] T02.10 11.9, 11.14
+- [ ] T02.11 Ví shop, mục 14, 15, 16
+
+## T03. Use case
+
+- [ ] T03.01 UC-ORD-04, 06
+- [ ] T03.02 UC-ORD-07
+- [ ] T03.03 UC-LOG-02, 03, 15
+- [ ] T03.04 UC-PRO-01
+- [ ] T03.05 UC-PRO-02, 04
+- [ ] T03.06 UC-PAY-01, 05, 06, 07
+- [ ] T03.07 UC-SUP-01 đến 04
+- [ ] T03.08 UC-VND-21, UC-CAT-05, 09
+- [ ] T03.09 Kiểm tra PlantUML, XMI
+
+## T04. Dữ liệu và sơ đồ lớp
+
+- [ ] T04.01 ENTITY: voucher
+- [ ] T04.02 ENTITY: quy tắc làm tròn
+- [ ] T04.03 ENTITY: tiền, nợ shop
+- [ ] T04.04 ENTITY: trả hàng
+- [ ] T04.05 GIAI_NGHIA_ENTITY
+- [ ] T04.06 java-code Diagram03, 05, 06
+- [ ] T04.07 Đếm lại số bảng
+
+## T05. Kiến thức và báo cáo
+
+- [ ] T05.01 Báo cáo kinh doanh
+- [ ] T05.02 implement.md
+- [ ] T05.03 Báo cáo chính sách, pháp lý
+- [ ] T05.04 Kien_Thuc_Can_Nam
+- [ ] T05.05 TECH_STACK mục 12
+- [ ] T05.06 Ghi chú báo cáo lịch sử
+- [ ] T05.07 Checklist tiến độ và file Excel
+
+## T06. Kiểm thử, cấu hình
+
+- [ ] T06.01 Kịch bản voucher
+- [ ] T06.02 Kịch bản C6
+- [ ] T06.03 Kịch bản C2, C3, C4, C8
+- [ ] T06.04 Kịch bản policy D1 đến K8
+- [ ] T06.05 File `.http`, OpenAPI
+- [ ] T06.06 Biến môi trường
+- [ ] T06.07 Seed README, handoff, CLAUDE.md
+
+## Nghiệm thu
+
+- [ ] 11 điểm sai (plan mục 3) đã xử lý
+- [ ] Link nội bộ mở đúng
+- [ ] Ví dụ số khớp policy
+- [ ] Người thứ hai đọc lại, giải đúng D1 đến D4
+
+## Ghi chú
+
+| Ngày | Task | Ghi chú |
+|---|---|---|
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-22 | Khảo sát tài liệu, lập plan và progress; nâng policy lên 2.2 | PR `docs/policy-terms-and-alignment-plan` |
