@@ -276,6 +276,12 @@ export function ReturnModal({ open, order, onClose, onDone }: ReturnModalProps) 
             {formatVND(amount, { locale })}
           </span>
         </div>
+        {type === 'RETURN_AND_REFUND' && (
+          <p className="m-0 flex gap-[9px] text-xs text-muted leading-normal">
+            <Icon name="truck" size={16} className="text-green-600 flex-none mt-px" />
+            {t('refunds.form.free_return')}
+          </p>
+        )}
         <p className="m-0 flex gap-[9px] text-xs text-muted leading-normal">
           <Icon name="shield-check" size={16} className="text-blue-600 flex-none mt-px" />
           {t('refunds.form.note')}

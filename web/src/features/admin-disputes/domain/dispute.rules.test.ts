@@ -73,7 +73,7 @@ describe('dispute.rules', () => {
   });
   it('khối hoàn tiền: VNPay đồng bộ / thử lại, chuyển khoản tay', () => {
     expect(refundActions(refund({}))).toEqual(['sync']);
-    expect(refundActions(refund({ status: 'FAILED' }))).toEqual(['retry']);
+    expect(refundActions(refund({ status: 'FAILED' }))).toEqual(['retry', 'switch_to_transfer']);
     expect(refundActions(refund({ status: 'SUCCESS' }))).toEqual([]);
     const manual = refund({
       gateway: null,

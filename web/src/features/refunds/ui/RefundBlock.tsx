@@ -69,6 +69,9 @@ export function RefundBlock({ refund: r, paymentMethod }: RefundBlockProps) {
           </p>
         )}
         {!auto && <p className="m-0 mt-1 text-muted">{t(`refunds.status.${r.status}.note`)}</p>}
+        {!auto && r.status === 'AWAITING_RETURN_SHIPMENT' && (
+          <p className="m-0 text-muted">{t('refunds.form.free_return')}</p>
+        )}
         {r.deadlineAt && !['REFUNDED', 'REJECTED', 'DISPUTED'].includes(r.status) && (
           <p className="m-0 text-muted">
             {t('refunds.block.deadline', { date: formatDateTime(r.deadlineAt, { locale }) })}

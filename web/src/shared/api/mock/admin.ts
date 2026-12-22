@@ -101,6 +101,13 @@ export interface MockAdminDispute {
   verdict: string | null;
   /** Phán quyết gần nhất (API 11.4 — backend trả; mock điền khi phân xử). */
   outcome?: 'REFUND_NOW' | 'RETURN_THEN_REFUND' | 'DENY' | 'CARRIER_FAULT' | null;
+  at_fault_party?: 'VENDOR' | 'CARRIER' | null;
+  shipping_charge?: {
+    return_fee: number;
+    outbound_fee: number;
+    total: number;
+    estimated: boolean;
+  } | null;
 }
 
 const img = (name: string): MockMedia => ({ type: 'IMAGE', url: productImg(name) });
@@ -117,6 +124,8 @@ export const adminDisputesStore = mockState<MockAdminDispute[]>('admin.disputes'
     amount: 178000,
     status: 'OPEN',
     opened_at: '2026-06-08T12:00:00+07:00',
+    at_fault_party: 'VENDOR',
+    shipping_charge: { return_fee: 30000, outbound_fee: 30000, total: 60000, estimated: true },
     customer_evidence: [img('skincare'), img('cosmetics'), vid('mo-hop-rfn0231.mp4')],
     shop_evidence: [img('cosmetics'), vid('dong-goi-rfn0231.mp4')],
     refund_account: 'Techcombank ••4471 · VU MINH QUAN',

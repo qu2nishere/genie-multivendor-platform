@@ -1795,7 +1795,8 @@
       "amount": "Estimated refund",
       "note": "The shop has 48 hours to respond. Meanwhile Genie keeps holding the money.",
       "submit": "Send request",
-      "sent": "Return request sent. The shop has 48 hours to respond."
+      "sent": "Return request sent. The shop has 48 hours to respond.",
+      "free_return": "You pay nothing to send the item back."
     },
     "type": {
       "RETURN_AND_REFUND": "Return and refund",
@@ -1818,7 +1819,7 @@
     "status": {
       "REQUESTED": {
         "label": "Awaiting shop response",
-        "note": "The shop has 48 hours to respond. If it doesn't, your request is approved automatically."
+        "note": "The shop has 48 hours to respond. After that the system accepts the option you chose; shipping damage is confirmed by Genie before the refund."
       },
       "AWAITING_EVIDENCE": {
         "label": "Shop needs more evidence",
@@ -2340,7 +2341,7 @@
       "collect_none": "0 ₫ · Paid in advance"
     },
     "returns": {
-      "notice": "You have 48 hours to respond. After that, Genie accepts the option the customer chose.",
+      "notice": "You have 48 hours to respond. After that the system accepts the option the customer chose; shipping damage is confirmed by Genie instead.",
       "empty": "No return requests yet.",
       "status": {
         "REQUESTED": "Awaiting your response",
@@ -2402,7 +2403,14 @@
           "note": "Genie staff review both sides' evidence and make the final decision.",
           "done": "Escalated to Genie"
         }
-      }
+      },
+      "carrier_note": "Carrier issue: Genie confirms it and advances the refund. If the carrier is at fault, you still receive your full payout.",
+      "carrier_confirm": "This request is about a carrier issue, so Genie confirms it before any refund. If the carrier is at fault, you still receive your full payout.",
+      "ship_estimate": "Shipping you pay (estimate)",
+      "ship_charged": "Shipping you paid",
+      "ship_parts": "return {back}, outbound {out}",
+      "ship_confirm": "You pay about {amount} in shipping for this return. It is taken from the order escrow, then your wallet, then your next payouts.",
+      "keep_goods_hint": "Shipping costs more than the goods. Choose \"Approve refund\" so the customer keeps the item and you save the return fee."
     },
     "return_pending": {
       "note": "The carrier could not deliver and returned the parcel to your shop. Contact the customer and redeliver (the new waybill fee is on the shop), or end the order and refund the customer.",
@@ -2953,14 +2961,16 @@
       "SALE": "Sale",
       "RELEASE": "Release",
       "PAYOUT": "Withdrawal",
-      "REFUND": "Refund"
+      "REFUND": "Refund",
+      "RETURN_SHIPPING": "Return shipping"
     },
     "state": {
       "HELD": "Escrow",
       "AVAILABLE": "Available",
       "PAYOUT_PENDING": "Pending",
       "PAYOUT_DONE": "Withdrawn",
-      "REFUNDED": "Refunded"
+      "REFUNDED": "Refunded",
+      "DEDUCTED": "Deducted"
     },
     "withdraw": {
       "title": "Request withdrawal",
@@ -2974,6 +2984,10 @@
       "otp_for": "Enter the OTP to confirm withdrawing {amount}.",
       "confirm": "Confirm withdrawal",
       "done": "Withdrawal {code} created. Genie's accountants approve it within 24 working hours."
+    },
+    "debt": {
+      "title": "Return shipping you still owe",
+      "hint": "This is deducted from your next payouts, oldest first. You do not need to top up."
     }
   },
   "seller-chat": {
@@ -3689,11 +3703,11 @@
     "outcomes": {
       "REFUND_NOW": {
         "label": "A. Buyer is right: refund now",
-        "note": "Refund from escrow to the buyer. Recorded in the ledger and counted as a lost dispute for the shop."
+        "note": "Refund the buyer from escrow. The shop pays shipping; this is recorded in the ledger and counts as a lost dispute for the shop."
       },
       "RETURN_THEN_REFUND": {
         "label": "A. Buyer is right: return the item, then refund",
-        "note": "A return shipment is created. The buyer has 7 days to hand the item to the carrier; refund happens once it reaches the shop."
+        "note": "A return waybill is created and the shop pays shipping. The customer has 7 days to hand over the item; the refund happens once it reaches the shop."
       },
       "DENY": {
         "label": "B. Seller is right: deny and release to the shop",
@@ -3701,7 +3715,7 @@
       },
       "CARRIER_FAULT": {
         "label": "C. Carrier fault: refund buyer and compensate shop",
-        "note": "Refund the buyer and compensate the shop at declared value; the platform claims against the carrier."
+        "note": "Genie advances the refund and claims it from the carrier. The shop still receives its full payout."
       }
     },
     "freeze": {
@@ -3745,7 +3759,21 @@
       "retry": "Retry refund",
       "retried": "Refund resubmitted."
     },
-    "evidence_image": "Open evidence photo {n}"
+    "evidence_image": "Open evidence photo {n}",
+    "fault": {
+      "title": "At fault",
+      "VENDOR": "Shop",
+      "CARRIER": "Carrier",
+      "estimate": "Shop pays about {amount} in shipping",
+      "charged": "Shop paid {amount} in shipping"
+    },
+    "transfer": {
+      "action": "Transfer manually",
+      "title": "Refund by bank transfer",
+      "desc": "Ask the customer for an account to receive {amount} and enter it here. The system checks VNPay first: if the refund already went through, no transfer is created.",
+      "submit": "Create transfer",
+      "done": "Refund updated."
+    }
   },
   "admin-moderation": {
     "reviews": {
@@ -4793,7 +4821,8 @@
         "BANNER_UPDATED": "Banner updated",
         "BANNER_ACTIVATED": "Banner activated",
         "BANNER_DEACTIVATED": "Banner deactivated",
-        "BANNER_DELETED": "Banner deleted"
+        "BANNER_DELETED": "Banner deleted",
+        "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer"
       },
       "fields": {
         "title": "Title",

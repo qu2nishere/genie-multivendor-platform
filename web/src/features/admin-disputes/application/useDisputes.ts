@@ -1,7 +1,7 @@
 // Danh sách + thao tác phân xử (TanStack Query). Mỗi thao tác làm mới mọi truy vấn ['admin', …].
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import type { DisputeOutcome } from '../domain/dispute.types';
+import type { DisputeOutcome, TransferAccount } from '../domain/dispute.types';
 import {
   confirmReturnReceived,
   freezeEscrow,
@@ -10,6 +10,7 @@ import {
   reopenDispute,
   resolveDispute,
   retryRefund,
+  switchRefundToTransfer,
   syncRefund,
   unfreezeEscrow,
 } from '../infrastructure/dispute.api';
@@ -27,6 +28,7 @@ export type DisputeCommand =
   | { kind: 'unfreeze'; id: number; escrowId: number }
   | { kind: 'sync'; refundId: number }
   | { kind: 'retry'; refundId: number }
+  | { kind: 'switch_to_transfer'; refundId: number; account: TransferAccount }
   | { kind: 'mark_transferred'; refundId: number; bankReference: string | null };
 
 async function run(c: DisputeCommand): Promise<unknown> {
@@ -45,6 +47,8 @@ async function run(c: DisputeCommand): Promise<unknown> {
       return syncRefund(c.refundId);
     case 'retry':
       return retryRefund(c.refundId, newIdempotencyKey());
+    case 'switch_to_transfer':
+      return switchRefundToTransfer(c.refundId, c.account);
     case 'mark_transferred':
       return markRefundTransferred(c.refundId, c.bankReference);
   }
