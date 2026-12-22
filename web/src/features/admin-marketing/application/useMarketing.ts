@@ -27,6 +27,7 @@ import {
   saveBanner,
   savePlatformNotification,
   savePlatformVoucher,
+  searchShops,
   scheduleCampaign,
   setBannerActive,
 } from '../infrastructure/marketing.api';
@@ -58,6 +59,7 @@ export const useSavePlatformVoucher = () =>
   useAdminMutation((a: { id: number | null; input: PlatformVoucherInput }) =>
     savePlatformVoucher(a.id, a.input),
   );
+export { searchShops };
 export const useDisablePlatformVoucher = () =>
   useAdminMutation((id: number) => disablePlatformVoucher(id));
 export const useDeletePlatformVoucher = () =>

@@ -1307,7 +1307,8 @@
         "SHOP_MISMATCH": "Mã không thuộc shop này",
         "NO_SHIPPING_FEE": "Đơn đã được miễn phí vận chuyển",
         "STACKING_LIMIT": "Đơn đã đạt mức giảm giá tối đa",
-        "SHOP_ALREADY_FREESHIP": "Shop đã miễn phí vận chuyển cho đơn này"
+        "SHOP_ALREADY_FREESHIP": "Shop đã miễn phí vận chuyển cho đơn này",
+        "SHOP_NOT_IN_SCOPE": "Mã không áp dụng cho shop trong đơn này"
       },
       "capped": "Voucher đã được giảm bớt: mỗi món giảm tối đa 85% và tiền hàng còn ít nhất 1.000₫."
     },
@@ -3068,7 +3069,9 @@
         "scope_platform": "Voucher sàn chỉ áp dụng toàn sàn hoặc theo danh mục",
         "past": "Ngày bắt đầu không được ở quá khứ",
         "shop_freeship": "Shop không tạo voucher freeship. Hãy chọn loại giảm khác.",
-        "ship_cap": "Nhập mức giảm phí ship tối đa, từ 1.000₫"
+        "ship_cap": "Nhập mức giảm phí ship tối đa, từ 1.000₫",
+        "vendors": "Chọn ít nhất 1 shop",
+        "vendors_max": "Chọn tối đa 200 shop"
       },
       "title_new_platform": "Tạo Voucher Sàn",
       "title": "Tên chương trình voucher",
@@ -3078,7 +3081,13 @@
       "locked_error": "Không sửa được: {fields}. Hãy Nhân bản để tạo voucher mới.",
       "ship_cap": "Giảm phí ship tối đa (₫)",
       "shop_ship_hint": "Muốn miễn phí ship cho khách? Đặt mức đơn được miễn ship trong Cài đặt.",
-      "shop_ship_link": "Mở Cài đặt"
+      "shop_ship_link": "Mở Cài đặt",
+      "vendor_scope": "Shop áp dụng",
+      "vendor_ALL": "Toàn sàn",
+      "vendor_SELECTED": "Chỉ một số shop",
+      "vendor_EXCLUDED": "Trừ một số shop",
+      "vendor_search": "Tìm shop theo tên",
+      "vendor_remove": "Bỏ chọn {name}"
     },
     "flash": {
       "banner": "{name} — Đăng ký gian hàng",
@@ -3120,7 +3129,10 @@
       "excluded_category_ids": "Ngành loại trừ",
       "excluded_product_ids": "Sản phẩm loại trừ",
       "notification_body": "Nội dung thông báo",
-      "status": "Trạng thái"
+      "status": "Trạng thái",
+      "vendor_scope": "Phạm vi shop",
+      "vendor_ids": "Shop áp dụng",
+      "excluded_vendor_ids": "Shop loại trừ"
     }
   },
   "seller-reviews": {

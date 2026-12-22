@@ -32,6 +32,12 @@ export interface PlatformVoucherInputDto {
   scope: 'ALL' | 'CATEGORY';
   category_ids: number[];
   excluded_category_ids: number[];
+  /** Phạm vi shop của voucher FREESHIP; id là shop_id. */
+  vendor_scope?: 'ALL' | 'SELECTED' | 'EXCLUDED';
+  vendor_ids?: number[];
+  excluded_vendor_ids?: number[];
+  /** Tên các shop trong hai danh sách trên (chỉ khi đọc). */
+  vendor_refs?: { id: number; name: string }[];
   funded_by: 'PLATFORM';
   is_coin_reward?: boolean;
   locked_fields?: string[];

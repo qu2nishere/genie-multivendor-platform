@@ -59,9 +59,20 @@ export const toVoucherInputDto = (v: PlatformVoucherInput): PlatformVoucherInput
   scope: v.scope,
   category_ids: v.scope === 'CATEGORY' ? v.categoryIds : [],
   excluded_category_ids: v.excludedCategoryIds,
+  // Chỉ voucher freeship chọn được phạm vi shop (policy 5.3)
+  ...(v.discountType === 'FREESHIP'
+    ? {
+        vendor_scope: v.vendorScope,
+        vendor_ids: v.vendorScope === 'SELECTED' ? v.vendors.map((s) => s.id) : [],
+        excluded_vendor_ids: v.vendorScope === 'EXCLUDED' ? v.excludedVendors.map((s) => s.id) : [],
+      }
+    : {}),
   // Voucher sàn luôn do Genie chịu 100% (policy mục 3)
   funded_by: 'PLATFORM',
 });
+
+const shopsOf = (ids: number[] | undefined, refs: { id: number; name: string }[] | undefined) =>
+  (ids ?? []).map((id) => refs?.find((r) => r.id === id) ?? { id, name: `#${id}` });
 
 export const toVoucherInput = (d: PlatformVoucherInputDto): PlatformVoucherInput => ({
   title: d.title,
@@ -78,6 +89,9 @@ export const toVoucherInput = (d: PlatformVoucherInputDto): PlatformVoucherInput
   scope: d.scope,
   categoryIds: d.category_ids,
   excludedCategoryIds: d.excluded_category_ids,
+  vendorScope: d.vendor_scope ?? 'ALL',
+  vendors: shopsOf(d.vendor_ids, d.vendor_refs),
+  excludedVendors: shopsOf(d.excluded_vendor_ids, d.vendor_refs),
   lockedFields: d.locked_fields ?? [],
   validFromIso: d.valid_from,
   validToIso: d.valid_to,

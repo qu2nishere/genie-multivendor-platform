@@ -27,7 +27,8 @@ import {
 import { useSaveVoucher, useVoucher, useVoucherTargets } from '../application/usePromotions';
 import { genCode, normalizeCode } from '../domain/promo.rules';
 import { voucherSchemaFor, type VoucherFormMode, type VoucherValues } from '../domain/promo.schema';
-import type { DiscountType, VoucherInput } from '../domain/promo.types';
+import type { DiscountType, ShopRef, VoucherInput } from '../domain/promo.types';
+import { ShopScopePicker } from './ShopScopePicker';
 
 const KINDS: [DiscountType, IconName][] = [
   ['PERCENTAGE', 'percent'],
@@ -51,6 +52,9 @@ export const EMPTY_VOUCHER: VoucherValues = {
   categoryIds: [],
   productIds: [],
   excludedCategoryIds: [],
+  vendorScope: 'ALL',
+  vendors: [],
+  excludedVendors: [],
   title: '',
 };
 
@@ -71,6 +75,8 @@ export interface VoucherEditorProps {
   categories: { id: number; name: string }[] | undefined;
   /** Sản phẩm của shop (chỉ chế độ shop). */
   products?: { id: number; name: string }[];
+  /** Tìm shop cho phạm vi của voucher freeship sàn (chỉ chế độ platform). */
+  searchShops?: (q: string) => Promise<ShopRef[]>;
   saving: boolean;
   /** Lưu; ném ApiError GNE-VCH-4092 thì form báo trùng mã dưới ô. Trả mã đã lưu để báo thành công. */
   onSave: (v: VoucherValues) => Promise<{ code: string }>;
@@ -85,6 +91,7 @@ export function VoucherEditor({
   initial,
   categories,
   products = [],
+  searchShops,
   saving,
   onSave,
   onClose,
@@ -462,6 +469,26 @@ export function VoucherEditor({
             </fieldset>
           )}
         </fieldset>
+        {platform && searchShops && v.discountType === 'FREESHIP' && (
+          <ShopScopePicker
+            scope={v.vendorScope ?? 'ALL'}
+            onScope={(s) => set('vendorScope', s)}
+            shops={(v.vendorScope === 'EXCLUDED'
+              ? form.getValues('excludedVendors')
+              : form.getValues('vendors')
+            ).slice()}
+            onShops={(list) =>
+              set(v.vendorScope === 'EXCLUDED' ? 'excludedVendors' : 'vendors', list)
+            }
+            search={searchShops}
+            disabled={lk('vendorScope')}
+            error={err(
+              errors.vendorScope?.message ??
+                errors.vendors?.message ??
+                errors.excludedVendors?.message,
+            )}
+          />
+        )}
       </form>
     </Modal>
   );
@@ -508,7 +535,7 @@ export function VoucherFormModal({
       saving={save.isPending}
       lockedFields={editing ? (q.data?.lockedFields ?? []) : []}
       onSave={(vals) => {
-        const { title: _t, ...input } = vals;
+        const { title: _t, vendorScope: _s, vendors: _v, excludedVendors: _x, ...input } = vals; // các trường chỉ voucher sàn có
         // sửa: giữ mốc giờ gốc khi ngày không đổi (form chỉ có ngày)
         const times = editing
           ? { validFromIso: q.data?.validFromIso, validToIso: q.data?.validToIso }
