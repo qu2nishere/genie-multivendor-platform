@@ -76,7 +76,8 @@ class CheckoutPreviewIT extends CartTestSupport {
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "shipping_fee").value(15_000))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "is_free_shipping_by_shop").value(false))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "base_shipping_fee").value(15_000))
-                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "free_ship_threshold").value(Matchers.nullValue()))
+                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "free_ship_threshold")
+                        .value(Matchers.contains(Matchers.nullValue())))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(noPickup)) + "shipping_fee").value(30_000))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(noPickup)) + "is_estimated_fee").value(true))
                 .andExpect(jsonPath("$.data.summary.shipping_total").value(45_000));
