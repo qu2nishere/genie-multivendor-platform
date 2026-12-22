@@ -27,8 +27,8 @@ public class ProductCardAssembler {
     static final String SQL = """
             SELECT p.id, p.name, p.base_price, p.sold, p.rating, p.is_pre_order,
                    vp.id AS shop_id, vp.shop_name, vp.is_mall,
-                   (""" + ProductSearchSqlBuilder.PLATFORM_FREESHIP_EXISTS + """
-                   ) AS free_ship,
+                   """ + ProductSearchSqlBuilder.FREESHIP + """
+                    AS free_ship,
                    (vp.vacation_starts_at IS NOT NULL AND vp.vacation_starts_at <= :now
                         AND (vp.vacation_ends_at IS NULL OR vp.vacation_ends_at > :now)) AS on_vacation,
                    (SELECT MIN(v.price) FROM product_variants v

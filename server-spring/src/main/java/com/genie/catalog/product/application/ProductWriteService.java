@@ -310,8 +310,16 @@ public class ProductWriteService {
             checkDimension("dimensions_cm.width", plan.dims.width(), v);
             checkDimension("dimensions_cm.height", plan.dims.height(), v);
         }
-        // Tạm tắt tùy chọn người bán tự trả phí ship cho từng món (phần mở rộng sau này) — luôn mặc định BUYER
-        plan.payer = ShippingPayer.BUYER;
+        // Không gửi shipping_payer → giữ lựa chọn đang có của sản phẩm (sản phẩm mới: BUYER)
+        plan.payer = existing == null || existing.getShippingPayer() == null ? ShippingPayer.BUYER
+                : existing.getShippingPayer();
+        if (in.shippingPayer() != null && !in.shippingPayer().isBlank()) {
+            try {
+                plan.payer = ShippingPayer.valueOf(in.shippingPayer().trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                v.add(viol("shipping_payer", "INVALID_VALUE", in.shippingPayer(), "Người trả phí ship: BUYER hoặc SELLER."));
+            }
+        }
         plan.preOrder = Boolean.TRUE.equals(in.isPreOrder());
         if (plan.preOrder) {
             if (!shop.preOrderEnabled()) {

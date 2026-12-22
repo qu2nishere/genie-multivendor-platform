@@ -54,6 +54,18 @@ public final class ProductSearchSqlBuilder {
                             SELECT 1 FROM voucher_categories vc JOIN anc ON anc.id = vc.category_id
                              WHERE vc.voucher_id = v.id))))""";
 
+    /**
+     * Nhãn / bộ lọc Freeship (policy 5.2, 5.3): sản phẩm do người bán trả ship, HOẶC mua một sản phẩm đã đạt ngưỡng miễn
+     * ship của shop, HOẶC thuộc một voucher freeship của sàn. Yêu cầu như {@link #PLATFORM_FREESHIP_EXISTS}.
+     */
+    public static final String FREESHIP = """
+            (p.shipping_payer = 'SELLER'
+             OR EXISTS (SELECT 1 FROM vendor_shipping_config vsc
+                         WHERE vsc.vendor_id = p.vendor_id AND vsc.freeship_threshold <= COALESCE(
+                               (SELECT MIN(fv.price) FROM product_variants fv
+                                 WHERE fv.product_id = p.id AND fv.deleted_at IS NULL), p.base_price))
+            """ + " OR " + PLATFORM_FREESHIP_EXISTS + ")";
+
     static final String FROM_BASE = """
              FROM products p
              JOIN users u ON u.id = p.vendor_id
@@ -165,7 +177,7 @@ public final class ProductSearchSqlBuilder {
             and.add("vp.is_mall = TRUE");
         }
         if (Boolean.TRUE.equals(c.freeShipping())) {
-            and.add(PLATFORM_FREESHIP_EXISTS);
+            and.add(FREESHIP);
         }
         if (Boolean.TRUE.equals(c.hasShopVoucher()) && voucherVendorIds != null) {
             if (voucherVendorIds.isEmpty()) {
