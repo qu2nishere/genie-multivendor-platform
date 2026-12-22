@@ -2,7 +2,7 @@
 ## Đọc hiểu từng bảng, từng trường của `ENTITY.md` bằng tiếng Việt
 
 > **Dành cho:** thành viên nhóm mới đọc mô hình dữ liệu Genie bản TLCN — không cần biết trước Java / JPA.
-> **Nguồn:** sinh tự động từ [ENTITY.md](./ENTITY.md) (65 entity, 744 trường, 55 enum — TLCN v1.3). Khi ENTITY.md đổi, chạy lại script để file này khớp theo.
+> **Nguồn:** sinh tự động từ [ENTITY.md](./ENTITY.md) (sinh ở TLCN v1.3: 65 entity, 744 trường, 55 enum; phần thêm theo policy tiền 2.2 được bổ sung tay — bản hiện tại 71 entity). Khi ENTITY.md đổi, chạy lại script để file này khớp theo.
 > **Cách đọc mỗi bảng:** cột *Tên trường* là tên trong code (tiếng Anh, viết kiểu camelCase); *Đọc là* là nghĩa tiếng Việt của tên đó; *Kiểu* là loại dữ liệu; *Bắt buộc* cho biết có được bỏ trống không; *Ý nghĩa & cách dùng* giải thích trường dùng để làm gì.
 
 ---

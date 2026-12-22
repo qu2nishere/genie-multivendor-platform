@@ -4,7 +4,7 @@
 > Tài liệu này là **Nguồn Sự Thật Duy Nhất (SSOT)** cho Cơ sở dữ liệu và Mô hình Thực thể của **bản MVP** (thư mục `TLCN/`).
 > Bản hoàn chỉnh cho đồ án tốt nghiệp (DATN — 162 + 7 entity) ở `DATN/diagrams/ClassDiagram/ENTITY.md`; mọi tên entity / bảng / cột / enum của TLCN có mặt ở DATN.
 > - **Khung Ứng dụng & ORM:** Java 21 LTS & Spring Boot 3.3.x, Jakarta Persistence (Hibernate 6), Spring Data JPA.
-> - **CSDL Quan hệ:** PostgreSQL 16 (**65 bảng vật lý ↔ 65 class `@Entity`** + bảng cấu hình `platform_settings` thêm khi hiện thực — mục 12.2, 5 bảng nối dùng khóa gộp `@IdClass`), migration bằng Flyway.
+> - **CSDL Quan hệ:** PostgreSQL 16 (**71 bảng vật lý ↔ 71 class `@Entity`**: 65 bảng gốc + 6 bảng thêm khi hiện thực — `platform_settings`, `bank_transactions`, `flash_sale_purchases`, `voucher_vendors`, `voucher_excluded_vendors`, `vendor_debts`, 5 bảng nối dùng khóa gộp `@IdClass`), migration bằng Flyway.
 > - **Lưu trữ phụ trợ (chỉ 2 thành phần):**
 >   - **Redis 7:** OTP, giới hạn tần suất đơn giản, cache số liệu sản phẩm (`sold`, `rating`), khóa ngắn hạn khi giữ chỗ tồn kho.
 >   - **Silo (S3-compatible):** ảnh sản phẩm, ảnh đại diện, hồ sơ KYC (bucket riêng tư), ảnh/video bằng chứng trả hàng — qua Presigned URL.
@@ -26,15 +26,15 @@
 
 > 📌 **12 nhóm ≠ 10 sơ đồ:** 12 nhóm dưới đây là cách chia **chương** của tài liệu; khi vẽ Class Diagram, các nhóm được gom thành **10 sơ đồ** — bảng ánh xạ ở Phụ lục C.0.1.
 
-### 📌 PHẦN I: CÁC THỰC THỂ NGHIỆP VỤ TLCN (NHÓM 01 ĐẾN 12 — 65 ENTITY)
+### 📌 PHẦN I: CÁC THỰC THỂ NGHIỆP VỤ TLCN (NHÓM 01 ĐẾN 12 — 71 ENTITY)
 | # | Nhóm | Các Entity |
 |---|------|-----------|
 | 1 | [Người dùng & định danh](#1-nhóm-người-dùng--định-danh) | User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission |
 | 2 | [Danh mục & sản phẩm](#2-nhóm-danh-mục--sản-phẩm) | Category, Product, ProductVariant, ProductImage, UserWishlist, CategoryAttribute, Brand, ProductDocument, CategoryProposal, ProductModerationResult, SearchKeywordStat, ProductViewStat |
 | 3 | [Giỏ hàng](#3-nhóm-giỏ-hàng) | Cart, CartItem |
-| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor, FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin |
+| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor, FlashSaleCampaign, FlashSaleItem, FlashSalePurchase, UserCoin, CoinTransaction, DailyCheckin |
 | 5 | [Đơn hàng](#5-nhóm-đơn-hàng) | CheckoutSession, Order, OrderItem, OrderDiscount, StockReservation |
-| 6 | [Thanh toán & ký quỹ](#6-nhóm-thanh-toán--ký-quỹ) | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance |
+| 6 | [Thanh toán & ký quỹ](#6-nhóm-thanh-toán--ký-quỹ) | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance, BankTransaction, VendorDebt |
 | 7 | [Vận chuyển](#7-nhóm-vận-chuyển) | ShipmentTracking, ShipmentEvent, VendorShippingConfig |
 | 8 | [Hoàn tiền / khiếu nại](#8-nhóm-hoàn-tiền--khiếu-nại) | RefundRequest, RefundRequestItem, RefundEvidence |
 | 9 | [Đánh giá & tương tác shop](#9-nhóm-đánh-giá--tương-tác-shop) | ProductReview, ShopFollow, ReviewReport, ReviewHelpfulVote |
@@ -46,13 +46,13 @@
 | # | Mục | Nội dung |
 |---|-----|----------|
 | 13 | [Tiêu chuẩn Vật lý PostgreSQL 16 (mức MVP)](#13-tiêu-chuẩn-vật-lý-postgresql-16-mức-mvp) | Index cho đường dẫn nóng, quy ước migration, cấu hình tối thiểu |
-| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 56 enum dùng trong TLCN |
+| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 63 enum dùng trong TLCN |
 | — | [Phụ lục B: Bảng quan hệ Khóa ngoại](#phụ-lục-b--bảng-quan-hệ-để-vẽ-class-diagram) | 101 quan hệ, phân loại Composition / Aggregation / Association |
 | — | [Phụ lục C: Đặc tả 10 Sơ đồ Class Diagram](#phụ-lục-c--đặc-tả-10-sơ-đồ-class-diagram-bản-tlcn) | Entity, enum, phương thức, quan hệ của từng sơ đồ |
 | — | [Phụ lục D: Đối chiếu TLCN ↔ DATN](#phụ-lục-d--đối-chiếu-tlcn--datn-bản-hoàn-chỉnh--lộ-trình-mở-rộng-mô-hình) | Ánh xạ mục TLCN ↔ DATN và thứ tự mở rộng |
 | — | [Phụ lục E: Phương thức nghiệp vụ (Operations)](#phụ-lục-e--danh-mục-phương-thức-nghiệp-vụ-ngăn-operations-của-class-diagram) | 202 phương thức nghiệp vụ của 64 class |
 
-> **TỔNG CỘNG:** **65 Entity / Bảng vật lý** ↔ **65 Class Java `@Entity`** (+ 5 class khóa gộp `@IdClass`), **55 Enum**, **101 quan hệ**, **10 sơ đồ lớp**.
+> **TỔNG CỘNG:** **71 Entity / Bảng vật lý** ↔ **71 Class Java `@Entity`** (+ 7 class khóa gộp `@IdClass`), **63 Enum**, **101 quan hệ**, **10 sơ đồ lớp**.
 
 ---
 
@@ -4318,7 +4318,7 @@ public class OrderItem {
         this.vendorReceivable = this.grossAmount.subtract(this.commissionAmount);
     }
 
-    /** Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) — UC-PRO-03 */
+    /** Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) — UC-PRO-03 */
     public void allocateDiscount(BigDecimal prorated) {
         this.proratedDiscount = prorated;
     }
@@ -4339,7 +4339,7 @@ Voucher giảm 100.000đ  →  phân bổ theo tỷ trọng:
 ```
 
 Khách trả lại SP B → hoàn đúng **270.000đ**, không phải 300.000đ (hoàn dư 30.000đ) cũng không phải 200.000đ (hoàn thiếu).
-> **Bẫy làm tròn:** chia theo tỷ lệ luôn sinh số lẻ. Kỹ thuật chuẩn là tính từng dòng rồi **dồn phần dư vào dòng cuối cùng**, đảm bảo tổng phân bổ **khớp tuyệt đối** với số giảm ban đầu. Sai 1 đồng ở đây, nhân với hàng triệu đơn, là lệch sổ.
+> **Bẫy làm tròn:** chia theo tỷ lệ luôn sinh số lẻ. Cách làm: tính từng dòng, làm tròn xuống, rồi **cộng phần dư vào dòng có số tiền còn lại lớn nhất** (policy tiền 2.2, mục 8), đảm bảo tổng phân bổ **khớp tuyệt đối** với số giảm ban đầu. Sai 1 đồng ở đây, nhân với hàng triệu đơn, là lệch sổ.
 
 **b) Vì sao tách 4 loại giảm giá riêng cho từng dòng?**
 Vì khi hoàn tiền phải biết **trả lại cho ai**:
@@ -4368,7 +4368,7 @@ Lưu ý tinh tế: hoa hồng **không** tính trên `platformDiscount`. Nghĩa 
 ## 5.4. `OrderDiscount` — Chi tiết các mã đã áp cho đơn
 Bảng: `order_discounts`
 
-> **Ghi ở C6 (plan C6 D8; 2026-12-03):** mỗi đơn con một dòng / mã có phần giảm > 0 (`discountAmount` = phần đã phân bổ cho đơn đó) + một dòng Điểm (`voucherType = NULL`, `voucherId = NULL`, `fundedBy = PLATFORM`). Voucher đồng tài trợ ghi **một** dòng `fundedBy = CO_SPONSOR` — chuỗi C3 tách theo `platform_share_percent` khi ghi sổ. Hoàn lượt khi hủy đọc tổng `discountAmount` theo mã của các đơn con.
+> **Ghi ở C6 (plan C6 D8; 2026-12-03):** mỗi đơn con một dòng / mã có phần giảm > 0 (`discountAmount` = phần đã phân bổ cho đơn đó) + một dòng Điểm (`voucherType = NULL`, `voucherId = NULL`, `fundedBy = PLATFORM`). `fundedBy = CO_SPONSOR` không còn được ghi mới (policy tiền 2.2: sàn chịu 100% voucher sàn), chỉ gặp ở đơn cũ. Hoàn lượt khi hủy đọc tổng `discountAmount` theo mã của các đơn con.
 
 ```java
 @Entity
@@ -7371,7 +7371,7 @@ random_page_cost = 1.1            # SSD
 
 # PHỤ LỤC A — TỔNG HỢP ENUM (BẢN TLCN)
 
-> Tổng hợp **56 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
+> Tổng hợp **63 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
 > Lưu dạng `VARCHAR` (`@Enumerated(EnumType.STRING)`) kèm ràng buộc `CHECK`. **Giá trị bị cắt so với bản đầy đủ** được ghi ở comment `// mở rộng:` — khi mở rộng chỉ **thêm** giá trị (không đổi tên, không đổi thứ tự lưu), dữ liệu cũ vẫn hợp lệ.
 
 ```java
@@ -7419,7 +7419,7 @@ enum TrafficSource { SEARCH, HOME_FEED, PROMOTION, SHOP_PAGE, EXTERNAL_LINK }   
 enum VoucherScope { ALL, CATEGORY, PRODUCT }                                            // ← Voucher.scope (CATEGORY / PRODUCT dùng 4 bảng nối mục 4.4)
 enum VoucherType { SHOP, PLATFORM, FREESHIP }                                           // ← Voucher.type, OrderDiscount.voucherType (3 tầng; mở rộng: PAYMENT — tầng 4)
 enum DiscountType { PERCENTAGE, FIXED_AMOUNT, FREESHIP }                                // ← Voucher.discountType
-enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }                                      // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }                                      // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa, chỉ để đọc dữ liệu cũ — V38)
 enum FlashSaleStatus { DRAFT, SCHEDULED, ACTIVE, ENDED }                                // ← FlashSaleCampaign.status
 enum FlashSaleItemStatus { PENDING, APPROVED, REJECTED }                                 // ← FlashSaleItem.status (TLCN v1.3)
 enum CoinTransactionType { CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECKOUT, ORDER_REFUND, VOUCHER_REDEEM, EXPIRED } // ← CoinTransaction.type (EXPIRED: dòng âm trừ phần còn lại của lô hết hạn sau 12 tháng, reference_id = id lô — V19, plan 2026-11-16 Điểm Genie D5; mở rộng: COSMETIC_REDEEM, VENDOR_REWARD)
@@ -7550,7 +7550,7 @@ enum AuditAction {                                                              
 
 # PHỤ LỤC B — BẢNG QUAN HỆ ĐỂ VẼ CLASS DIAGRAM
 
-> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **65 class `@Entity`**, **56 enum**, **101 quan hệ** phân loại Composition (◆), Aggregation (◇), Association (→).
+> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **71 class `@Entity`**, **63 enum**, **101 quan hệ** (của 65 entity gốc) phân loại Composition (◆), Aggregation (◇), Association (→). Sáu entity thêm sau chưa vẽ vào `Genie_ClassDiagram_UML25.xmi`.
 
 ---
 
@@ -7903,7 +7903,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ---
 
 ### C.2.3. Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
-* **Phạm vi nghiệp vụ:** Voucher 3 tầng (Shop / Sàn / Freeship) có phạm vi danh mục – sản phẩm, danh sách loại trừ, nhà tài trợ đồng tài trợ, ngân sách tự tắt; kho voucher của khách và lịch sử dùng.
+* **Phạm vi nghiệp vụ:** Voucher 3 tầng (Shop / Sàn / Freeship) có phạm vi danh mục – sản phẩm, phạm vi shop của mã freeship, danh sách loại trừ, ngân sách tự tắt; kho voucher của khách và lịch sử dùng.
 * **Các Entity tham gia (9 entity):**
   1. `Voucher` («PK» id, «UQ» code, «FK» vendorId, «version»)
   2. `VoucherCategory` («PK» voucherId+categoryId)
@@ -8252,7 +8252,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 # PHỤ LỤC E — DANH MỤC PHƯƠNG THỨC NGHIỆP VỤ (NGĂN OPERATIONS CỦA CLASS DIAGRAM)
 
-> Tổng hợp **202 phương thức nghiệp vụ** của **65 class `@Entity`** + **19 phương thức bổ sung khi hiện thực AUTH** (đánh dấu *(AUTH)*, 2026-11-14 — tổng 221) (sinh từ thân các class). Ký hiệu UML: `+` public, `-` private, `{static}` phương thức tĩnh (factory). Getter/Setter Lombok không liệt kê.
+> Tổng hợp **202 phương thức nghiệp vụ** của **65 class `@Entity` gốc** + **19 phương thức bổ sung khi hiện thực AUTH** (đánh dấu *(AUTH)*, 2026-11-14 — tổng 221) (sinh từ thân các class). Ký hiệu UML: `+` public, `-` private, `{static}` phương thức tĩnh (factory). Getter/Setter Lombok không liệt kê.
 
 ## E.1. Nhóm 1 — Người dùng & định danh
 
@@ -8449,7 +8449,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ recalculateGrandTotal(): BigDecimal` | Tính lại tổng thanh toán (không âm) | UC-PRO-03 |
 | `OrderDiscount` | `+ isPlatformFunded(): boolean` | Voucher do sàn tài trợ (không trừ tiền shop) | UC-PRO-03 |
 | `OrderItem` | `+ applyCommission(rate: BigDecimal): void` | Chụp tỷ lệ & tính hoa hồng dòng hàng | UC-PAY-05 |
-|  | `+ allocateDiscount(prorated: BigDecimal): void` | Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) | UC-PRO-03 |
+|  | `+ allocateDiscount(prorated: BigDecimal): void` | Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) | UC-PRO-03 |
 | `StockReservation` | `+ isExpired(now: OffsetDateTime): boolean` | Đã quá hạn giữ chỗ | UC-ORD-08 |
 |  | `+ confirm(): void` | Chốt khi thanh toán thành công | UC-PAY-03 |
 |  | `+ release(now: OffsetDateTime, expired: boolean): boolean` | Nhả giữ chỗ (idempotent) | UC-ORD-08 |
