@@ -37,6 +37,20 @@ export interface SellerOrderItem {
   unitPrice: number;
 }
 
+/** Net Amount = Subtotal − voucher shop − phần đã hoàn − hoa hồng − ship shop chịu (policy mục 7). */
+export interface SellerOrderMoney {
+  subtotal: number;
+  shopDiscount: number;
+  refunded: number;
+  gross: number;
+  commission: number;
+  shopShipping: number;
+  returnShipping: number;
+  net: number;
+  /** Ký quỹ đã hoàn hết cho khách — shop không nhận tiền. */
+  closed: boolean;
+}
+
 export interface SellerOrder {
   id: number;
   code: string;

@@ -23,7 +23,13 @@ interface WalletDto {
   cod_pending: number;
   pending_withdrawal: number;
   revenue_30d: { value: number; previous: number };
-  commission_example: { gross: number; commission_rate: number; commission: number; net: number };
+  commission_example: {
+    gross: number;
+    commission_rate: number;
+    commission: number;
+    shipping?: number;
+    net: number;
+  };
   payout_account: {
     bank_name: string;
     account_holder: string;
@@ -56,6 +62,7 @@ const toWallet = (d: WalletDto): Wallet => ({
     gross: d.commission_example.gross,
     rate: d.commission_example.commission_rate,
     commission: d.commission_example.commission,
+    shipping: d.commission_example.shipping ?? 0,
     net: d.commission_example.net,
   },
   payoutAccount: d.payout_account && {

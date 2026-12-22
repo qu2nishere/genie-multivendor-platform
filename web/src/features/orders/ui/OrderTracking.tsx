@@ -393,9 +393,17 @@ function Side({
         </ul>
         <dl className="m-0 flex flex-col gap-1.5 pt-3">
           {row(t('payment.done.subtotal'), vnd(o.subtotal))}
-          {row(t('payment.done.shipping'), vnd(o.shippingFee))}
-          {o.discountTotal > 0 &&
-            row(t('orders.detail.discount'), `-${vnd(o.discountTotal)}`, true)}
+          {row(
+            t('payment.done.shipping'),
+            o.shippingFee === 0 ? t('cart.group.ship_free') : vnd(o.shippingFee),
+          )}
+          {o.shopDiscount > 0 && row(t('checkout.summary.shop'), `-${vnd(o.shopDiscount)}`, true)}
+          {o.platformDiscount > 0 &&
+            row(t('checkout.summary.platform'), `-${vnd(o.platformDiscount)}`, true)}
+          {o.freeshipDiscount > 0 &&
+            row(t('checkout.summary.freeship'), `-${vnd(o.freeshipDiscount)}`, true)}
+          {o.otherDiscount > 0 &&
+            row(t('orders.detail.discount'), `-${vnd(o.otherDiscount)}`, true)}
           {o.coinDiscount > 0 && row(t('payment.done.points'), `-${vnd(o.coinDiscount)}`, true)}
           <div className="flex justify-between items-baseline pt-2 mt-1 border-0 border-t border-dashed border-line-strong">
             <dt className="font-semibold text-sm text-strong">{t('orders.card.total')}</dt>

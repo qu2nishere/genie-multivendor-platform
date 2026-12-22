@@ -143,11 +143,8 @@ export default function LedgerPage() {
                     {formatDateTime(r.createdAt, { locale })}
                   </td>
                   <td className={td}>
-                    <Badge
-                      variant={EVENT_TONE[r.eventType]}
-                      title={t(`admin-finance.ledger.events.${r.eventType}`)}
-                    >
-                      {r.eventType}
+                    <Badge variant={EVENT_TONE[r.eventType]} title={r.eventType}>
+                      {t(`admin-finance.ledger.events.${r.eventType}`)}
                     </Badge>
                   </td>
                   <td className={cn(td, 'font-mono text-xs')}>{r.reference}</td>

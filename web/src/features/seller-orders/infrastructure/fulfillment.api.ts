@@ -7,6 +7,7 @@ import { mockDelay, mockFail } from '@/shared/api/mock';
 import { sellerOrdersStore, type MockSellerOrder } from '@/shared/api/mock/seller';
 import type { RejectReason, ShippingQuote } from '../domain/fulfillment.rules';
 import type { Carrier, SellerOrder } from '../domain/order.types';
+import type { SellerOrderMoney } from '../domain/order.types';
 import type { SellerOrderDto } from './order.dto';
 import { toSellerOrder } from './order.mapper';
 
@@ -19,6 +20,8 @@ export interface SellerOrderDetail extends SellerOrder {
   refund: { status: string; amount: number; reason: string } | null;
   /** Hàng hoàn về đã được cộng lại kho. */
   restocked: boolean;
+  /** Tiền shop nhận của đơn (policy mục 7); null khi đơn chưa có ký quỹ. */
+  money: SellerOrderMoney | null;
 }
 
 interface DetailDto extends SellerOrderDto {
@@ -27,6 +30,17 @@ interface DetailDto extends SellerOrderDto {
   redelivery_fee?: number | null;
   refund?: { status: string; amount: number; reason: string } | null;
   restocked?: boolean;
+  money?: {
+    subtotal: number;
+    shop_discount: number;
+    refunded: number;
+    gross_amount: number;
+    commission: number;
+    shop_shipping: number;
+    return_shipping: number;
+    net_amount: number;
+    escrow_status: string;
+  } | null;
 }
 
 export interface ShippingLabel {
@@ -54,6 +68,19 @@ const toDetail = (d: DetailDto): SellerOrderDetail => ({
   redeliveryFee: d.redelivery_fee ?? 0,
   refund: d.refund ?? null,
   restocked: d.restocked ?? false,
+  money: d.money
+    ? {
+        subtotal: d.money.subtotal,
+        shopDiscount: d.money.shop_discount,
+        refunded: d.money.refunded,
+        gross: d.money.gross_amount,
+        commission: d.money.commission,
+        shopShipping: d.money.shop_shipping,
+        returnShipping: d.money.return_shipping,
+        net: d.money.net_amount,
+        closed: d.money.escrow_status === 'REFUNDED',
+      }
+    : null,
 });
 
 function patch(id: number, f: (o: MockSellerOrder) => MockSellerOrder): MockSellerOrder {
@@ -77,8 +104,21 @@ export async function getSellerOrder(id: number): Promise<SellerOrderDetail> {
     await mockDelay(150);
     const o = sellerOrdersStore.get().find((x) => x.id === id);
     if (!o) mockFail('GNE-ORD-4041');
+    const subtotal = o.items.reduce((n, i) => n + i.unit_price * i.quantity, 0);
+    const commission = Math.round(subtotal * 0.05);
     return toDetail({
       ...o,
+      money: {
+        subtotal,
+        shop_discount: 0,
+        refunded: 0,
+        gross_amount: subtotal,
+        commission,
+        shop_shipping: 0,
+        return_shipping: 0,
+        net_amount: subtotal - commission,
+        escrow_status: 'HELD',
+      },
       shipping_address: {
         recipient_name: o.customer.name,
         phone_number: '09******' + String(o.customer.id).slice(-2),

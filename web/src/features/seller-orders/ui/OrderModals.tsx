@@ -141,6 +141,7 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
     });
   };
 
+  const vnd = (n: number) => formatVND(n, { locale });
   const totalQty = o ? o.items.reduce((sum, item) => sum + item.quantity, 0) : 0;
   const itemsSubtotal = o
     ? o.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
@@ -286,6 +287,51 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
               </div>
             </div>
           </section>
+
+          {/* Tiền shop nhận: Gross Amount − Commission − ship shop chịu = Net Amount */}
+          {o.money && !o.money.closed && (
+            <section className="rounded-lg border border-solid border-line-subtle bg-surface-card p-3.5">
+              <h3 className="m-0 mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+                {t('seller-orders.detail.money.title')}
+              </h3>
+              <Row k={t('seller-orders.detail.subtotal')} v={vnd(o.money.subtotal)} />
+              {o.money.shopDiscount > 0 && (
+                <Row
+                  k={t('seller-orders.detail.money.shop_discount')}
+                  v={`−${vnd(o.money.shopDiscount)}`}
+                />
+              )}
+              {o.money.refunded > 0 && (
+                <Row k={t('seller-orders.detail.money.refunded')} v={`−${vnd(o.money.refunded)}`} />
+              )}
+              <Row k={t('seller-orders.detail.money.gross')} v={vnd(o.money.gross)} />
+              <Row
+                k={t('seller-orders.detail.money.commission')}
+                v={`−${vnd(o.money.commission)}`}
+              />
+              <Row
+                k={t('seller-orders.detail.money.shop_shipping')}
+                v={o.money.shopShipping > 0 ? `−${vnd(o.money.shopShipping)}` : vnd(0)}
+              />
+              {o.money.returnShipping > 0 && (
+                <Row
+                  k={t('seller-orders.detail.money.return_shipping')}
+                  v={`−${vnd(o.money.returnShipping)}`}
+                />
+              )}
+              <div className="flex items-baseline justify-between gap-3 pt-2 mt-1 border-0 border-t border-dashed border-line-strong">
+                <span className="text-sm font-semibold text-strong">
+                  {t('seller-orders.detail.money.net')}
+                </span>
+                <span className="text-lg font-extrabold text-strong tabular-nums">
+                  {vnd(o.money.net)}
+                </span>
+              </div>
+              <p className="m-0 mt-1.5 text-xs text-muted">
+                {t('seller-orders.detail.money.hint')}
+              </p>
+            </section>
+          )}
 
           {/* Lời nhắn của khách */}
           {o.note && (

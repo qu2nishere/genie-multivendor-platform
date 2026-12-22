@@ -126,7 +126,12 @@ export interface OrderRefund {
 /** Trang theo dõi đơn (7.2). */
 export interface OrderDetail extends OrderSummary {
   placedAt: string;
+  shopDiscount: number;
+  platformDiscount: number;
+  freeshipDiscount: number;
   coinDiscount: number;
+  /** Phần giảm chưa rõ của voucher nào (dữ liệu chỉ có tổng). */
+  otherDiscount: number;
   address: { recipient: string; phone: string; full: string };
   shipment: Shipment | null;
   escrowReleaseAt: string | null;

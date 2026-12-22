@@ -56,7 +56,12 @@ export const toOrderSummary = (d: OrderSummaryDto): OrderSummary => ({
 export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
   ...toOrderSummary(d),
   placedAt: d.placed_at,
+  shopDiscount: d.money.shop_discount ?? 0,
+  platformDiscount: d.money.platform_discount ?? 0,
+  freeshipDiscount: d.money.freeship_discount ?? 0,
   coinDiscount: d.money.coin_discount,
+  otherDiscount:
+    d.money.shop_discount === undefined ? d.money.discount_total - d.money.coin_discount : 0,
   address: {
     recipient: d.shipping_address.recipient_name,
     phone: d.shipping_address.phone_number,
