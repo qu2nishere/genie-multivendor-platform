@@ -11,7 +11,7 @@ import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
 import { Badge, Button, Icon, Seal, Skeleton, VendorChip, type IconName } from '@/shared/ui';
 import { useOrder } from '../application/useOrders';
-import { STEPS, stepOf, timelineOf } from '../domain/order.rules';
+import { STEPS, stepOf, stepOverride, timelineOf, type StepOverride } from '../domain/order.rules';
 import type { OrderDetail } from '../domain/order.types';
 import { chatHref, useOrderHandlers, type OrderHandlers } from './OrderActions';
 import { OrderStatus } from './OrdersPanel';
@@ -34,6 +34,37 @@ const EV_ICON: Record<string, IconName> = {
   IN_TRANSIT: 'truck',
   OUT_FOR_DELIVERY: 'truck',
   DELIVERED: 'circle-check',
+  picked: 'truck',
+  picked_up: 'truck',
+  storing: 'package',
+  transporting: 'truck',
+  sorting: 'package',
+  in_transit: 'truck',
+  delivering: 'truck',
+  money_collect_delivering: 'truck',
+  out_for_delivery: 'truck',
+  delivered: 'circle-check',
+  delivery_fail: 'triangle-alert',
+  failed: 'triangle-alert',
+  waiting_to_return: 'undo-2',
+  return: 'undo-2',
+  return_transporting: 'undo-2',
+  returning: 'undo-2',
+  returned: 'undo-2',
+  lost: 'triangle-alert',
+  damage: 'triangle-alert',
+};
+
+const STEP_TONE_CIRCLE: Record<StepOverride['tone'], string> = {
+  error: 'bg-red-500 text-inverse shadow-sm',
+  warning: 'bg-amber-500 text-inverse shadow-sm',
+  muted: 'bg-gray-500 text-inverse shadow-sm',
+};
+
+const STEP_TONE_TEXT: Record<StepOverride['tone'], string> = {
+  error: '!text-red-600',
+  warning: '!text-amber-600',
+  muted: '!text-muted',
 };
 const card =
   'bg-surface-card rounded-lg border border-solid border-line-subtle shadow-sm p-5 max-sm:p-4';
@@ -41,16 +72,25 @@ const card =
 function Stepper({ o }: { o: OrderDetail }) {
   const { t } = useT();
   const step = stepOf(o.status, o.deliveredAt);
+  const override = stepOverride(o);
   const label = (key: string) =>
     key === 'paid' && o.paymentMethod === 'COD'
       ? t('orders.step.paid_cod')
       : t(`orders.step.${key}`);
+  const currentLabel = override
+    ? t(override.labelKey)
+    : label(STEPS[Math.min(step, STEPS.length - 1)].key);
   return (
     <section className={cn(card, 'px-7 pt-7 pb-6')} aria-label={t('orders.step.label')}>
       <ol className="tr-steps flex relative list-none m-0 p-0">
         {STEPS.map((s, i) => {
           const done = i < step;
           const cur = i === step;
+          const stepIcon: IconName = done
+            ? 'check'
+            : cur && override
+              ? override.icon
+              : (s.icon as IconName);
           return (
             <li
               key={s.key}
@@ -72,23 +112,25 @@ function Stepper({ o }: { o: OrderDetail }) {
                   done
                     ? 'bg-mint-500 text-inverse'
                     : cur
-                      ? 'bg-brand-500 text-inverse shadow-sm'
+                      ? override
+                        ? STEP_TONE_CIRCLE[override.tone]
+                        : 'bg-brand-500 text-inverse shadow-sm'
                       : 'bg-surface-card text-subtle border-2 border-solid border-gray-200',
                 )}
               >
-                <Icon
-                  name={done ? 'check' : (s.icon as IconName)}
-                  size={done ? 20 : 19}
-                  strokeWidth={done ? 3 : 2}
-                />
+                <Icon name={stepIcon} size={done ? 20 : 19} strokeWidth={done ? 3 : 2} />
               </div>
               <div
                 className={cn(
                   'mt-2.5 text-center text-sm',
-                  cur ? 'font-bold text-strong' : done ? 'text-body' : 'text-subtle',
+                  cur
+                    ? cn('font-bold', override ? STEP_TONE_TEXT[override.tone] : 'text-strong')
+                    : done
+                      ? 'text-body'
+                      : 'text-subtle',
                 )}
               >
-                {label(s.key)}
+                {cur && override ? currentLabel : label(s.key)}
               </div>
             </li>
           );
@@ -96,7 +138,7 @@ function Stepper({ o }: { o: OrderDetail }) {
       </ol>
       <p className="tr-steps__now">
         {t('orders.step.now', { n: Math.min(step + 1, STEPS.length), count: STEPS.length })}{' '}
-        <b>{label(STEPS[Math.min(step, STEPS.length - 1)].key)}</b>
+        <b className={override ? STEP_TONE_TEXT[override.tone] : undefined}>{currentLabel}</b>
       </p>
     </section>
   );

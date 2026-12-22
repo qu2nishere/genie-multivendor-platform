@@ -125,6 +125,41 @@ export function stepOf(s: OrderStatus, deliveredAt?: string | null): number {
   }
 }
 
+export interface StepOverride {
+  tone: 'error' | 'warning' | 'muted';
+  icon: 'triangle-alert' | 'undo-2' | 'ban';
+  labelKey: string;
+}
+
+/**
+ * Ghi đè hiển thị (màu, icon, nhãn) cho bước hiện tại trên thanh 7 bước khi đơn đang ở trạng thái
+ * giao thất bại, hoàn hàng, thất lạc hoặc đã hủy — tránh hiện màu xanh "Đang vận chuyển" gây hiểu
+ * nhầm. Trả `null` với luồng giao hàng bình thường.
+ */
+export function stepOverride(o: {
+  status: OrderStatus;
+  shipment?: { events: Pick<ShipmentEvent, 'status'>[] } | null;
+}): StepOverride | null {
+  if (isCancelled(o.status)) {
+    return { tone: 'muted', icon: 'ban', labelKey: `orders.status.${o.status}` };
+  }
+  if (o.status === 'DELIVERY_FAILED') {
+    return { tone: 'error', icon: 'triangle-alert', labelKey: 'orders.status.DELIVERY_FAILED' };
+  }
+  if (
+    o.status === 'RETURNING' ||
+    o.status === 'RETURNED_AWAITING_ACTION' ||
+    o.status === 'RETURNED_TO_VENDOR'
+  ) {
+    return { tone: 'warning', icon: 'undo-2', labelKey: `orders.status.${o.status}` };
+  }
+  const latest = o.shipment?.events[0]?.status?.toLowerCase();
+  if (latest === 'lost' || latest === 'damage') {
+    return { tone: 'error', icon: 'triangle-alert', labelKey: `orders.timeline.${latest}` };
+  }
+  return null;
+}
+
 /**
  * Nút hợp lệ theo trạng thái — bản sao ĐÚNG bảng `OrderActions` của server (plan 2026-11-30 C5 mục 3.2).
  * Chỉ dùng cho nhánh mock: với API thật, giao diện chỉ đọc `allowed_actions` server trả.

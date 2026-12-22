@@ -314,7 +314,13 @@ public class CheckoutPricer {
         boolean hasPickup = s != null && s.pickupProvinceId() != null;
         return new Parcel(vendorUserId, hasPickup ? s.pickupProvinceId() : null, s == null ? null : s.ghnShopId(),
                 to.provinceId(), to.wardCode(), to.recipientName(), to.phoneNumber(), to.fullAddress(), grams, length,
-                width, height, subtotal, sellerPays, buyerPortion);
+                width, height, subtotal, sellerPays, buyerPortion,
+                hasPickup ? s.pickupProvince() : null, hasPickup ? s.pickupDistrict() : null,
+                hasPickup ? s.pickupWard() : null, to.province(), to.ward(),
+                hasPickup ? s.pickupWardCode() : null,
+                s == null || s.mini() == null ? null : s.mini().name(),
+                hasPickup ? s.pickupPhone() : null,
+                hasPickup ? s.pickupFullAddress() : null);
     }
 
     private static Integer max(List<Integer> values) {

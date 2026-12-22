@@ -4,7 +4,6 @@ import com.genie.common.cache.JsonCache;
 import com.genie.shipping.shipment.domain.CarrierType;
 import com.genie.shipping.shipment.domain.VendorShippingConfig;
 import com.genie.shipping.shipment.domain.VendorShippingConfigRepository;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,10 +14,10 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +34,20 @@ public class ShippingFeeQuoter {
 
     private final VendorShippingConfigRepository configs;
     private final ObjectProvider<GhnFeeClient> ghn;
+    private final ObjectProvider<GhtkFeeClient> ghtk;
     private final JsonCache cache;
 
-    public ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn, JsonCache cache) {
+    @Autowired
+    public ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn,
+                             ObjectProvider<GhtkFeeClient> ghtk, JsonCache cache) {
         this.configs = configs;
         this.ghn = ghn;
+        this.ghtk = ghtk;
         this.cache = cache;
+    }
+
+    ShippingFeeQuoter(VendorShippingConfigRepository configs, ObjectProvider<GhnFeeClient> ghn, JsonCache cache) {
+        this(configs, ghn, null, cache);
     }
 
     @Transactional(readOnly = true)
@@ -52,9 +59,10 @@ public class ShippingFeeQuoter {
     public ShippingQuote quote(Parcel p, String requestedCarrier) {
         VendorShippingConfig cfg = configs.findByVendorId(p.vendorUserId())
                 .orElseGet(() -> VendorShippingConfig.builder().build());
-        Long threshold = p.allSellerPays() ? Long.valueOf(0L) : threshold(cfg);
-        boolean freeByShop = threshold != null && p.subtotal() >= threshold;
-        Parcel buyerOnly = freeByShop ? null : p.forBuyerOnly();
+        // Tạm tắt freeship từ phía shop (ngưỡng freeship shop & sản phẩm shop trả ship — để dành làm phần mở rộng
+        // sau này); toàn bộ ưu đãi miễn phí vận chuyển hiện đi qua voucher FREESHIP của sàn.
+        Long threshold = null;
+        boolean freeByShop = false;
 
         List<CarrierType> enabled = enabledCarriers(cfg);
         List<Candidate> candidates = new ArrayList<>();
@@ -67,21 +75,8 @@ public class ShippingFeeQuoter {
                 }
                 continue;
             }
-            long customerFee;
+            long customerFee = fee.amount();
             boolean estimated = fee.estimated();
-            if (freeByShop) {
-                customerFee = 0L;
-            } else if (buyerOnly != null) {
-                Fee buyerFee = carrierFee(buyerOnly, carrier);
-                if (!buyerFee.unavailable()) {
-                    customerFee = Math.min(buyerFee.amount(), fee.amount());
-                    estimated = estimated || buyerFee.estimated();
-                } else {
-                    customerFee = fee.amount();
-                }
-            } else {
-                customerFee = fee.amount();
-            }
             candidates.add(new Candidate(carrier, fee.amount(), customerFee, estimatedDays(carrier), estimated));
         }
 
@@ -140,9 +135,11 @@ public class ShippingFeeQuoter {
         if (carrier == CarrierType.GHN) {
             return ghnFee(p);
         }
+        if (carrier == CarrierType.GHTK) {
+            return ghtkFee(p);
+        }
         long base = FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId());
         long amount = switch (carrier) {
-            case GHTK -> Math.max(0L, base - 2_000L);
             case VIETTEL_POST -> base + 1_000L;
             case JNT_EXPRESS -> base + 2_000L;
             default -> base;
@@ -183,18 +180,45 @@ public class ShippingFeeQuoter {
         }
     }
 
-    /** Ngưỡng freeship của shop (VND, làm tròn lên); không bật / ≤ 0 → NULL. */
-    private static Long threshold(VendorShippingConfig cfg) {
-        Optional<BigDecimal> t = Optional.ofNullable(cfg.getFreeshipThreshold());
-        return t.filter(v -> v.signum() > 0).map(v -> v.setScale(0, java.math.RoundingMode.CEILING).longValueExact())
-                .orElse(null);
+    private Fee ghtkFee(Parcel p) {
+        long flat = Math.max(0L, FlatFeeTable.fee(p.fromProvinceId(), p.toProvinceId()) - 2_000L);
+        if (p.fromProvinceId() == null) {
+            return new Fee(flat, true, false);
+        }
+        GhtkFeeClient client = ghtk == null ? null : ghtk.getIfAvailable();
+        if (client == null) {
+            return new Fee(flat, false, false);
+        }
+        if (p.fromProvince() == null || p.fromProvince().isBlank()
+                || p.toProvince() == null || p.toProvince().isBlank()) {
+            return new Fee(flat, true, false);
+        }
+        try {
+            Long amount = cache.getOrLoad("shipping:fee:ghtk:" + ghtkHash(p), cache.type(Long.class), CACHE_TTL,
+                    () -> client.fee(p));
+            return new Fee(amount, false, false);
+        } catch (RuntimeException e) {
+            log.warn("GHTK tính phí lỗi cho shop {} → dùng bảng phí dự phòng: {}", p.vendorUserId(), e.getMessage());
+            return new Fee(flat, true, false);
+        }
     }
 
     /** Khóa cache = SHA-256 các tham số ảnh hưởng tới phí (không đưa tên / SĐT / địa chỉ người nhận vào khóa). */
     static String hash(Parcel p) {
-        String raw = String.join("|", String.valueOf(p.ghnShopId()), p.toWardCode(), String.valueOf(p.weightGrams()),
-                String.valueOf(p.lengthCm()), String.valueOf(p.widthCm()), String.valueOf(p.heightCm()),
-                String.valueOf(p.subtotal()));
+        String raw = String.join("|", String.valueOf(p.ghnShopId()), String.valueOf(p.fromWardCode()),
+                p.toWardCode(), String.valueOf(p.weightGrams()), String.valueOf(p.lengthCm()),
+                String.valueOf(p.widthCm()), String.valueOf(p.heightCm()), String.valueOf(p.subtotal()));
+        return sha256(raw);
+    }
+
+    static String ghtkHash(Parcel p) {
+        String raw = String.join("|", String.valueOf(p.fromProvince()), String.valueOf(p.fromDistrict()),
+                String.valueOf(p.fromWard()), String.valueOf(p.toProvince()), String.valueOf(p.toWard()),
+                String.valueOf(p.weightGrams()), String.valueOf(p.subtotal()));
+        return sha256(raw);
+    }
+
+    private static String sha256(String raw) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(raw.getBytes(StandardCharsets.UTF_8)));

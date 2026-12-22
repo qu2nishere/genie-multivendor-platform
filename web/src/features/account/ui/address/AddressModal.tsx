@@ -89,9 +89,12 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
             return (
               <div
                 key={a.id}
+                onClick={() => setPick(a.id)}
                 className={cn(
-                  'flex gap-3 items-start rounded-md px-[15px] py-[13px] border-[1.5px] border-solid',
-                  on ? 'border-primary bg-primary-tint' : 'border-line bg-surface-card',
+                  'flex gap-3 items-start rounded-md px-[15px] py-[13px] border-[1.5px] border-solid cursor-pointer transition-colors',
+                  on
+                    ? 'border-primary bg-primary-tint'
+                    : 'border-line bg-surface-card hover:border-line-strong',
                 )}
               >
                 <Radio
@@ -125,7 +128,8 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
                     <button
                       type="button"
                       className="border-0 bg-transparent p-0 text-sm text-brand-600 font-semibold cursor-pointer hover:underline"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setEditing(a);
                         setMode('form');
                       }}
@@ -137,11 +141,12 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
                         type="button"
                         className="border-0 bg-transparent p-0 text-sm text-brand-600 font-semibold cursor-pointer hover:underline"
                         disabled={setDefault.isPending}
-                        onClick={() =>
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setDefault.mutate(a.id, {
-                            onError: (e) => toast.error(errorMessage(e, t)),
-                          })
-                        }
+                            onError: (err) => toast.error(errorMessage(err, t)),
+                          });
+                        }}
                       >
                         {t('account.address.set_default')}
                       </button>

@@ -148,6 +148,7 @@ class ProductSearchIT extends CatalogITSupport {
         var shop = data.shop().name("TechZone Official " + com.genie.support.TestDataBuilder.uniqueWord()).freeship(199000).create();
         long id = data.product(shop).name("Tai nghe ANC Pro 5").basePrice(799000).sold(2100).rating(4.8)
                 .sku(389000, 10).sku(539000, 3).deletedSku(1000, 9).image("product/1/main.webp").create();
+        data.voucher(null, java.time.OffsetDateTime.now(clock)).type("FREESHIP").products(id).create();
 
         MvcResult r = call(URL, "shop_id", String.valueOf(shop.shopId()));
         assertThat((String) read(r, "$.code")).isEqualTo("SUCCESS");

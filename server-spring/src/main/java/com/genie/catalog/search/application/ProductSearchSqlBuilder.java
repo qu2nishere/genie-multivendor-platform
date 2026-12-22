@@ -23,11 +23,41 @@ public final class ProductSearchSqlBuilder {
     /** Giá hiển thị = giá thấp nhất SKU còn bán, không có SKU thì base_price (D8). */
     static final String PRICE = "COALESCE(pv.min_price, p.base_price)";
 
+    /**
+     * Sản phẩm thuộc phạm vi của ít nhất một voucher {@code FREESHIP} của sàn đang chạy (khớp quy tắc hiệu lực,
+     * lượt dùng, ngân sách, phạm vi ALL / PRODUCT / CATEGORY gồm ngành cha và danh sách loại trừ).
+     * Yêu cầu bảng {@code products} mang bí danh {@code p} và tham số {@code :now}.
+     */
+    public static final String PLATFORM_FREESHIP_EXISTS = """
+            EXISTS (
+                SELECT 1 FROM vouchers v
+                 WHERE v.type = 'FREESHIP' AND v.vendor_id IS NULL AND v.is_active = TRUE
+                   AND v.valid_from <= :now AND v.valid_to > :now
+                   AND v.used_count < v.usage_limit
+                   AND (v.budget IS NULL OR v.total_discount_used < v.budget)
+                   AND NOT EXISTS (SELECT 1 FROM voucher_excluded_products vep
+                                    WHERE vep.voucher_id = v.id AND vep.product_id = p.id)
+                   AND NOT EXISTS (
+                       WITH RECURSIVE anc AS (
+                           SELECT id, parent_id FROM categories WHERE id = p.category_id
+                           UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN anc ON c.id = anc.parent_id)
+                       SELECT 1 FROM voucher_excluded_categories vec JOIN anc ON anc.id = vec.category_id
+                        WHERE vec.voucher_id = v.id)
+                   AND (v.scope = 'ALL'
+                        OR (v.scope = 'PRODUCT' AND EXISTS (
+                            SELECT 1 FROM voucher_products vp2
+                             WHERE vp2.voucher_id = v.id AND vp2.product_id = p.id))
+                        OR (v.scope = 'CATEGORY' AND EXISTS (
+                            WITH RECURSIVE anc AS (
+                                SELECT id, parent_id FROM categories WHERE id = p.category_id
+                                UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN anc ON c.id = anc.parent_id)
+                            SELECT 1 FROM voucher_categories vc JOIN anc ON anc.id = vc.category_id
+                             WHERE vc.voucher_id = v.id))))""";
+
     static final String FROM_BASE = """
              FROM products p
              JOIN users u ON u.id = p.vendor_id
              JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
-             LEFT JOIN vendor_shipping_config vsc ON vsc.vendor_id = p.vendor_id
             """;
 
     /** Giá thấp nhất SKU — chỉ JOIN khi lọc / sắp theo giá (tránh tính MIN cho mọi dòng — đo ở SearchPerformanceIT). */
@@ -135,7 +165,7 @@ public final class ProductSearchSqlBuilder {
             and.add("vp.is_mall = TRUE");
         }
         if (Boolean.TRUE.equals(c.freeShipping())) {
-            and.add("vsc.freeship_threshold IS NOT NULL");
+            and.add(PLATFORM_FREESHIP_EXISTS);
         }
         if (Boolean.TRUE.equals(c.hasShopVoucher()) && voucherVendorIds != null) {
             if (voucherVendorIds.isEmpty()) {

@@ -116,6 +116,25 @@ class HttpGhnFeeClientTest {
     }
 
     @Test
+    void sendsCustomFromAddressWhenFromWardCodePresent() {
+        Parcel fromHanoi = new Parcel(5L, 1000000, 6849866, 1000001, "1003580", "ĐĂNG QUÂN", "0374389294",
+                "8 Khổng Tử, Phường Thủ Đức, Hồ Chí Minh", 500, null, null, null, 75_000L, false, null,
+                "Hà Nội", "Quận Hoàn Kiếm", "P. Hàng Bạc", "Hồ Chí Minh", "Phường Thủ Đức",
+                "1003445", "Home & Living", "0901000004", "36 Hàng Bạc, P. Hàng Bạc, Hà Nội");
+        server.expect(once(), requestTo(URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(header("ShopId", "6849866"))
+                .andExpect(jsonPath("$.is_new_from_address").value(true))
+                .andExpect(jsonPath("$.from_ward_code").value("1003445"))
+                .andExpect(jsonPath("$.from_name").value("Home & Living"))
+                .andExpect(jsonPath("$.from_phone").value("0901000004"))
+                .andExpect(jsonPath("$.is_new_to_address").value(true))
+                .andExpect(jsonPath("$.to_ward_code").value("1003580"))
+                .andRespond(withSuccess("{\"code\":200,\"data\":{\"total_fee\":29001}}", MediaType.APPLICATION_JSON));
+        assertThat(client.fee(fromHanoi)).isEqualTo(29_001);
+        server.verify();
+    }
+
+    @Test
     void missingTokenFailsFast() {
         assertThatThrownBy(() -> new HttpGhnFeeClient(RestClient.create(), " ").fee(P))
                 .isInstanceOf(IllegalStateException.class);

@@ -43,10 +43,26 @@ class GhnPickupShopRegistrarTest {
         server.expect(once(), requestTo(URL)).andExpect(method(HttpMethod.POST))
                 .andExpect(header("Token", "tok"))
                 .andExpect(jsonPath("$.ward_code").value("26740"))
+                .andExpect(jsonPath("$.ward_id_v2").value(26740))
+                .andExpect(jsonPath("$.province_id_v2").value(79))
+                .andExpect(jsonPath("$.is_new_address").value(true))
                 .andExpect(jsonPath("$.address").value("88 Nguyễn Văn Linh, Phường Sài Gòn, Thành phố Hồ Chí Minh"))
+                .andExpect(jsonPath("$.address_v2").value("88 Nguyễn Văn Linh, Phường Sài Gòn, Thành phố Hồ Chí Minh"))
                 .andRespond(withSuccess("{\"code\":200,\"data\":{\"shop_id\":884120}}", MediaType.APPLICATION_JSON));
         assertThat(registrar.sync(null, INFO)).isEqualTo(884120);
         server.verify();
+    }
+
+    @Test
+    void fallsBackToPlatformShopIdWhenAccountReachesShopLimit() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://ghn.test");
+        MockRestServiceServer limitServer = MockRestServiceServer.bindTo(builder).build();
+        GhnPickupShopRegistrar withFallback = new GhnPickupShopRegistrar(builder.build(), "tok", 6849866);
+        limitServer.expect(once(), requestTo(URL)).andRespond(withBadRequest()
+                .body("{\"code\":400,\"code_message\":\"CREATE_SHOP_FAIL_BY_EXCEED_LIMIT\"}")
+                .contentType(MediaType.APPLICATION_JSON));
+        assertThat(withFallback.sync(null, INFO)).isEqualTo(6849866);
+        limitServer.verify();
     }
 
     @Test

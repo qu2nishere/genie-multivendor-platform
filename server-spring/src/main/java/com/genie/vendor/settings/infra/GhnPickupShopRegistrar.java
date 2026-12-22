@@ -34,18 +34,37 @@ public class GhnPickupShopRegistrar implements PickupShopRegistrar {
 
     private final RestClient http;
     private final String token;
+    private final Integer fallbackShopId;
 
     @Autowired
     public GhnPickupShopRegistrar(@Value("${genie.shipping.ghn.token:}") String token,
                                   @Value("${GHN_API_URL:" + DEFAULT_GHN_API + "}") String baseUrl,
+                                  @Value("${genie.shipping.ghn.shop-id:}") String fallbackShopId,
                                   RestClient.Builder builder) {
-        this(builder.requestFactory(timeouts()).baseUrl(baseUrl).build(), token);
+        this(builder.requestFactory(timeouts()).baseUrl(baseUrl).build(), token, parseShopId(fallbackShopId));
         log.info("Kho lấy hàng GHN: gọi {} /v2/shop/register (GHN_PICKUP_MODE=http).", baseUrl);
     }
 
     GhnPickupShopRegistrar(RestClient http, String token) {
+        this(http, token, null);
+    }
+
+    GhnPickupShopRegistrar(RestClient http, String token, Integer fallbackShopId) {
         this.http = http;
         this.token = token == null ? "" : token.trim();
+        this.fallbackShopId = fallbackShopId;
+    }
+
+    private static Integer parseShopId(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            int id = Integer.parseInt(raw.trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static SimpleClientHttpRequestFactory timeouts() {
@@ -65,6 +84,13 @@ public class GhnPickupShopRegistrar implements PickupShopRegistrar {
         body.put("name", info.shopName());
         body.put("phone", info.phone());
         body.put("address", info.fullAddress());
+        body.put("address_v2", info.fullAddress());
+        body.put("province_id_v2", info.provinceId());
+        body.put("is_new_address", true);
+        Integer wardIdV2 = parseShopId(info.wardCode());
+        if (wardIdV2 != null) {
+            body.put("ward_id_v2", wardIdV2);
+        }
         RuntimeException last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
@@ -72,8 +98,14 @@ public class GhnPickupShopRegistrar implements PickupShopRegistrar {
                         .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(Map.class);
                 return shopId(res);
             } catch (HttpClientErrorException e) {
+                String responseBody = e.getResponseBodyAsString();
+                if (fallbackShopId != null && responseBody.contains("CREATE_SHOP_FAIL_BY_EXCEED_LIMIT")) {
+                    log.info("Tài khoản GHN đã chạm giới hạn số cửa hàng — dùng chung GHN_SHOP_ID {} cho shop {} "
+                            + "(vẫn tính phí theo địa chỉ gửi riêng của shop).", fallbackShopId, info.vendorProfileId());
+                    return fallbackShopId;
+                }
                 log.warn("GHN từ chối đăng ký kho của shop {}: {} {}", info.vendorProfileId(), e.getStatusCode(),
-                        e.getResponseBodyAsString());
+                        responseBody);
                 throw new PickupSyncException("GHN từ chối đăng ký kho", e);
             } catch (RestClientException | PickupSyncException e) {
                 last = e;

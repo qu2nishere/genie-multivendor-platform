@@ -75,6 +75,13 @@ public class HttpGhnFeeClient implements GhnFeeClient {
         body.put("service_type_id", STANDARD_SERVICE);
         body.put("payment_type_id", SELLER_PAYS);
         body.put("required_note", "KHONGCHOXEMHANG");
+        if (p.fromWardCode() != null && !p.fromWardCode().isBlank()) {
+            body.put("is_new_from_address", true);
+            body.put("from_ward_code", p.fromWardCode());
+            if (p.fromName() != null && !p.fromName().isBlank()) body.put("from_name", p.fromName());
+            if (p.fromPhone() != null && !p.fromPhone().isBlank()) body.put("from_phone", p.fromPhone());
+            if (p.fromAddress() != null && !p.fromAddress().isBlank()) body.put("from_address", p.fromAddress());
+        }
         body.put("is_new_to_address", true);
         body.put("to_ward_code", p.toWardCode());
         body.put("to_name", p.toName());

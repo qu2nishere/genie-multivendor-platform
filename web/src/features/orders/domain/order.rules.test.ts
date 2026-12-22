@@ -6,6 +6,7 @@ import {
   statusGroupOf,
   statusTone,
   stepOf,
+  stepOverride,
   sumOrders,
   timelineOf,
 } from './order.rules';
@@ -56,6 +57,41 @@ describe('order.rules', () => {
     expect(statusTone('REFUNDED')).toBe('PENDING');
     expect(statusTone('DELIVERING')).toBe('SHIPPED');
     expect(statusTone('AUTO_CANCELLED')).toBe('CANCELLED');
+  });
+
+  it('ghi đè hiển thị bước hiện tại khi thất bại / hoàn hàng / thất lạc / hủy', () => {
+    expect(stepOverride({ status: 'DELIVERING' })).toBeNull();
+    expect(stepOverride({ status: 'DELIVERED' })).toBeNull();
+    expect(stepOverride({ status: 'DELIVERY_FAILED' })).toEqual({
+      tone: 'error',
+      icon: 'triangle-alert',
+      labelKey: 'orders.status.DELIVERY_FAILED',
+    });
+    expect(stepOverride({ status: 'RETURNING' })).toEqual({
+      tone: 'warning',
+      icon: 'undo-2',
+      labelKey: 'orders.status.RETURNING',
+    });
+    expect(stepOverride({ status: 'RETURNED_AWAITING_ACTION' })).toEqual({
+      tone: 'warning',
+      icon: 'undo-2',
+      labelKey: 'orders.status.RETURNED_AWAITING_ACTION',
+    });
+    expect(stepOverride({ status: 'CANCELLED_BY_VENDOR' })).toEqual({
+      tone: 'muted',
+      icon: 'ban',
+      labelKey: 'orders.status.CANCELLED_BY_VENDOR',
+    });
+    expect(
+      stepOverride({
+        status: 'DELIVERING',
+        shipment: { events: [{ status: 'lost' }, { status: 'picked' }] },
+      }),
+    ).toEqual({
+      tone: 'error',
+      icon: 'triangle-alert',
+      labelKey: 'orders.timeline.lost',
+    });
   });
 
   it('nút hợp lệ theo trạng thái', () => {

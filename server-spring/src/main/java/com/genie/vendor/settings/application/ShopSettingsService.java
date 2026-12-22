@@ -9,7 +9,6 @@ import com.genie.vendor.shop.application.ShopFacade;
 import com.genie.vendor.shop.application.ShopNamePolicy;
 import com.genie.vendor.shop.domain.VendorProfile;
 import com.genie.vendor.shop.domain.VendorProfileRepository;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -100,12 +99,8 @@ public class ShopSettingsService {
             if (s.carriers() == null || s.carriers().values().stream().noneMatch(Boolean.TRUE::equals)) {
                 throw new BusinessException(ErrorCode.CARRIER_REQUIRED);
             }
-            BigDecimal t = s.freeShippingThreshold();
-            if (s.freeShippingEnabled() && (t == null || t.signum() < 0)) {
-                throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Ngưỡng miễn phí vận chuyển phải ≥ 0.",
-                        Map.of("field", "shipping.free_shipping_threshold"));
-            }
-            shipping.save(p.getUserId(), s);
+            // Tạm tắt freeship từ phía shop (phần mở rộng sau này) — luôn lưu tắt để freeship chỉ đi qua voucher sàn
+            shipping.save(p.getUserId(), new ShopShippingSettings.Settings(s.carriers(), false, null));
         }
         if (patch.autoReply() != null) {
             AutoReply a = patch.autoReply();
