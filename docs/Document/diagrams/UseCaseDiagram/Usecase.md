@@ -1299,7 +1299,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Tạo bản ghi `payment_transactions`: Lưu `checkoutSessionId`, `paymentMethod = 'VNPAY'`, `amount`, `status = 'PENDING'`, `idempotencyKey = vnp_TxnRef`.
   4. Trả URL thanh toán về cho client; client chuyển hướng trình duyệt của khách hàng sang VNPay.
 - **Luồng thay thế / Ngoại lệ:**
-  - *Đơn hàng có tổng tiền sau giảm giá = 0đ (voucher 100%):* không gọi VNPay; hệ thống xác nhận nội bộ như IPN thành công (`PaymentTransaction` số tiền 0, `status = SUCCESS`).
+  - *Tổng khách trả dưới 5.000đ:* VNPay bị khóa (cổng không nhận), màn hình báo lý do và gợi ý VietQR (từ 1.000đ), COD, hoặc dùng bớt Điểm; gọi API trực tiếp → `422 GNE-PAY-4221` ([policy thanh toán tối thiểu](../../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md)).
+  - *Tổng khách trả = 0đ:* không xảy ra, vì tiền hàng còn lại luôn ≥ 1.000đ (UC-ORD-07); hệ thống không có nhánh xác nhận đơn 0đ.
   - *Thanh toán lại / đổi phương thức:* trên màn "Thanh toán thất bại" hoặc Đơn mua ("Thanh toán ngay"), khi phiên còn giữ chỗ 15 phút, khách chọn lại VNPay / VietQR / COD → tạo `PaymentTransaction` mới cho cùng `CheckoutSession` (giữ nguyên đơn đã chốt, không xóa / tạo lại đơn, không làm trống giỏ).
   - *Màn VietQR:* hiển thị mã QR động, ngân hàng, số tài khoản sàn, số tiền, nội dung `TR{id}`, đồng hồ đếm ngược 15 phút; trang tự chuyển "Thanh toán thành công" khi webhook SePay báo nhận tiền (UC-PAY-03).
 - **Quan hệ Use Case:** Không có.
@@ -1364,7 +1365,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Tính toán dòng tiền:
      - `OrderItem.grossAmount` = `lineTotal - shopDiscount`; `OrderItem.commissionAmount` = `grossAmount × commissionRate` (mỗi dòng theo ngành hàng của sản phẩm đó).
      - `EscrowLedger.grossAmount` = Σ `OrderItem.grossAmount`; `EscrowLedger.commissionFee` = Σ `OrderItem.commissionAmount` (không nhân một tỷ lệ chung — đơn có hàng điện tử 3.5% và thời trang 8% vẫn khớp từng dòng).
-     - `EscrowLedger.netAmount` = `grossAmount - commissionFee - shopShippingSubsidy`.
+     - `EscrowLedger.netAmount` = `grossAmount - commissionFee - shopShippingSubsidy`, không âm. Voucher sàn, mã freeship của sàn và Điểm **không** làm giảm `grossAmount`, hoa hồng hay `netAmount` (sàn chịu 100%).
   4. Tạo bản ghi `escrow_ledgers`:
      - `orderId = order.id`, `vendorId = order.vendorId`.
      - `grossAmount`, `commissionFee`, `netAmount`, `gatewayFundedAmount` / `codFundedAmount` theo nguồn tiền.
@@ -1399,7 +1400,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** được bao gồm bởi `UC-PAY-05`, `UC-PAY-07`, `UC-ADM-05`, `UC-SUP-04`, `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).
-- **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`.
+- **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`. Từ 2026-12-22 (policy 2.2): tài khoản `VENDOR_RECEIVABLE` (ship trả hàng shop còn nợ); hủy trước khi giao xóa khoản `SHIPPING_PAYABLE`; ship trả hàng và giao thất bại ghi đủ hai chiều theo vận đơn thật.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (2026-11-30, plan C3) — `LedgerPoster` (nhóm bút toán cân Nợ = Có, 10 tài khoản `LedgerAccount`, `balance_after` theo tài khoản), trigger `trg_financial_ledger_append_only` chặn UPDATE / DELETE, `LedgerReconciliationJob` 02:00 (hash ví, cân sổ → `ESCROW_DISCREPANCY`); test `LedgerPosterIT`, `LedgerAppendOnlyIT`, `LedgerReconciliationIT`; chạy thật (sổ cân, trigger chặn) đạt. Màn Sổ cái Admin để C10.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1422,7 +1423,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Cập nhật số dư: `UPDATE vendor_wallets SET balance = balance + net_payout, version = version + 1 WHERE id = ?`.
      - Tạo bản ghi `wallet_transactions` ghi nhận dòng tiền `CREDIT_ESCROW_RELEASE`.
   3. Commit transaction. Gửi thông báo đẩy đến Vendor Portal.
-  4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và chi phí sàn tài trợ của đơn (`PLATFORM_VOUCHER`, `FREESHIP_COST`, `COIN_COST`) — UC-PAY-06.
+  4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và hoa hồng — UC-PAY-06 (chi phí sàn tài trợ đã ghi lúc tiền vào).
+  5. Thu ship shop phải chịu (giao lại, trả hàng do lỗi shop) khi ký quỹ của đơn đóng: ký quỹ còn lại → ví → ghi nợ `vendor_debts`; sau đó trừ nợ cũ vào khoản vừa cộng ví (`DEBIT_DEBT_REPAYMENT`). Ví không bao giờ âm; tiền đang chờ rút không bị trừ.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-ORD-12`.
 - **Hiện thực (plan C3, 2026-11-29):** cron 15 phút chọn ký quỹ `HELD` có `release_eligible_at <= now` và đơn `COMPLETED` (`FOR UPDATE SKIP LOCKED`, lô 100, mỗi ký quỹ một transaction); `EscrowFacade.releaseNow` dùng chung cho UC-ORD-11 / 12. Ví shop khóa dòng + `balance_hash` HMAC, mỗi lần cộng một dòng `wallet_transactions`; hai lượt giải ngân song song chỉ cộng một lần.
 - **Đối chiếu Hiện trạng & Thực thể:**
