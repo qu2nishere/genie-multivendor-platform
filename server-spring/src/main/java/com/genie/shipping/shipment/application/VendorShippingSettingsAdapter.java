@@ -41,8 +41,7 @@ public class VendorShippingSettingsAdapter implements ShopShippingSettings, Shop
         c.setVtpEnabled(in.getOrDefault("VIETTEL_POST", c.getVtpEnabled()));
         c.setJtEnabled(in.getOrDefault("JNT_EXPRESS", c.getJtEnabled()));
         c.setGenieExpressEnabled(in.getOrDefault("GENIE_EXPRESS", c.getGenieExpressEnabled()));
-        // Tạm tắt ngưỡng freeship phía shop (phần mở rộng sau này) — giữ cột DB nguyên vẹn, luôn đặt null khi lưu
-        c.setFreeshipThreshold(null);
+        c.setFreeshipThreshold(s.freeShippingEnabled() ? s.freeShippingThreshold() : null);
         return view(configs.save(c));
     }
 
@@ -66,6 +65,6 @@ public class VendorShippingSettingsAdapter implements ShopShippingSettings, Shop
         carriers.put("VIETTEL_POST", Boolean.TRUE.equals(c.getVtpEnabled()));
         carriers.put("JNT_EXPRESS", Boolean.TRUE.equals(c.getJtEnabled()));
         carriers.put("GENIE_EXPRESS", Boolean.TRUE.equals(c.getGenieExpressEnabled()));
-        return new Settings(carriers, false, null);
+        return new Settings(carriers, c.getFreeshipThreshold() != null, c.getFreeshipThreshold());
     }
 }
