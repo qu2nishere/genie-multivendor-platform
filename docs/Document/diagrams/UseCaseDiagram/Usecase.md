@@ -2389,7 +2389,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage; `<<extend>>` Khách hàng xác nhận "Đã nhận hàng thành công" (`UC-ORD-11`) tại điểm mở rộng «Báo hàng có vấn đề» khi {hàng lỗi / thiếu / sai mô tả, còn trong hạn 7 ngày}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Số tiền hoàn không bao giờ vượt quá số tiền thực tế khách đã trả cho các sản phẩm đó (`item_refund_amount <= prorated_price * quantity`). Không có lý do "đổi ý", nên khách không bao giờ trả ship chiều về. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/me/refund-requests` (hạn 7 ngày, tiền hoàn từng dòng, ship hoàn khi trả hết) + test `RefundRequestCreateIT`, `PartialRefundIT`; web nối API thật (cờ `refunds`). Còn: chủ dự án chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền), [RefundRequestItem](../ClassDiagram/ENTITY.md#82-refundrequestitem--dòng-sản-phẩm-muốn-hoàn), [RefundEvidence](../ClassDiagram/ENTITY.md#83-refundevidence--bằng-chứng-khiếu-nại).
 
@@ -2420,7 +2420,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Lý do lỗi hãng vận chuyển (vỡ khi vận chuyển, không nhận được hàng) mà shop đồng ý hoặc im lặng 48 giờ:* chưa hoàn ngay — chuyển `DISPUTED` cho nhân viên sàn xác nhận, vì tiền hoàn do sàn ứng.
 - **Quan hệ Use Case:** được mở rộng bởi `UC-SUP-03` (điểm «Phản hồi của shop»), `UC-SUP-04` (điểm «Phản hồi của shop»).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/seller/refund-requests`, vận đơn chiều về, hạn 48 giờ, ship tính theo bên có lỗi, `vendor_debts` + test `SellerRefundIT`, `ReturnShipmentIT`, `RefundDeadlineJobIT`; web nối API thật. Còn: chủ dự án chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền) (`requestType`, `resolutionMode`, `returnDueAt`, `returnShippedAt`, `returnReceivedAt`), [ShipmentTracking](../ClassDiagram/ENTITY.md#71-shipmenttracking--vận-đơn) (`direction = RETURN`).
 
