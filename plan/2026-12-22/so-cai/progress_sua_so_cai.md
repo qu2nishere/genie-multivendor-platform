@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp |
-| **Trạng thái** | 20 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L03: V43 carrier_claims, hãng báo LOST mở khoản chờ xác minh, nhân viên xác nhận → đơn CANCELLED CARRIER_LOST, hoàn khách / nạp ký quỹ COD bằng khoản đòi, giải ngân shop ngay |
+| **Trạng thái** | 31 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -15,14 +15,14 @@
 | L00 Bổ sung luật | Tài liệu | 5 | 5 | Claude | `docs/ledger-policy-additions` | Xong |
 | L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 8 | Claude | `bugfix/refund-while-frozen` | Xong |
 | L02 Tự khớp lại | API, UI, test | 7 | 7 | Claude | `feature/bank-transaction-rematch` | Xong |
-| L03 Thất lạc chiều đi | DB, API, test | 11 | 0 | | | Chưa làm |
+| L03 Thất lạc chiều đi | DB, API, test | 11 | 11 | Claude | `feature/lost-parcel-claims` | Xong |
 | L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 0 | | | Chưa làm |
 | L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 0 | | | Chưa làm |
 | L06 Tất toán, backend | DB, API, test | 8 | 0 | | | Chưa làm |
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **20** | | | |
+| **Tổng** | | **70** | **31** | | | |
 
 ## Quyết định
 
@@ -77,17 +77,17 @@
 
 ### L03. Thất lạc chiều đi
 
-- [ ] L03.01 Migration `V43__carrier_claims.sql`
-- [ ] L03.02 `BE/payment/claim`
-- [ ] L03.03 Nhận tin thất lạc
-- [ ] L03.04 Máy trạng thái (S2)
-- [ ] L03.05 Đóng đơn
-- [ ] L03.06 Tiền, đơn trả trước
-- [ ] L03.07 Tiền, đơn COD
-- [ ] L03.08 Trả shop (S4)
-- [ ] L03.09 API Admin
-- [ ] L03.10 Tìm lại được hàng
-- [ ] L03.11 Test
+- [x] L03.01 Migration `V43__carrier_claims.sql`
+- [x] L03.02 `BE/payment/claim`
+- [x] L03.03 Nhận tin thất lạc
+- [x] L03.04 Máy trạng thái (S2)
+- [x] L03.05 Đóng đơn
+- [x] L03.06 Tiền, đơn trả trước
+- [x] L03.07 Tiền, đơn COD
+- [x] L03.08 Trả shop (S4)
+- [x] L03.09 API Admin
+- [x] L03.10 Tìm lại được hàng
+- [x] L03.11 Test
 
 ### L04. Thất lạc chiều về và giao diện
 
@@ -150,6 +150,8 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L03.11 | Ba ví dụ mục 3 kiểm bằng LostParcelIT (đơn trả trước, COD, mất khi đang hoàn về); bài K9 / K10 trong PolicyScenariosIT để L09. |
+| 2026-12-23 | L03.04 | Không mở bảng ALLOWED cho CANCELLED từ trạng thái đang giao; Order.cancelLost() tự kiểm tập trạng thái riêng nên khách / shop vẫn không hủy được đơn đang giao. |
 | 2026-12-23 | L02.05 | Lệnh VNPay PENDING chưa gọi cổng lần nào (mất lượt gọi sau commit) cũng được job gọi lại, không chỉ lệnh đã gọi. |
 | 2026-12-23 | L02.06 | Web dùng cờ PUBLIC_REAL_API=…,bank-transactions để nối API thật; mặc định chạy mock. |
 | 2026-12-23 | L01.08 | Ca cứu dữ liệu cũ chạy nguyên văn câu UPDATE của V42 trên dữ liệu dựng lại; đếm dữ liệu kẹt trên AWS vẫn chờ (mục Kiểm tra ban đầu). |
@@ -162,3 +164,4 @@
 | 2026-12-23 | L00: chốt S1–S9 theo đề xuất; policy 2.3 (9.3, 9.4, 10.6, K9–K11); ENTITY V42–V45; API_SPEC 11.19–11.22; Usecase | nhánh `docs/ledger-policy-additions` |
 | 2026-12-23 | Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web; RefundWhileFrozenIT 7 ca | nhánh `bugfix/refund-while-frozen` |
 | 2026-12-23 | Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp; BankRematchIT 6 ca | nhánh `feature/bank-transaction-rematch` |
+| 2026-12-23 | Xong L03: V43 carrier_claims, hãng báo LOST mở khoản chờ xác minh, nhân viên xác nhận → đơn CANCELLED CARRIER_LOST, hoàn khách / nạp ký quỹ COD bằng khoản đòi, giải ngân shop ngay; bỏ qua → vận đơn trở lại và áp dụng trạng thái mới nhất; LostParcelIT 6 ca | nhánh `feature/lost-parcel-claims` |

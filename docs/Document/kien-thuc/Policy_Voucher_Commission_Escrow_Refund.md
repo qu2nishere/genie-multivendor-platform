@@ -337,7 +337,7 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | COD giao thất bại, hàng về shop, không giao lại | Không mất gì, vì chưa trả | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Đơn đã thanh toán, giao thất bại, không giao lại | Nhận lại 100% tiền và Điểm, gồm cả ship | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Hãng làm vỡ, khách đã nhận hàng (mục 11.4) | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
-| **[Chưa làm]** Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
+| Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
 | **[Chưa làm]** Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
 | Yêu cầu sau khi đã Release | Không nhận trong bản TLCN | | |
 
@@ -610,7 +610,7 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 15 | ✅ Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: chuyển sàn xác nhận, không tự trừ tiền shop | 11.4 |
 | 16 | ✅ Không phong tỏa khi lệnh hoàn đang chạy; tiền đã ra thì luôn ghi sổ; shop vẫn được Release sau khi gỡ phong tỏa | 9.3 |
 | 17 | ✅ Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
-| 18 | [Chưa làm] Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
+| 18 | ✅ Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
 | 19 | [Chưa làm] Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
 | 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
 | 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
