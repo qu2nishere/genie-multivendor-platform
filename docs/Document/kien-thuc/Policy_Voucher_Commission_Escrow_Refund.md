@@ -1,9 +1,9 @@
 # POLICY VOUCHER, FREESHIP, COMMISSION, ESCROW & REFUND
 
-**Phiên bản:** 2.2 · **Ngày:** 2026-12-22 · **Thay thế:** bản 2.1 (không đổi số liệu; dùng thuật ngữ tiếng Anh, thêm mục 5.5 và 10.5)
+**Phiên bản:** 2.3 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.2 (thêm phong tỏa khi đang hoàn 9.3, tất toán 9.4, hàng thất lạc 10.6, bài K9 đến K11)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
-Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Mọi luật ở đây hệ thống đã làm (danh sách ở mục 14). Luật mới thêm mà chưa có trong code thì đánh dấu **[Chưa làm]**.
+Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md)).
 
 ## Mục lục
 
@@ -78,6 +78,11 @@ Tên riêng giữ tiếng Anh, trùng với tên trong code. Tiếng Việt tron
 | **Shipping Payable** (phải trả hãng) | Tiền ship sàn còn nợ hãng vận chuyển |
 | **Vendor Payable** (phải trả shop) | Tiền sàn còn nợ shop |
 | **Vendor Receivable** (phải thu shop) | Tiền shop còn nợ sàn |
+| **Gateway Clearing** (tiền ở cổng) | Tiền khách trả qua VNPay, cổng chưa chuyển về ngân hàng của sàn |
+| **Carrier Claim Receivable** (khoản đòi hãng) | Tiền sàn đã ứng thay hãng vận chuyển, chờ hãng đền |
+| **Carrier Loss** (lỗ do hãng) | Phần sàn chịu khi hãng đền thiếu; hãng đền dư thì ghi bên Credit |
+| **Customer Refund Payable** (phải hoàn khách) | Tiền khách trả trùng hoặc trả sau khi phiên đã hủy, sàn phải trả lại |
+| **Settlement** (tất toán) | Bút toán đưa các tài khoản trung gian ở trên về 0 khi tiền thật đã đi hoặc đến |
 
 ## 3. Ai chịu tiền
 
@@ -265,6 +270,36 @@ Grand Total + sàn tài trợ = Gross Amount + phí ship tính cho đơn
 
 Commission chỉ được ghi nhận khi **Release**. Trước đó sàn chưa có doanh thu, nên hoàn tiền trước Release không có Ledger Entry "thu hồi Commission".
 
+### 9.3. Phong tỏa Escrow khi đang hoàn tiền **[Chưa làm]**
+
+Nhân viên sàn phong tỏa (Freeze) Escrow khi nghi gian lận. Escrow đang phong tỏa không Release và không mở lệnh hoàn mới.
+
+1. **Không phong tỏa khi lệnh hoàn đang chạy:** lệnh chờ chuyển khoản, hoặc lệnh VNPay thất bại mà chưa chắc tiền đã ra hay chưa. Hệ thống báo lỗi `409 GNE-PAY-4095`. Lúc này Escrow đã khóa vì tranh chấp, shop không rút được, nên phong tỏa không bảo vệ thêm gì.
+2. **Tiền đã ra thì sổ phải ghi được.** Nếu tiền hoàn vẫn ra trong lúc phong tỏa (ví dụ nhân viên chuyển khoản trước khi bấm phong tỏa), hệ thống vẫn ghi Ledger Entry hoàn, báo nhân viên và giữ phong tỏa cho phần còn lại.
+3. Shop được quyền nhận phần Escrow còn lại (đơn hoàn do lỗi hãng, đơn thất lạc) thì quyền đó được ghi lại. Gỡ phong tỏa xong, lượt quét kế tiếp Release cho shop, không cần đơn ở trạng thái hoàn tất.
+
+### 9.4. Settlement (tất toán)
+
+Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 khi tiền thật đã đến hoặc đi, nếu không sổ cái sẽ lệch với sao kê ngân hàng.
+
+| Việc | Debit | Credit |
+|---|---|---|
+| VNPay chuyển về 990.000 cho 1.000.000 đã thu | Bank 990.000 · Gateway Fee 10.000 | Gateway Clearing 1.000.000 |
+| Trả hãng đúng số đã ghi | Shipping Payable | Bank |
+| Hóa đơn hãng cao hơn số đã ghi | Shipping Payable · Marketing Expense (phần chênh) | Bank |
+| Hóa đơn hãng thấp hơn số đã ghi | Shipping Payable | Bank · Marketing Expense (phần chênh) |
+| Hãng đền | Bank · Carrier Loss (nếu đền thiếu) | Carrier Claim Receivable · Carrier Loss (nếu đền dư) |
+| Hãng không đền, sàn chấp nhận mất | Carrier Loss | Carrier Claim Receivable |
+| Hoàn khoản trả trùng, trả trễ | Customer Refund Payable | Gateway Clearing (VNPay) hoặc Bank (VietQR) |
+
+- Nhân viên tài chính lập phiếu tất toán và gắn với giao dịch ngân hàng thật. Một giao dịch ngân hàng chỉ dùng cho một phiếu.
+- Không tất toán nhiều hơn số dư đang có của tài khoản.
+- Phí ship chỉ tất toán cho đơn đã đóng Escrow, vì khi đó phí mới chốt.
+- Hãng đền thiếu: nhân viên chọn "chờ đền thêm" hoặc "chấp nhận". Chỉ khi chấp nhận mới ghi Carrier Loss.
+- Phí trong bảng kê COD chỉ là phí thu hộ (Gateway Fee), không gồm cước ship.
+
+**[Chưa làm]** toàn bộ mục 9.4.
+
 ## 10. Refund Flow (luồng hoàn tiền) theo ngày
 
 ### 10.1. Khách trả hàng sau khi nhận
@@ -301,7 +336,9 @@ Commission chỉ được ghi nhận khi **Release**. Trước đó sàn chưa c
 | Hủy đơn đã thanh toán, trước khi giao | Nhận lại 100% tiền và Điểm, gồm cả ship | 0đ | 0đ, vì chưa phát sinh ship |
 | COD giao thất bại, hàng về shop, không giao lại | Không mất gì, vì chưa trả | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Đơn đã thanh toán, giao thất bại, không giao lại | Nhận lại 100% tiền và Điểm, gồm cả ship | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
-| Hãng làm mất hoặc vỡ | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
+| Hãng làm vỡ, khách đã nhận hàng (mục 11.4) | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
+| **[Chưa làm]** Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
+| **[Chưa làm]** Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
 | Yêu cầu sau khi đã Release | Không nhận trong bản TLCN | | |
 
 Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở rộng, chưa áp dụng.
@@ -322,6 +359,33 @@ Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở
 | Shop kết thúc đơn | Đơn trả trước được Refund đủ; đơn COD đóng lại, khách không bị thu tiền |
 | Khách hủy | Như trên |
 | Hết 48 giờ không ai làm gì | Hệ thống tự kết thúc đơn, như trên |
+
+### 10.6. Hàng thất lạc **[Chưa làm]**
+
+Hãng báo mất kiện hàng (trạng thái `LOST`). Hãng có thể báo nhầm hoặc tìm lại được hàng, nên **hệ thống không tự hoàn tiền**.
+
+| Bước | Ai làm | Kết quả |
+|---|---|---|
+| 1. Hãng báo mất | Hệ thống | Mở khoản đòi hãng ở trạng thái chờ xác minh; báo khách và shop "đang xác minh". Nhắc nhân viên sau 24 và 48 giờ |
+| 2a. Nhân viên xác nhận mất | Nhân viên có quyền xử lý tranh chấp | Đơn chiều đi: đơn chuyển `CANCELLED`, lý do `CARRIER_LOST`, bên hủy là hệ thống (không tính vào tỷ lệ hủy của shop). Khách nhận lại tiền, Điểm và lượt voucher theo mục 10.4. Shop được Release ngay |
+| 2b. Nhân viên bỏ qua (hãng tìm lại được hàng) | Như trên | Vận đơn về trạng thái trước khi báo mất, đơn chạy tiếp |
+| 3. Hãng đền hoặc không đền | Nhân viên tài chính | Tất toán khoản đòi hãng (mục 9.4) |
+
+- **Tồn kho không được trả lại**, vì hàng đã mất.
+- Đơn COD: khách chưa trả nên không có tiền mặt để hoàn. Sàn nạp Escrow bằng khoản đòi hãng để shop vẫn nhận đủ.
+- Khoản đòi hãng ghi **đúng số sàn đã ứng**. Màn hình gợi ý mức nên đòi bằng tiền hàng cộng phí ship; chênh lệch ghi khi hãng đền.
+- Hàng khách trả bị mất trên đường về shop: coi là **lỗi hãng**. Khách được hoàn phần món trả, shop giữ tiền hàng và không chịu ship chiều về, hàng không nhập lại kho.
+- Hãng báo đã giao trong lúc đang chờ xác minh: báo nhân viên, không tự đóng khoản đòi.
+
+Ledger Entry, ví dụ D1 (hàng 500.000đ, ship 30.000đ, Commission 25.000đ):
+
+| Bước | Debit | Credit |
+|---|---|---|
+| Đơn trả trước: tiền vào (như mục 9.2) | Bank 530.000 | Escrow 500.000 · Shipping Payable 30.000 |
+| Đơn COD: nhân viên xác nhận, nạp Escrow bằng khoản đòi | Carrier Claim 530.000 | Escrow 500.000 · Shipping Payable 30.000 |
+| Release cho shop | Escrow 500.000 | Commission Revenue 25.000 · Vendor Payable 475.000 |
+| Đơn trả trước: hoàn cho khách | Carrier Claim 530.000 | Bank 530.000 |
+| Hãng đền 500.000 | Bank 500.000 · Carrier Loss 30.000 | Carrier Claim 530.000 |
 
 ## 11. Cách tính Refund (tiền hoàn)
 
@@ -516,6 +580,15 @@ a) Trả A3, có gửi lại hàng. b) Trả hết đơn C sau khi nhận. c) H�
 **K8. Bài về ngày.** Đơn giao thành công 10/03 lúc 09:00. Khách yêu cầu trả hàng và hoàn tiền 16/03 lúc 20:00. Shop im lặng.
 a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? c) Hạn cuối gửi hàng? d) Khách không gửi hàng thì sao? e) Ngày 17/03 đơn có tự hoàn tất và Release không?
 
+**K9. Thất lạc đơn COD.** Đơn như D1 nhưng trả COD. Hãng báo mất kiện khi đang giao, nhân viên xác nhận.
+a) Khách, shop nhận gì? Ghi Ledger Entry. b) Sàn lãi / lỗ nếu hãng đền 500.000đ? Nếu hãng không đền?
+
+**K10. Thất lạc có voucher và Điểm.** Đơn như D1, có Platform Voucher 50.000đ và dùng 20.000 Điểm, trả VNPay. Hãng làm mất kiện trước khi giao.
+a) Khách trả bao nhiêu, nhận lại gì? b) Sàn lãi / lỗ nếu hãng đền đúng giá trị 530.000đ? Đền 500.000đ? Không đền?
+
+**K11. Mất trên đường trả về.** Đơn như D1. Khách trả toàn bộ vì hàng lỗi (lỗi shop), giao hàng cho hãng, nhưng hãng làm mất kiện trên đường về shop. Ship chiều về 30.000đ.
+a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn lãi / lỗ nếu hãng đền đủ mức gợi ý? Đền 500.000đ?
+
 ## 14. Tình trạng làm vào hệ thống
 
 | # | Việc | Mục |
@@ -535,8 +608,15 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | 13 | ✅ Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
 | 14 | ✅ Refund chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu | 11.2 |
 | 15 | ✅ Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: chuyển sàn xác nhận, không tự trừ tiền shop | 11.4 |
+| 16 | [Chưa làm] Không phong tỏa khi lệnh hoàn đang chạy; tiền đã ra thì luôn ghi sổ; shop vẫn được Release sau khi gỡ phong tỏa | 9.3 |
+| 17 | [Chưa làm] Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
+| 18 | [Chưa làm] Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
+| 19 | [Chưa làm] Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
+| 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
+| 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
+| 22 | [Chưa làm] Đối soát hằng đêm bắt các lỗi trên | 9 |
 
-Cách làm từng việc nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md).
+Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md).
 
 ## 15. Checklist QA
 
@@ -570,6 +650,12 @@ Ca thử và kết quả gần nhất: [kich-ban-policy-2-2.md](../../kiem-thu/k
 - [ ] Hoàn hai lần cùng một yêu cầu không xảy ra.
 - [ ] Hủy trước khi giao: khách nhận 100%, sàn không lỗ ship.
 - [ ] Giao thất bại: shop giao lại thì shop chịu phí lượt đó; quá 48 giờ thì tự kết thúc và hoàn đủ.
+- [ ] Không phong tỏa được khi lệnh hoàn đang chạy; gỡ phong tỏa thì shop vẫn được Release đúng một lần.
+
+**Thất lạc và tất toán**
+- [ ] Hãng báo mất: không tự hoàn; nhân viên xác nhận thì khách được hoàn, shop được Release, tồn kho không đổi.
+- [ ] Hãng tìm lại được hàng: bỏ qua khoản đòi, đơn chạy tiếp.
+- [ ] Tất toán xong một vòng thì Gateway Clearing, Shipping Payable, Carrier Claim, Customer Refund Payable về 0.
 
 ---
 
@@ -758,3 +844,45 @@ b) Shop có 48 giờ, tới **18/03 lúc 20:00**. Quá hạn thì hệ thống t
 c) 7 ngày từ lúc được đồng ý: **khoảng 25/03 lúc 20:00**.
 d) Yêu cầu đóng, không hoàn tiền. Đơn hoàn tất, Escrow mở khóa và shop được Release.
 e) **Không.** Đơn đang có yêu cầu trả hàng nên Escrow bị khóa từ 16/03.
+
+### K9
+
+a) Khách chưa trả nên **không bị thu tiền** và không có tiền mặt để hoàn. Shop không có lỗi nên vẫn nhận **475.000**, ngay khi nhân viên xác nhận. Sàn nạp Escrow bằng khoản đòi hãng:
+
+| Bước | Debit | Credit |
+|---|---|---|
+| Nạp Escrow | Carrier Claim 530.000 | Escrow 500.000 · Shipping Payable 30.000 |
+| Release | Escrow 500.000 | Commission Revenue 25.000 · Vendor Payable 475.000 |
+
+b) Hãng đền 500.000: Debit Bank 500.000 và Carrier Loss 30.000 / Credit Carrier Claim 530.000. Sàn thu 500.000, trả shop 475.000 và hãng 30.000: **lỗ 5.000**. Hãng không đền: **lỗ 505.000**. Giống K5.
+
+### K10
+
+a) Khách trả 500.000 − 50.000 − 20.000 + 30.000 = **460.000**. Khách nhận lại **460.000** và **20.000 Điểm**. Shop vẫn nhận **475.000**, vì voucher sàn và Điểm không làm giảm Net Amount.
+
+| Bước | Debit | Credit |
+|---|---|---|
+| Tiền vào | Bank 460.000 · Marketing Expense 70.000 | Escrow 500.000 · Shipping Payable 30.000 |
+| Hoàn cho khách | Carrier Claim 460.000 | Bank 460.000 |
+
+b) Sàn đã chi 70.000 cho voucher và Điểm.
+
+| Hãng đền | Ledger Entry | Sàn lãi / lỗ |
+|---|---|---|
+| 530.000 | Bank 530.000 / Carrier Claim 460.000 · Carrier Loss 70.000 | 25.000 − 70.000 + 70.000 = **lãi 25.000** |
+| 500.000 | Bank 500.000 / Carrier Claim 460.000 · Carrier Loss 40.000 | 25.000 − 70.000 + 40.000 = **lỗ 5.000** |
+| 0 | Carrier Loss 460.000 / Carrier Claim 460.000 | 25.000 − 70.000 − 460.000 = **lỗ 505.000** |
+
+Kiểm dòng đền 500.000: sàn thu 460.000 + 500.000 = 960.000, chi 460.000 hoàn khách + 475.000 shop + 30.000 hãng = 965.000, lỗ 5.000 ✓
+
+### K11
+
+a) Hàng mất do hãng nên tính là **lỗi hãng**, dù lý do trả ban đầu là lỗi shop. Khách trả hết nên nhận **530.000**. Shop không nhận lại được hàng nên giữ **475.000** và không chịu ship chiều về.
+
+b) Gợi ý đòi hãng = tiền hàng 500.000 + ship đi 30.000 + ship về 30.000 = **560.000**. Sàn ứng 530.000 cho khách và vẫn trả hãng 30.000 ship chiều về.
+
+| Hãng đền | Sàn lãi / lỗ |
+|---|---:|
+| 560.000 | 560.000 − 530.000 − 30.000 + 25.000 = **lãi 25.000** |
+| 500.000 | 500.000 − 530.000 − 30.000 + 25.000 = **lỗ 35.000** |
+| 0 | **lỗ 535.000** |

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-22: Lập plan, chưa sửa code |
-| **Trạng thái** | 0 / 70 task, chờ chốt quyết định |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L00 (chốt S1–S9, policy 2.3, ENTITY, API_SPEC, Usecase) |
+| **Trạng thái** | 5 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
 |---|---|---:|---:|---|---|---|
-| L00 Bổ sung luật | Tài liệu | 5 | 0 | | | Chưa làm |
+| L00 Bổ sung luật | Tài liệu | 5 | 5 | Claude | `docs/ledger-policy-additions` | Xong |
 | L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 0 | | | Chưa làm |
 | L02 Tự khớp lại | API, UI, test | 7 | 0 | | | Chưa làm |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 0 | | | Chưa làm |
@@ -22,21 +22,21 @@
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **0** | | | |
+| **Tổng** | | **70** | **5** | | | |
 
 ## Quyết định
 
 | # | Vấn đề | Đề xuất | Kết quả chốt / ngày |
 |---|---|---|---|
-| S1 | Phong tỏa khi đang hoàn | Chặn 409, vẫn ghi sổ nếu tiền đã ra | |
-| S2 | Trạng thái đơn thất lạc | `CANCELLED`, lý do `CARRIER_LOST` | |
-| S3 | Hãng báo mất | Nhân viên xác nhận rồi mới hoàn | |
-| S4 | Shop nhận tiền lúc nào | Ngay khi nhân viên xác nhận | |
-| S5 | Mất trên đường trả về shop | Coi là lỗi hãng | |
-| S6 | Khoản đòi hãng | Đúng số sàn đã ứng | |
-| S7 | Trả trùng, trả trễ | VNPay tự hoàn; VietQR chờ số tài khoản | |
-| S8 | Phí trong bảng kê COD | Chỉ là phí thu hộ | |
-| S9 | Quyền | `PROCESS_PAYOUT`, `HANDLE_DISPUTE` | |
+| S1 | Phong tỏa khi đang hoàn | Chặn 409, vẫn ghi sổ nếu tiền đã ra | Theo đề xuất (A + B) — 2026-12-23 |
+| S2 | Trạng thái đơn thất lạc | `CANCELLED`, lý do `CARRIER_LOST` | Theo đề xuất (A) — 2026-12-23 |
+| S3 | Hãng báo mất | Nhân viên xác nhận rồi mới hoàn | Theo đề xuất (B) — 2026-12-23 |
+| S4 | Shop nhận tiền lúc nào | Ngay khi nhân viên xác nhận | Theo đề xuất (A) — 2026-12-23 |
+| S5 | Mất trên đường trả về shop | Coi là lỗi hãng | Theo đề xuất (A) — 2026-12-23 |
+| S6 | Khoản đòi hãng | Đúng số sàn đã ứng | Theo đề xuất (A) — 2026-12-23 |
+| S7 | Trả trùng, trả trễ | VNPay tự hoàn; VietQR chờ số tài khoản | Theo đề xuất (A) — 2026-12-23 |
+| S8 | Phí trong bảng kê COD | Chỉ là phí thu hộ | Theo đề xuất (A) — 2026-12-23 |
+| S9 | Quyền | `PROCESS_PAYOUT`, `HANDLE_DISPUTE` | Theo đề xuất (A) — 2026-12-23 |
 
 ## Kiểm tra ban đầu
 
@@ -48,11 +48,11 @@
 
 ### L00. Bổ sung luật
 
-- [ ] L00.01 Chốt S1 đến S9
-- [ ] L00.02 Policy lên bản 2.3
-- [ ] L00.03 Sửa câu nói quá
-- [ ] L00.04 `ENTITY.md`, `GIAI_NGHIA_ENTITY.md`
-- [ ] L00.05 `API_SPEC.md`, `Usecase.md`
+- [x] L00.01 Chốt S1 đến S9
+- [x] L00.02 Policy lên bản 2.3
+- [x] L00.03 Sửa câu nói quá
+- [x] L00.04 `ENTITY.md`, `GIAI_NGHIA_ENTITY.md`
+- [x] L00.05 `API_SPEC.md`, `Usecase.md`
 
 ### L01. Hoàn tiền không hỏng khi phong tỏa
 
@@ -156,3 +156,4 @@
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-22 | Lập plan và progress | |
+| 2026-12-23 | L00: chốt S1–S9 theo đề xuất; policy 2.3 (9.3, 9.4, 10.6, K9–K11); ENTITY V42–V45; API_SPEC 11.19–11.22; Usecase | nhánh `docs/ledger-policy-additions` |
