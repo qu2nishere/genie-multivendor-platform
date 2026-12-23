@@ -170,7 +170,8 @@ public class CandidateLoader {
                 v.getMinOrderValue() == null ? 0 : v.getMinOrderValue().longValue(), v.getSponsorType(), v.getScope(),
                 s == null ? Set.of() : s.categoryIds(), s == null ? Set.of() : s.productIds(),
                 s == null ? Set.of() : s.excludedCategoryIds(), s == null ? Set.of() : s.excludedProductIds(), blocked,
-                saved, v.getPriority() == null ? 0 : v.getPriority());
+                saved, v.getPriority() == null ? 0 : v.getPriority(), s == null ? Set.of() : s.vendorIds(),
+                s == null ? Set.of() : s.excludedVendorIds());
     }
 
     /** Ngành → {ngành, mọi ngành cha} (CTE đệ quy một câu). */

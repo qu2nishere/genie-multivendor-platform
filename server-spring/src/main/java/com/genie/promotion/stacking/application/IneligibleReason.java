@@ -22,6 +22,8 @@ public enum IneligibleReason {
     NOT_IN_WALLET,
     /** Voucher shop không thuộc shop của nhóm hàng. */
     SHOP_MISMATCH,
+    /** Mã freeship sàn chỉ áp cho một số shop, các shop trong đơn không thuộc phạm vi. */
+    SHOP_NOT_IN_SCOPE,
     /** Mã freeship nhưng các đơn đã được miễn phí vận chuyển. */
     NO_SHIPPING_FEE,
     /** Mã freeship nhưng mọi shop hợp lệ đều đã tự miễn phí ship (policy 5.3 bước 3) — không mất lượt. */
@@ -42,6 +44,7 @@ public enum IneligibleReason {
             case BUDGET_EXHAUSTED -> "Mã đã hết ngân sách khuyến mãi.";
             case NOT_IN_WALLET -> "Mã quà đổi Điểm — chỉ dùng được khi có trong Kho Voucher của bạn.";
             case SHOP_MISMATCH -> "Mã không thuộc shop này.";
+            case SHOP_NOT_IN_SCOPE -> "Mã không áp dụng cho shop trong đơn này.";
             case NO_SHIPPING_FEE -> "Đơn đã được miễn phí vận chuyển.";
             case SHOP_ALREADY_FREESHIP -> "Shop đã miễn phí vận chuyển cho đơn này.";
             case STACKING_LIMIT -> "Đơn đã đạt mức giảm giá tối đa.";

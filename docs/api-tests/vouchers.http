@@ -135,6 +135,24 @@ Content-Type: application/json
 { "title": "Freeship không trần", "code": "GENIESHIPX", "discount_type": "FREESHIP", "min_order_value": 100000,
   "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00" }
 
+### 17c. ĐÚNG — freeship sàn chỉ cho một số shop (vendor_ids = shop_id; tìm shop: GET /admin/shops?q=) → 201, vendor_refs có tên shop
+POST {{base}}/admin/vouchers
+Authorization: Bearer {{fo}}
+Content-Type: application/json
+
+{ "title": "Freeship chọn shop", "code": "SHIPTECH", "discount_type": "FREESHIP", "max_discount": 30000, "min_order_value": 100000,
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00",
+  "vendor_scope": "SELECTED", "vendor_ids": [1] }
+
+### 17d. SAI — chọn "một số shop" nhưng không chọn shop nào → 422 (errors[0].field = vendor_ids)
+POST {{base}}/admin/vouchers
+Authorization: Bearer {{fo}}
+Content-Type: application/json
+
+{ "title": "Freeship thiếu shop", "code": "SHIPNONE", "discount_type": "FREESHIP", "max_discount": 30000, "min_order_value": 0,
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00",
+  "vendor_scope": "SELECTED", "vendor_ids": [] }
+
 ### 18. ĐÚNG — sửa (đổi tên) → 200, nhật ký VOUCHER_UPDATED kèm details.changes
 PUT {{base}}/admin/vouchers/{{pv}}
 Authorization: Bearer {{fo}}

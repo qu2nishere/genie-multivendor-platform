@@ -149,7 +149,7 @@ public final class StackingEngine {
                 in.shops().stream().filter(ShopIn::freeByShop).forEach(s -> selfFree.add(s.vendorUserId()));
                 List<Line> payable = in.lines().stream().filter(l -> !selfFree.contains(l.vendorUserId())).toList();
                 VoucherEligibility.Check chk = VoucherEligibility.check(c, payable, before);
-                if (chk.reason() == IneligibleReason.NO_MATCHING_ITEMS
+                if (!chk.ok() && c.blocked() == null && chk.matching().isEmpty()
                         && in.lines().stream().anyMatch(l -> VoucherEligibility.inScope(c, l))) {
                     dropped.add(new Dropped(c.id(), c.code(), IneligibleReason.SHOP_ALREADY_FREESHIP, 0));
                 } else if (!chk.ok()) {

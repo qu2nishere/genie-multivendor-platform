@@ -3,6 +3,7 @@
 // email người nhận không tồn tại).
 import { api, getPage, request } from '@/shared/api/http';
 import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import { SEED_SHOPS } from '@/shared/api/mock/seed';
 import { isMocked } from '@/shared/config/env';
 import type { Page } from '@/shared/api/types';
 import { isoDateVN as todayVN } from '@/shared/lib/format';
@@ -148,7 +149,10 @@ export async function savePlatformVoucher(
       funded_by: body.funded_by,
       status: prev?.status === 'DISABLED' ? 'DISABLED' : status,
       discount_used: prev?.discount_used ?? 0,
-      input: body,
+      input: {
+        ...body,
+        vendor_refs: [...v.vendors, ...v.excludedVendors],
+      },
     } satisfies (typeof rows)[number];
     vouchersStore.set(prev ? rows.map((x) => (x.id === id ? row : x)) : [row, ...rows]);
     return toVoucher(row);
@@ -158,6 +162,19 @@ export async function savePlatformVoucher(
       ? await api.put<PlatformVoucherDto>(`/admin/vouchers/${id}`, body)
       : await api.post<PlatformVoucherDto>('/admin/vouchers', body),
   );
+}
+
+/** `GET /admin/shops` — ô chọn shop cho phạm vi voucher freeship (shop đã xác minh). */
+export async function searchShops(q: string): Promise<{ id: number; name: string }[]> {
+  if (ADMIN_VOUCHERS_MOCKED) {
+    await mockDelay(120);
+    const key = q.toLowerCase();
+    return SEED_SHOPS.filter((s) => s.name.toLowerCase().includes(key)).map((s) => ({
+      id: s.id,
+      name: s.name,
+    }));
+  }
+  return api.get<{ id: number; name: string }[]>('/admin/shops', { query: { q, limit: 20 } });
 }
 
 /** Tắt (đang chạy) / Huỷ lịch (sắp diễn ra). */

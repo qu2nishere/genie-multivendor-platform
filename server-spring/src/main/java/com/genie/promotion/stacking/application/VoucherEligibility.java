@@ -28,9 +28,18 @@ public final class VoucherEligibility {
         }
     }
 
+    /** Shop của dòng có thuộc phạm vi shop của voucher sàn; vừa được chọn vừa bị loại → bị loại (policy 5.3 bước 2). */
+    static boolean vendorInScope(Candidate c, Line l) {
+        return !c.excludedVendorIds().contains(l.vendorUserId())
+                && (c.vendorIds().isEmpty() || c.vendorIds().contains(l.vendorUserId()));
+    }
+
     /** Dòng có thuộc phạm vi của voucher (shop, ngành / sản phẩm, loại trừ). */
     public static boolean inScope(Candidate c, Line l) {
         if (c.tier() == Tier.SHOP && (c.vendorUserId() == null || c.vendorUserId() != l.vendorUserId())) {
+            return false;
+        }
+        if (!vendorInScope(c, l)) {
             return false;
         }
         if (c.excludedProductIds().contains(l.productId())) {
@@ -69,8 +78,9 @@ public final class VoucherEligibility {
             }
         }
         if (matching.isEmpty()) {
+            boolean shopOut = !lines.isEmpty() && lines.stream().noneMatch(l -> vendorInScope(c, l));
             return new Check(c.tier() == Tier.SHOP && !shopPresent ? IneligibleReason.SHOP_MISMATCH
-                    : IneligibleReason.NO_MATCHING_ITEMS, 0, List.of(), 0);
+                    : shopOut ? IneligibleReason.SHOP_NOT_IN_SCOPE : IneligibleReason.NO_MATCHING_ITEMS, 0, List.of(), 0);
         }
         if (base < c.minOrder()) {
             return new Check(IneligibleReason.MIN_ORDER_NOT_MET, c.minOrder() - base, matching, base);

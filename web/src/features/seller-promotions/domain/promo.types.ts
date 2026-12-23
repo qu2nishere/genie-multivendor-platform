@@ -4,6 +4,13 @@ export type DiscountType = 'PERCENTAGE' | 'FIXED' | 'FREESHIP';
 export type VoucherStatus = 'ACTIVE' | 'SCHEDULED' | 'ENDED' | 'DISABLED';
 export type VoucherScope = 'ALL' | 'CATEGORY' | 'PRODUCT';
 
+/** Phạm vi shop của voucher freeship sàn (API 11.14 `vendor_scope`). */
+export type VendorScope = 'ALL' | 'SELECTED' | 'EXCLUDED';
+export interface ShopRef {
+  id: number;
+  name: string;
+}
+
 export interface ShopVoucher {
   id: number;
   code: string;

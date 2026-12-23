@@ -47,6 +47,9 @@ describe('voucherSchema', () => {
     categoryIds: [],
     productIds: [],
     excludedCategoryIds: [],
+    vendorScope: 'ALL' as const,
+    vendors: [],
+    excludedVendors: [],
     title: '',
   };
   const msgs = (v: object) => {
@@ -83,6 +86,9 @@ describe('voucherSchemaFor platform (voucher sàn G12.33)', () => {
     categoryIds: [],
     productIds: [],
     excludedCategoryIds: [1],
+    vendorScope: 'ALL' as const,
+    vendors: [],
+    excludedVendors: [],
     title: 'Siêu Sale Giữa Tháng',
   };
   const schema = voucherSchemaFor('platform', { isNew: true, today: '2026-06-10' });
@@ -101,6 +107,16 @@ describe('voucherSchemaFor platform (voucher sàn G12.33)', () => {
     expect(msgs({ ...ship, maxDiscount: 999 })).toEqual(['seller-promotions.form.err.ship_cap']);
     expect(msgs({ ...ship, maxDiscount: 30000 })).toEqual([]);
     expect(msgs({ validFrom: '2026-06-01' })).toEqual(['seller-promotions.form.err.past']);
+  });
+  it('freeship chọn / loại trừ shop phải có ít nhất một shop; loại giảm khác bỏ qua phạm vi shop', () => {
+    const ship = { discountType: 'FREESHIP', discountValue: null, maxDiscount: 30000 };
+    const one = [{ id: 5, name: 'TechZone' }];
+    const need = ['seller-promotions.form.err.vendors'];
+    expect(msgs({ ...ship, vendorScope: 'SELECTED' })).toEqual(need);
+    expect(msgs({ ...ship, vendorScope: 'EXCLUDED', vendors: one })).toEqual(need);
+    expect(msgs({ ...ship, vendorScope: 'SELECTED', vendors: one })).toEqual([]);
+    expect(msgs({ ...ship, vendorScope: 'EXCLUDED', excludedVendors: one })).toEqual([]);
+    expect(msgs({ vendorScope: 'SELECTED' })).toEqual([]);
   });
   it('sửa voucher cũ được giữ ngày bắt đầu đã qua', () => {
     const edit = voucherSchemaFor('platform', { isNew: false, today: '2026-06-20' });

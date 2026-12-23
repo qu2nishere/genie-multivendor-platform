@@ -25,7 +25,7 @@ public final class ProductSearchSqlBuilder {
 
     /**
      * Sản phẩm thuộc phạm vi của ít nhất một voucher {@code FREESHIP} của sàn đang chạy (khớp quy tắc hiệu lực,
-     * lượt dùng, ngân sách, phạm vi ALL / PRODUCT / CATEGORY gồm ngành cha và danh sách loại trừ).
+     * lượt dùng, ngân sách, phạm vi shop, phạm vi ALL / PRODUCT / CATEGORY gồm ngành cha và danh sách loại trừ).
      * Yêu cầu bảng {@code products} mang bí danh {@code p} và tham số {@code :now}.
      */
     public static final String PLATFORM_FREESHIP_EXISTS = """
@@ -35,6 +35,11 @@ public final class ProductSearchSqlBuilder {
                    AND v.valid_from <= :now AND v.valid_to > :now
                    AND v.used_count < v.usage_limit
                    AND (v.budget IS NULL OR v.total_discount_used < v.budget)
+                   AND NOT EXISTS (SELECT 1 FROM voucher_excluded_vendors vev
+                                    WHERE vev.voucher_id = v.id AND vev.vendor_id = p.vendor_id)
+                   AND (NOT EXISTS (SELECT 1 FROM voucher_vendors vv WHERE vv.voucher_id = v.id)
+                        OR EXISTS (SELECT 1 FROM voucher_vendors vv
+                                    WHERE vv.voucher_id = v.id AND vv.vendor_id = p.vendor_id))
                    AND NOT EXISTS (SELECT 1 FROM voucher_excluded_products vep
                                     WHERE vep.voucher_id = v.id AND vep.product_id = p.id)
                    AND NOT EXISTS (

@@ -80,6 +80,21 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
                 .andExpect(jsonPath("$.data.warnings.length()").value(0));
     }
 
+    /** Giỏ trộn: freeship sàn chỉ cho shop A → phí ship shop B giữ nguyên, tiền hàng shop B không tính vào đơn tối thiểu. */
+    @Test
+    void freeshipVoucherLimitedToOneShop() throws Exception {
+        Cart c = cart();
+        long shipV = freeship(50_000L);
+        jdbc.update("INSERT INTO voucher_vendors (voucher_id, vendor_id, created_at) VALUES (?, ?, now())", shipV, c.vendorA());
+        previewBody(c.user(), body(c, vouchers(null, shipV, null, null), false, "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.summary.freeship_discount").value(15_000))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].freeship_discount".formatted(c.shopB())).value(0));
+        jdbc.update("UPDATE voucher_vendors SET vendor_id = ? WHERE voucher_id = ?", data.shop(), shipV);
+        previewBody(c.user(), body(c, vouchers(null, shipV, null, null), false, ""))
+                .andExpect(jsonPath("$.data.warnings[0].reason").value("SHOP_NOT_IN_SCOPE"))
+                .andExpect(jsonPath("$.data.summary.freeship_discount").value(0));
+    }
+
     @Test
     void autoModePicksTheBestShopVoucher() throws Exception {
         Cart c = cart();

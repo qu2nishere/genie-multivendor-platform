@@ -8,6 +8,9 @@ import { CODE_RE } from './promo.rules';
 
 const n = z.number().int().nonnegative().nullable();
 
+const shop = z.object({ id: z.number(), name: z.string() });
+export const MAX_VENDORS = 200;
+
 const fields = z.object({
   code: z.string().regex(CODE_RE, 'seller-promotions.form.err.code'),
   discountType: z.enum(['PERCENTAGE', 'FIXED', 'FREESHIP']),
@@ -27,6 +30,10 @@ const fields = z.object({
   categoryIds: z.array(z.number()),
   productIds: z.array(z.number()),
   excludedCategoryIds: z.array(z.number()),
+  // Phạm vi shop: chỉ voucher freeship của sàn (policy 5.3)
+  vendorScope: z.enum(['ALL', 'SELECTED', 'EXCLUDED']),
+  vendors: z.array(shop).max(MAX_VENDORS, 'seller-promotions.form.err.vendors_max'),
+  excludedVendors: z.array(shop).max(MAX_VENDORS, 'seller-promotions.form.err.vendors_max'),
   // Chỉ voucher sàn dùng (form shop điền sẵn '' và bỏ qua khi gửi)
   title: z.string().trim().max(100, 'seller-promotions.form.err.title_long'),
 });
@@ -76,6 +83,10 @@ export function voucherSchemaFor(mode: VoucherFormMode, opts: { isNew: boolean; 
     if (v.scope === 'PRODUCT') add('scope', 'seller-promotions.form.err.scope_platform');
     if (v.discountType === 'FREESHIP' && (v.maxDiscount ?? 0) < 1000)
       add('maxDiscount', 'seller-promotions.form.err.ship_cap');
+    if (v.discountType === 'FREESHIP' && v.vendorScope === 'SELECTED' && !v.vendors.length)
+      add('vendors', 'seller-promotions.form.err.vendors');
+    if (v.discountType === 'FREESHIP' && v.vendorScope === 'EXCLUDED' && !v.excludedVendors.length)
+      add('excludedVendors', 'seller-promotions.form.err.vendors');
     if (opts.isNew && v.validFrom && v.validFrom < opts.today)
       add('validFrom', 'seller-promotions.form.err.past');
   });

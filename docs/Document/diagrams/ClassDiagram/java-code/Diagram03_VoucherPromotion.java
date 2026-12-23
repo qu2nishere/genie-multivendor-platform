@@ -139,6 +139,14 @@ public class Voucher {
     @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
     private List<VoucherExcludedProduct> excludedProducts;    // Sản phẩm BỊ LOẠI TRỪ
 
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherVendor> vendors;                      // Shop ĐƯỢC áp dụng (chỉ voucher freeship sàn; rỗng = mọi shop)
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherExcludedVendor> excludedVendors;      // Shop BỊ LOẠI TRỪ (chỉ voucher freeship sàn)
+
     // ===== QUAN HỆ =====
 
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
@@ -383,7 +391,57 @@ public class VoucherExcludedProduct {
     }
 }
 
-// ============================== KHÓA CHÍNH GỘP @IdClass (4) ==============================
+// 4.4. VoucherVendor  —  Bảng: voucher_vendors
+@Entity
+@Table(name = "voucher_vendors")
+@IdClass(VoucherVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop ĐƯỢC áp dụng voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+// 4.4. VoucherExcludedVendor  —  Bảng: voucher_excluded_vendors
+@Entity
+@Table(name = "voucher_excluded_vendors")
+@IdClass(VoucherExcludedVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherExcludedVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop BỊ LOẠI TRỪ khỏi voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+// ============================== KHÓA CHÍNH GỘP @IdClass (6) ==============================
 
 /** Khóa chính gộp (@IdClass) của VoucherCategory — voucherId + categoryId (ENTITY.md 4.4) */
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
@@ -423,4 +481,24 @@ public class VoucherExcludedProductId implements Serializable {
 
     private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
     private Long productId;  // FK → products.id — phần 2 của khoá chính
+}
+
+/** Khóa chính gộp (@IdClass) của VoucherVendor — voucherId + vendorId (ENTITY.md 4.4) */
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
+public class VoucherVendorId implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
+    private Long vendorId;  // FK → users.id — phần 2 của khoá chính
+}
+
+/** Khóa chính gộp (@IdClass) của VoucherExcludedVendor — voucherId + vendorId (ENTITY.md 4.4) */
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
+public class VoucherExcludedVendorId implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
+    private Long vendorId;  // FK → users.id — phần 2 của khoá chính
 }

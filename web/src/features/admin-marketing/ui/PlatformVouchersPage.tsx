@@ -23,6 +23,7 @@ import {
 } from '@/shared/ui';
 import { Kpi } from '@/shared/ui/dash';
 import {
+  searchShops,
   useDeletePlatformVoucher,
   useDisablePlatformVoucher,
   usePlatformVoucher,
@@ -68,6 +69,9 @@ const toValues = (v: PlatformVoucherInput): VoucherValues => ({
   scope: v.scope,
   categoryIds: v.categoryIds,
   excludedCategoryIds: v.excludedCategoryIds,
+  vendorScope: v.vendorScope,
+  vendors: v.vendors,
+  excludedVendors: v.excludedVendors,
   title: v.title,
 });
 
@@ -91,6 +95,9 @@ const toInput = (v: VoucherValues): PlatformVoucherInput => ({
   scope: v.scope === 'CATEGORY' ? 'CATEGORY' : 'ALL',
   categoryIds: v.categoryIds,
   excludedCategoryIds: v.excludedCategoryIds,
+  vendorScope: v.vendorScope,
+  vendors: v.vendors,
+  excludedVendors: v.excludedVendors,
 });
 
 interface FormTarget {
@@ -111,6 +118,7 @@ function VoucherForm({ target, onClose }: { target: FormTarget; onClose: () => v
       editing={editing}
       initial={target.duplicate ? { ...base, code: '' } : base}
       categories={cats.data?.map((c) => ({ id: c.id, name: c.name }))}
+      searchShops={searchShops}
       saving={save.isPending}
       lockedFields={editing ? (q.data?.lockedFields ?? []) : []}
       onSave={(v) =>

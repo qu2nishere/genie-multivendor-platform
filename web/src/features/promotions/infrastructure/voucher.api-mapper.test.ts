@@ -75,6 +75,16 @@ describe('voucher api mapper', () => {
     });
   });
 
+  it('freeship sàn chỉ áp dụng hoặc loại trừ một số shop', () => {
+    const label = (over: Partial<ApiVoucherDto>) => fromApiVoucher(dto(over)).scopeLabel;
+    expect(label({ included_shops: ['TechZone', 'Mộc'] })).toBe('Chỉ áp dụng tại TechZone, Mộc');
+    expect(label({ included_shops: ['A', 'B', 'C', 'D', 'E'] })).toBe(
+      'Chỉ áp dụng tại A, B, C và 2 shop khác',
+    );
+    expect(label({ excluded_shops: ['TechZone'] })).toBe('Toàn sàn, trừ TechZone');
+    expect(label({ included_shops: [], excluded_shops: [] })).toBe('Toàn sàn');
+  });
+
   it('freeship (kể cả voucher shop freeship) gom vào nhóm Freeship', () => {
     expect(kindOf({ type: 'SHOP', discount_type: 'FREESHIP' })).toBe('freeship');
     expect(kindOf({ type: 'FREESHIP', discount_type: 'FREESHIP' })).toBe('freeship');

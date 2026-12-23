@@ -2816,12 +2816,15 @@ UC-PRO-02 · `MANAGE_VOUCHER` · **Màn hình:** 5 chỉ số (Đang chạy, Lư
   "scope": "ALL",
   "category_ids": [],
   "excluded_category_ids": [1],
-  "funded_by": "CO_SPONSOR",
-  "platform_share_percent": 50
+  "vendor_scope": "ALL",
+  "vendor_ids": [],
+  "excluded_vendor_ids": [],
+  "funded_by": "PLATFORM"
 }
 ```
 - `title` bắt buộc 5–100 ký tự. `discount_type = FREESHIP` → voucher `type = FREESHIP` (`max_discount` = trần hỗ trợ phí ship); còn lại `type = PLATFORM`. Giới hạn giá trị như 10.7.
-- `scope` ∈ `ALL, CATEGORY` (+ `excluded_product_ids`). `funded_by` ∈ `PLATFORM, CO_SPONSOR`; `platform_share_percent` 1–99 bắt buộc khi `CO_SPONSOR` (phần còn lại do shop có sản phẩm trong đơn chịu — chia khi áp voucher), bỏ khi `PLATFORM`.
+- `scope` ∈ `ALL, CATEGORY` (+ `excluded_product_ids`). `funded_by` chỉ nhận `PLATFORM`: sàn chịu 100% voucher sàn và freeship. `CO_SPONSOR` / `platform_share_percent` chỉ còn khi đọc voucher cũ.
+- `vendor_scope` ∈ `ALL` (mặc định), `SELECTED` (kèm `vendor_ids`), `EXCLUDED` (kèm `excluded_vendor_ids`) — **chỉ** với `discount_type = FREESHIP`; loại khác gửi `SELECTED / EXCLUDED` → `422`. Danh sách là `shop_id`, 1–200 shop đang hoạt động; một shop không được nằm ở cả hai danh sách. Khi đọc có thêm `vendor_refs: [{ id, name }]`. Voucher đang chạy thì khóa phạm vi shop. Ô tìm shop dùng `GET /admin/shops?q&limit`.
 - `budget` hết → voucher tự tắt (trạng thái `ENDED`).
 - `valid_from` không ở quá khứ khi tạo mới; `valid_to > valid_from`. `409 GNE-VCH-4092` trùng mã. Luật sửa khi đang chạy như 10.7 (thêm được đổi `title`). Mỗi thao tác ghi nhật ký `VOUCHER_CREATED / UPDATED / DISABLED / DELETED`.
 

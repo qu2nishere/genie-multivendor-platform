@@ -18,6 +18,8 @@ import java.util.List;
  *                            tên shop — nạp theo lô qua {@link VoucherViews} (không còn trả {@code users.id})
  * @param includedCategories  tên ngành áp dụng ({@code scope = CATEGORY})
  * @param excludedCategories  tên ngành loại trừ
+ * @param includedShops       tên shop áp dụng (voucher freeship sàn chỉ cho một số shop); rỗng = mọi shop
+ * @param excludedShops       tên shop loại trừ
  * @param state               {@code AVAILABLE, UPCOMING, USED, EXPIRED} — suy từ {@link Voucher#status}
  * @param usedOrderCode       mã đơn lần dùng gần nhất khi {@code state = USED}
  */
@@ -25,7 +27,8 @@ public record VoucherView(long id, String code, String title, VoucherType type, 
                           Number discountValue, Long maxDiscount, long minOrderValue, ShopRef shop, VoucherScope scope,
                           List<String> includedCategories, List<String> excludedCategories, OffsetDateTime validFrom,
                           OffsetDateTime validTo, String state, Usage usage, FundingParty fundedBy, String description,
-                          Boolean isSaved, String usedOrderCode) {
+                          Boolean isSaved, String usedOrderCode, List<String> includedShops,
+                          List<String> excludedShops) {
 
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -42,11 +45,12 @@ public record VoucherView(long id, String code, String title, VoucherType type, 
      * @param saved  có trong Kho Voucher của người xem ({@code null} khi không có ngữ cảnh người dùng)
      */
     public static VoucherView of(Voucher v, OffsetDateTime now, boolean usedUp, Boolean saved) {
-        return of(v, now, usedUp, saved, null, List.of(), List.of(), null);
+        return of(v, now, usedUp, saved, null, List.of(), List.of(), null, List.of(), List.of());
     }
 
     public static VoucherView of(Voucher v, OffsetDateTime now, boolean usedUp, Boolean saved, ShopRef shop,
-                                 List<String> included, List<String> excluded, String usedOrderCode) {
+                                 List<String> included, List<String> excluded, String usedOrderCode,
+                                 List<String> includedShops, List<String> excludedShops) {
         String state = usedUp ? "USED" : switch (v.status(now)) {
             case ACTIVE -> "AVAILABLE";
             case SCHEDULED -> "UPCOMING";
@@ -59,7 +63,8 @@ public record VoucherView(long id, String code, String title, VoucherType type, 
                 v.getValidFrom().atZoneSameInstant(VN).toOffsetDateTime(),
                 v.getValidTo().atZoneSameInstant(VN).toOffsetDateTime(), state,
                 new Usage(v.getUsedCount() == null ? 0 : v.getUsedCount(), v.getUsageLimit()), v.getSponsorType(),
-                v.getNotificationBody(), saved, usedUp ? usedOrderCode : null);
+                v.getNotificationBody(), saved, usedUp ? usedOrderCode : null, includedShops,
+                excludedShops);
     }
 
     /** 10.00 → 10 (số nguyên); 7.50 → 7.5. */

@@ -35,13 +35,25 @@ public final class StackingModel {
     public record Candidate(long id, String code, Tier tier, Long vendorUserId, DiscountType discountType, long value,
                             Long maxCap, long minOrder, FundingParty fundedBy, VoucherScope scope,
                             Set<Long> categoryIds, Set<Long> productIds, Set<Long> excludedCategoryIds,
-                            Set<Long> excludedProductIds, IneligibleReason blocked, boolean saved, int priority) {
+                            Set<Long> excludedProductIds, IneligibleReason blocked, boolean saved, int priority,
+                            Set<Long> vendorIds, Set<Long> excludedVendorIds) {
 
         public Candidate {
             categoryIds = categoryIds == null ? Set.of() : Set.copyOf(categoryIds);
             productIds = productIds == null ? Set.of() : Set.copyOf(productIds);
             excludedCategoryIds = excludedCategoryIds == null ? Set.of() : Set.copyOf(excludedCategoryIds);
             excludedProductIds = excludedProductIds == null ? Set.of() : Set.copyOf(excludedProductIds);
+            vendorIds = vendorIds == null ? Set.of() : Set.copyOf(vendorIds);
+            excludedVendorIds = excludedVendorIds == null ? Set.of() : Set.copyOf(excludedVendorIds);
+        }
+
+        /** Voucher không giới hạn shop. */
+        public Candidate(long id, String code, Tier tier, Long vendorUserId, DiscountType discountType, long value,
+                         Long maxCap, long minOrder, FundingParty fundedBy, VoucherScope scope, Set<Long> categoryIds,
+                         Set<Long> productIds, Set<Long> excludedCategoryIds, Set<Long> excludedProductIds,
+                         IneligibleReason blocked, boolean saved, int priority) {
+            this(id, code, tier, vendorUserId, discountType, value, maxCap, minOrder, fundedBy, scope, categoryIds,
+                    productIds, excludedCategoryIds, excludedProductIds, blocked, saved, priority, Set.of(), Set.of());
         }
 
         /** Voucher (shop hoặc sàn) giảm phí vận chuyển. */

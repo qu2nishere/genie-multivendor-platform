@@ -45,6 +45,10 @@ export interface PlatformVoucherInput {
   scope: 'ALL' | 'CATEGORY';
   categoryIds: number[];
   excludedCategoryIds: number[];
+  /** Phạm vi shop — chỉ dùng cho FREESHIP. */
+  vendorScope: 'ALL' | 'SELECTED' | 'EXCLUDED';
+  vendors: { id: number; name: string }[];
+  excludedVendors: { id: number; name: string }[];
   /** Trường server khóa theo trạng thái (snake_case, API 11.14 `locked_fields`) — chỉ khi đọc chi tiết. */
   lockedFields?: string[];
   /** Mốc ISO gốc (chỉ khi sửa) — giữ nguyên giờ nếu ngày không đổi. */

@@ -47,6 +47,22 @@ public class VoucherReadModel {
         return out;
     }
 
+    /** Chủ shop + đang hiển thị được không ({@code VERIFIED} + chủ {@code ACTIVE}). */
+    public record ShopOwner(long vendorUserId, boolean visible) {
+    }
+
+    /** {@code shop_id → chủ shop} cho phạm vi shop của voucher sàn; id không tồn tại thì không có khóa. */
+    public Map<Long, ShopOwner> shopOwners(Collection<Long> shopIds) {
+        Map<Long, ShopOwner> out = new HashMap<>();
+        if (shopIds.isEmpty()) return out;
+        jdbc.query("""
+                SELECT vp.id, vp.user_id, (vp.kyc_status = 'VERIFIED' AND u.status = 'ACTIVE') AS visible
+                FROM vendor_profiles vp JOIN users u ON u.id = vp.user_id WHERE vp.id IN (:ids)""",
+                new MapSqlParameterSource("ids", shopIds),
+                rs -> { out.put(rs.getLong("id"), new ShopOwner(rs.getLong("user_id"), rs.getBoolean("visible"))); });
+        return out;
+    }
+
     /** Chủ shop của {@code shop_id} nếu shop đang hiển thị được: {@code VERIFIED} + chủ {@code ACTIVE}. */
     public Optional<Long> visibleShopOwner(long shopId) {
         List<Long> r = jdbc.queryForList("""
