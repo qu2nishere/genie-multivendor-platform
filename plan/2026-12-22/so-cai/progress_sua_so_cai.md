@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L06: V45 ledger_settlements + items, CARRIER_LOSS_EXPENSE, SETTLEMENT |
-| **Trạng thái** | 52 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L07 (trừ kiểm tay 9 theme / 360 px): trang Tất toán với 4 ô số dư, lịch sử, hộp lập phiếu 3 loại có xem trước bút toán |
+| **Trạng thái** | 56 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -19,10 +19,10 @@
 | L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 6 | Claude | `feature/lost-parcel-screens` | Xong một phần |
 | L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 7 | Claude | `feature/duplicate-payment-refunds` | Xong |
 | L06 Tất toán, backend | DB, API, test | 8 | 8 | Claude | `feature/ledger-settlements` | Xong |
-| L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
+| L07 Tất toán, giao diện | UI, test | 5 | 4 | Claude | `feature/settlement-screens` | Xong một phần |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **52** | | | |
+| **Tổng** | | **70** | **56** | | | |
 
 ## Quyết định
 
@@ -123,11 +123,11 @@
 
 ### L07. Tất toán, giao diện
 
-- [ ] L07.01 Trang "Tất toán"
-- [ ] L07.02 Hộp tạo phiếu
-- [ ] L07.03 Chi tiết khoản đòi hãng
-- [ ] L07.04 `LedgerPage`
-- [ ] L07.05 Mock, i18n, kiểm thử
+- [x] L07.01 Trang "Tất toán"
+- [x] L07.02 Hộp tạo phiếu
+- [x] L07.03 Chi tiết khoản đòi hãng
+- [x] L07.04 `LedgerPage`
+- [~] L07.05 Mock, i18n, kiểm thử
 
 ### L08. Đối soát hằng đêm và lỗi nhỏ
 
@@ -150,6 +150,7 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L07.05 | Mock, i18n vi / en, trạng thái tải / rỗng, test web đã có; chưa tự kiểm bằng mắt 9 theme và khổ 360 px — làm ở L09.03. |
 | 2026-12-23 | L06.06 | Thêm mã GNE-PAY-4097 cho phiếu tất toán sai bước (hủy phiếu đã ghi sổ). |
 | 2026-12-23 | L05.01 | Bỏ cột bank_transaction_id trong thiết kế ban đầu: giao dịch VietQR trả trùng cũng là một payment_transactions nên chỉ cần source_payment_transaction_id (ENTITY đã sửa). |
 | 2026-12-23 | L04.08 | Đã có script scripts/webhooks/carrier-journey.mjs, LostReturnIT, test web; chưa viết kịch bản Playwright — làm cùng L09.03 khi thử trên trình duyệt. |
@@ -172,3 +173,4 @@
 | 2026-12-23 | Xong L04 (trừ email shop, Playwright): mất chiều về tính lỗi hãng, hạn chót không đóng yêu cầu, nhắc 24/48 giờ, trang Admin Hàng thất lạc và đòi hãng + badge, thông báo cho khách / shop trên đơn, script giả lập hành trình; LostReturnIT 3 ca | nhánh `feature/lost-parcel-screens` |
 | 2026-12-23 | Xong L05: V44 purpose cho payment_refunds, mở lệnh hoàn ngay khi trả trùng / trả trễ (VNPay tự hoàn, VietQR chờ tài khoản rồi khớp TRDP), lệnh dữ liệu cũ chờ nhân viên bấm, hoàn đơn thật chọn đúng giao dịch đã nạp ký quỹ; DuplicatePaymentRefundIT 3 ca | nhánh `feature/duplicate-payment-refunds` |
 | 2026-12-23 | Xong L06: V45 ledger_settlements + items, CARRIER_LOSS_EXPENSE, SETTLEMENT; tất toán VNPay chuyển về, trả hãng (phiếu PENDING, SePay TRST), hãng đền thiếu / đủ / dư, chấp nhận mất; bút toán tất toán order_id NULL; bộ lọc account cho sổ cái; SettlementIT 5 ca | nhánh `feature/ledger-settlements` |
+| 2026-12-23 | Xong L07 (trừ kiểm tay 9 theme / 360 px): trang Tất toán với 4 ô số dư, lịch sử, hộp lập phiếu 3 loại có xem trước bút toán; chấp nhận mất trong chi tiết khoản đòi; sổ cái lọc tài khoản, nhãn SETTLEMENT / CARRIER_LOSS_EXPENSE, mã STL bấm được | nhánh `feature/settlement-screens` |
