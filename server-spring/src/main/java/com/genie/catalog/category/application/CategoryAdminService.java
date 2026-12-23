@@ -4,6 +4,9 @@ package com.genie.catalog.category.application;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.genie.catalog.category.domain.Category;
 import com.genie.catalog.category.domain.CategoryRepository;
+import com.genie.common.audit.AuditAction;
+import com.genie.common.audit.AuditChanges;
+import com.genie.common.audit.AuditLogger;
 import com.genie.common.domain.Slugs;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
@@ -34,7 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>trường {@code commission_rate} cần thêm quyền {@code UPDATE_COMMISSION} khi giá trị thật sự đổi
  *       ({@code 403 GNE-SEC-4030}); đổi thì ghi {@code COMMISSION_UPDATED} (N3, N6).</li>
  * </ul>
- * Mọi thay đổi xóa cache cây / thuộc tính sau commit. Tạo / sửa / xóa ghi log ứng dụng (D15).
+ * Mọi thay đổi xóa cache cây / thuộc tính sau commit. Tạo / sửa / ẩn / hiện / xóa ghi nhật ký {@code CATEGORY_*} trong cùng
+ * transaction (plan 2026-12-23 rà soát F04); lưu mà không đổi gì thì không ghi.
  */
 @Service
 public class CategoryAdminService {
@@ -46,11 +50,14 @@ public class CategoryAdminService {
     private final CategoryRepository categories;
     private final CategoryCatalog catalog;
     private final CommissionService commissions;
+    private final AuditLogger audit;
 
-    public CategoryAdminService(CategoryRepository categories, CategoryCatalog catalog, CommissionService commissions) {
+    public CategoryAdminService(CategoryRepository categories, CategoryCatalog catalog, CommissionService commissions,
+                                AuditLogger audit) {
         this.categories = categories;
         this.catalog = catalog;
         this.commissions = commissions;
+        this.audit = audit;
     }
 
     /** Cây đầy đủ (kể cả ẩn) + {@code summary}. */
@@ -115,6 +122,7 @@ public class CategoryAdminService {
                 .requiresBusinessLicense(bool(body, "requires_business_license", false)).build();
         if (rate != null) c.changeCommissionRate(rate);
         Category saved = saveUnique(c, slug);
+        record(AuditAction.CATEGORY_CREATED, saved, snapshot(saved, idx), actorId, client);
         if (rate != null) commissions.record("CATEGORY", saved.getId(), null, rate, actorId, client);
         log.info("Danh mục #{} \"{}\" được tạo bởi #{}", saved.getId(), saved.getName(), actorId);
         catalog.evictAfterCommit();
@@ -157,6 +165,8 @@ public class CategoryAdminService {
         if (rateChanges && !canChangeCommission) throw new BusinessException(ErrorCode.FORBIDDEN);
         requireUnique(idx, id, slug, name, parentId);
 
+        Map<String, Object> old = snapshot(c, idx);
+        boolean wasActive = Boolean.TRUE.equals(c.getIsActive());
         c.rename(name, slug);
         if (!java.util.Objects.equals(parentId, c.getParentId())) {
             c.moveTo(parentId, categories.nextDisplayOrder(parentId));
@@ -173,6 +183,14 @@ public class CategoryAdminService {
             commissions.record("CATEGORY", id, before, rate, actorId, client);
         }
         saveUnique(c, slug);
+        Map<String, Object> changes = AuditChanges.diff(old, snapshot(c, idx));
+        if (!changes.isEmpty()) {
+            record(AuditAction.CATEGORY_UPDATED, c, Map.of("changes", changes), actorId, client);
+        }
+        boolean active = Boolean.TRUE.equals(c.getIsActive());
+        if (active != wasActive) {
+            record(active ? AuditAction.CATEGORY_ACTIVATED : AuditAction.CATEGORY_DEACTIVATED, c, Map.of(), actorId, client);
+        }
         List<String> fields = new ArrayList<>();
         body.fieldNames().forEachRemaining(fields::add);
         log.info("Danh mục #{} được sửa bởi #{}: {}", id, actorId, fields);
@@ -181,8 +199,9 @@ public class CategoryAdminService {
     }
 
     @Transactional
-    public void delete(long id, long actorId) {
+    public void delete(long id, long actorId, ClientInfo client) {
         Category c = categories.findByIdForUpdate(id).orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND));
+        Map<String, Object> old = snapshot(c, catalog.freshIndex());
         if (categories.existsByParentId(id)) throw notDeletable("HAS_CHILDREN");
         if (catalog.liveProductsInBranch(id) > 0) throw notDeletable("HAS_PRODUCTS");
         try {
@@ -191,8 +210,31 @@ public class CategoryAdminService {
         } catch (DataIntegrityViolationException e) {
             throw notDeletable("IN_USE");
         }
+        record(AuditAction.CATEGORY_DELETED, c, old, actorId, client);
         log.info("Danh mục #{} \"{}\" bị xóa bởi #{}", id, c.getName(), actorId);
         catalog.evictAfterCommit();
+    }
+
+    // ===== Nhật ký =====
+
+    /** Các trường ghi nhật ký; hoa hồng có dòng {@code COMMISSION_UPDATED} riêng, ẩn / hiện có mã riêng. */
+    private static Map<String, Object> snapshot(Category c, CategoryIndex idx) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", c.getName());
+        m.put("slug", c.getSlug());
+        m.put("parent", c.getParentId() == null ? null : idx.find(c.getParentId())
+                .map(p -> p.name() + " (#" + p.id() + ")").orElse("#" + c.getParentId()));
+        m.put("icon", c.getIcon());
+        m.put("description", c.getDescription());
+        m.put("requires_business_license", Boolean.TRUE.equals(c.getRequiresBusinessLicense()));
+        return m;
+    }
+
+    private void record(AuditAction action, Category c, Map<String, Object> extra, long actorId, ClientInfo client) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("target_label", c.getName());
+        details.putAll(extra);
+        audit.record(action, actorId, String.valueOf(c.getId()), details, client, true);
     }
 
     // ===== Kiểm tra =====

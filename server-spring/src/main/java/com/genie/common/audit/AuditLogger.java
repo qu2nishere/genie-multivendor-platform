@@ -79,7 +79,7 @@ public class AuditLogger {
         SystemLog entry = SystemLog.of(who.userId(), truncate(who.email(), 255), truncate(who.role(), 50), action,
                 truncate(referenceId, 100), toJson(details), client == null ? null : truncate(client.ip(), 45), success);
         if (client != null) {
-            entry.setUserAgent(truncate(client.userAgent(), 500));
+            entry.fromDevice(truncate(client.userAgent(), 500));
         }
         repository.save(entry);
     }

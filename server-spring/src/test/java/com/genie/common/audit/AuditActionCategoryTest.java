@@ -40,6 +40,13 @@ class AuditActionCategoryTest {
                 AuditAction.BANNER_DELETED)) {
             assertThat(banner.category()).as(banner.name()).isEqualTo(AuditCategory.CONFIG);
         }
+        // Cây danh mục và lệnh rút của shop — V46, plan 2026-12-23 rà soát F04
+        for (AuditAction a : AuditAction.values()) {
+            if (a.name().startsWith("CATEGORY_")) {
+                assertThat(a.category()).as(a.name()).isEqualTo(AuditCategory.CONFIG);
+            }
+        }
+        assertThat(AuditAction.WITHDRAWAL_REQUESTED.category()).isEqualTo(AuditCategory.FINANCE);
         // Thông báo sàn (UC-NOT-05) + voucher sàn (UC-PRO-02) — V27, plan 2026-11-26
         for (AuditAction config : List.of(AuditAction.PLATFORM_NOTIFICATION_PUBLISHED,
                 AuditAction.PLATFORM_NOTIFICATION_UPDATED, AuditAction.PLATFORM_NOTIFICATION_DELETED,

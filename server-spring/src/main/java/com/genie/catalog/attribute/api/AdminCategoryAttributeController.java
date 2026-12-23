@@ -7,6 +7,9 @@ import com.genie.catalog.attribute.application.CategoryAttributeService;
 import com.genie.common.api.ApiListResponse;
 import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
+import com.genie.common.security.AuthUser;
+import com.genie.common.security.ClientInfo;
+import com.genie.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -54,22 +57,26 @@ public class AdminCategoryAttributeController {
 
     @Operation(summary = "UC-CAT-15 — Thêm thuộc tính chuẩn cho ngành")
     @PostMapping
-    public ResponseEntity<ApiResponse<AttributeView>> create(@PathVariable long categoryId,
-                                                             @RequestBody AttributeCommand body) {
-        return responses.created(attributes.create(categoryId, body));
+    public ResponseEntity<ApiResponse<AttributeView>> create(@CurrentUser AuthUser me,
+                                                             @PathVariable long categoryId,
+                                                             @RequestBody AttributeCommand body, ClientInfo client) {
+        return responses.created(attributes.create(categoryId, body, me.id(), client));
     }
 
     @Operation(summary = "UC-CAT-15 — Sửa thuộc tính (không đổi mã / kiểu dữ liệu)")
     @PutMapping("/{code}")
-    public ResponseEntity<ApiResponse<AttributeView>> update(@PathVariable long categoryId, @PathVariable String code,
-                                                             @RequestBody AttributeCommand body) {
-        return responses.ok(attributes.update(categoryId, code, body));
+    public ResponseEntity<ApiResponse<AttributeView>> update(@CurrentUser AuthUser me,
+                                                             @PathVariable long categoryId, @PathVariable String code,
+                                                             @RequestBody AttributeCommand body, ClientInfo client) {
+        return responses.ok(attributes.update(categoryId, code, body, me.id(), client));
     }
 
     @Operation(summary = "UC-CAT-15 — Ngừng dùng / dùng lại thuộc tính")
     @PatchMapping("/{code}")
-    public ResponseEntity<ApiResponse<AttributeView>> setActive(@PathVariable long categoryId, @PathVariable String code,
-                                                                @Valid @RequestBody ActiveRequest body) {
-        return responses.ok(attributes.setActive(categoryId, code, body.isActive()));
+    public ResponseEntity<ApiResponse<AttributeView>> setActive(@CurrentUser AuthUser me,
+                                                                @PathVariable long categoryId, @PathVariable String code,
+                                                                @Valid @RequestBody ActiveRequest body,
+                                                                ClientInfo client) {
+        return responses.ok(attributes.setActive(categoryId, code, body.isActive(), me.id(), client));
     }
 }

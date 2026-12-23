@@ -9,6 +9,7 @@ import com.genie.common.api.PageResponse;
 import com.genie.common.error.InvalidRequestException;
 import com.genie.common.idempotency.IdempotencyStore;
 import com.genie.common.security.AuthUser;
+import com.genie.common.security.ClientInfo;
 import com.genie.common.security.CurrentUser;
 import com.genie.common.security.RateLimiter;
 import com.genie.payment.wallet.application.SellerWalletQuery;
@@ -130,7 +131,8 @@ public class SellerWalletController {
     public ResponseEntity<ApiResponse<WithdrawalCreated>> withdraw(@CurrentUser AuthUser me,
                                                                    @RequestHeader(value = "Idempotency-Key", required = false)
                                                                    String idempotencyKey,
-                                                                   @Valid @RequestBody WithdrawalRequestBody body) {
+                                                                   @Valid @RequestBody WithdrawalRequestBody body,
+                                                                   ClientInfo client) {
         if (body.amount() == null || body.amount() <= 0) {
             throw InvalidRequestException.of("amount", "POSITIVE", body.amount(), "Số tiền rút phải lớn hơn 0.");
         }
@@ -140,7 +142,7 @@ public class SellerWalletController {
                     .body(responses.created(withdrawals.createdView(me.id(), Long.parseLong(done.get()))).getBody());
         }
         try {
-            WithdrawalCreated created = withdrawals.request(me.id(), body.amount());
+            WithdrawalCreated created = withdrawals.request(me.id(), body.amount(), client);
             idempotency.complete(IDEM_SCOPE, me.id(), idempotencyKey, String.valueOf(created.id()));
             return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
                     .body(responses.created(created).getBody());

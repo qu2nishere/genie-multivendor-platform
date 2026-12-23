@@ -72,8 +72,8 @@ public class AdminCategoryController {
 
     @Operation(summary = "UC-CAT-14 — Xóa danh mục rỗng")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@CurrentUser AuthUser me, @PathVariable long id) {
-        categories.delete(id, me.id());
+    public ResponseEntity<Void> delete(@CurrentUser AuthUser me, @PathVariable long id, ClientInfo client) {
+        categories.delete(id, me.id(), client);
         return ResponseEntity.noContent().build();
     }
 

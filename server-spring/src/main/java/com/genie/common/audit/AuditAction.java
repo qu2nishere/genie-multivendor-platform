@@ -38,7 +38,10 @@ public enum AuditAction {                                                       
     // ===== Hàng thất lạc — nhân viên xác nhận / bỏ qua (policy 10.6 — plan sửa sổ cái L03, V43) =====
     PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,
     // ===== Tất toán sổ cái (policy 9.4 — plan sửa sổ cái L06, V45) =====
-    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF;
+    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF,
+    // ===== Cây danh mục (UC-CAT-14, 15, 17) và shop gửi lệnh rút (UC-ADM-04) — plan 2026-12-23 rà soát F04, V46 =====
+    CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED,
+    CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED, WITHDRAWAL_REQUESTED;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -52,7 +55,7 @@ public enum AuditAction {                                                       
                  KYC_DOCUMENT_VIEWED -> AuditCategory.KYC;
             case COD_RECONCILED, REFUND_SWITCHED_TO_TRANSFER, ESCROW_REFUNDED_WHILE_FROZEN,
                  PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED, SETTLEMENT_POSTED, SETTLEMENT_CANCELLED,
-                 CARRIER_CLAIM_WRITTEN_OFF,
+                 CARRIER_CLAIM_WRITTEN_OFF, WITHDRAWAL_REQUESTED,
                  ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;
@@ -63,7 +66,9 @@ public enum AuditAction {                                                       
                  BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED,
                  PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED,
                  VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED, FLASH_SALE_CREATED,
-                 FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED ->
+                 FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED, CATEGORY_CREATED, CATEGORY_UPDATED,
+                 CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, CATEGORY_ATTRIBUTE_CHANGED,
+                 CATEGORY_PROPOSAL_REVIEWED ->
                     AuditCategory.CONFIG;
         };
     }

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_loi_ra_soat.md](./plan_sua_loi_ra_soat.md) |
-| **Cập nhật gần nhất** | 2026-12-23: F03 xong: ô chọn ngành dạng cây cho voucher shop và sàn, loại trừ nhiều ngành, câu xác nhận phạm vi, đã xem ở 9 theme và khổ 360 px. Sửa kèm: Tab tới ô tick bị khuất thì danh sách cuộn theo; hai mục nav Admin thiếu tên |
-| **Trạng thái** | 23 / 49 task |
+| **Cập nhật gần nhất** | 2026-12-23: F04 xong: V46 (8 mã nhật ký, trigger chỉ ghi thêm), nhật ký danh mục / thuộc tính / đề xuất / lệnh rút; bổ sung kèm 15 nhãn hành động cũ còn thiếu trên màn Nhật ký, có test đối chiếu enum |
+| **Trạng thái** | 31 / 49 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc PR.
 
@@ -16,12 +16,12 @@
 | F01 Bật cờ và phép kiểm cờ | 6 | 6 | Claude | `bugfix/enable-ledger-api-flags` | Xong |
 | F02 Luật voucher theo ngành | 6 | 6 | Claude | `bugfix/voucher-category-rules` | Xong |
 | F03 Ô chọn ngành dạng cây | 7 | 7 | Claude | `feature/voucher-category-picker` | Xong |
-| F04 Nhật ký danh mục và khóa nhật ký | 8 | 0 |  | `feature/category-audit-log` | Chưa làm |
+| F04 Nhật ký danh mục và khóa nhật ký | 8 | 8 | Claude | `feature/category-audit-log` | Xong |
 | F05 Hoa hồng riêng của shop | 5 | 0 |  | `feature/shop-commission-override` | Chưa làm |
 | F06 "Cần chú ý" dùng nhãn AI | 4 | 0 |  | `feature/seller-review-attention` | Chưa làm |
 | F07 Ba API còn thiếu | 5 | 0 |  | `feature/missing-public-apis` | Chưa làm |
 | F08 Nghiệm thu | 4 | 0 |  | `feature/audit-fixes-acceptance` | Chưa làm |
-| **Tổng** | **49** | **23** | | | |
+| **Tổng** | **49** | **31** | | | |
 
 ## Quyết định
 
@@ -74,14 +74,14 @@
 
 ### F04. Nhật ký danh mục và khóa nhật ký
 
-- [ ] F04.01 Sửa 4 chỗ test ở mục 2.4 trước
-- [ ] F04.02 Migration V46 và IT chặn sửa, xóa
-- [ ] F04.03 `AuditAction` thêm 8 mã và nhóm của chúng
-- [ ] F04.04 Ghi nhật ký tạo, sửa, ẩn, hiện, xóa danh mục
-- [ ] F04.05 Ghi nhật ký thuộc tính và đề xuất danh mục
-- [ ] F04.06 `WithdrawalService` ghi `WITHDRAWAL_REQUESTED` (Q7)
-- [ ] F04.07 Web: nhãn, bộ lọc, hộp chi tiết cho 8 mã
-- [ ] F04.08 IT: mỗi thao tác đúng một dòng nhật ký
+- [x] F04.01 Sửa 4 chỗ test ở mục 2.4 trước
+- [x] F04.02 Migration V46 và IT chặn sửa, xóa
+- [x] F04.03 `AuditAction` thêm 8 mã và nhóm của chúng
+- [x] F04.04 Ghi nhật ký tạo, sửa, ẩn, hiện, xóa danh mục
+- [x] F04.05 Ghi nhật ký thuộc tính và đề xuất danh mục
+- [x] F04.06 `WithdrawalService` ghi `WITHDRAWAL_REQUESTED` (Q7)
+- [x] F04.07 Web: nhãn, bộ lọc, hộp chi tiết cho 8 mã
+- [x] F04.08 IT: mỗi thao tác đúng một dòng nhật ký
 
 ### F05. Hoa hồng riêng của shop
 
@@ -128,3 +128,4 @@
 | 2026-12-23 | F01: bật 4 cờ, thêm phép kiểm cờ, kiểm 4 màn với API thật, Playwright 48 qua | |
 | 2026-12-23 | F02 xong: 422 OVERLAP khi loại trừ ngành cha của ngành áp dụng, ngành có cha ẩn không chọn mới được, /seller/categories trả đủ 3 cấp; checkout và tìm kiếm cho cùng kết quả trên cây 3 cấp | |
 | 2026-12-23 | F03 xong: ô chọn ngành dạng cây cho voucher shop và sàn, loại trừ nhiều ngành, câu xác nhận phạm vi, đã xem ở 9 theme và khổ 360 px. Sửa kèm: Tab tới ô tick bị khuất thì danh sách cuộn theo; hai mục nav Admin thiếu tên | |
+| 2026-12-23 | F04 xong: V46 (8 mã nhật ký, trigger chỉ ghi thêm), nhật ký danh mục / thuộc tính / đề xuất / lệnh rút; bổ sung kèm 15 nhãn hành động cũ còn thiếu trên màn Nhật ký, có test đối chiếu enum | |
