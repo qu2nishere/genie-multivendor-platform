@@ -3338,6 +3338,7 @@
         "cod": "Đối soát COD",
         "commission": "Cấu hình hoa hồng",
         "ledger": "Sổ cái tài chính",
+        "bank_transactions": "Giao dịch chưa khớp",
         "audit": "Nhật ký hệ thống",
         "catalog": "Danh mục toàn sàn",
         "product_moderation": "Duyệt Sản phẩm",
@@ -4313,6 +4314,40 @@
         "empty": "Không đọc được dòng nào. Cột cần có: mã vận đơn, số tiền, phí thu hộ.",
         "rows": "Dòng sai định dạng: {rows}. Kiểm tra mã vận đơn và số tiền."
       }
+    },
+    "bank": {
+      "desc": "Giao dịch SePay báo về mà hệ thống chưa khớp được với đơn, lệnh hoàn hay lệnh rút. Lỗi tạm được tự thử lại mỗi 5 phút, tối đa 5 lần.",
+      "type_filter": "Lọc chiều tiền",
+      "all_types": "Tiền vào và tiền ra",
+      "types": {
+        "IN": "Tiền vào",
+        "OUT": "Tiền ra"
+      },
+      "col": {
+        "time": "Thời gian",
+        "type": "Chiều",
+        "amount": "Số tiền",
+        "content": "Nội dung",
+        "reason": "Lý do chưa khớp",
+        "retries": "Tự thử lại",
+        "action": "Thao tác"
+      },
+      "reasons": {
+        "ERROR": "Lỗi khi ghi nhận, hệ thống đang tự thử lại",
+        "AMOUNT_MISMATCH": "Số tiền không khớp",
+        "NO_CODE": "Nội dung không có mã của Genie",
+        "NO_MATCHER": "Mã chưa có nơi xử lý",
+        "REFUND_NOT_FOUND": "Không tìm thấy lệnh hoàn",
+        "NOT_MANUAL_REFUND": "Lệnh hoàn không phải chuyển khoản tay",
+        "ALREADY_REFUNDED": "Lệnh hoàn đã xong trước đó"
+      },
+      "do_not_resend": "Tiền đã rời tài khoản sàn. Không chuyển lại.",
+      "retry_count": "{n} lần",
+      "auto_retry": "Đang tự thử",
+      "rematch": "Khớp lại",
+      "matched": "Đã khớp giao dịch.",
+      "still_unmatched": "Vẫn chưa khớp được. Xem lý do mới.",
+      "empty": "Không có giao dịch nào chưa khớp."
     }
   },
   "admin-marketing": {

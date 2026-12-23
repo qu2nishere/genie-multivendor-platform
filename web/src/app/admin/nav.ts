@@ -13,6 +13,7 @@ export type AdminSection =
   | 'cod'
   | 'commission'
   | 'ledger'
+  | 'bank_transactions'
   | 'audit'
   | 'catalog'
   | 'product_moderation'
@@ -115,6 +116,13 @@ export const NAV: AdminNavItem[] = [
     section: 'ledger',
     to: '/ledger',
     icon: 'scale',
+    group: 'finance',
+    perm: 'VIEW_FINANCE',
+  },
+  {
+    section: 'bank_transactions',
+    to: '/bank-transactions',
+    icon: 'refresh-cw',
     group: 'finance',
     perm: 'VIEW_FINANCE',
   },

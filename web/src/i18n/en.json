@@ -3338,6 +3338,7 @@
         "cod": "COD reconciliation",
         "commission": "Commission settings",
         "ledger": "Financial ledger",
+        "bank_transactions": "Unmatched bank transactions",
         "audit": "System log",
         "catalog": "Platform catalog",
         "product_moderation": "Product review",
@@ -4313,6 +4314,40 @@
         "empty": "No rows could be read. Columns needed: tracking code, amount, COD fee.",
         "rows": "Malformed rows: {rows}. Check the tracking code and amount."
       }
+    },
+    "bank": {
+      "desc": "SePay transactions the system could not match to an order, refund or withdrawal. Temporary errors are retried every 5 minutes, up to 5 times.",
+      "type_filter": "Filter by direction",
+      "all_types": "Money in and out",
+      "types": {
+        "IN": "Money in",
+        "OUT": "Money out"
+      },
+      "col": {
+        "time": "Time",
+        "type": "Direction",
+        "amount": "Amount",
+        "content": "Content",
+        "reason": "Why unmatched",
+        "retries": "Retries",
+        "action": "Action"
+      },
+      "reasons": {
+        "ERROR": "Error while recording, retrying automatically",
+        "AMOUNT_MISMATCH": "Amount does not match",
+        "NO_CODE": "No Genie code in the content",
+        "NO_MATCHER": "No handler for this code",
+        "REFUND_NOT_FOUND": "Refund order not found",
+        "NOT_MANUAL_REFUND": "Refund order is not a bank transfer",
+        "ALREADY_REFUNDED": "Refund order was already completed"
+      },
+      "do_not_resend": "The money has left the platform account. Do not send it again.",
+      "retry_count": "{n} times",
+      "auto_retry": "Retrying",
+      "rematch": "Match again",
+      "matched": "Transaction matched.",
+      "still_unmatched": "Still unmatched. See the new reason.",
+      "empty": "No unmatched transactions."
     }
   },
   "admin-marketing": {
