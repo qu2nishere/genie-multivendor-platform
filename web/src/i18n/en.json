@@ -200,7 +200,8 @@
     "GNE-PRO-4093": "You have already bought the Flash Sale slot for this product.",
     "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
     "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
-    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order."
+    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order.",
+    "GNE-LOG-4093": "This carrier claim no longer allows this action."
   },
   "ui": {
     "close": "Close",
@@ -4875,7 +4876,9 @@
         "BANNER_DEACTIVATED": "Banner deactivated",
         "BANNER_DELETED": "Banner deleted",
         "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow"
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow",
+        "PARCEL_LOST_CONFIRMED": "Lost parcel confirmed",
+        "PARCEL_LOST_DISMISSED": "Lost parcel report dismissed (carrier found it)"
       },
       "fields": {
         "title": "Title",

@@ -200,7 +200,8 @@
     "GNE-PRO-4093": "Bạn đã mua suất Flash Sale của sản phẩm này rồi.",
     "GNE-PRO-4094": "Khung giờ trùng với chiến dịch Flash Sale khác.",
     "GNE-PRO-4095": "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này.",
-    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng."
+    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng.",
+    "GNE-LOG-4093": "Khoản đòi hãng không còn ở bước cho phép thao tác này."
   },
   "ui": {
     "close": "Đóng",
@@ -4875,7 +4876,9 @@
         "BANNER_DEACTIVATED": "Tắt banner",
         "BANNER_DELETED": "Xóa banner",
         "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa"
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
+        "PARCEL_LOST_CONFIRMED": "Xác nhận hàng thất lạc",
+        "PARCEL_LOST_DISMISSED": "Bỏ qua báo thất lạc (hãng tìm thấy hàng)"
       },
       "fields": {
         "title": "Tiêu đề",

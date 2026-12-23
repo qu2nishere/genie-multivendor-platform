@@ -47,6 +47,7 @@ export const ERROR_CODES = [
   'GNE-INV-4094',
   'GNE-LOG-4091',
   'GNE-LOG-4092',
+  'GNE-LOG-4093',
   'GNE-LOG-4221',
   'GNE-LOG-5021',
   'GNE-LOG-5022',
