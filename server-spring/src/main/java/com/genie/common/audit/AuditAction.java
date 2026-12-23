@@ -36,7 +36,9 @@ public enum AuditAction {                                                       
     // ===== Tiền hoàn ra lúc ký quỹ đang phong tỏa — vẫn ghi sổ (policy 9.3 — plan sửa sổ cái L01.05, V42) =====
     ESCROW_REFUNDED_WHILE_FROZEN,
     // ===== Hàng thất lạc — nhân viên xác nhận / bỏ qua (policy 10.6 — plan sửa sổ cái L03, V43) =====
-    PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED;
+    PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,
+    // ===== Tất toán sổ cái (policy 9.4 — plan sửa sổ cái L06, V45) =====
+    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -49,7 +51,8 @@ public enum AuditAction {                                                       
             case KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED,
                  KYC_DOCUMENT_VIEWED -> AuditCategory.KYC;
             case COD_RECONCILED, REFUND_SWITCHED_TO_TRANSFER, ESCROW_REFUNDED_WHILE_FROZEN,
-                 PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,
+                 PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED, SETTLEMENT_POSTED, SETTLEMENT_CANCELLED,
+                 CARRIER_CLAIM_WRITTEN_OFF,
                  ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;

@@ -55,10 +55,11 @@ public class AdminLedgerController {
     @GetMapping
     public ResponseEntity<ApiListResponse<LedgerEntryView>> search(
             @RequestParam(name = "event_type", required = false) String eventType,
+            @RequestParam(required = false) String account,
             @Parameter(description = "Mã tham chiếu / tài khoản") @RequestParam(required = false) String q,
             @RequestParam(required = false) String from, @RequestParam(required = false) String to,
             @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limit) {
-        var result = service.search(service.filter(eventType, q, from, to), cursor, limit);
+        var result = service.search(service.filter(eventType, q, from, to, account), cursor, limit);
         var body = responses.list(result.page(),
                 Map.of("debit_total", result.debitTotal(), "credit_total", result.creditTotal()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body.getBody());
@@ -69,11 +70,12 @@ public class AdminLedgerController {
                     + "X-Truncated: true. Giới hạn 5 lần / phút / người (429 GNE-RAT-4290).")
     @GetMapping("/export")
     public void export(@RequestParam(name = "event_type", required = false) String eventType,
+                       @RequestParam(required = false) String account,
                        @RequestParam(required = false) String q, @RequestParam(required = false) String from,
                        @RequestParam(required = false) String to, @CurrentUser AuthUser me,
                        HttpServletResponse response) throws IOException {
         rateLimiter.check("rl:ledgerexport:" + me.id(), EXPORT_PER_MINUTE, Duration.ofMinutes(1));
-        var filter = service.filter(eventType, q, from, to);
+        var filter = service.filter(eventType, q, from, to, account);
         boolean truncated = service.count(filter) > exportMax;
         response.setStatus(200);
         response.setContentType("text/csv; charset=UTF-8");

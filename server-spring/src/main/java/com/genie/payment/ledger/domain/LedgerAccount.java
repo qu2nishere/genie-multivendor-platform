@@ -28,5 +28,7 @@ public enum LedgerAccount {
     /** Sàn ứng hoàn cho khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 {@code CARRIER_FAULT}). */
     CARRIER_CLAIM_RECEIVABLE,
     /** Shop còn nợ sàn: phí ship trả hàng mà ký quỹ và ví không đủ trả (V40 — {@code vendor_debts}). */
-    VENDOR_RECEIVABLE
+    VENDOR_RECEIVABLE,
+    /** Phần sàn chịu khi hãng đền thiếu (Nợ); hãng đền dư ghi Có (V45 — policy 9.4). */
+    CARRIER_LOSS_EXPENSE
 }

@@ -99,6 +99,43 @@ public class CarrierClaim {
         this.advancedAmount = this.advancedAmount.add(amount);
     }
 
+    /** Kết quả một lần hãng đền: phần giảm khoản đòi, phần đền dư, phần đền thiếu sàn chấp nhận (policy 9.4). */
+    public record Compensation(BigDecimal reduction, BigDecimal excess, BigDecimal shortfall) {
+    }
+
+    /**
+     * Hãng đền {@code amount} (V45): giảm khoản đòi tối đa bằng phần còn chờ; dư thì ghi nhận dư. Còn thiếu: chấp nhận →
+     * {@code SETTLED} (phần thiếu vào Carrier Loss), chờ thêm → giữ {@code OPEN} — UC-PAY-06
+     */
+    public Compensation compensate(BigDecimal amount, boolean acceptShortfall, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.OPEN);
+        if (amount.signum() <= 0) throw new IllegalArgumentException("Số tiền đền phải > 0");
+        BigDecimal out = outstanding();
+        BigDecimal reduction = amount.min(out);
+        BigDecimal excess = amount.subtract(reduction);
+        BigDecimal remaining = out.subtract(reduction);
+        BigDecimal shortfall = BigDecimal.ZERO;
+        this.compensatedAmount = this.compensatedAmount.add(amount);
+        if (remaining.signum() == 0) {
+            this.status = CarrierClaimStatus.SETTLED;
+        } else if (acceptShortfall) {
+            shortfall = remaining;
+            this.status = CarrierClaimStatus.SETTLED;
+        }
+        if (this.status == CarrierClaimStatus.SETTLED) this.reviewedAt = now;
+        return new Compensation(reduction, excess, shortfall);
+    }
+
+    /** Hãng không đền, sàn chấp nhận mất phần còn lại (V45): {@code OPEN → WRITTEN_OFF}; trả số phải ghi Carrier Loss — UC-PAY-06 */
+    public BigDecimal writeOff(String reason, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.OPEN);
+        BigDecimal out = outstanding();
+        this.status = CarrierClaimStatus.WRITTEN_OFF;
+        this.note = reason;
+        this.reviewedAt = now;
+        return out;
+    }
+
     /** Phần sàn còn chờ hãng đền */
     public BigDecimal outstanding() {
         return this.advancedAmount.subtract(this.compensatedAmount).max(BigDecimal.ZERO);

@@ -177,6 +177,12 @@ public enum ErrorCode {
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
     ESCROW_REFUND_IN_PROGRESS("GNE-PAY-4095", HttpStatus.CONFLICT,
             "Đơn có lệnh hoàn tiền đang chạy, không phong tỏa ký quỹ được."),
+    BANK_TRANSACTION_ALREADY_SETTLED("GNE-PAY-4096", HttpStatus.CONFLICT,
+            "Giao dịch ngân hàng đã dùng cho phiếu tất toán khác."),
+    SETTLEMENT_INVALID_STEP("GNE-PAY-4097", HttpStatus.CONFLICT,
+            "Phiếu tất toán không ở bước cho phép thao tác này."),
+    SETTLEMENT_EXCEEDS_BALANCE("GNE-PAY-4222", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Số tất toán vượt số dư của tài khoản."),
     /** {@code details {method, amount, min_amount}} — policy thanh toán tối thiểu mục 7. */
     PAYMENT_AMOUNT_BELOW_MIN("GNE-PAY-4221", HttpStatus.UNPROCESSABLE_ENTITY,
             "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này."),
