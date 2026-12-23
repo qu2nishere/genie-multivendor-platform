@@ -201,7 +201,10 @@
     "GNE-PRO-4094": "Khung giờ trùng với chiến dịch Flash Sale khác.",
     "GNE-PRO-4095": "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này.",
     "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng.",
-    "GNE-LOG-4093": "Khoản đòi hãng không còn ở bước cho phép thao tác này."
+    "GNE-LOG-4093": "Khoản đòi hãng không còn ở bước cho phép thao tác này.",
+    "GNE-PAY-4096": "Giao dịch ngân hàng này đã dùng cho phiếu tất toán khác.",
+    "GNE-PAY-4097": "Phiếu tất toán không còn ở bước cho phép thao tác này.",
+    "GNE-PAY-4222": "Số tất toán vượt số dư hiện có của tài khoản."
   },
   "ui": {
     "close": "Đóng",
@@ -4955,7 +4958,10 @@
         "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản",
         "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
         "PARCEL_LOST_CONFIRMED": "Xác nhận hàng thất lạc",
-        "PARCEL_LOST_DISMISSED": "Bỏ qua báo thất lạc (hãng tìm thấy hàng)"
+        "PARCEL_LOST_DISMISSED": "Bỏ qua báo thất lạc (hãng tìm thấy hàng)",
+        "SETTLEMENT_POSTED": "Ghi sổ phiếu tất toán",
+        "SETTLEMENT_CANCELLED": "Hủy phiếu tất toán",
+        "CARRIER_CLAIM_WRITTEN_OFF": "Chấp nhận mất khoản đòi hãng"
       },
       "fields": {
         "title": "Tiêu đề",

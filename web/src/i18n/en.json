@@ -201,7 +201,10 @@
     "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
     "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
     "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order.",
-    "GNE-LOG-4093": "This carrier claim no longer allows this action."
+    "GNE-LOG-4093": "This carrier claim no longer allows this action.",
+    "GNE-PAY-4096": "This bank transaction is already used by another settlement.",
+    "GNE-PAY-4097": "This settlement no longer allows this action.",
+    "GNE-PAY-4222": "The settlement amount exceeds the account balance."
   },
   "ui": {
     "close": "Close",
@@ -4955,7 +4958,10 @@
         "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer",
         "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow",
         "PARCEL_LOST_CONFIRMED": "Lost parcel confirmed",
-        "PARCEL_LOST_DISMISSED": "Lost parcel report dismissed (carrier found it)"
+        "PARCEL_LOST_DISMISSED": "Lost parcel report dismissed (carrier found it)",
+        "SETTLEMENT_POSTED": "Settlement posted",
+        "SETTLEMENT_CANCELLED": "Settlement cancelled",
+        "CARRIER_CLAIM_WRITTEN_OFF": "Carrier claim written off"
       },
       "fields": {
         "title": "Title",
