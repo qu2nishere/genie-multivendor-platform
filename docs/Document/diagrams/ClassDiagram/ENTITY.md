@@ -7640,6 +7640,7 @@ enum AuditAction {                                                              
     REFUND_SWITCHED_TO_TRANSFER,                                                           // lệnh hoàn VNPay bị từ chối → chuyển khoản tay (V41, UC-SUP-04)
     ESCROW_REFUNDED_WHILE_FROZEN,                                                          // tiền hoàn ra lúc ký quỹ đang phong tỏa, vẫn ghi sổ (V42, policy 9.3) — nhóm FINANCE
     PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,                                          // nhân viên xác nhận / bỏ qua hàng thất lạc (V43, policy 10.6) — nhóm FINANCE
+    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF,                    // tất toán sổ cái, chấp nhận mất khoản đòi (V45, policy 9.4) — nhóm FINANCE
     REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V33, UC-SOC-05 — plan C7 D14)
 }
 ```

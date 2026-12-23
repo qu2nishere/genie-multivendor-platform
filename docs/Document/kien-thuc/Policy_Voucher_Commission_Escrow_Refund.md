@@ -298,8 +298,6 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 - Hãng đền thiếu: nhân viên chọn "chờ đền thêm" hoặc "chấp nhận". Chỉ khi chấp nhận mới ghi Carrier Loss.
 - Phí trong bảng kê COD chỉ là phí thu hộ (Gateway Fee), không gồm cước ship.
 
-**[Chưa làm]** toàn bộ mục 9.4.
-
 ## 10. Refund Flow (luồng hoàn tiền) theo ngày
 
 ### 10.1. Khách trả hàng sau khi nhận
@@ -613,7 +611,7 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 18 | ✅ Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
 | 19 | ✅ Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
 | 20 | ✅ Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
-| 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
+| 21 | ✅ Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
 | 22 | [Chưa làm] Đối soát hằng đêm bắt các lỗi trên | 9 |
 
 Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md).

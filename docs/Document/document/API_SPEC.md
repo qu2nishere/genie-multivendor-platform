@@ -3266,6 +3266,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-PAY-4094` | 409 | Phiên không còn chờ thanh toán (đã hoàn tất / hết hạn) — thanh toán lại / đổi phương thức | mới (v1.11) |
 | `GNE-PAY-4095` | 409 | Đơn có lệnh hoàn đang chạy, không phong tỏa ký quỹ được (policy 9.3) | mới (sổ cái L01) |
 | `GNE-PAY-4096` | 409 | Giao dịch ngân hàng đã dùng cho phiếu tất toán khác | mới (sổ cái L06) |
+| `GNE-PAY-4097` | 409 | Phiếu tất toán không ở bước cho phép thao tác này (hủy phiếu đã ghi sổ / đã hủy) | mới (sổ cái L06) |
 | `GNE-PAY-4222` | 422 | Số tất toán vượt số dư của tài khoản | mới (sổ cái L06) |
 | `GNE-LOG-4093` | 409 | Khoản đòi hãng không ở bước cho phép thao tác này | mới (sổ cái L03) |
 | `GNE-PAY-4041` | 404 | Phiên thanh toán không tồn tại hoặc không thuộc người gọi | mới (v1.11) |
