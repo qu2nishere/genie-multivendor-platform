@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.genie.promotion.stacking.application.IneligibleReason;
 import com.genie.promotion.stacking.application.StackingEngine;
+import com.genie.promotion.stacking.application.VoucherEligibility;
 import com.genie.promotion.stacking.application.StackingModel.Candidate;
 import com.genie.promotion.stacking.application.StackingModel.Choice;
 import com.genie.promotion.stacking.application.StackingModel.Input;
@@ -31,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Bộ tính 3 tầng + Điểm (plan C6 X02.04 — UC-PRO-04, UC-PRO-10). Tiền VND nguyên. */
 class StackingEngineTest {
@@ -476,6 +479,27 @@ class StackingEngineTest {
         Result r = StackingEngine.evaluate(input(lines, SA, List.of(c), 0, false), shopOnly(A, 1));
         assertThat(lineShop(r, 1)).isEqualTo(30_000);
         assertThat(lineShop(r, 2)).isZero();
+    }
+
+    /** Bảng policy 4.2 — cây Điện tử (1) > Điện thoại (11) > Android (111), Điện tử > Laptop (12). */
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            // chọn, loại trừ, đường dẫn ngành của món, có áp dụng
+            "1,  -,  1,         true",
+            "1,  -,  1 11,      true",
+            "1,  -,  1 11 111,  true",
+            "11, -,  1,         false",
+            "11, -,  1 12,      false",
+            "11, -,  1 11 111,  true",
+            "1,  11, 1 11,      false",
+            "1,  11, 1 11 111,  false",
+            "1,  11, 1 12,      true",
+            "1,  11, 1,         true"})
+    void categoryNeverClimbsToTheParent(long chosen, Long excluded, String path, boolean applies) {
+        Long[] cats = java.util.Arrays.stream(path.split(" ")).map(Long::valueOf).toArray(Long[]::new);
+        Candidate c = scoped(shopFixed(1, A, 30_000, 0), VoucherScope.CATEGORY, Set.of(chosen), Set.of(),
+                excluded == null ? Set.of() : Set.of(excluded), Set.of());
+        assertThat(VoucherEligibility.inScope(c, line(1, A, 101, 200_000L, cats))).isEqualTo(applies);
     }
 
     @Test

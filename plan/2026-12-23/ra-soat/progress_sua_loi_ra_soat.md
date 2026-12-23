@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_loi_ra_soat.md](./plan_sua_loi_ra_soat.md) |
-| **Cập nhật gần nhất** | 2026-12-23: F01: bật 4 cờ, thêm phép kiểm cờ, kiểm 4 màn với API thật, Playwright 48 qua |
-| **Trạng thái** | 10 / 49 task |
+| **Cập nhật gần nhất** | 2026-12-23: F02 xong: 422 OVERLAP khi loại trừ ngành cha của ngành áp dụng, ngành có cha ẩn không chọn mới được, /seller/categories trả đủ 3 cấp; checkout và tìm kiếm cho cùng kết quả trên cây 3 cấp |
+| **Trạng thái** | 16 / 49 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc PR.
 
@@ -14,14 +14,14 @@
 |---|---:|---:|---|---|---|
 | F00 Chốt và sửa tài liệu | 4 | 4 | Claude | `docs/audit-fixes` | Xong |
 | F01 Bật cờ và phép kiểm cờ | 6 | 6 | Claude | `bugfix/enable-ledger-api-flags` | Xong |
-| F02 Luật voucher theo ngành | 6 | 0 |  | `bugfix/voucher-category-rules` | Chưa làm |
+| F02 Luật voucher theo ngành | 6 | 6 | Claude | `bugfix/voucher-category-rules` | Xong |
 | F03 Ô chọn ngành dạng cây | 7 | 0 |  | `feature/voucher-category-picker` | Chưa làm |
 | F04 Nhật ký danh mục và khóa nhật ký | 8 | 0 |  | `feature/category-audit-log` | Chưa làm |
 | F05 Hoa hồng riêng của shop | 5 | 0 |  | `feature/shop-commission-override` | Chưa làm |
 | F06 "Cần chú ý" dùng nhãn AI | 4 | 0 |  | `feature/seller-review-attention` | Chưa làm |
 | F07 Ba API còn thiếu | 5 | 0 |  | `feature/missing-public-apis` | Chưa làm |
 | F08 Nghiệm thu | 4 | 0 |  | `feature/audit-fixes-acceptance` | Chưa làm |
-| **Tổng** | **49** | **10** | | | |
+| **Tổng** | **49** | **16** | | | |
 
 ## Quyết định
 
@@ -55,12 +55,12 @@
 
 ### F02. Luật voucher theo ngành
 
-- [ ] F02.01 Test đơn vị đủ 7 dòng của bảng 3.2
-- [ ] F02.02 IT với cây 3 cấp thật
-- [ ] F02.03 Chặn loại trừ ngành cha của ngành đang áp dụng
-- [ ] F02.04 Không chọn mới ngành có cha đã ẩn
-- [ ] F02.05 `SellerCatalogService.tree()` trả đủ 3 cấp
-- [ ] F02.06 Viết câu SQL chỉ đọc liệt kê voucher đang chạy bị lỗi 5, để vận hành sửa tay
+- [x] F02.01 Test đơn vị đủ 7 dòng của bảng 3.2
+- [x] F02.02 IT với cây 3 cấp thật
+- [x] F02.03 Chặn loại trừ ngành cha của ngành đang áp dụng
+- [x] F02.04 Không chọn mới ngành có cha đã ẩn
+- [x] F02.05 `SellerCatalogService.tree()` trả đủ 3 cấp
+- [x] F02.06 Viết câu SQL chỉ đọc liệt kê voucher đang chạy bị lỗi 5, để vận hành sửa tay
 
 ### F03. Ô chọn ngành dạng cây
 
@@ -126,3 +126,4 @@
 | 2026-12-23 | Bỏ phân cụm khách hàng khỏi phạm vi, gỡ plan riêng của phần này | |
 | 2026-12-23 | chốt Q1 đến Q7, sửa policy, ENTITY, API_SPEC | |
 | 2026-12-23 | F01: bật 4 cờ, thêm phép kiểm cờ, kiểm 4 màn với API thật, Playwright 48 qua | |
+| 2026-12-23 | F02 xong: 422 OVERLAP khi loại trừ ngành cha của ngành áp dụng, ngành có cha ẩn không chọn mới được, /seller/categories trả đủ 3 cấp; checkout và tìm kiếm cho cùng kết quả trên cây 3 cấp | |

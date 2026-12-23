@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.genie.catalog.search.application.ProductSearchSqlBuilder;
 import com.genie.order.reservation.application.ExpiredSessionSweeper;
 import com.genie.support.OrderTestData.Sku;
 import java.time.Duration;
@@ -27,6 +28,8 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
 
     @Autowired
     private ExpiredSessionSweeper sweeper;
+    @Autowired
+    private org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate named;
 
     private record Cart(long user, long address, long vendorA, long vendorB, long shopA, long shopB, long lineA,
                         long lineB) {
@@ -94,6 +97,58 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
         previewBody(c.user(), body(c, vouchers(null, shipV, null, null), false, ""))
                 .andExpect(jsonPath("$.data.warnings[0].reason").value("SHOP_NOT_IN_SCOPE"))
                 .andExpect(jsonPath("$.data.summary.freeship_discount").value(0));
+    }
+
+    /** Cây ngành 3 cấp thật: checkout và nhãn Freeship ở tìm kiếm (hai câu SQL khác nhau) phải cho cùng kết quả (policy 4.2). */
+    @Test
+    void childCategoryVoucherNeverCoversTheParentInCheckoutAndSearch() throws Exception {
+        long root = data.base().category("Điện tử", null);
+        long phone = data.base().category("Điện thoại", root);
+        long android = data.base().category("Android", phone);
+        long laptop = data.base().category("Laptop", root);
+        long[] at = {root, phone, android, laptop};
+        // Nhãn Freeship xét mọi mã sàn đang mở: tạm tắt mã "toàn sàn" các test khác để lại trong CSDL dùng chung
+        List<Long> others = jdbc.queryForList("SELECT id FROM vouchers WHERE is_active AND type = 'FREESHIP' "
+                + "AND vendor_id IS NULL", Long.class);
+        others.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = FALSE WHERE id = ?", id));
+        try {
+            assertScope(at, List.of(root), List.of(), true, true, true, true);
+            assertScope(at, List.of(phone), List.of(), false, true, true, false);
+            assertScope(at, List.of(android), List.of(), false, false, true, false);
+            assertScope(at, List.of(root), List.of(phone), true, false, false, true);
+            assertScope(at, List.of(phone), List.of(android), false, true, false, false);
+        } finally {
+            others.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = TRUE WHERE id = ?", id));
+        }
+    }
+
+    private void assertScope(long[] at, List<Long> chosen, List<Long> excluded, boolean... applies) throws Exception {
+        long v = freeship(50_000L);
+        jdbc.update("UPDATE vouchers SET scope = 'CATEGORY' WHERE id = ?", v);
+        chosen.forEach(c -> jdbc.update("INSERT INTO voucher_categories (voucher_id, category_id, created_at) "
+                + "VALUES (?, ?, now())", v, c));
+        excluded.forEach(c -> jdbc.update("INSERT INTO voucher_excluded_categories (voucher_id, category_id, created_at) "
+                + "VALUES (?, ?, now())", v, c));
+        for (int i = 0; i < at.length; i++) {
+            long u = customer();
+            long addr = data.address(u, 79, "26740", true);
+            long shop = data.shop();
+            data.pickup(shop, 79, "26740");
+            Sku sku = data.sku(shop, 200_000, 20);
+            jdbc.update("UPDATE products SET category_id = ? WHERE id = ?", at[i], sku.productId());
+            boolean expected = applies[i];
+            String what = "chọn " + chosen + " loại " + excluded + " món ở ngành " + at[i];
+            previewBody(u, "{\"cart_item_ids\":" + ids(addLine(u, sku.variantId(), 1)) + ",\"address_id\":" + addr
+                    + ",\"vouchers\":" + vouchers(null, v, null, null) + "}").andExpect(status().isOk())
+                    .andExpect(r -> assertThat(com.jayway.jsonpath.JsonPath.<Integer>read(
+                            r.getResponse().getContentAsString(), "$.data.summary.freeship_discount") > 0)
+                            .as("checkout: " + what).isEqualTo(expected));
+            Boolean badge = named.queryForObject("SELECT " + ProductSearchSqlBuilder.PLATFORM_FREESHIP_EXISTS
+                    + " FROM products p WHERE p.id = :id", Map.of("id", sku.productId(), "now",
+                    java.sql.Timestamp.from(clock.instant())), Boolean.class);
+            assertThat(badge).as("tìm kiếm: " + what).isEqualTo(expected);
+        }
+        jdbc.update("UPDATE vouchers SET is_active = FALSE WHERE id = ?", v);
     }
 
     @Test

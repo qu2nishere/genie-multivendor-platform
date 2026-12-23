@@ -99,6 +99,42 @@ class SellerVoucherIT extends VoucherTestSupport {
     }
 
     @Test
+    void excludingAnAncestorOfAChosenCategoryIsRejected() throws Exception {
+        TestDataBuilder.Shop s = shop();
+        long root = category();
+        long mid = data.category("Điện thoại", root);
+        long leaf = data.category("Android", mid);
+        for (long parent : new long[] {root, mid}) {
+            Res r = post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), leaf, parent));
+            assertThat(r.status()).isEqualTo(422);
+            assertThat(r.body().at("/errors/0/field").asText()).isEqualTo("excluded_category_ids");
+            assertThat(r.body().at("/errors/0/code").asText()).isEqualTo("OVERLAP");
+        }
+        assertThat(post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), root, leaf)).status()).isEqualTo(201);
+    }
+
+    /** Ngành có cha bị ẩn: không chọn mới được, voucher đã có ngành đó vẫn sửa được trường khác. */
+    @Test
+    void hiddenBranchCannotBeChosenButStaysOnExistingVouchers() throws Exception {
+        TestDataBuilder.Shop s = shop();
+        long root = category();
+        long leaf = data.category("Android", root);
+        String c = code();
+        Res made = post_("/api/v1/seller/vouchers", vendor(s), byCategory(c, leaf, category()));
+        assertThat(made.status()).isEqualTo(201);
+        long id = made.data().get("id").asLong();
+        long excluded = made.data().get("excluded_category_ids").get(0).asLong();
+        jdbc.update("UPDATE categories SET is_active = FALSE WHERE id = ?", root);
+        assertThat(post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), leaf, excluded)).status()).isEqualTo(422);
+        assertThat(put_("/api/v1/seller/vouchers/" + id, vendor(s), byCategory(c, leaf, excluded)).status()).isEqualTo(200);
+    }
+
+    private String byCategory(String code, long chosen, long excluded) {
+        return percentBody(code, now().plusHours(1), now().plusDays(10), "\"category_ids\":[" + chosen
+                + "],\"excluded_category_ids\":[" + excluded + "]").replace("\"scope\":\"ALL\"", "\"scope\":\"CATEGORY\"");
+    }
+
+    @Test
     void duplicateCodesAreRejectedIncludingCaseAndRaces() throws Exception {
         TestDataBuilder.Shop s = shop();
         String c = code();
