@@ -3362,6 +3362,8 @@
         "commission": "Commission settings",
         "ledger": "Financial ledger",
         "bank_transactions": "Unmatched bank transactions",
+        "carrier_claims": "Lost parcels & claims",
+        "settlements": "Settlements",
         "audit": "System log",
         "catalog": "Platform catalog",
         "product_moderation": "Product review",
