@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import en from '@/i18n/en.json';
+import vi from '@/i18n/vi.json';
 import { PERMISSIONS, TITLE_PRESETS } from '@/shared/auth/permissions';
 import { allowed, groupedNav, homeOf, NAV, navOf } from './nav';
 
 describe('admin nav', () => {
   it('Admin thấy đủ 21 mục', () => {
     expect(NAV.filter((n) => allowed(n, PERMISSIONS))).toHaveLength(21);
+  });
+  // Khóa ghép lúc chạy (`admin.shell.nav.${section}`) nên check-i18n không thấy — thiếu là nav hiện chữ thô
+  it('mục nào cũng có tên ở cả hai ngôn ngữ', () => {
+    for (const dict of [vi, en]) {
+      const names: Record<string, string> = dict.admin.shell.nav;
+      expect(NAV.filter((n) => !names[n.section]).map((n) => n.section)).toEqual([]);
+    }
   });
   it('CS Specialist chỉ thấy mục đúng quyền + Tài khoản', () => {
     const cs = NAV.filter((n) => allowed(n, TITLE_PRESETS.CS_SPECIALIST)).map((n) => n.section);

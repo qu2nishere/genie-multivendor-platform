@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { listRootCategories } from '@/features/catalog';
+import { listCategories } from '@/features/catalog';
 import { EMPTY_VOUCHER, VoucherEditor, type VoucherValues } from '@/features/seller-promotions';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
@@ -108,7 +108,7 @@ interface FormTarget {
 function VoucherForm({ target, onClose }: { target: FormTarget; onClose: () => void }) {
   const q = usePlatformVoucher(target.id);
   const save = useSavePlatformVoucher();
-  const cats = useQuery({ queryKey: ['catalog', 'roots'], queryFn: listRootCategories });
+  const cats = useQuery({ queryKey: ['catalog', 'all'], queryFn: listCategories });
   if (target.id !== null && !q.data) return null;
   const editing = target.id !== null && !target.duplicate;
   const base = q.data ? toValues(q.data) : EMPTY_VOUCHER;
@@ -117,7 +117,7 @@ function VoucherForm({ target, onClose }: { target: FormTarget; onClose: () => v
       mode="platform"
       editing={editing}
       initial={target.duplicate ? { ...base, code: '' } : base}
-      categories={cats.data?.map((c) => ({ id: c.id, name: c.name }))}
+      categories={cats.data}
       searchShops={searchShops}
       saving={save.isPending}
       lockedFields={editing ? (q.data?.lockedFields ?? []) : []}

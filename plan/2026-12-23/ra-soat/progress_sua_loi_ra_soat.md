@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_loi_ra_soat.md](./plan_sua_loi_ra_soat.md) |
-| **Cập nhật gần nhất** | 2026-12-23: F02 xong: 422 OVERLAP khi loại trừ ngành cha của ngành áp dụng, ngành có cha ẩn không chọn mới được, /seller/categories trả đủ 3 cấp; checkout và tìm kiếm cho cùng kết quả trên cây 3 cấp |
-| **Trạng thái** | 16 / 49 task |
+| **Cập nhật gần nhất** | 2026-12-23: F03 xong: ô chọn ngành dạng cây cho voucher shop và sàn, loại trừ nhiều ngành, câu xác nhận phạm vi, đã xem ở 9 theme và khổ 360 px. Sửa kèm: Tab tới ô tick bị khuất thì danh sách cuộn theo; hai mục nav Admin thiếu tên |
+| **Trạng thái** | 23 / 49 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc PR.
 
@@ -15,13 +15,13 @@
 | F00 Chốt và sửa tài liệu | 4 | 4 | Claude | `docs/audit-fixes` | Xong |
 | F01 Bật cờ và phép kiểm cờ | 6 | 6 | Claude | `bugfix/enable-ledger-api-flags` | Xong |
 | F02 Luật voucher theo ngành | 6 | 6 | Claude | `bugfix/voucher-category-rules` | Xong |
-| F03 Ô chọn ngành dạng cây | 7 | 0 |  | `feature/voucher-category-picker` | Chưa làm |
+| F03 Ô chọn ngành dạng cây | 7 | 7 | Claude | `feature/voucher-category-picker` | Xong |
 | F04 Nhật ký danh mục và khóa nhật ký | 8 | 0 |  | `feature/category-audit-log` | Chưa làm |
 | F05 Hoa hồng riêng của shop | 5 | 0 |  | `feature/shop-commission-override` | Chưa làm |
 | F06 "Cần chú ý" dùng nhãn AI | 4 | 0 |  | `feature/seller-review-attention` | Chưa làm |
 | F07 Ba API còn thiếu | 5 | 0 |  | `feature/missing-public-apis` | Chưa làm |
 | F08 Nghiệm thu | 4 | 0 |  | `feature/audit-fixes-acceptance` | Chưa làm |
-| **Tổng** | **49** | **16** | | | |
+| **Tổng** | **49** | **23** | | | |
 
 ## Quyết định
 
@@ -64,13 +64,13 @@
 
 ### F03. Ô chọn ngành dạng cây
 
-- [ ] F03.01 Hàm thuần ở `domain`
-- [ ] F03.02 `CategoryTreePicker` ở `seller-promotions/ui`, nơi có `VoucherEditor` dùng chung cho cả hai màn
-- [ ] F03.03 Form Admin dùng cây công khai đủ cấp thay cho `listRootCategories`
-- [ ] F03.04 Form shop dùng cây từ F02.05
-- [ ] F03.05 Loại trừ nhiều ngành
-- [ ] F03.06 Câu xác nhận phạm vi, trạng thái "Đã ẩn", giới hạn 20 ngành áp dụng và 50 ngành loại trừ
-- [ ] F03.07 Dùng được bằng bàn phím và trình đọc màn hình
+- [x] F03.01 Hàm thuần ở `domain`
+- [x] F03.02 `CategoryTreePicker` ở `seller-promotions/ui`, nơi có `VoucherEditor` dùng chung cho cả hai màn
+- [x] F03.03 Form Admin dùng cây công khai đủ cấp thay cho `listRootCategories`
+- [x] F03.04 Form shop dùng cây từ F02.05
+- [x] F03.05 Loại trừ nhiều ngành
+- [x] F03.06 Câu xác nhận phạm vi, trạng thái "Đã ẩn", giới hạn 20 ngành áp dụng và 50 ngành loại trừ
+- [x] F03.07 Dùng được bằng bàn phím và trình đọc màn hình
 
 ### F04. Nhật ký danh mục và khóa nhật ký
 
@@ -127,3 +127,4 @@
 | 2026-12-23 | chốt Q1 đến Q7, sửa policy, ENTITY, API_SPEC | |
 | 2026-12-23 | F01: bật 4 cờ, thêm phép kiểm cờ, kiểm 4 màn với API thật, Playwright 48 qua | |
 | 2026-12-23 | F02 xong: 422 OVERLAP khi loại trừ ngành cha của ngành áp dụng, ngành có cha ẩn không chọn mới được, /seller/categories trả đủ 3 cấp; checkout và tìm kiếm cho cùng kết quả trên cây 3 cấp | |
+| 2026-12-23 | F03 xong: ô chọn ngành dạng cây cho voucher shop và sàn, loại trừ nhiều ngành, câu xác nhận phạm vi, đã xem ở 9 theme và khổ 360 px. Sửa kèm: Tab tới ô tick bị khuất thì danh sách cuộn theo; hai mục nav Admin thiếu tên | |

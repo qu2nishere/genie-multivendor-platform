@@ -6,6 +6,7 @@ import { api, request } from '@/shared/api/http';
 import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import { isoDateVN } from '@/shared/lib/format';
+import type { PickCategory } from '../domain/category.rules';
 import { keepOriginalIso, maxFlashPrice, voucherStartIso } from '../domain/promo.rules';
 import type {
   DiscountType,
@@ -169,7 +170,12 @@ const db = mockState('seller.promo', () => ({
       '2026-06-20',
     ),
     mv(52, 'GIAM20K', 'FIXED', 20000, null, 99000, 380, 1000, 'ACTIVE', '2026-06-01', '2026-06-30'),
-    mv(53, 'NEW30K', 'FIXED', 30000, null, 0, 0, 300, 'SCHEDULED', '2026-06-15', '2026-07-01'),
+    {
+      ...mv(53, 'NEW30K', 'FIXED', 30000, null, 0, 0, 300, 'SCHEDULED', '2026-06-15', '2026-07-01'),
+      scope: 'CATEGORY' as const, // hai ngành loại trừ — form phải giữ đủ khi lưu lại
+      category_ids: [1],
+      excluded_category_ids: [111, 12],
+    },
     mv(54, 'TET50', 'FIXED', 50000, null, 500000, 210, 210, 'ENDED', '2026-01-20', '2026-02-15'),
   ],
   flash: [] as FlashItem[],
@@ -265,19 +271,36 @@ export async function disableVoucher(id: number): Promise<void> {
   await api.patch(`/seller/vouchers/${id}`, { is_active: false });
 }
 
-/** Danh mục / sản phẩm của shop cho phạm vi áp dụng (mock theo prototype). */
+interface CategoryNodeDto {
+  id: number;
+  name: string;
+  children?: CategoryNodeDto[];
+}
+
+const flattenCategories = (
+  nodes: CategoryNodeDto[],
+  parentId: number | null = null,
+): PickCategory[] =>
+  nodes.flatMap((n) => [
+    { id: n.id, name: n.name, parentId },
+    ...flattenCategories(n.children ?? [], n.id),
+  ]);
+
+/** Danh mục (đủ 3 cấp) / sản phẩm của shop cho phạm vi áp dụng (mock theo prototype). */
 export async function listVoucherTargets(): Promise<{
-  categories: { id: number; name: string }[];
+  categories: PickCategory[];
   products: { id: number; name: string }[];
 }> {
   if (SELLER_VOUCHERS_MOCKED) {
     await mockDelay(80);
     return {
       categories: [
-        { id: 13, name: 'Tai nghe & Loa' },
-        { id: 12, name: 'Máy tính & Laptop' },
-        { id: 11, name: 'Điện thoại & Phụ kiện' },
-        { id: 14, name: 'Camera' },
+        { id: 1, name: 'Điện tử', parentId: null },
+        { id: 11, name: 'Điện thoại & Phụ kiện', parentId: 1 },
+        { id: 111, name: 'Ốp lưng', parentId: 11 },
+        { id: 12, name: 'Máy tính & Laptop', parentId: 1 },
+        { id: 13, name: 'Tai nghe & Loa', parentId: 1 },
+        { id: 14, name: 'Camera', parentId: 1 },
       ],
       products: [
         { id: 1, name: 'Tai nghe ANC Pro 5' },
@@ -287,16 +310,14 @@ export async function listVoucherTargets(): Promise<{
     };
   }
   const [cats, prods] = await Promise.all([
-    api.get<{ id: number; name: string; children?: { id: number; name: string }[] }[]>(
-      '/seller/categories',
-    ),
+    api.get<CategoryNodeDto[]>('/seller/categories'),
     // sản phẩm đang bán của chính shop (C1 — `GET /seller/products`, tối đa 100 / trang)
     api.get<{ id: number; name: string }[]>('/seller/products', {
       query: { status: 'PUBLISHED', size: 100 },
     }),
   ]);
   return {
-    categories: cats.flatMap((c) => c.children ?? []).map(({ id, name }) => ({ id, name })),
+    categories: flattenCategories(cats),
     products: prods.map(({ id, name }) => ({ id, name })),
   };
 }
