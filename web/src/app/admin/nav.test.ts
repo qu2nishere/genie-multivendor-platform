@@ -3,21 +3,21 @@ import { PERMISSIONS, TITLE_PRESETS } from '@/shared/auth/permissions';
 import { allowed, groupedNav, homeOf, NAV, navOf } from './nav';
 
 describe('admin nav', () => {
-  it('Admin thấy đủ 18 mục', () => {
-    expect(NAV.filter((n) => allowed(n, PERMISSIONS))).toHaveLength(18);
+  it('Admin thấy đủ 21 mục', () => {
+    expect(NAV.filter((n) => allowed(n, PERMISSIONS))).toHaveLength(21);
   });
   it('CS Specialist chỉ thấy mục đúng quyền + Tài khoản', () => {
     const cs = NAV.filter((n) => allowed(n, TITLE_PRESETS.CS_SPECIALIST)).map((n) => n.section);
-    expect(cs).toEqual(['overview', 'refunds', 'reviews', 'account']);
+    expect(cs).toEqual(['overview', 'refunds', 'carrier_claims', 'reviews', 'account']);
   });
   it('gom nhóm theo quy trình xử lý và ẩn nhóm không có quyền', () => {
     const full = groupedNav(PERMISSIONS);
     expect(full.map((g) => g.id)).toEqual([null, 'moderation', 'finance', 'marketing', 'system']);
-    expect(full.reduce((sum, g) => sum + g.items.length, 0)).toBe(18);
+    expect(full.reduce((sum, g) => sum + g.items.length, 0)).toBe(21);
 
     const cs = groupedNav(TITLE_PRESETS.CS_SPECIALIST);
     expect(cs.map((g) => g.id)).toEqual([null, 'moderation', 'system']);
-    expect(cs[1].items.map((i) => i.section)).toEqual(['refunds', 'reviews']);
+    expect(cs[1].items.map((i) => i.section)).toEqual(['refunds', 'carrier_claims', 'reviews']);
   });
   it('trang đầu là mục đầu tiên được phép', () => {
     expect(homeOf(PERMISSIONS)).toBe('/');
