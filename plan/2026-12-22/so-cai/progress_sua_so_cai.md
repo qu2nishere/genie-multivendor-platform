@@ -1,0 +1,158 @@
+# PROGRESS SỬA SỔ CÁI
+
+| | |
+|---|---|
+| **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
+| **Cập nhật gần nhất** | 2026-12-22: Lập plan, chưa sửa code |
+| **Trạng thái** | 0 / 70 task, chờ chốt quyết định |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
+
+## Tổng quan
+
+| Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
+|---|---|---:|---:|---|---|---|
+| L00 Bổ sung luật | Tài liệu | 5 | 0 | | | Chưa làm |
+| L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 0 | | | Chưa làm |
+| L02 Tự khớp lại | API, UI, test | 7 | 0 | | | Chưa làm |
+| L03 Thất lạc chiều đi | DB, API, test | 11 | 0 | | | Chưa làm |
+| L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 0 | | | Chưa làm |
+| L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 0 | | | Chưa làm |
+| L06 Tất toán, backend | DB, API, test | 8 | 0 | | | Chưa làm |
+| L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
+| L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
+| L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
+| **Tổng** | | **70** | **0** | | | |
+
+## Quyết định
+
+| # | Vấn đề | Đề xuất | Kết quả chốt / ngày |
+|---|---|---|---|
+| S1 | Phong tỏa khi đang hoàn | Chặn 409, vẫn ghi sổ nếu tiền đã ra | |
+| S2 | Trạng thái đơn thất lạc | `CANCELLED`, lý do `CARRIER_LOST` | |
+| S3 | Hãng báo mất | Nhân viên xác nhận rồi mới hoàn | |
+| S4 | Shop nhận tiền lúc nào | Ngay khi nhân viên xác nhận | |
+| S5 | Mất trên đường trả về shop | Coi là lỗi hãng | |
+| S6 | Khoản đòi hãng | Đúng số sàn đã ứng | |
+| S7 | Trả trùng, trả trễ | VNPay tự hoàn; VietQR chờ số tài khoản | |
+| S8 | Phí trong bảng kê COD | Chỉ là phí thu hộ | |
+| S9 | Quyền | `PROCESS_PAYOUT`, `HANDLE_DISPUTE` | |
+
+## Kiểm tra ban đầu
+
+- [x] Tái hiện lỗi 1 và 2 bằng test tạm (plan mục 2.1, 2.2). Test đã xóa, sẽ viết lại ở L01.08.
+- [x] Đọc code lỗi 3 và 4 (plan mục 2.3, 2.4). Chưa chạy thử.
+- [ ] Đếm dữ liệu đang kẹt trên máy chủ AWS trước khi chạy V42.
+
+## Công việc
+
+### L00. Bổ sung luật
+
+- [ ] L00.01 Chốt S1 đến S9
+- [ ] L00.02 Policy lên bản 2.3
+- [ ] L00.03 Sửa câu nói quá
+- [ ] L00.04 `ENTITY.md`, `GIAI_NGHIA_ENTITY.md`
+- [ ] L00.05 `API_SPEC.md`, `Usecase.md`
+
+### L01. Hoàn tiền không hỏng khi phong tỏa
+
+- [ ] L01.01 Migration `V42__escrow_vendor_entitled.sql`
+- [ ] L01.02 Tìm Escrow được Release
+- [ ] L01.03 Ghi quyền nhận tiền
+- [ ] L01.04 Chặn phong tỏa (S1)
+- [ ] L01.05 Lưới an toàn
+- [ ] L01.06 Phí giao lại bị bỏ qua
+- [ ] L01.07 Giao diện
+- [ ] L01.08 Test
+
+### L02. Tự khớp lại
+
+- [ ] L02.01 Báo động
+- [ ] L02.02 `BankRematchService`
+- [ ] L02.03 `BankRematchJob` mỗi 5 phút
+- [ ] L02.04 Gỡ phong tỏa thì thử lại ngay
+- [ ] L02.05 `VnpayRefundSyncJob` mỗi 15 phút
+- [ ] L02.06 API và giao diện
+- [ ] L02.07 Test
+
+### L03. Thất lạc chiều đi
+
+- [ ] L03.01 Migration `V43__carrier_claims.sql`
+- [ ] L03.02 `BE/payment/claim`
+- [ ] L03.03 Nhận tin thất lạc
+- [ ] L03.04 Máy trạng thái (S2)
+- [ ] L03.05 Đóng đơn
+- [ ] L03.06 Tiền, đơn trả trước
+- [ ] L03.07 Tiền, đơn COD
+- [ ] L03.08 Trả shop (S4)
+- [ ] L03.09 API Admin
+- [ ] L03.10 Tìm lại được hàng
+- [ ] L03.11 Test
+
+### L04. Thất lạc chiều về và giao diện
+
+- [ ] L04.01 Mất trên đường trả về (S5)
+- [ ] L04.02 Hạn chót
+- [ ] L04.03 Nhắc việc
+- [ ] L04.04 Trang Admin "Hàng thất lạc và đòi hãng"
+- [ ] L04.05 Khách
+- [ ] L04.06 Shop
+- [ ] L04.07 Thông báo và email
+- [ ] L04.08 Giả lập và test
+
+### L05. Hoàn tiền trả trùng và trả trễ
+
+- [ ] L05.01 Migration `V44__payment_refund_purpose.sql`
+- [ ] L05.02 Tạo lệnh
+- [ ] L05.03 Mã chuyển khoản `TRDP{id}`
+- [ ] L05.04 Ghi sổ khi xong
+- [ ] L05.05 Chọn đúng giao dịch gốc
+- [ ] L05.06 Giao diện
+- [ ] L05.07 Test
+
+### L06. Tất toán, backend
+
+- [ ] L06.01 Migration `V45__ledger_settlements.sql`
+- [ ] L06.02 `SettlementPoster`
+- [ ] L06.03 VNPay chuyển tiền về
+- [ ] L06.04 Trả hãng
+- [ ] L06.05 Hãng đền
+- [ ] L06.06 API
+- [ ] L06.07 Sổ cái
+- [ ] L06.08 Test
+
+### L07. Tất toán, giao diện
+
+- [ ] L07.01 Trang "Tất toán"
+- [ ] L07.02 Hộp tạo phiếu
+- [ ] L07.03 Chi tiết khoản đòi hãng
+- [ ] L07.04 `LedgerPage`
+- [ ] L07.05 Mock, i18n, kiểm thử
+
+### L08. Đối soát hằng đêm và lỗi nhỏ
+
+- [ ] L08.01 Thêm phép kiểm vào `LedgerReconciliationJob`
+- [ ] L08.02 Bản tin gọn
+- [ ] L08.03 Nhãn đơn COD hủy trước khi thu tiền
+- [ ] L08.04 Hành trình đơn hiện "Giao hàng thành công" hai lần
+- [ ] L08.05 Sơ đồ lớp
+- [ ] L08.06 Test
+
+### L09. Nghiệm thu
+
+- [ ] L09.01 Bất biến toàn hệ thống
+- [ ] L09.02 Chạy đủ bộ
+- [ ] L09.03 Thử trên trình duyệt
+- [ ] L09.04 Việc còn nợ từ plan trước
+- [ ] L09.05 Cập nhật tài liệu
+
+## Ghi chú
+
+| Ngày | Task | Nội dung |
+|---|---|---|
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-22 | Lập plan và progress | |

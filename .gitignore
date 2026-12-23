@@ -175,4 +175,5 @@ temp/
 test-kyc/
 
 # Kế hoạch & nhật ký rà soát cấu hình máy dev cá nhân (tránh commit lên repo chung)
-plan/2026-12-18/
+plan/2026-12-18/env-docker-audit-plan.md
+plan/2026-12-18/huong-dan-deploy-aws-inet-cicd.md
