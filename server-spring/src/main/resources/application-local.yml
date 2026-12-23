@@ -23,6 +23,9 @@ logging:
     com.genie: ${LOG_LEVEL_GENIE:DEBUG}
 
 genie:
+  campaigns:
+    sieu-sale-12-12:
+      ends-at: ${CAMPAIGN_1212_ENDS_AT:2027-12-12}  # banner mẫu trỏ vào trang này → máy dev giữ mở; prod theo campaigns.yml
   ai-worker:
     mode: ${AI_WORKER_MODE:stub}                  # máy dev: giả lập AI Worker (ADR 0011 mục 6); chạy cùng AI Worker thật → AI_WORKER_MODE=http
   payment:
