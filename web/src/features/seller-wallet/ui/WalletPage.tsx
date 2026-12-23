@@ -222,6 +222,12 @@ export default function WalletPage() {
             value={vnd(ex.commission)}
             cls="text-gray-500"
           />
+          <Op>−</Op>
+          <Flow
+            label={t('seller-wallet.how.shipping')}
+            value={vnd(ex.shipping)}
+            cls="text-gray-500"
+          />
           <Op>=</Op>
           <Flow
             label={t('seller-wallet.how.net')}

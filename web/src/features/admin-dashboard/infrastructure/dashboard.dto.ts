@@ -11,6 +11,8 @@ export interface DashboardFinanceDto {
   commission: ComparedDto;
   voucher_cost: ComparedDto;
   coin_cost: number;
+  /** Voucher sàn + Điểm đảo lại khi hoàn tiền (âm = giảm chi phí). */
+  refund_adjustment?: number;
   gateway_fee: number;
   net_profit: number;
   holdings: { escrow_held: number; wallet_balances: number };

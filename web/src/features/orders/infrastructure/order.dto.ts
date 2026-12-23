@@ -81,7 +81,11 @@ export interface OrderDetailDto extends OrderSummaryDto {
   money: {
     subtotal: number;
     shipping_fee: number;
+    /** Tổng mọi khoản giảm (gồm cả Điểm). Bốn dòng dưới tách riêng; đơn mock cũ chỉ có tổng. */
     discount_total: number;
+    shop_discount?: number;
+    platform_discount?: number;
+    freeship_discount?: number;
     coin_discount: number;
     grand_total: number;
   };

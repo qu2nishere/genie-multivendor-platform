@@ -313,7 +313,7 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
 
 ### `$MoneySummary` — khối tổng tiền
 ```json
-{ "subtotal": 848000, "shipping_fee": 25000, "discount_total": 60000, "coin_discount": 0, "grand_total": 813000 }
+{ "subtotal": 848000, "shipping_fee": 25000, "discount_total": 60000, "shop_discount": 40000, "platform_discount": 10000, "freeship_discount": 10000, "coin_discount": 0, "grand_total": 813000 }
 ```
 
 ### `$Media`
@@ -1799,9 +1799,11 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
   "buyer_note": "Gói kỹ giúp mình, đồ làm quà.",
   "shipment": null,
   "reject_reason": null,
+  "money": { "subtotal": 778000, "shop_discount": 0, "refunded": 0, "gross_amount": 778000, "commission": 27230, "shop_shipping": 30000, "return_shipping": 0, "net_amount": 720770, "escrow_status": "HELD" },
   "allowed_actions": ["PREPARE"]
 }
 ```
+`money` đọc từ ký quỹ của đơn (chưa có ký quỹ → `null`): `gross_amount = subtotal − shop_discount − refunded`, `net_amount = gross_amount − commission − shop_shipping − return_shipping` (không âm). Voucher sàn, freeship của sàn và Điểm không nằm trong khối này vì sàn chịu.
 Địa chỉ đầy đủ chỉ trả ở chi tiết (danh sách chỉ có `ship_to` rút gọn). (v1.19) Thêm `previous_shipments[] {carrier, tracking_code, status}` — vận đơn chiều đi trước khi đơn được giao lại; `redelivery_fee` — tổng phí các vận đơn giao lại (shop chịu); `refund {status, amount, reason}` — yêu cầu hoàn tiền mới nhất (hoặc `null`); `restocked` — hàng hoàn về đã cộng lại kho. `404 GNE-ORD-4041` nếu đơn không tồn tại hoặc không thuộc shop.
 
 #### `POST /seller/orders/{id}/confirm` — Xác nhận đơn
@@ -2185,13 +2187,13 @@ UC-VND-20, UC-ADM-04 · **Màn hình:** Ví & Escrow (Số dư khả dụng, Đa
   "cod_pending": 1950000,
   "pending_withdrawal": 5000000,
   "revenue_30d": { "value": 46500000, "previous": 38680000 },
-  "commission_example": { "gross": 778000, "commission_rate": 5.0, "commission": 38900, "net": 739100 },
+  "commission_example": { "gross": 778000, "commission_rate": 5.0, "commission": 38900, "shipping": 0, "net": 739100 },
   "payout_account": { "bank_name": "Vietcombank", "account_holder": "DANG QUOC HUY", "account_number_masked": "•••• •••• 6712", "is_verified": true },
   "min_withdrawal": 100000,
   "outstanding_debt": 0
 }
 ```
-`commission_example` lấy từ đơn bán gần nhất (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
+`commission_example.shipping` = phí ship shop chịu (miễn ship, giao lại, trả hàng do lỗi shop); `net = gross − commission − shipping`. `commission_example` lấy từ đơn bán gần nhất (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
 Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `outstanding_debt` = Σ `vendor_debts.remaining` còn mở: phí ship trả hàng chưa thu đủ, trừ dần vào các lần giải ngân sau. `Cache-Control: no-store`.
 
 #### `GET /seller/wallet/transactions?month=2026-06&type=SALE&q=TR-2026&page&size`
@@ -2386,6 +2388,7 @@ UC-ADM-06 · `VIEW_DASHBOARD` (+ `VIEW_FINANCE` cho khối tiền) · **Màn hì
   "commission": { "value": 92132500, "previous": 84380000 },
   "voucher_cost": { "value": 45680000, "previous": 39820000 },
   "coin_cost": 3840000,
+  "refund_adjustment": 0,
   "gateway_fee": 5180000,
   "net_profit": 37432500,
   "holdings": { "escrow_held": 326480000, "wallet_balances": 118730000 },
@@ -2393,7 +2396,7 @@ UC-ADM-06 · `VIEW_DASHBOARD` (+ `VIEW_FINANCE` cho khối tiền) · **Màn hì
   "top_shops_by_gmv": [ { "shop_id": 15, "name": "TechZone Official", "gmv": 45800000 } ]
 }
 ```
-`net_profit = commission − voucher_cost − coin_cost − gateway_fee`. `holdings` là số dư hiện tại (không theo kỳ). `top_shops_by_gmv` tối đa 8.
+`net_profit = commission − voucher_cost − coin_cost − refund_adjustment − gateway_fee`. `refund_adjustment` = Nợ − Có của `MARKETING_EXPENSE` sự kiện `REFUND`: voucher sàn và Điểm được đảo lại (âm) trừ phí ship sàn hoàn cho khách. `holdings` là số dư hiện tại (không theo kỳ). `top_shops_by_gmv` tối đa 8.
 
 #### `GET /admin/dashboard/gmv-chart?range=6m` — `VIEW_FINANCE`
 `range` ∈ `7d, weekly, 6m` (7 ngày cuối kỳ / theo tuần trong tháng / 6 tháng).
@@ -2428,7 +2431,7 @@ Tệp `bao-cao-06-2026.csv`: chỉ số kỳ, điểm biểu đồ, bảng shop,
 | `gmv` | Σ `orders.grand_total` của đơn đã giao (`DELIVERED`, `COMPLETED`, COD `PAID`, `PARTIALLY_REFUNDED`) có `delivered_at` trong tháng; `previous` = tháng trước |
 | `commission` | Σ `escrow_ledgers.commission_fee` ký quỹ `RELEASED` có `released_at` trong tháng |
 | `voucher_cost` / `coin_cost` / `gateway_fee` | Đọc sổ cái (11.9) trong tháng: Nợ − Có của `MARKETING_EXPENSE` sự kiện `PLATFORM_VOUCHER` + `FREESHIP_COST` / `COIN_COST`, và của `GATEWAY_FEE_EXPENSE` |
-| `holdings` | Hiện tại: `escrow_held` = Σ `gross_amount − refunded_amount` ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `wallet_balances` = Σ số dư ví shop |
+| `holdings` | Hiện tại: `escrow_held` = Σ `gross_amount` (đã bớt phần hoàn) ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `wallet_balances` = Σ số dư ví shop |
 | `pending_money` | Lệnh rút `PENDING` / `APPROVED` / `PROCESSING` của shop `VERIFIED` (`payable_withdrawals`) / chưa `VERIFIED` (`blocked_withdrawals`); `cod_remittances` = Σ tiền phiên COD `WAITING`; `refunds_pending` = Σ `refund_amount` yêu cầu `APPROVED`; `open_disputes` = số yêu cầu `DISPUTED` |
 | `gmv-chart` | Theo `month`: `7d` = 7 ngày cuối tháng (tháng hiện tại: 7 ngày tới hôm nay, nhãn `YYYY-MM-DD`), `weekly` = các tuần (thứ Hai) chạm tháng (nhãn ngày đầu tuần), `6m` = 6 tháng tới `month` (nhãn `YYYY-MM`) |
 | `operations` | `orders_in_progress` hiện tại: `AWAITING_PAYMENT` (`PENDING_PAYMENT`), `PAID` (chưa giao), `PREPARING` (`CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`), `DELIVERING` (`DELIVERING`, `DELIVERY_FAILED`, `RETURNING`), `DELIVERED`; `orders_finished` 30 ngày: `COMPLETED` (theo `completed_at`), `CANCELLED` (theo `cancelled_at`), `RETURNED_REFUNDED` (yêu cầu `REFUNDED` theo `resolved_at`); `top_products` theo số bán 30 ngày |

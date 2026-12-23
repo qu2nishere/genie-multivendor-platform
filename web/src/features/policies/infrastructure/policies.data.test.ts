@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { getPolicy } from './policies.api';
+
+// Trang chính sách phải khớp Policy_Voucher_Commission_Escrow_Refund.md và Policy_Thanh_Toan_Toi_Thieu.md.
+const html = (slug: string) => getPolicy(slug)?.html ?? '';
+
+describe('nội dung trang chính sách', () => {
+  it('COD là phương thức được hỗ trợ', () => {
+    expect(html('cod')).toContain('Genie hỗ trợ');
+    expect(html('cod')).not.toContain('KHÔNG');
+  });
+
+  it('trả hàng: shop 48 giờ, khách không trả phí ship, VNPay 3 - 15 ngày', () => {
+    const h = html('returns');
+    expect(h).toContain('48 giờ');
+    expect(h).not.toContain('24 giờ');
+    expect(h).toContain('không phải trả phí gửi hàng trả lại');
+    expect(h).toContain('3 - 15 ngày làm việc');
+  });
+
+  it('vận chuyển: đủ ba cách miễn ship, không còn giao hỏa tốc', () => {
+    const h = html('shipping');
+    for (const s of ['Shop miễn ship theo đơn', 'Sản phẩm shop trả ship', 'Mã giảm phí ship'])
+      expect(h).toContain(s);
+    expect(h).not.toContain('hỏa tốc');
+    expect((h.match(/<th>/g) ?? []).length).toBe(5);
+  });
+
+  it('mã freeship chỉ do Genie phát hành', () => {
+    expect(html('buying-guide')).toContain('Chỉ do Genie phát hành');
+  });
+
+  it('VNPay từ 5.000₫', () => {
+    expect(html('vnpay-vietqr')).toContain('5.000₫');
+  });
+
+  it('hoa hồng: ví dụ cộng trừ đúng', () => {
+    const h = html('commission-rates');
+    expect(390_000 - Math.round(390_000 * 0.035) - 30_000).toBe(346_350);
+    expect(h).toContain('346.350₫');
+    expect(h).not.toContain('Doanh thu tịnh');
+    expect(h).not.toContain('Tối đa 3 lần rút');
+  });
+
+  it('ví shop: nêu thứ tự thu phí ship trả hàng và ghi nợ', () => {
+    expect(html('thanh-toan-dam-bao-vendor-policy')).toContain('ghi nợ');
+  });
+});

@@ -17,7 +17,14 @@ export interface Wallet {
   pendingWithdrawal: number;
   revenue30d: { value: number; previous: number };
   /** Ví dụ "Cách tính tiền về ví" lấy từ đơn bán gần nhất. */
-  commissionExample: { gross: number; rate: number; commission: number; net: number };
+  commissionExample: {
+    gross: number;
+    rate: number;
+    commission: number;
+    /** Phí ship shop chịu (miễn ship cho khách, giao lại, trả hàng do lỗi shop). */
+    shipping: number;
+    net: number;
+  };
   payoutAccount: PayoutAccount | null;
   minWithdrawal: number;
   /** Phí ship trả hàng ký quỹ và ví không đủ trả — trừ dần vào các lần giải ngân sau. */

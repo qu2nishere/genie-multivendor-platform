@@ -16,6 +16,8 @@ export interface DashboardFinance {
   commission: Compared;
   voucherCost: Compared;
   coinCost: Money;
+  /** Âm = chi phí khuyến mãi được đảo lại khi hoàn tiền. */
+  refundAdjustment: Money;
   gatewayFee: Money;
   netProfit: Money;
   holdings: { escrowHeld: Money; walletBalances: Money };

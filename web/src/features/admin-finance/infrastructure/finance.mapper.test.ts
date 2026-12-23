@@ -14,8 +14,8 @@ const row = (account: string, event_type = 'ESCROW_IN') => ({
 });
 
 describe('finance.mapper — sổ cái', () => {
-  it('nhận đủ 11 tài khoản của backend', () => {
-    expect(LEDGER_ACCOUNTS).toHaveLength(11);
+  it('nhận đủ 12 tài khoản của backend', () => {
+    expect(LEDGER_ACCOUNTS).toHaveLength(12);
     for (const a of LEDGER_ACCOUNTS) expect(toLedgerEntry(row(a))?.account).toBe(a);
   });
   it('bỏ dòng có tài khoản / sự kiện lạ', () => {

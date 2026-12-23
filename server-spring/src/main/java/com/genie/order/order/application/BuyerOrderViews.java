@@ -29,7 +29,9 @@ public final class BuyerOrderViews {
                           boolean isReviewed, List<String> allowedActions) {
     }
 
-    public record Money(long subtotal, long shippingFee, long discountTotal, long coinDiscount, long grandTotal) {
+    /** {@code discountTotal} = shop + sàn + giảm phí ship + Điểm (tổng); bốn dòng tách riêng theo policy mục 6. */
+    public record Money(long subtotal, long shippingFee, long discountTotal, long shopDiscount, long platformDiscount,
+                        long freeshipDiscount, long coinDiscount, long grandTotal) {
     }
 
     public record Address(String recipientName, String phoneNumber, String fullAddress) {

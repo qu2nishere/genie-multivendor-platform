@@ -185,7 +185,11 @@ function MoneyBlocks({ f }: { f: DashboardFinance }) {
           format={vnd}
           parts={[
             { label: t('admin-dashboard.split.net'), value: f.netProfit, tone: 'ok' },
-            { label: t('admin-dashboard.split.voucher'), value: f.voucherCost.value, tone: 'held' },
+            {
+              label: t('admin-dashboard.split.voucher'),
+              value: f.voucherCost.value + f.refundAdjustment,
+              tone: 'held',
+            },
             { label: t('admin-dashboard.split.coin'), value: f.coinCost, tone: 'info' },
             { label: t('admin-dashboard.split.gateway'), value: f.gatewayFee, tone: 'wait' },
           ]}
@@ -400,6 +404,7 @@ export default function DashboardPage() {
       [t('admin-dashboard.tiles.commission'), f.commission.value],
       [t('admin-dashboard.csv.voucher'), f.voucherCost.value],
       [t('admin-dashboard.csv.coin'), f.coinCost],
+      [t('admin-dashboard.csv.refund'), f.refundAdjustment],
       [t('admin-dashboard.csv.gateway'), f.gatewayFee],
       [t('admin-dashboard.tiles.net'), f.netProfit],
       [],

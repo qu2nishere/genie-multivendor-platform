@@ -384,12 +384,12 @@ export function CheckoutSummary({
         </h2>
         {row(t('checkout.summary.subtotal'), vnd(price.subtotal))}
         {row(t('checkout.summary.shipping'), vnd(price.shipping))}
+        {price.shopDiscount > 0 &&
+          row(t('checkout.summary.shop'), `−${vnd(price.shopDiscount)}`, true)}
         {price.platformDiscount > 0 &&
           row(t('checkout.summary.platform'), `−${vnd(price.platformDiscount)}`, true)}
         {price.freeshipDiscount > 0 &&
           row(t('checkout.summary.freeship'), `−${vnd(price.freeshipDiscount)}`, true)}
-        {price.shopDiscount > 0 &&
-          row(t('checkout.summary.shop'), `−${vnd(price.shopDiscount)}`, true)}
         {price.pointsDiscount > 0 &&
           row(
             <>

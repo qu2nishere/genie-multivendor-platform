@@ -1348,9 +1348,9 @@
       "title": "Chi tiết thanh toán",
       "subtotal": "Tổng tiền hàng",
       "shipping": "Tổng phí vận chuyển",
-      "platform": "Voucher Sàn",
+      "platform": "Voucher Genie",
       "freeship": "Giảm phí vận chuyển",
-      "shop": "Voucher Shop",
+      "shop": "Voucher của Shop",
       "points": "Sử dụng Điểm Genie",
       "count": "{orders} đơn · {items} sản phẩm",
       "hold": "Genie giữ {amount} đến khi bạn nhận hàng.",
@@ -2299,7 +2299,7 @@
       "items": "Sản phẩm",
       "item_count": "{count} sản phẩm",
       "subtotal": "Tạm tính",
-      "discount": "Ưu đãi / Giảm giá",
+      "discount": "Giảm giá, Điểm và phí ship (gộp)",
       "shipping_fee": "Phí vận chuyển",
       "paid": "Khách thanh toán",
       "shipping": "Vận chuyển",
@@ -2314,7 +2314,18 @@
         "done": "Đã hoàn tiền cho khách",
         "pending": "Đang hoàn tiền cho khách"
       },
-      "restocked": "Hàng đã cộng lại kho"
+      "restocked": "Hàng đã cộng lại kho",
+      "money": {
+        "title": "Tiền shop nhận",
+        "shop_discount": "Voucher của shop",
+        "refunded": "Đã hoàn cho khách",
+        "gross": "Gross Amount (tiền hàng còn lại)",
+        "commission": "Commission (hoa hồng sàn)",
+        "shop_shipping": "Phí ship shop chịu",
+        "return_shipping": "Phí ship trả hàng shop chịu",
+        "net": "Net Amount (shop nhận)",
+        "hint": "Voucher Genie, giảm phí ship của Genie và Điểm do sàn trả, không trừ vào tiền của shop."
+      }
     },
     "route": {
       "title": "Yêu cầu lấy hàng (3PL)",
@@ -2933,10 +2944,11 @@
     "how": {
       "title": "Cách tính tiền về ví",
       "rate": "Theo ngành của đơn gần nhất: {rate}%",
-      "gross": "Tổng tiền hàng (Gross)",
-      "commission": "Phí hoa hồng ({rate}%)",
-      "net": "Thực nhận (Net) → Escrow",
-      "release": "Giải ngân khi hoàn tất"
+      "gross": "Gross Amount (tiền hàng sau voucher shop)",
+      "commission": "Commission (hoa hồng {rate}%)",
+      "net": "Net Amount (shop nhận) → Escrow",
+      "release": "Giải ngân khi hoàn tất",
+      "shipping": "Phí ship shop chịu"
     },
     "ledger": {
       "title": "Sổ giao dịch ví",
@@ -3402,16 +3414,16 @@
     "tiles": {
       "gmv": "GMV toàn sàn",
       "commission": "Hoa hồng",
-      "voucher": "Chi phí voucher và freeship",
+      "voucher": "Voucher sàn và phí ship sàn chịu",
       "net": "Lợi nhuận ròng",
-      "net_note": "Hoa hồng trừ voucher, điểm thưởng, phí cổng"
+      "net_note": "Hoa hồng trừ voucher, phí ship sàn chịu, Điểm, phí cổng; đã tính phần đảo khi hoàn tiền"
     },
     "split": {
       "title": "Hoa hồng {month} đi về đâu",
       "desc": "Sàn chỉ thu hoa hồng; voucher sàn, điểm thưởng và phí cổng thanh toán do sàn tự chịu, phần còn lại là lợi nhuận ròng.",
       "total": "Tổng hoa hồng sàn thu trong kỳ (5% trên GMV)",
       "net": "Lợi nhuận ròng",
-      "voucher": "Voucher sàn và freeship",
+      "voucher": "Voucher sàn, phí ship sàn chịu (đã trừ phần đảo khi hoàn)",
       "coin": "Điểm Genie",
       "gateway": "Phí cổng thanh toán"
     },
@@ -3485,7 +3497,8 @@
       "gateway": "Phí cổng thanh toán",
       "status": "Trạng thái đơn",
       "count": "Số đơn",
-      "sold": "Đã bán"
+      "sold": "Đã bán",
+      "refund": "Khuyến mãi đảo lại khi hoàn tiền"
     }
   },
   "admin-kyc": {
@@ -4232,7 +4245,7 @@
         "ESCROW_IN": "Tiền vào ký quỹ",
         "COMMISSION": "Hoa hồng",
         "PLATFORM_VOUCHER": "Voucher sàn",
-        "FREESHIP_COST": "Chi phí freeship",
+        "FREESHIP_COST": "Phí ship sàn / shop chịu",
         "COIN_COST": "Chi phí Điểm",
         "ESCROW_RELEASE": "Giải ngân ký quỹ",
         "PAYOUT_ACCRUE": "Ghi có ví shop",
@@ -4249,10 +4262,11 @@
         "VENDOR_PAYABLE": "Phải trả shop",
         "COMMISSION_REVENUE": "Doanh thu hoa hồng",
         "SHIPPING_PAYABLE": "Phải trả vận chuyển",
-        "MARKETING_EXPENSE": "Chi phí khuyến mãi",
+        "MARKETING_EXPENSE": "Chi phí khuyến mãi và ship sàn chịu",
         "GATEWAY_FEE_EXPENSE": "Chi phí cổng thanh toán",
         "CUSTOMER_REFUND_PAYABLE": "Phải hoàn khách",
-        "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển"
+        "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển",
+        "VENDOR_RECEIVABLE": "Shop còn nợ sàn"
       }
     },
     "cod": {
