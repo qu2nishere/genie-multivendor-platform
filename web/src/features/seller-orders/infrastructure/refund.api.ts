@@ -3,7 +3,7 @@ import { api } from '@/shared/api/http';
 import { mockDelay, mockFail } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import { sellerRefundsStore, type MockSellerRefund } from '@/shared/api/mock/seller';
-import { NEXT_STATUS, refundActions } from '../domain/refund.rules';
+import { nextStatus, refundActions } from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
 
 /** Cờ PUBLIC_REAL_API `seller-refunds` (plan C8 D21). */
@@ -28,6 +28,15 @@ const toRefund = (d: RefundDto): SellerRefund => ({
   status: d.status,
   deadlineAt: d.deadline_at,
   evidenceRequested: d.evidence_requested,
+  atFault: d.at_fault_party ?? null,
+  shippingCharge: d.shipping_charge
+    ? {
+        returnFee: d.shipping_charge.return_fee,
+        outboundFee: d.shipping_charge.outbound_fee,
+        total: d.shipping_charge.total,
+        estimated: d.shipping_charge.estimated,
+      }
+    : null,
 });
 
 export async function listSellerRefunds(): Promise<SellerRefund[]> {
@@ -63,7 +72,7 @@ export async function actOnRefund(
     if (!refundActions(toRefund(cur)).includes(action)) mockFail('GNE-ORD-4092');
     const next: RefundDto = {
       ...cur,
-      status: NEXT_STATUS[action],
+      status: nextStatus(toRefund(cur), action),
       evidence_requested: cur.evidence_requested || action === 'REQUEST_EVIDENCE',
       // Đồng ý nhận lại hàng: khách có 7 ngày gửi hàng; các trạng thái khác hết hạn của shop
       deadline_at: null,

@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,11 @@ public class RefundPaymentFacade {
     private static final Logger log = LoggerFactory.getLogger(RefundPaymentFacade.class);
     private static final List<PaymentStatus> PAID = List.of(PaymentStatus.SUCCESS, PaymentStatus.PARTIALLY_REFUNDED,
             PaymentStatus.REFUNDED);
+
+    /** Mã {@code querydr} nói chắc là chưa hoàn. */
+    private static final Set<String> NOT_REFUNDED = Set.of("00", "09");
+    /** Lỗi không cho biết VNPay đã hoàn hay chưa. */
+    private static final Set<String> UNCERTAIN = Set.of("NETWORK", "ERROR", "97", "null");
 
     /**
      * @param paymentMethod {@code VNPAY | VIETQR | COD} của đơn
@@ -174,6 +180,67 @@ public class RefundPaymentFacade {
         if (current.manual() || PaymentRefundStatus.SUCCESS.name().equals(current.status())) {
             return current;
         }
+        VnpayRefundGateway.Outcome outcome = query(paymentRefundId);
+        if (outcome.result() != VnpayRefundGateway.Result.SUCCESS || belongsToAnother(paymentRefundId, outcome)) {
+            return current;
+        }
+        return newTx.execute(s -> applyOutcome(paymentRefundId, outcome));
+    }
+
+    /**
+     * Trước khi chuyển sang chuyển khoản tay: hỏi VNPay để chắc tiền <b>chưa</b> hoàn, tránh trả khách hai lần. VNPay báo đã hoàn
+     * → ghi nhận luôn và trả lệnh {@code SUCCESS} (không cần chuyển nữa); đang xử lý / không hỏi được → {@code 409}. Gọi ngoài
+     * transaction.
+     */
+    public RefundView confirmNotRefunded(long paymentRefundId) {
+        RefundView current = view(paymentRefundId);
+        if (current.manual() || !PaymentRefundStatus.FAILED.name().equals(current.status())) {
+            throw notSwitchable();
+        }
+        VnpayRefundGateway.Outcome o = query(paymentRefundId);
+        boolean others = o.result() == VnpayRefundGateway.Result.SUCCESS && belongsToAnother(paymentRefundId, o);
+        if (o.result() == VnpayRefundGateway.Result.SUCCESS && !others) {
+            return newTx.execute(s -> applyOutcome(paymentRefundId, o));
+        }
+        // "00" = giao dịch gốc vẫn là thanh toán, chưa có hoàn; "09" = VNPay từ chối hoàn. Lần hoàn thấy được là của đơn khác
+        // thì chỉ tin khi chính VNPay (không phải lỗi mạng / chữ ký) đã từ chối lệnh này.
+        boolean refused = o.result() == VnpayRefundGateway.Result.FAILED && NOT_REFUNDED.contains(o.code());
+        if (!refused && !(others && rejectedByGateway(current.failureReason()))) {
+            throw new BusinessException(ErrorCode.REFUND_INVALID_STEP,
+                    "VNPay chưa xác nhận được là tiền chưa hoàn. Thử lại sau ít phút trước khi chuyển khoản tay.");
+        }
+        return current;
+    }
+
+    /** Đổi lệnh VNPay {@code FAILED} thành {@code MANUAL_TRANSFER} — chỉ gọi sau {@link #confirmNotRefunded}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public RefundView switchToManual(long paymentRefundId) {
+        PaymentRefund pr = refunds.lockById(paymentRefundId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.REFUND_NOT_FOUND));
+        if (pr.isManual() || pr.getStatus() != PaymentRefundStatus.FAILED) {
+            throw notSwitchable();
+        }
+        pr.setMethod(PaymentRefundMethod.MANUAL_TRANSFER);
+        pr.setStatus(PaymentRefundStatus.PENDING);
+        return view(refunds.save(pr));
+    }
+
+    private static BusinessException notSwitchable() {
+        return new BusinessException(ErrorCode.REFUND_INVALID_STEP,
+                "Chỉ chuyển sang chuyển khoản khi lệnh hoàn VNPay đang thất bại.");
+    }
+
+    private static boolean rejectedByGateway(String failureReason) {
+        String code = failureReason == null ? "" : failureReason.split(" ", 2)[0];
+        return !code.isEmpty() && !UNCERTAIN.contains(code);
+    }
+
+    private boolean belongsToAnother(long paymentRefundId, VnpayRefundGateway.Outcome o) {
+        return o.gatewayRefundId() != null && refunds.existsByGatewayRefundIdAndIdNot(o.gatewayRefundId(), paymentRefundId);
+    }
+
+    /** {@code querydr}; lỗi khi gọi → {@code FAILED / ERROR}. */
+    private VnpayRefundGateway.Outcome query(long paymentRefundId) {
         VnpayRefundGateway.QueryCall call = newTx.execute(s -> {
             PaymentRefund pr = refunds.findById(paymentRefundId).orElseThrow();
             PaymentTransaction tx = transactions.findById(pr.getPaymentTransactionId()).orElseThrow();
@@ -181,16 +248,11 @@ public class RefundPaymentFacade {
                     .replace("-", "").substring(0, 12), tx.paymentCode(), payDate(tx),
                     "Truy van hoan tien TRRF" + pr.getRefundRequestId(), null);
         });
-        VnpayRefundGateway.Outcome outcome;
         try {
-            outcome = gateway.query(call);
+            return gateway.query(call);
         } catch (RuntimeException e) {
-            return current;
+            return VnpayRefundGateway.Outcome.failed("ERROR", e.getMessage());
         }
-        if (outcome.result() != VnpayRefundGateway.Result.SUCCESS) {
-            return current;
-        }
-        return newTx.execute(s -> applyOutcome(paymentRefundId, outcome));
     }
 
     /**

@@ -4765,6 +4765,10 @@ public class EscrowLedger {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shopShippingSubsidy;   // Phần phí ship shop tự hỗ trợ khách
 
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingCharge = BigDecimal.ZERO; // Phí ship trả hàng do lỗi của shop (V40), cộng dồn; thu khi ký quỹ đóng: ký quỹ → ví → vendor_debts
+
     @Column(name = "net_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal netAmount;             // SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ
 
@@ -5085,7 +5089,7 @@ public class WalletTransaction {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private WalletTransactionType type;       // CREDIT_ESCROW_RELEASE / DEBIT_REFUND / DEBIT_WITHDRAWAL / CREDIT_ADJUSTMENT / DEBIT_ADJUSTMENT / CREDIT_TOPUP / DEBIT_PURCHASE (7 giá trị)
+    private WalletTransactionType type;       // CREDIT_ESCROW_RELEASE / DEBIT_REFUND / DEBIT_WITHDRAWAL / CREDIT_ADJUSTMENT / DEBIT_ADJUSTMENT / DEBIT_RETURN_SHIPPING / DEBIT_DEBT_REPAYMENT (V40) / CREDIT_TOPUP / DEBIT_PURCHASE
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;                // Số tiền biến động CÓ DẤU: DƯƠNG = CREDIT (cộng vào ví), ÂM = DEBIT (trừ khỏi ví) — quy ước chung của mọi sổ ví
@@ -5435,6 +5439,7 @@ Sổ cái là nơi duy nhất trả lời được: *"Tháng này sàn thu bao n
 | `GATEWAY_FEE_EXPENSE` | Phí cổng thanh toán sàn chịu |
 | `CUSTOMER_REFUND_PAYABLE` | Tiền phải hoàn cho khách (C8) |
 | `CARRIER_CLAIM_RECEIVABLE` | Sàn ứng tiền hoàn khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 `CARRIER_FAULT`) |
+| `VENDOR_RECEIVABLE` | Shop còn nợ sàn phí ship trả hàng (`vendor_debts`, V40) |
 
 Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với thay đổi nghiệp vụ; `balanceAfter` = số dư lũy kế của **tài khoản đó** tính theo Nợ − Có):
 
@@ -5560,6 +5565,52 @@ public class BankTransaction {
 ```
 
 Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TR\d+`. Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Lệch tiền / không có mã / phiên đã tự hủy → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+
+---
+
+## 6.10. `VendorDebt` — Khoản shop nợ sàn *(bổ sung policy 11.4, `V40`)*
+Bảng: `vendor_debts`
+
+Phí ship trả hàng do lỗi của shop được thu khi ký quỹ của đơn đóng, theo thứ tự: tiền còn lại trong ký quỹ → số dư khả dụng của ví (không đụng phần đang chờ rút) → ghi một dòng ở bảng này. Mỗi lần giải ngân sau đó, hệ thống cộng tiền vào ví rồi trừ các khoản nợ cũ nhất trước (`DEBIT_DEBT_REPAYMENT`). Ví không bao giờ âm.
+
+```java
+@Entity
+@Table(name = "vendor_debts")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VendorDebt {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;                          // Khoá chính
+
+    @Column(nullable = false)
+    private Long vendorId;                    // FK → users.id — shop nợ
+
+    @Column(nullable = false, unique = true)
+    private Long orderId;                     // FK → orders.id, UNIQUE — ký quỹ của đơn chỉ đóng một lần
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;                // Số nợ ban đầu
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal remaining;             // Còn phải trả (0 ≤ remaining ≤ amount)
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private VendorDebtStatus status;          // OPEN / SETTLED
+
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;         // Thời điểm phát sinh
+
+    private OffsetDateTime settledAt;         // NULLABLE — thời điểm trả hết
+
+    @Version
+    @Column(nullable = false)
+    private Long version;                     // Optimistic Lock
+
+    /** Trả tối đa available; trả về số thực trả — UC-PAY-07 */
+    public BigDecimal repay(BigDecimal available, OffsetDateTime now) { … }
+}
+```
 
 ---
 
@@ -5840,7 +5891,7 @@ public class RefundRequest {
     @Column(length = 500) private String customerNote;       // NULLABLE — ghi chú của khách
     @Column(nullable = false) private boolean systemGenerated; // yêu cầu hệ thống do hủy đơn / hãng hoàn hàng (CancellationRefunds)
     private OffsetDateTime disputedAt;                       // NULLABLE — lần chuyển DISPUTED gần nhất
-    @Column(length = 20) private String escalatedBy;         // NULLABLE — CUSTOMER | VENDOR
+    @Column(length = 20) private String escalatedBy;         // NULLABLE — CUSTOMER | VENDOR | SYSTEM (lỗi hãng, shop im lặng 48 giờ — V40)
     @Enumerated(EnumType.STRING) @Column(length = 30) private DisputeOutcome disputeOutcome; // NULLABLE — phán quyết gần nhất
     // Số liệu đã chốt lúc tạo (RefundAmounts — ⌊X·(c+q)/n⌋ − ⌊X·c/n⌋, cộng dồn nhiều lần hoàn không lệch):
     private BigDecimal refundGrossAmount;       // phần tiền hàng (gross) rút khỏi ký quỹ
@@ -5849,6 +5900,10 @@ public class RefundRequest {
     private BigDecimal coinRefundAmount;        // Điểm phân bổ cho phần trả (khách nhận lại Điểm)
     private BigDecimal shippingRefundAmount;    // phí ship khách đã trả — chỉ khi lần này trả nốt toàn bộ đơn
     // refundAmount = refundGross − platformDiscountRefund − coinRefundAmount + shippingRefundAmount
+    // ---- V40 — policy 11.4: bên có lỗi chịu phí ship ----
+    @Enumerated(EnumType.STRING) @Column(length = 20) private AtFaultParty atFaultParty; // NULLABLE — VENDOR | CARRIER, chụp lúc duyệt; yêu cầu hệ thống = NULL
+    private BigDecimal returnShippingFee;       // phí chiều về thu của shop (0 khi lỗi hãng / không gửi lại hàng)
+    private BigDecimal outboundShippingCharge;  // phí chiều đi thu của shop — chỉ khi trả hết đơn
 
     @UpdateTimestamp
     @Column(nullable = false)
@@ -7406,8 +7461,11 @@ enum EscrowStatus {                                                             
     DISPUTED          // Tự động khóa do phát sinh yêu cầu đổi trả / khiếu nại (RefundRequest)
 }
 enum WalletTransactionType {                                                            // ← WalletTransaction.type (mở rộng: CREDIT_TOPUP, DEBIT_PURCHASE, DEBIT_AD_SPEND, DEBIT_SUBSCRIPTION_FEE, DEBIT_TAX_WITHHOLDING, DEBIT_COSMETIC_PURCHASE)
-    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT
+    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT,
+    DEBIT_RETURN_SHIPPING, DEBIT_DEBT_REPAYMENT   // V40 — phí ship trả hàng thu từ ví; trừ nợ khi giải ngân
 }
+enum VendorDebtStatus { OPEN, SETTLED }                                                 // ← VendorDebt.status (V40)
+enum AtFaultParty { VENDOR, CARRIER }                                                   // ← RefundRequest.atFaultParty (V40)
 enum WalletReferenceType { ORDER, WITHDRAWAL, REFUND, ADJUSTMENT }                      // ← WalletTransaction.referenceType (mở rộng: SUBSCRIPTION, AD_CAMPAIGN, COSMETIC, TAX)
 enum WithdrawalStatus { PENDING, APPROVED, PROCESSING, COMPLETED, REJECTED }            // ← WithdrawalRequest.status
 enum CodRemittanceStatus { WAITING, DONE }                                               // ← CodRemittance.status (TLCN v1.3)
@@ -7481,6 +7539,7 @@ enum AuditAction {                                                              
     FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED,  // Flash Sale (V30)
     COD_RECONCILED,                                                                        // Đối soát COD (V31)
     ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,                                      // Phong tỏa / gỡ ký quỹ, phán quyết tranh chấp (V32, plan C8 D13, D14) — nhóm FINANCE
+    REFUND_SWITCHED_TO_TRANSFER,                                                           // lệnh hoàn VNPay bị từ chối → chuyển khoản tay (V41, UC-SUP-04)
     REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V33, UC-SOC-05 — plan C7 D14)
 }
 ```
@@ -7723,7 +7782,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 36 | `PaymentRefund` | `status` | `PaymentRefundStatus` | 3 | Sơ đồ 5 |
 | 37 | `EscrowLedger` | `fundingSource` | `FundingSource` | 2 | Sơ đồ 5 |
 | 38 | `EscrowLedger` | `status` | `EscrowStatus` | 6 | Sơ đồ 5 |
-| 39 | `WalletTransaction` | `type` | `WalletTransactionType` | 5 | Sơ đồ 5 |
+| 39 | `WalletTransaction` | `type` | `WalletTransactionType` | 7 | Sơ đồ 5 |
 | 40 | `WalletTransaction` | `referenceType` | `WalletReferenceType` | 4 | Sơ đồ 5 |
 | 41 | `WithdrawalRequest` | `status` | `WithdrawalStatus` | 5 | Sơ đồ 5 |
 | 42 | `FinancialLedger` | `eventType` | `FinancialEventType` | 10 | Sơ đồ 5 |
@@ -8575,3 +8634,10 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **5.2 Order** thêm phương thức `recordCodCollected(now)` (tiền COD về khi đơn đang trả hàng — không đổi trạng thái) và `recordRefundAfterCancel(amount)` (hoàn đơn đã hủy — trạng thái cuối giữ nguyên).
 - **6.7** thêm tài khoản `CARRIER_CLAIM_RECEIVABLE`; bút toán `REFUND`: Nợ `ESCROW_LIABILITY` (tiền hàng) + Nợ `MARKETING_EXPENSE` (ship hoàn) / Có `MARKETING_EXPENSE` (đảo voucher sàn + Điểm) + Có `GATEWAY_CLEARING` (VNPay) hoặc `BANK` (chuyển khoản); hoa hồng chỉ ghi nhận khi giải ngân nên không đảo `COMMISSION_REVENUE`.
 - Phụ lục A: `EvidenceRole`, `DisputeOutcome`, `RefundReasonCode`, `PaymentRefundMethod`; `AuditAction` + `ESCROW_FROZEN`, `ESCROW_UNFROZEN`, `DISPUTE_RESOLVED` (sửa `ck_system_logs_action_type`).
+
+### Bổ sung policy 11.4 — Flyway V40 (2026-12-22 — plan `plan/2026-12-22/code/plan_sua_code_policy.md` P07)
+- **8.1 refund_requests** thêm `at_fault_party`, `return_shipping_fee`, `outbound_shipping_charge`; `escalated_by` nhận thêm `SYSTEM`.
+- **6.3 escrow_ledgers** thêm `return_shipping_charge`; `netAmount = max(0, gross − commission − shopShippingSubsidy − returnShippingCharge)`.
+- **6.10 vendor_debts** — bảng mới, một khoản nợ cho mỗi đơn.
+- **6.5 wallet_transactions.type** thêm `DEBIT_RETURN_SHIPPING`, `DEBIT_DEBT_REPAYMENT`.
+- **6.7** thêm tài khoản `VENDOR_RECEIVABLE`. Thu ship trả hàng: Nợ `ESCROW_LIABILITY` / `VENDOR_PAYABLE` / `VENDOR_RECEIVABLE`, Có `SHIPPING_PAYABLE` (phần nợ hãng chưa ghi) và `MARKETING_EXPENSE` (phần sàn đã chịu). Trừ nợ khi giải ngân: Nợ `VENDOR_PAYABLE` / Có `VENDOR_RECEIVABLE`.

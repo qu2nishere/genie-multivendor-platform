@@ -73,6 +73,10 @@ public class SellerRefundService {
             throw new BusinessException(ErrorCode.REFUND_INVALID_STEP,
                     "Khách chọn hoàn tiền không trả hàng — không thể yêu cầu gửi trả hàng.");
         }
+        if (x.r().needsPlatformConfirmation()) {
+            workflow.askPlatformToConfirm(x.r(), "VENDOR");   // lỗi hãng: sàn ứng tiền nên sàn xác nhận trước (policy 11.4)
+            return id;
+        }
         x.r().approveByShop(mode, null, now());
         workflow.afterApproval(x.r(), OrderReturnService.Actor.VENDOR, vendorUserId, client);
         notifier.updated(x.r(), x.o(), "APPROVED", "Shop đã đồng ý yêu cầu trả hàng",

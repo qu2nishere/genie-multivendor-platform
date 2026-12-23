@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { allowedActions, codAmount, pickQuote } from './fulfillment.rules';
 import { rejectSchema } from './fulfillment.schema';
-import { NEXT_STATUS, refundActions, refundHoursLeft } from './refund.rules';
+import {
+  NEXT_STATUS,
+  nextStatus,
+  refundActions,
+  refundHoursLeft,
+  shippingCostOf,
+  suggestKeepGoods,
+} from './refund.rules';
 
 describe('fulfillment.rules', () => {
   it('thao tác theo trạng thái (chuyển NEW → CONFIRMED → PREPARING → giao hãng)', () => {
@@ -62,6 +69,22 @@ describe('refund.rules', () => {
       refundActions({ status: 'SHOP_REJECTED', type: 'REFUND_ONLY', evidenceRequested: false }),
     ).toEqual(['ESCALATE']);
     expect(NEXT_STATUS.APPROVE_WITH_RETURN).toBe('AWAITING_RETURN_SHIPMENT');
+  });
+  it('phí ship shop chịu theo từng thao tác', () => {
+    const shippingCharge = { returnFee: 30000, outboundFee: 30000, total: 60000, estimated: true };
+    expect(shippingCostOf({ shippingCharge }, 'APPROVE_WITH_RETURN')).toBe(60000);
+    expect(shippingCostOf({ shippingCharge }, 'APPROVE_REFUND_ONLY')).toBe(30000);
+    expect(shippingCostOf({ shippingCharge }, 'REJECT')).toBe(0);
+    expect(shippingCostOf({ shippingCharge: null }, 'APPROVE_WITH_RETURN')).toBe(0);
+    const r = { shippingCharge, type: 'RETURN_AND_REFUND', status: 'REQUESTED' } as const;
+    expect(suggestKeepGoods({ ...r, amount: 33000 })).toBe(true);
+    expect(suggestKeepGoods({ ...r, amount: 60000 })).toBe(false);
+    expect(suggestKeepGoods({ ...r, amount: 33000, status: 'REFUNDED' })).toBe(false);
+  });
+  it('lỗi hãng: shop đồng ý thì chuyển Sàn xác nhận', () => {
+    expect(nextStatus({ atFault: 'CARRIER' }, 'APPROVE_REFUND_ONLY')).toBe('DISPUTED');
+    expect(nextStatus({ atFault: 'CARRIER' }, 'REJECT')).toBe('SHOP_REJECTED');
+    expect(nextStatus({ atFault: 'VENDOR' }, 'APPROVE_REFUND_ONLY')).toBe('REFUNDED');
   });
   it('giờ còn lại', () => {
     const now = Date.parse('2026-06-08T18:00:00+07:00');

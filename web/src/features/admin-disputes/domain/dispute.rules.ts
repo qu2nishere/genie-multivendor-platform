@@ -46,10 +46,12 @@ export const isManualRefund = (r: GatewayRefund): boolean => r.manualTransfer !=
 export const refundTransferContent = (code: string): string => `TRRF${code.replace(/\D/g, '')}`;
 
 /** Thao tác trên khối hoàn tiền Gateway. */
-export function refundActions(r: GatewayRefund): ('sync' | 'retry' | 'mark_transferred')[] {
+export function refundActions(
+  r: GatewayRefund,
+): ('sync' | 'retry' | 'switch_to_transfer' | 'mark_transferred')[] {
   if (r.manualTransfer?.awaitingCodRemittance) return []; // COD chưa đối soát: chưa có lệnh chuyển
   if (isManualRefund(r)) return r.status === 'SUCCESS' ? [] : ['mark_transferred'];
-  if (r.status === 'FAILED') return ['retry'];
+  if (r.status === 'FAILED') return ['retry', 'switch_to_transfer'];
   return r.status === 'PENDING' ? ['sync'] : [];
 }
 

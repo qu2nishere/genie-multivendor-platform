@@ -6,6 +6,7 @@ import com.genie.payment.ledger.application.LedgerGroup;
 import com.genie.payment.ledger.application.LedgerPoster;
 import com.genie.payment.ledger.domain.FinancialEventType;
 import com.genie.payment.ledger.domain.LedgerAccount;
+import com.genie.payment.wallet.application.VendorDebts;
 import java.math.BigDecimal;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -26,10 +27,59 @@ class ShippingCostLedger {
 
     private final JdbcTemplate jdbc;
     private final LedgerPoster ledger;
+    private final VendorDebts debts;
 
-    ShippingCostLedger(JdbcTemplate jdbc, LedgerPoster ledger) {
+    ShippingCostLedger(JdbcTemplate jdbc, LedgerPoster ledger, VendorDebts debts) {
         this.jdbc = jdbc;
         this.ledger = ledger;
+        this.debts = debts;
+    }
+
+    /**
+     * Thu phí ship trả hàng của shop (policy 11.4) theo thứ tự ký quỹ ({@code fromEscrow}) → ví → ghi nợ. Có
+     * {@code SHIPPING_PAYABLE} phần nợ hãng chưa ghi; phần còn lại là ship sàn đã chịu lúc tiền vào hoặc vừa hoàn khách nên
+     * Có {@code MARKETING_EXPENSE}. Gọi trước {@link #settle}.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void chargeVendor(EscrowLedger e, String orderCode, BigDecimal fromEscrow) {
+        BigDecimal charge = e.getReturnShippingCharge();
+        if (charge.signum() == 0) {
+            return;
+        }
+        VendorDebts.Collected c = debts.collectReturnShipping(e.getVendorId(), e.getOrderId(), orderCode,
+                charge.subtract(fromEscrow));
+        BigDecimal toCarrier = carrierTotal(e, false).subtract(posted(e)).max(BigDecimal.ZERO).min(charge);
+        ledger.post(LedgerGroup.of(orderCode).order(e.getOrderId()).vendor(e.getVendorId())
+                .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.ESCROW_LIABILITY, fromEscrow)
+                .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.VENDOR_PAYABLE, c.fromWallet())
+                .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.VENDOR_RECEIVABLE, c.owed())
+                .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.SHIPPING_PAYABLE, toCarrier)
+                .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.MARKETING_EXPENSE, charge.subtract(toCarrier))
+                .build());
+    }
+
+    /** Phí mọi lượt giao đi (giao lại cũng tính), không gồm lượt hãng hoàn hàng về. */
+    BigDecimal outboundFees(EscrowLedger e) {
+        BigDecimal quoted = quoted(e);
+        return jdbc.queryForObject("""
+                SELECT CASE WHEN count(*) = 0 THEN ? ELSE sum(coalesce(nullif(shipping_fee_actual, 0), ?)) END
+                FROM shipment_trackings WHERE order_id = ? AND direction = 'OUTBOUND'
+                """, BigDecimal.class, quoted, quoted, e.getOrderId());
+    }
+
+    /** Phí một lượt trả hàng: vận đơn chiều về của yêu cầu, chưa có thì ước bằng lượt giao gần nhất. */
+    BigDecimal returnLegFee(EscrowLedger e, long refundRequestId) {
+        return jdbc.queryForObject("""
+                SELECT coalesce(
+                    (SELECT nullif(shipping_fee_actual, 0) FROM shipment_trackings
+                      WHERE refund_request_id = ? AND direction = 'RETURN'),
+                    (SELECT nullif(shipping_fee_actual, 0) FROM shipment_trackings
+                      WHERE order_id = ? AND direction = 'OUTBOUND' ORDER BY id DESC LIMIT 1), ?)
+                """, BigDecimal.class, refundRequestId, e.getOrderId(), quoted(e));
+    }
+
+    private static BigDecimal quoted(EscrowLedger e) {
+        return e.getPlatformShippingFee().add(e.getShopShippingSubsidy());
     }
 
     /** @param returnedToShop hàng không tới tay khách và đã về shop — chỉ dùng khi đơn không có vận đơn nào để đọc */
@@ -52,13 +102,14 @@ class ShippingCostLedger {
 
     /** Tổng phí hãng thu cho mọi lượt vận chuyển của đơn. */
     private BigDecimal carrierTotal(EscrowLedger e, boolean returnedToShop) {
-        BigDecimal quoted = e.getPlatformShippingFee().add(e.getShopShippingSubsidy());
+        BigDecimal quoted = quoted(e);
         return jdbc.queryForObject("""
                 SELECT coalesce(sum(coalesce(nullif(shipping_fee_actual, 0), ?)
                                     * CASE WHEN direction = 'OUTBOUND' AND status = 'RETURNED' THEN 2 ELSE 1 END), 0)
                        + CASE WHEN count(*) FILTER (WHERE direction = 'OUTBOUND') = 0 THEN ? ELSE 0 END
-                FROM shipment_trackings
-                WHERE order_id = ? AND NOT (direction = 'RETURN' AND status = 'AWAITING_PICKUP')
+                FROM shipment_trackings st
+                WHERE order_id = ? AND NOT (direction = 'RETURN' AND status = 'AWAITING_PICKUP' AND NOT EXISTS (
+                      SELECT 1 FROM refund_requests r WHERE r.id = st.refund_request_id AND r.return_received_at IS NOT NULL))
                 """, BigDecimal.class, quoted, returnedToShop ? quoted.add(quoted) : quoted, e.getOrderId());
     }
 

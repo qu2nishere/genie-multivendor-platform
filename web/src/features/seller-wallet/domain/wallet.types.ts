@@ -1,6 +1,7 @@
 // Ví & Escrow của shop (API_SPEC 10.10; prototype vendor/Wallet.jsx, data.jsx WALLET, LEDGER, BANK).
-export type TxType = 'SALE' | 'RELEASE' | 'PAYOUT' | 'REFUND';
-export type TxState = 'HELD' | 'AVAILABLE' | 'PAYOUT_PENDING' | 'PAYOUT_DONE' | 'REFUNDED';
+export type TxType = 'SALE' | 'RELEASE' | 'PAYOUT' | 'REFUND' | 'RETURN_SHIPPING';
+export type TxState =
+  'HELD' | 'AVAILABLE' | 'PAYOUT_PENDING' | 'PAYOUT_DONE' | 'REFUNDED' | 'DEDUCTED';
 
 export interface PayoutAccount {
   bank: string;
@@ -19,6 +20,8 @@ export interface Wallet {
   commissionExample: { gross: number; rate: number; commission: number; net: number };
   payoutAccount: PayoutAccount | null;
   minWithdrawal: number;
+  /** Phí ship trả hàng ký quỹ và ví không đủ trả — trừ dần vào các lần giải ngân sau. */
+  debt: number;
 }
 
 export interface LedgerEntry {

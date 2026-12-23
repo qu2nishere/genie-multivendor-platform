@@ -318,6 +318,14 @@ export interface MockSellerRefund {
     | 'RETURN_FAILED';
   deadline_at: string | null;
   evidence_requested: boolean;
+  /** Bên có lỗi (policy 11.4) — CARRIER thì sàn xác nhận và ứng tiền, shop không mất gì. */
+  at_fault_party?: 'VENDOR' | 'CARRIER' | null;
+  shipping_charge?: {
+    return_fee: number;
+    outbound_fee: number;
+    total: number;
+    estimated: boolean;
+  } | null;
 }
 
 const img = (n: string) => ({
@@ -341,6 +349,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'REQUESTED',
     deadline_at: '2026-06-10T01:00:00+07:00',
     evidence_requested: false,
+    at_fault_party: 'VENDOR',
+    shipping_charge: { return_fee: 30000, outbound_fee: 30000, total: 60000, estimated: true },
   },
   {
     id: 232,
@@ -355,6 +365,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'REQUESTED',
     deadline_at: '2026-06-09T06:00:00+07:00',
     evidence_requested: false,
+    at_fault_party: 'CARRIER',
+    shipping_charge: null,
   },
   {
     id: 229,
@@ -369,6 +381,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'AWAITING_RETURN_SHIPMENT',
     deadline_at: null,
     evidence_requested: false,
+    at_fault_party: 'VENDOR',
+    shipping_charge: { return_fee: 22000, outbound_fee: 0, total: 22000, estimated: true },
   },
 ]);
 

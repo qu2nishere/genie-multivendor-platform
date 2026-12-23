@@ -167,6 +167,21 @@ export default function WalletPage() {
         </div>
       </div>
 
+      {w.debt > 0 && (
+        <section
+          className={cn(bal, 'mb-4 bg-red-50 border border-solid border-red-200')}
+          aria-labelledby="wallet-debt"
+        >
+          <h2 id="wallet-debt" className="m-0 font-semibold text-[13px] text-red-600">
+            {t('seller-wallet.debt.title')}
+          </h2>
+          <div className="font-extrabold text-2xl mt-2 mb-0.5 text-strong tabular-nums">
+            {vnd(w.debt)}
+          </div>
+          <div className="text-xs text-body">{t('seller-wallet.debt.hint')}</div>
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-4 mb-4 max-md:grid-cols-1">
         <div className={cn(bal, 'bg-surface-card border border-solid border-line-subtle')}>
           <div className="font-semibold text-[13px] text-muted">

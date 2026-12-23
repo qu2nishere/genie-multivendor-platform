@@ -273,15 +273,17 @@ public class EscrowFacade {
      * @param platformShare    voucher sàn đã phân bổ cho phần trả (đảo chi phí marketing)
      * @param coinShare        Điểm đã phân bổ cho phần trả (khách nhận lại Điểm, đảo chi phí Điểm)
      * @param shippingCash     phí ship khách đã trả được hoàn (sàn chịu — vẫn nợ hãng)
+     * @param vendorCharge     phí ship trả hàng shop phải chịu của lần này ({@link #returnCharge}); 0 khi không phải lỗi shop
      * @param cash             tiền hoàn cho khách = {@code refundGross − platformShare − coinShare + shippingCash}
      * @param channel          kênh tiền ra: {@code VNPAY} ({@code GATEWAY_CLEARING}) hoặc {@code VIETQR} = chuyển khoản từ
      *                         tài khoản ngân hàng của sàn ({@code BANK} — cả đơn COD)
      */
     public record RefundPosting(long orderId, String reference, RefundKind kind, long refundGross, long refundCommission,
-                                long platformShare, long coinShare, long shippingCash, long cash, OnlineChannel channel) {
+                                long platformShare, long coinShare, long shippingCash, long cash, long vendorCharge,
+                                OnlineChannel channel) {
 
         public RefundPosting {
-            if (refundGross < 0 || refundCommission < 0 || platformShare < 0 || coinShare < 0 || shippingCash < 0
+            if (vendorCharge < 0 || refundGross < 0 || refundCommission < 0 || platformShare < 0 || coinShare < 0 || shippingCash < 0
                     || cash < 0) {
                 throw new IllegalArgumentException("Số liệu hoàn không được âm");
             }
@@ -314,6 +316,7 @@ public class EscrowFacade {
         if (cmp > 0) {
             throw new IllegalStateException("Tiền hàng hoàn " + gross + " vượt phần còn trong ký quỹ " + e.getGrossAmount());
         }
+        e.addReturnShippingCharge(BigDecimal.valueOf(p.vendorCharge()));
         if (cmp == 0) {
             e.markRefunded();
         } else if (gross.signum() > 0) {
@@ -339,10 +342,42 @@ public class EscrowFacade {
                 .credit(FinancialEventType.REFUND, p.channel().account(), p.cash())
                 .build());
         if (cmp == 0 && !neverShipped) {
-            shippingCosts.settle(e, escrows.orderCodeOf(p.orderId()).orElse(p.reference()),
-                    p.kind() == RefundKind.DELIVERY_FAILED);
+            String orderCode = escrows.orderCodeOf(p.orderId()).orElse(p.reference());
+            shippingCosts.chargeVendor(e, orderCode, BigDecimal.ZERO);   // tiền hàng đã hoàn hết → thu từ ví / ghi nợ
+            shippingCosts.settle(e, orderCode, p.kind() == RefundKind.DELIVERY_FAILED);
         }
         return e.getStatus().name();
+    }
+
+    /** Tiền ship shop phải chịu cho một lần trả hàng do lỗi của shop (policy 11.4). */
+    public record ReturnCharge(long returnFee, long outboundFee) {
+
+        public static final ReturnCharge NONE = new ReturnCharge(0, 0);
+
+        public long total() {
+            return returnFee + outboundFee;
+        }
+    }
+
+    /**
+     * Chiều về: theo vận đơn trả hàng ({@code withReturn = false} khi không gửi lại hàng → 0). Chiều đi: chỉ khi lần này trả
+     * hết đơn, thu toàn bộ phí hãng của các lượt giao; phần shop tự miễn ship còn được trừ trong ký quỹ thì không thu hai lần.
+     */
+    @Transactional(readOnly = true)
+    public ReturnCharge returnCharge(long orderId, long refundRequestId, boolean withReturn, boolean wholeOrder,
+                                     long refundGross) {
+        EscrowLedger e = escrows.findByOrderId(orderId).orElse(null);
+        if (e == null) {
+            return ReturnCharge.NONE;
+        }
+        BigDecimal back = withReturn ? shippingCosts.returnLegFee(e, refundRequestId) : BigDecimal.ZERO;
+        BigDecimal out = BigDecimal.ZERO;
+        if (wholeOrder) {
+            boolean emptiesEscrow = e.getGrossAmount().compareTo(BigDecimal.valueOf(refundGross)) == 0;
+            out = shippingCosts.outboundFees(e)
+                    .subtract(emptiesEscrow ? BigDecimal.ZERO : e.getShopShippingSubsidy()).max(BigDecimal.ZERO);
+        }
+        return new ReturnCharge(back.longValueExact(), out.longValueExact());
     }
 
     /**

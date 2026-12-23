@@ -1795,7 +1795,8 @@
       "amount": "Số tiền hoàn dự kiến",
       "note": "Shop có 48 giờ để phản hồi yêu cầu. Trong thời gian này, Genie vẫn giữ tiền và chưa chuyển cho shop.",
       "submit": "Gửi yêu cầu",
-      "sent": "Đã gửi yêu cầu trả hàng. Shop có 48 giờ để phản hồi."
+      "sent": "Đã gửi yêu cầu trả hàng. Shop có 48 giờ để phản hồi.",
+      "free_return": "Bạn không mất phí gửi trả hàng."
     },
     "type": {
       "RETURN_AND_REFUND": "Trả hàng và Hoàn tiền",
@@ -1818,7 +1819,7 @@
     "status": {
       "REQUESTED": {
         "label": "Chờ shop phản hồi",
-        "note": "Shop có 48 giờ để phản hồi. Quá hạn, hệ thống tự đồng ý theo phương án bạn chọn."
+        "note": "Shop có 48 giờ để phản hồi. Quá hạn, hệ thống tự đồng ý theo phương án bạn chọn; riêng lỗi vận chuyển thì Genie xác nhận rồi hoàn tiền."
       },
       "AWAITING_EVIDENCE": {
         "label": "Shop cần thêm bằng chứng",
@@ -2340,7 +2341,7 @@
       "collect_none": "0 ₫ · Đã thanh toán trước"
     },
     "returns": {
-      "notice": "Shop có 48 giờ để phản hồi. Quá hạn, hệ thống tự đồng ý theo phương án khách đã chọn.",
+      "notice": "Shop có 48 giờ để phản hồi. Quá hạn, hệ thống tự đồng ý theo phương án khách đã chọn; riêng lỗi vận chuyển thì Sàn xác nhận.",
       "empty": "Chưa có yêu cầu trả hàng nào.",
       "status": {
         "REQUESTED": "Chờ shop phản hồi",
@@ -2402,7 +2403,14 @@
           "note": "Nhân viên Genie xem bằng chứng của hai bên và ra quyết định cuối cùng.",
           "done": "Đã chuyển sang Sàn phân xử"
         }
-      }
+      },
+      "carrier_note": "Lỗi vận chuyển: Sàn xác nhận và ứng tiền hoàn. Nếu đúng lỗi của hãng, shop vẫn nhận đủ tiền.",
+      "carrier_confirm": "Yêu cầu này thuộc lỗi vận chuyển nên được chuyển cho Sàn xác nhận trước khi hoàn tiền. Nếu đúng lỗi của hãng, shop vẫn nhận đủ tiền.",
+      "ship_estimate": "Phí ship shop chịu (dự kiến)",
+      "ship_charged": "Phí ship shop đã chịu",
+      "ship_parts": "chiều về {back}, chiều đi {out}",
+      "ship_confirm": "Shop chịu khoảng {amount} phí ship cho lần trả hàng này. Tiền trừ vào ký quỹ của đơn, thiếu thì trừ ví, vẫn thiếu thì trừ vào các lần giải ngân sau.",
+      "keep_goods_hint": "Phí ship cao hơn tiền hàng. Chọn \"Đồng ý hoàn tiền\" thì khách không cần gửi hàng lại, shop đỡ phí chiều về."
     },
     "return_pending": {
       "note": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Liên hệ khách rồi giao lại (phí vận đơn mới shop chịu), hoặc kết thúc đơn và hoàn tiền cho khách.",
@@ -2953,14 +2961,16 @@
       "SALE": "Bán hàng",
       "RELEASE": "Giải ngân",
       "PAYOUT": "Rút tiền",
-      "REFUND": "Hoàn tiền"
+      "REFUND": "Hoàn tiền",
+      "RETURN_SHIPPING": "Ship trả hàng"
     },
     "state": {
       "HELD": "Escrow",
       "AVAILABLE": "Khả dụng",
       "PAYOUT_PENDING": "Chờ duyệt",
       "PAYOUT_DONE": "Đã rút",
-      "REFUNDED": "Hoàn"
+      "REFUNDED": "Hoàn",
+      "DEDUCTED": "Đã trừ"
     },
     "withdraw": {
       "title": "Yêu cầu rút tiền",
@@ -2974,6 +2984,10 @@
       "otp_for": "Nhập mã OTP để xác nhận rút {amount}.",
       "confirm": "Xác nhận rút tiền",
       "done": "Đã tạo lệnh rút {code}. Kế toán sàn phê duyệt giải ngân trong 24 giờ làm việc."
+    },
+    "debt": {
+      "title": "Shop đang nợ phí ship trả hàng",
+      "hint": "Hệ thống tự trừ vào các lần giải ngân sau, khoản cũ trừ trước. Shop không cần nạp thêm tiền."
     }
   },
   "seller-chat": {
@@ -3689,11 +3703,11 @@
     "outcomes": {
       "REFUND_NOW": {
         "label": "A. Người mua đúng: hoàn tiền ngay",
-        "note": "Hoàn tiền từ escrow về người mua. Khoản này được ghi vào sổ cái và tính vào số khiếu nại thua của shop."
+        "note": "Hoàn tiền từ escrow về người mua. Shop chịu phí ship; khoản này được ghi vào sổ cái và tính vào số khiếu nại thua của shop."
       },
       "RETURN_THEN_REFUND": {
         "label": "A. Người mua đúng: buộc gửi trả hàng rồi hoàn tiền",
-        "note": "Hệ thống tạo vận đơn chiều về. Khách có 7 ngày để giao hàng cho đơn vị vận chuyển; hàng về kho shop mới hoàn tiền."
+        "note": "Hệ thống tạo vận đơn chiều về, shop chịu phí ship. Khách có 7 ngày để giao hàng cho đơn vị vận chuyển; hàng về kho shop mới hoàn tiền."
       },
       "DENY": {
         "label": "B. Người bán đúng: bác yêu cầu, giải ngân cho shop",
@@ -3701,7 +3715,7 @@
       },
       "CARRIER_FAULT": {
         "label": "C. Lỗi vận chuyển: hoàn khách và đền bù shop",
-        "note": "Hoàn tiền cho khách, đền bù shop theo giá khai; sàn làm việc với hãng vận chuyển theo chính sách bồi thường."
+        "note": "Sàn ứng tiền hoàn khách rồi đòi hãng vận chuyển. Shop vẫn nhận đủ tiền của đơn."
       }
     },
     "freeze": {
@@ -3745,7 +3759,21 @@
       "retry": "Thử lại hoàn tiền",
       "retried": "Đã gửi lại lệnh hoàn tiền."
     },
-    "evidence_image": "Mở ảnh bằng chứng {n}"
+    "evidence_image": "Mở ảnh bằng chứng {n}",
+    "fault": {
+      "title": "Bên có lỗi",
+      "VENDOR": "Shop",
+      "CARRIER": "Hãng vận chuyển",
+      "estimate": "Shop chịu ship khoảng {amount}",
+      "charged": "Shop đã chịu ship {amount}"
+    },
+    "transfer": {
+      "action": "Chuyển khoản tay",
+      "title": "Hoàn tiền bằng chuyển khoản",
+      "desc": "Hỏi khách tài khoản nhận {amount} rồi nhập vào đây. Hệ thống hỏi lại VNPay trước: nếu tiền đã hoàn thì không tạo lệnh chuyển khoản nữa.",
+      "submit": "Tạo lệnh chuyển khoản",
+      "done": "Đã cập nhật lệnh hoàn tiền."
+    }
   },
   "admin-moderation": {
     "reviews": {
@@ -4793,7 +4821,8 @@
         "BANNER_UPDATED": "Sửa banner",
         "BANNER_ACTIVATED": "Bật banner",
         "BANNER_DEACTIVATED": "Tắt banner",
-        "BANNER_DELETED": "Xóa banner"
+        "BANNER_DELETED": "Xóa banner",
+        "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản"
       },
       "fields": {
         "title": "Tiêu đề",

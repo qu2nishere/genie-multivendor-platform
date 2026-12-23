@@ -31,6 +31,7 @@ interface WalletDto {
     is_verified: boolean;
   } | null;
   min_withdrawal: number;
+  outstanding_debt?: number;
 }
 
 interface TxDto {
@@ -64,6 +65,7 @@ const toWallet = (d: WalletDto): Wallet => ({
     verified: d.payout_account.is_verified,
   },
   minWithdrawal: d.min_withdrawal,
+  debt: d.outstanding_debt ?? 0,
 });
 
 const toEntry = (d: TxDto): LedgerEntry => ({

@@ -8,7 +8,16 @@ import { formatVND } from '@/shared/lib/format';
 import { Badge, Button, EmptyState, Icon, Modal, Skeleton, Textarea, toast } from '@/shared/ui';
 import { useRefundAction, useSellerRefunds } from '../application/useFulfillment';
 import { sellerNow } from '../application/useSellerOrders';
-import { needsText, REFUND_TONE, refundActions, refundHoursLeft } from '../domain/refund.rules';
+import {
+  isApproval,
+  needsText,
+  nextStatus,
+  REFUND_TONE,
+  refundActions,
+  refundHoursLeft,
+  shippingCostOf,
+  suggestKeepGoods,
+} from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
 import { labelCls, OrderTabs } from './OrderParts';
 
@@ -49,6 +58,7 @@ function Due({ r }: { r: SellerRefund }) {
 function RefundCard({ r, onAct }: { r: SellerRefund; onAct: (a: SellerRefundAction) => void }) {
   const { t, locale } = useT();
   const actions = refundActions(r);
+  const vnd = (n: number) => formatVND(n, { locale });
   return (
     <article className="bg-surface-card rounded-lg shadow-sm overflow-hidden">
       <div className="flex items-center gap-2.5 px-[18px] py-3 bg-gray-25 border-0 border-b border-solid border-line-subtle flex-wrap">
@@ -70,6 +80,28 @@ function RefundCard({ r, onAct }: { r: SellerRefund; onAct: (a: SellerRefundActi
           <div>
             {t('seller-orders.returns.reason')}: {t(`refunds.reason.${r.reasonCode}`)}
           </div>
+          {r.atFault === 'CARRIER' && r.status !== 'REJECTED' && (
+            <div className="text-muted">{t('seller-orders.returns.carrier_note')}</div>
+          )}
+          {r.shippingCharge && r.shippingCharge.total > 0 && (
+            <div>
+              {t(
+                `seller-orders.returns.${r.shippingCharge.estimated ? 'ship_estimate' : 'ship_charged'}`,
+              )}
+              : <b className="tabular-nums">{vnd(r.shippingCharge.total)}</b>{' '}
+              <span className="text-muted">
+                (
+                {t('seller-orders.returns.ship_parts', {
+                  back: vnd(r.shippingCharge.returnFee),
+                  out: vnd(r.shippingCharge.outboundFee),
+                })}
+                )
+              </span>
+            </div>
+          )}
+          {suggestKeepGoods(r) && (
+            <div className="text-amber-600">{t('seller-orders.returns.keep_goods_hint')}</div>
+          )}
           <div className="flex items-center gap-2 mt-2 flex-wrap">
             {r.evidence
               .filter((e) => e.kind === 'IMAGE')
@@ -125,19 +157,27 @@ function RefundCard({ r, onAct }: { r: SellerRefund; onAct: (a: SellerRefundActi
 }
 
 export default function ReturnsPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const q = useSellerRefunds();
   const act = useRefundAction();
   const [cur, setCur] = useState<{ r: SellerRefund; a: SellerRefundAction } | null>(null);
   const [text, setText] = useState('');
   const ask = cur ? needsText(cur.a) : false;
+  const toPlatform = !!cur && isApproval(cur.a) && nextStatus(cur.r, cur.a) === 'DISPUTED';
+  const ship = cur ? shippingCostOf(cur.r, cur.a) : 0;
   const done = () => {
     if (!cur) return;
     act.mutate(
       { id: cur.r.id, action: cur.a, text: ask ? text.trim() : undefined },
       {
         onSuccess: () => {
-          toast.success(t(`seller-orders.returns.act.${cur.a}.done`));
+          toast.success(
+            t(
+              toPlatform
+                ? 'seller-orders.returns.act.ESCALATE.done'
+                : `seller-orders.returns.act.${cur.a}.done`,
+            ),
+          );
           setCur(null);
         },
         onError: (e) => toast.error(errorMessage(e, t)),
@@ -197,8 +237,15 @@ export default function ReturnsPage() {
         {cur && (
           <div>
             <p className="m-0 mb-3 text-sm text-muted leading-normal">
-              {t(`seller-orders.returns.act.${cur.a}.note`)}
+              {toPlatform
+                ? t('seller-orders.returns.carrier_confirm')
+                : t(`seller-orders.returns.act.${cur.a}.note`)}
             </p>
+            {ship > 0 && (
+              <p className="m-0 mb-3 rounded-md bg-amber-50 px-3 py-2.5 text-sm text-body leading-normal">
+                {t('seller-orders.returns.ship_confirm', { amount: formatVND(ship, { locale }) })}
+              </p>
+            )}
             {ask && (
               <>
                 <label htmlFor="refund-text" className={labelCls}>

@@ -18,6 +18,7 @@ import type {
   DisputeCounts,
   DisputeOutcome,
   GatewayRefund,
+  TransferAccount,
 } from '../domain/dispute.types';
 import type { DisputeDto, RefundDto } from './dispute.dto';
 import { toDispute, toRefund } from './dispute.mapper';
@@ -181,6 +182,32 @@ export async function retryRefund(
   }
   return toRefund(
     await api.post<RefundDto>(`/admin/refunds/${refundId}/retry`, undefined, { idempotencyKey }),
+  );
+}
+
+/** VNPay từ chối hoàn → chuyển khoản tay. Server hỏi lại VNPay trước; chưa chắc là chưa hoàn → 409. */
+export async function switchRefundToTransfer(
+  refundId: number,
+  account: TransferAccount,
+): Promise<GatewayRefund> {
+  if (USE_MOCK) {
+    await mockDelay(600);
+    return patchRefund(refundId, (r) => ({
+      ...r,
+      gateway: null,
+      status: 'PENDING',
+      manual_transfer: {
+        to_account: `${account.bankCode} ••${account.accountNumber.slice(-4)} · ${account.accountHolder.toUpperCase()}`,
+        transfer_content: `TRRF${refundId}`,
+      },
+    }));
+  }
+  return toRefund(
+    await api.post<RefundDto>(`/admin/refunds/${refundId}/switch-to-transfer`, {
+      bank_code: account.bankCode,
+      account_number: account.accountNumber,
+      account_holder: account.accountHolder,
+    }),
   );
 }
 

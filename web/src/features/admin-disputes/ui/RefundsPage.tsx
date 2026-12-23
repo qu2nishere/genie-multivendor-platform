@@ -15,12 +15,15 @@ import {
   Button,
   EmptyState,
   Icon,
+  Input,
   Modal,
+  Select,
   Skeleton,
   StatusBadge,
   Textarea,
   toast,
 } from '@/shared/ui';
+import { refundBankSchema, useBanks, type RefundBankValues } from '@/features/refunds';
 import { useDisputeCommand, useDisputes, type DisputeCommand } from '../application/useDisputes';
 import { COUNTED, disputeActions, OUTCOMES, refundActions } from '../domain/dispute.rules';
 import {
@@ -110,6 +113,7 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
   const { exec, pending } = useCommand();
   const manual = r.manualTransfer !== null;
   const acts = refundActions(r);
+  const [switching, setSwitching] = useState(false);
   const tone = r.status === 'SUCCESS' ? 'COMPLETED' : r.status === 'FAILED' ? 'ERROR' : 'PENDING';
   const awaiting = r.manualTransfer?.awaitingCodRemittance === true;
   const label = awaiting
@@ -186,9 +190,9 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
         </div>
       </div>
       {r.status === 'FAILED' && (
-        <div className="mx-3.5 mb-3.5 flex items-start gap-2.5 bg-red-50 border border-solid border-red-200 rounded-md px-3.5 py-[11px]">
+        <div className="mx-3.5 mb-3.5 flex flex-wrap items-start gap-2.5 bg-red-50 border border-solid border-red-200 rounded-md px-3.5 py-[11px]">
           <Icon name="triangle-alert" size={18} className="text-red-600 flex-none mt-px" />
-          <div className="flex-1">
+          <div className="flex-1 min-w-[180px]">
             <div className="text-sm font-semibold text-red-600">
               {t('admin-disputes.gateway.failed')}
             </div>
@@ -208,9 +212,78 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
           >
             {t('admin-disputes.gateway.retry')}
           </Button>
+          <Button variant="secondary" size="sm" onClick={() => setSwitching(true)}>
+            {t('admin-disputes.transfer.action')}
+          </Button>
         </div>
       )}
+      {switching && <TransferModal r={r} onClose={() => setSwitching(false)} />}
     </section>
+  );
+}
+
+/** VNPay từ chối hoàn: nhập tài khoản khách cung cấp rồi chuyển khoản tay nội dung TRRF… */
+function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }) {
+  const { t, locale } = useT();
+  const { exec, pending } = useCommand();
+  const banks = useBanks();
+  const form = useForm<RefundBankValues>({
+    resolver: zodResolver(refundBankSchema),
+    defaultValues: { code: 'VCB', accountNumber: '', holder: '' },
+  });
+  const err = (m?: string) => (m ? t(m) : undefined);
+  const submit = form.handleSubmit((v) =>
+    exec(
+      {
+        kind: 'switch_to_transfer',
+        refundId: r.id,
+        account: { bankCode: v.code, accountNumber: v.accountNumber, accountHolder: v.holder },
+      },
+      t('admin-disputes.transfer.done'),
+      onClose,
+    ),
+  );
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('admin-disputes.transfer.title')}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
+          <Button loading={pending} onClick={() => void submit()}>
+            {t('admin-disputes.transfer.submit')}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-3">
+        <p className="m-0 text-sm text-muted leading-normal">
+          {t('admin-disputes.transfer.desc', { amount: formatVND(r.amount, { locale }) })}
+        </p>
+        <Select
+          label={t('refunds.form.bank_name')}
+          value={form.watch('code')}
+          onChange={(v) => form.setValue('code', v)}
+          options={(banks.data ?? []).map((b) => ({ value: b.code, label: b.name }))}
+        />
+        <Input
+          label={t('refunds.form.account')}
+          inputMode="numeric"
+          error={err(form.formState.errors.accountNumber?.message)}
+          {...form.register('accountNumber', {
+            onChange: (e) => form.setValue('accountNumber', e.target.value.replace(/\D/g, '')),
+          })}
+        />
+        <Input
+          label={t('refunds.form.holder')}
+          error={err(form.formState.errors.holder?.message)}
+          {...form.register('holder')}
+        />
+      </form>
+    </Modal>
   );
 }
 
@@ -306,6 +379,24 @@ function DisputeCard({
           </div>
           <div className={cn(info, 'mt-2.5')}>{t('admin-disputes.reason')}</div>
           <div className={cn(val, 'mt-[3px]')}>{t(`refunds.reason.${d.reasonCode}`)}</div>
+          {d.atFault && d.status !== 'DENIED' && (
+            <>
+              <div className={cn(info, 'mt-2.5')}>{t('admin-disputes.fault.title')}</div>
+              <div className={cn(val, 'mt-[3px]')}>
+                {t(`admin-disputes.fault.${d.atFault}`)}
+                {d.shippingCharge && d.shippingCharge.total > 0 && (
+                  <span className="block text-xs text-muted font-normal">
+                    {t(
+                      `admin-disputes.fault.${d.shippingCharge.estimated ? 'estimate' : 'charged'}`,
+                      {
+                        amount: formatVND(d.shippingCharge.total, { locale }),
+                      },
+                    )}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
         </div>
         <div>
           <div className={info}>{t('admin-disputes.seller')}</div>
