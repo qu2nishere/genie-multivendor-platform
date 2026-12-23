@@ -66,6 +66,29 @@ class SellerReviewIT extends ReviewTestSupport {
         list(vendor, "WHATEVER").andExpect(status().isUnprocessableEntity());
     }
 
+    /** Plan 2026-12-23 rà soát F06: 5 sao nhưng AI báo tiêu cực ≥ 0,85 cũng "cần chú ý"; số đếm khớp danh sách. */
+    @Test
+    void needsAttentionIncludesConfidentNegativeSentiment() throws Exception {
+        long vendor = shop();
+        OrderTestData.Sku s = sku(vendor);
+        String[] sentiments = {"{\"overall\":\"NEGATIVE\",\"score\":0.90}", "{\"overall\":\"NEGATIVE\",\"score\":0.85}",
+            "{\"overall\":\"NEGATIVE\",\"score\":0.60}", "{\"overall\":\"POSITIVE\",\"score\":0.99}",
+            "{\"overall\":\"NEGATIVE\"}", null};
+        long[] ids = new long[sentiments.length];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = review(order(customer(), vendor, "COMPLETED", s), 5, "nội dung " + i);
+            jdbc.update("UPDATE product_reviews SET aspect_sentiment_json = ?::jsonb WHERE id = ?", sentiments[i], ids[i]);
+        }
+        long threeStars = review(order(customer(), vendor, "COMPLETED", s), 3, "tạm");
+
+        list(vendor, "LOW_RATING").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].id", org.hamcrest.Matchers.containsInAnyOrder(
+                        (int) ids[0], (int) ids[1], (int) threeStars)))
+                .andExpect(jsonPath("$.pagination.total_items").value(3))
+                .andExpect(jsonPath("$.summary.counts.LOW_RATING").value(3))
+                .andExpect(jsonPath("$.summary.counts.ALL").value(7));
+    }
+
     @Test
     void replyOnceNotifiesTheBuyer() throws Exception {
         Bought b = completedPurchase();

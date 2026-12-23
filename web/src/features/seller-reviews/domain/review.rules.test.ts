@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distPercent, hasPhone, inTab, replyIssue } from './review.rules';
+import { distPercent, flaggedByAi, hasPhone, inTab, replyIssue } from './review.rules';
 
 describe('seller review rules', () => {
   it('phản hồi không chứa SĐT, ≤ 500 ký tự', () => {
@@ -16,10 +16,26 @@ describe('seller review rules', () => {
     expect(replyIssue('zalo 0912345678')).toBe('phone');
     expect(replyIssue('Shop sẽ đổi phím mới cho bạn ạ')).toBeNull();
   });
+  it('cần chú ý gồm đánh giá sao cao nhưng AI báo tiêu cực đủ tin cậy', () => {
+    const five = (label: 'NEGATIVE' | 'POSITIVE', score: number) => ({
+      reply: null,
+      rating: 5,
+      sentiment: { label, score },
+    });
+    expect(inTab(five('NEGATIVE', 0.9), 'LOW_RATING')).toBe(true);
+    expect(inTab(five('NEGATIVE', 0.85), 'LOW_RATING')).toBe(true);
+    expect(inTab(five('NEGATIVE', 0.6), 'LOW_RATING')).toBe(false);
+    expect(inTab(five('POSITIVE', 0.99), 'LOW_RATING')).toBe(false);
+    // sao thấp: số sao đã nói lên lý do, không gắn nhãn AI
+    expect(flaggedByAi({ rating: 2, sentiment: { label: 'NEGATIVE', score: 0.9 } })).toBe(false);
+  });
   it('tab + phân bố', () => {
-    expect(inTab({ reply: null, rating: 5 }, 'UNREPLIED')).toBe(true);
-    expect(inTab({ reply: null, rating: 4 }, 'LOW_RATING')).toBe(false);
-    expect(inTab({ reply: { content: 'a', repliedAt: '' }, rating: 2 }, 'LOW_RATING')).toBe(true);
+    const none = { reply: null, sentiment: null };
+    expect(inTab({ ...none, rating: 5 }, 'UNREPLIED')).toBe(true);
+    expect(inTab({ ...none, rating: 4 }, 'LOW_RATING')).toBe(false);
+    expect(
+      inTab({ ...none, reply: { content: 'a', repliedAt: '' }, rating: 2 }, 'LOW_RATING'),
+    ).toBe(true);
     expect(
       distPercent({ count: 1109, distribution: { 5: 842, 4: 196, 3: 48, 2: 14, 1: 9 } }, 5).toFixed(
         1,

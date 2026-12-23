@@ -3202,7 +3202,7 @@
     "tab": {
       "ALL": "All ({count})",
       "UNREPLIED": "Not replied ({count})",
-      "LOW_RATING": "Needs attention ≤3★ ({count})"
+      "LOW_RATING": "Needs attention ({count})"
     },
     "empty": "No reviews here.",
     "variant": "Variant: {name}",
@@ -3227,6 +3227,7 @@
       "NEUTRAL": "AI: Neutral",
       "NEGATIVE": "AI: Negative"
     },
+    "ai_flagged": "AI flagged as negative",
     "ai_score": "Confidence {score}%"
   },
   "seller-settings": {
