@@ -19,15 +19,24 @@ import {
   Input,
   Modal,
   Radio,
-  Select,
   Skeleton,
   toast,
   type IconName,
 } from '@/shared/ui';
 import { useSaveVoucher, useVoucher, useVoucherTargets } from '../application/usePromotions';
+import {
+  categoryRows,
+  excludableRows,
+  MAX_CATEGORIES,
+  MAX_EXCLUDED_CATEGORIES,
+  pruneExcluded,
+  scopeSummary,
+  type PickCategory,
+} from '../domain/category.rules';
 import { genCode, normalizeCode } from '../domain/promo.rules';
 import { voucherSchemaFor, type VoucherFormMode, type VoucherValues } from '../domain/promo.schema';
 import type { DiscountType, ShopRef, VoucherInput } from '../domain/promo.types';
+import { CategoryTreePicker } from './CategoryTreePicker';
 import { ShopScopePicker } from './ShopScopePicker';
 
 const KINDS: [DiscountType, IconName][] = [
@@ -71,8 +80,8 @@ export interface VoucherEditorProps {
   /** true = sửa (mã khóa lại); false = tạo mới / nhân bản. */
   editing: boolean;
   initial: VoucherValues;
-  /** Danh mục chọn được cho phạm vi / ngoại trừ; undefined = đang tải. */
-  categories: { id: number; name: string }[] | undefined;
+  /** Cả cây ngành đang hiển thị (danh sách phẳng, đủ 3 cấp) cho phạm vi / ngoại trừ; undefined = đang tải. */
+  categories: PickCategory[] | undefined;
   /** Sản phẩm của shop (chỉ chế độ shop). */
   products?: { id: number; name: string }[];
   /** Tìm shop cho phạm vi của voucher freeship sàn (chỉ chế độ platform). */
@@ -150,9 +159,28 @@ export function VoucherEditor({
     }
   });
 
-  const toggle = (k: 'categoryIds' | 'productIds', id: number) => {
-    const cur = form.getValues(k);
-    set(k, cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  const toggleProduct = (id: number) => {
+    const cur = form.getValues('productIds');
+    set('productIds', cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  };
+
+  const rows = useMemo(() => categoryRows(categories ?? []), [categories]);
+  const chosen = v.categoryIds ?? [];
+  const excluded = v.excludedCategoryIds ?? [];
+  const excludable = excludableRows(rows, v.scope ?? 'ALL', chosen);
+  const summary = scopeSummary(rows, chosen);
+  // Đổi phạm vi / ngành áp dụng → bỏ ngành loại trừ không còn nằm dưới ngành áp dụng (server trả 422 OVERLAP)
+  const prune = (scope: VoucherValues['scope'], ids: number[]) => {
+    const kept = pruneExcluded(rows, scope, ids, excluded);
+    if (kept.length !== excluded.length) set('excludedCategoryIds', kept);
+  };
+  const setCategories = (ids: number[]) => {
+    set('categoryIds', ids);
+    prune('CATEGORY', ids);
+  };
+  const setScope = (scope: VoucherValues['scope']) => {
+    set('scope', scope);
+    if (scope !== 'PRODUCT') prune(scope, chosen);
   };
 
   const titleKey = editing
@@ -232,7 +260,7 @@ export function VoucherEditor({
             hint={errors.code ? undefined : t('seller-promotions.form.code_hint')}
           />
         </div>
-        <fieldset className="border-0 p-0 m-0">
+        <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.kind')}</legend>
           <div className="flex gap-2 mt-2 max-sm:flex-col">
             {KINDS.filter(([id]) => platform || id !== 'FREESHIP').map(([id, icon]) => {
@@ -360,7 +388,7 @@ export function VoucherEditor({
             />
           </div>
         </div>
-        <fieldset className="border-0 p-0 m-0">
+        <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.period')}</legend>
           <div className="flex gap-2.5 items-center mt-1.5">
             <input
@@ -388,13 +416,16 @@ export function VoucherEditor({
             </p>
           )}
         </fieldset>
-        <fieldset className="border-0 p-0 m-0">
+        <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.scope')}</legend>
           {!categories ? (
             <Skeleton lines={3} className="mt-2" />
           ) : (
-            <fieldset disabled={lk('scope')} className="flex flex-col gap-1 mt-2 border-0 p-0 m-0">
-              <Radio name="vscope" checked={v.scope === 'ALL'} onChange={() => set('scope', 'ALL')}>
+            <fieldset
+              disabled={lk('scope')}
+              className="flex flex-col gap-1 mt-2 border-0 p-0 m-0 min-w-0"
+            >
+              <Radio name="vscope" checked={v.scope === 'ALL'} onChange={() => setScope('ALL')}>
                 {t(
                   platform
                     ? 'seller-promotions.form.scope_platform'
@@ -404,29 +435,36 @@ export function VoucherEditor({
               <Radio
                 name="vscope"
                 checked={v.scope === 'CATEGORY'}
-                onChange={() => set('scope', 'CATEGORY')}
+                onChange={() => setScope('CATEGORY')}
               >
                 {t('seller-promotions.form.scope_cat')}
               </Radio>
               {v.scope === 'CATEGORY' && (
-                <div className="flex flex-col gap-0.5 px-3 py-2 border border-solid border-line-subtle rounded-md">
-                  {categories.map((c) => (
-                    <Checkbox
-                      key={c.id}
-                      checked={(v.categoryIds ?? []).includes(c.id)}
-                      onChange={() => toggle('categoryIds', c.id)}
-                      className="text-sm"
-                    >
-                      {c.name}
-                    </Checkbox>
-                  ))}
-                </div>
+                <>
+                  <CategoryTreePicker
+                    label={t('seller-promotions.form.scope_cat')}
+                    rows={rows}
+                    allRows={rows}
+                    selected={chosen}
+                    onChange={setCategories}
+                    max={MAX_CATEGORIES}
+                  />
+                  {summary.names.length > 0 && (
+                    <p className="m-0 text-sm text-body" role="status">
+                      {t('seller-promotions.form.cat_summary', { names: summary.names.join(', ') })}{' '}
+                      {summary.parents.length > 0 &&
+                        t('seller-promotions.form.cat_summary_not', {
+                          names: summary.parents.join(', '),
+                        })}
+                    </p>
+                  )}
+                </>
               )}
               {!platform && (
                 <Radio
                   name="vscope"
                   checked={v.scope === 'PRODUCT'}
-                  onChange={() => set('scope', 'PRODUCT')}
+                  onChange={() => setScope('PRODUCT')}
                 >
                   {t('seller-promotions.form.scope_product')}
                 </Radio>
@@ -437,7 +475,7 @@ export function VoucherEditor({
                     <Checkbox
                       key={p.id}
                       checked={(v.productIds ?? []).includes(p.id)}
-                      onChange={() => toggle('productIds', p.id)}
+                      onChange={() => toggleProduct(p.id)}
                       className="text-sm"
                     >
                       {p.name}
@@ -455,16 +493,28 @@ export function VoucherEditor({
                 </p>
               )}
               {v.scope !== 'PRODUCT' && (
-                <Select
-                  label={t('seller-promotions.form.exclude')}
-                  className="mt-2"
-                  value={v.excludedCategoryIds?.[0] ?? 0}
-                  onChange={(id) => set('excludedCategoryIds', id ? [id] : [])}
-                  options={[
-                    { value: 0, label: t('seller-promotions.form.exclude_none') },
-                    ...categories.map((c) => ({ value: c.id, label: c.name })),
-                  ]}
-                />
+                <div className="flex flex-col gap-1.5 mt-2">
+                  <span className={labCls}>{t('seller-promotions.form.exclude')}</span>
+                  {excludable.length > 0 || excluded.length > 0 ? (
+                    <CategoryTreePicker
+                      label={t('seller-promotions.form.exclude')}
+                      rows={excludable}
+                      allRows={rows}
+                      selected={excluded}
+                      onChange={(ids) => set('excludedCategoryIds', ids)}
+                      max={MAX_EXCLUDED_CATEGORIES}
+                    />
+                  ) : (
+                    <p className="m-0 text-sm text-muted">
+                      {t('seller-promotions.form.exclude_unavailable')}
+                    </p>
+                  )}
+                  {errors.excludedCategoryIds && (
+                    <p className="m-0 text-xs text-red-600" role="alert">
+                      {err(errors.excludedCategoryIds.message)}
+                    </p>
+                  )}
+                </div>
               )}
             </fieldset>
           )}
