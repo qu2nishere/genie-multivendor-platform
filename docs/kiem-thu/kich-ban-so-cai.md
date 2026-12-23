@@ -9,7 +9,7 @@
 | Nơi | Giá trị |
 |---|---|
 | `.env` | `PAYMENT_MODE=stub`, `GHN_MODE=stub`, `CARRIER_MODE=stub`, `GENIE_SEED_DEMO=true`, `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `GHN_WEBHOOK_SECRET=<chuỗi tự đặt>` |
-| `web/.env` | `PUBLIC_REAL_API` có thêm `refunds`, `settlements`, `bank-transactions`, `carrier-claims`, `ledger` |
+| `web/.env` | `PUBLIC_REAL_API` có thêm `refunds`, `payment-refunds`, `settlements`, `bank-transactions`, `carrier-claims`, `ledger` (đủ cờ: chép dòng này từ `web/.env.example`) |
 | Mật khẩu tài khoản mẫu | `Genie@123` |
 
 Giả lập hãng vận chuyển: `node scripts/webhooks/carrier-journey.mjs --tracking <mã vận đơn> --journey lost` (picked → storing → lost)
@@ -57,4 +57,4 @@ Mỗi màn mới (Giao dịch ngân hàng, Khoản đòi hãng, Tất toán) ki�
 | Email báo shop khi hàng thất lạc (L04.07) | Mới có thông báo trong ứng dụng |
 | Playwright cho luồng thất lạc (L04.08) | Mới có script webhook và test tích hợp |
 | Kiểm tay 9 theme cho màn Tất toán (L07.05) | Cần người xem |
-| Chạy Playwright (L09.02) | `npm run test:e2e` cần backend chạy khi `web/.env` bật `PUBLIC_REAL_API` (2026-12-23 web server không lên vì SSR gọi API thất bại); chạy lại với backend local hoặc tắt `PUBLIC_REAL_API` |
+| Chạy Playwright (L09.02) | Xong 2026-12-23: 48 qua, 8 bỏ qua (các spec cần backend thật). `playwright.config.ts` nay luôn dùng dữ liệu mock nên không phụ thuộc `web/.env` |

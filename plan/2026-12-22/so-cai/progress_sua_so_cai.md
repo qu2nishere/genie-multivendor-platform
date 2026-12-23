@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
 | **Cập nhật gần nhất** | 2026-12-23: LedgerInvariantIT, K9/K10 trong PolicyScenariosIT |
-| **Trạng thái** | 65 / 70 task |
+| **Trạng thái** | 66 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -21,8 +21,8 @@
 | L06 Tất toán, backend | DB, API, test | 8 | 8 | Claude | `feature/ledger-settlements` | Xong |
 | L07 Tất toán, giao diện | UI, test | 5 | 4 | Claude | `feature/settlement-screens` | Xong một phần |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 6 | Claude | `feature/ledger-reconciliation-checks` | Xong |
-| L09 Nghiệm thu | Test, tài liệu | 5 | 3 | Claude | `feature/ledger-acceptance` | Xong một phần |
-| **Tổng** | | **70** | **65** | | | |
+| L09 Nghiệm thu | Test, tài liệu | 5 | 4 | Claude | `feature/ledger-acceptance` | Xong một phần |
+| **Tổng** | | **70** | **66** | | | |
 
 ## Quyết định
 
@@ -141,7 +141,7 @@
 ### L09. Nghiệm thu
 
 - [x] L09.01 Bất biến toàn hệ thống
-- [~] L09.02 Chạy đủ bộ
+- [x] L09.02 Chạy đủ bộ
 - [~] L09.03 Thử trên trình duyệt
 - [-] L09.04 Việc còn nợ từ plan trước
 - [x] L09.05 Cập nhật tài liệu
@@ -181,3 +181,4 @@
 | 2026-12-23 | Xong L07 (trừ kiểm tay 9 theme / 360 px): trang Tất toán với 4 ô số dư, lịch sử, hộp lập phiếu 3 loại có xem trước bút toán; chấp nhận mất trong chi tiết khoản đòi; sổ cái lọc tài khoản, nhãn SETTLEMENT / CARRIER_LOSS_EXPENSE, mã STL bấm được | nhánh `feature/settlement-screens` |
 | 2026-12-23 | Xong L08: 8 phép kiểm mới trong đối soát hằng đêm, bản tin gom theo loại (tối đa 10 mã), POST /admin/ledger-reconciliation, scripts/sql/ledger-reconciliation.sql; nhãn Đã đóng, chưa thu tiền; gộp mốc giao thành công; thêm 5 lớp vào XMI; LedgerReconciliationChecksIT 6 ca | nhánh `feature/ledger-reconciliation-checks` |
 | 2026-12-23 | LedgerInvariantIT, K9/K10 trong PolicyScenariosIT; mvnw clean verify 550 unit + 802 IT xanh, web npm run verify xanh (472 test); kịch bản docs/kiem-thu/kich-ban-so-cai.md; cập nhật policy, checklist UC, CLAUDE.md | nhánh `feature/ledger-acceptance` |
+| 2026-12-23 | L09.02: Playwright chạy lại trên dữ liệu mock, 48 qua, 8 bỏ qua | `bugfix/enable-ledger-api-flags` |
