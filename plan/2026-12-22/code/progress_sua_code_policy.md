@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P03 xong: trần 85% cho mọi voucher, tiền hàng còn ít nhất 1.000đ, freeship bỏ qua shop tự miễn ship, chọn bộ mã tốt nhất tính cả ship; bài D3, D4, K1, K2, K3 khớp |
-| **Trạng thái** | 23 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P04 xong: VNPay từ 5.000đ, VietQR từ 1.000đ, lỗi GNE-PAY-4221, nút dùng bớt Điểm; bài D4 khớp. Bỏ nhánh đơn 0đ riêng vì tổng luôn lớn hơn 0 |
+| **Trạng thái** | 30 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -15,14 +15,14 @@
 | P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 8 | | | ✅ Xong |
 | P02 Luật tạo voucher | DB, API, UI, test | 7 | 7 | | | ✅ Xong |
 | P03 Bộ máy tính giảm giá | API, UI, test | 7 | 7 | | | ✅ Xong |
-| P04 Mức tối thiểu VNPay | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P04 Mức tối thiểu VNPay | API, UI, test | 7 | 7 | | | ✅ Xong |
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 0 | | | Chưa bắt đầu |
 | P06 Ghi sổ phí ship | API, test | 7 | 0 | | | Chưa bắt đầu |
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 0 | | | Chưa bắt đầu |
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
 | P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **23** | | | |
+| **Tổng** | | **69** | **30** | | | |
 
 ## Quyết định
 
@@ -76,13 +76,13 @@
 
 ## P04. Mức tối thiểu VNPay
 
-- [ ] P04.01 Cấu hình mức tối thiểu (Q5)
-- [ ] P04.02 Mã lỗi `GNE-PAY-4221`
-- [ ] P04.03 Cổng `order` hỏi `payment`
-- [ ] P04.04 Chặn khi đặt hàng và đổi phương thức
-- [ ] P04.05 API 6.8 `payment_methods`
-- [ ] P04.06 Web: khóa VNPay, bớt Điểm
-- [ ] P04.07 Test
+- [x] P04.01 Cấu hình mức tối thiểu (Q5)
+- [x] P04.02 Mã lỗi `GNE-PAY-4221`
+- [x] P04.03 Cổng `order` hỏi `payment`
+- [x] P04.04 Chặn khi đặt hàng và đổi phương thức
+- [x] P04.05 API 6.8 `payment_methods`
+- [x] P04.06 Web: khóa VNPay, bớt Điểm
+- [x] P04.07 Test
 
 ## P05. Freeship Voucher theo shop
 
@@ -182,3 +182,4 @@
 | 2026-12-22 | P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán | nhánh `bugfix/restore-shop-funded-shipping` |
 | 2026-12-22 | P02 xong: cấm voucher freeship của shop, bỏ đồng tài trợ, bắt buộc trần; migration V38, form và seed | `1c949ee0` đến `3d37fdd4`, nhánh `feature/voucher-funding-rules` |
 | 2026-12-22 | P03 xong: trần 85% cho mọi voucher, tiền hàng còn ít nhất 1.000đ, freeship bỏ qua shop tự miễn ship, chọn bộ mã tốt nhất tính cả ship; bài D3, D4, K1, K2, K3 khớp | nhánh `feature/stacking-caps-and-best-combo` |
+| 2026-12-22 | P04 xong: VNPay từ 5.000đ, VietQR từ 1.000đ, lỗi GNE-PAY-4221, nút dùng bớt Điểm; bài D4 khớp. Bỏ nhánh đơn 0đ riêng vì tổng luôn lớn hơn 0 | nhánh `feature/payment-min-amount` |

@@ -26,6 +26,7 @@ export type {
 export { useServerPricing } from './application/useServerPricing';
 export type {
   PaymentMethod,
+  PaymentOption,
   CheckoutSession,
   CheckoutStatus,
   CheckoutQuote,
@@ -39,6 +40,7 @@ export {
   secondsLeft,
   placeLabelKey,
   isEscrowed,
+  paymentOptions,
   outOfStockIds,
   resultView,
   droppedVoucherId,

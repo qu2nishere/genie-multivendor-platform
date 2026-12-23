@@ -10,7 +10,7 @@ import { formatMmSs, formatNumber, formatVND } from '@/shared/lib/format';
 import { Badge, Button, Icon, Radio, Skeleton, Switch } from '@/shared/ui';
 import { isEscrowed, placeLabelKey, secondsLeft } from '../domain/checkout.rules';
 import type { DiscountWarning } from '../domain/discount.types';
-import { HOLD_MINUTES, PAYMENT_METHODS, type PaymentMethod } from '../domain/checkout.types';
+import { HOLD_MINUTES, type PaymentMethod, type PaymentOption } from '../domain/checkout.types';
 
 export const cardClass = 'bg-surface-card rounded-lg px-[18px] py-4 mb-3.5 shadow-sm';
 
@@ -210,14 +210,20 @@ export function PointsCard({
   );
 }
 
+/** Phương thức dưới mức tối thiểu vẫn hiện nhưng bị khóa kèm lý do; khách tự chọn lại hoặc bớt Điểm (policy thanh toán 5.3). */
 export function PaymentMethodList({
+  options,
   value,
   onChange,
+  onReduceCoins,
 }: {
-  value: PaymentMethod;
+  options: PaymentOption[];
+  /** `null` = phương thức đã chọn vừa bị khóa, chờ khách chọn lại. */
+  value: PaymentMethod | null;
   onChange: (m: PaymentMethod) => void;
+  onReduceCoins: (m: PaymentMethod, amount: number) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section className={cardClass} aria-labelledby="co-pay">
       <h2 id="co-pay" className="m-0 mb-1 font-bold text-base text-strong">
@@ -228,25 +234,65 @@ export function PaymentMethodList({
         {t('checkout.pay.note')}
       </p>
       <div role="radiogroup" aria-labelledby="co-pay">
-        {PAYMENT_METHODS.map((m) => (
-          <label
-            key={m}
-            className={cn(
-              'flex flex-wrap items-center gap-3 px-3.5 py-3 mb-2 rounded-md cursor-pointer border-[1.5px] border-solid',
-              value === m ? 'border-primary bg-primary-tint' : 'border-line bg-surface-card',
+        {options.map(({ method: m, available, minAmount, coinReduction }) => (
+          <div key={m} className="mb-2">
+            <label
+              className={cn(
+                'flex flex-wrap items-center gap-3 px-3.5 py-3 rounded-md border-[1.5px] border-solid',
+                available ? 'cursor-pointer' : 'cursor-not-allowed',
+                value === m ? 'border-primary bg-primary-tint' : 'border-line bg-surface-card',
+              )}
+            >
+              <Radio
+                name="pay"
+                checked={value === m}
+                disabled={!available}
+                aria-describedby={available ? undefined : `co-pay-${m}`}
+                onChange={() => onChange(m)}
+              />
+              <span className="w-[30px] h-[30px] grid place-items-center flex-none">
+                <PaymentLogo method={m} />
+              </span>
+              <span
+                className={cn('font-medium text-base', available ? 'text-strong' : 'text-muted')}
+              >
+                {t(`checkout.pay.${m}.name`)}
+              </span>
+              <span className="ml-auto text-xs text-muted text-right max-sm:basis-full">
+                {t(`checkout.pay.${m}.meta`)}
+              </span>
+            </label>
+            {!available && (
+              <div className="flex flex-wrap items-center gap-2 px-3.5 pt-1.5 text-xs text-muted">
+                <span id={`co-pay-${m}`}>
+                  {t('checkout.pay.below_min', {
+                    method: t(`checkout.pay.${m}.name`),
+                    amount: formatVND(minAmount ?? 0, { locale }),
+                  })}
+                </span>
+                {coinReduction != null && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onReduceCoins(m, coinReduction)}
+                  >
+                    {t('checkout.pay.reduce_points', {
+                      points: formatNumber(coinReduction, { locale }),
+                      method: t(`checkout.pay.${m}.name`),
+                    })}
+                  </Button>
+                )}
+              </div>
             )}
-          >
-            <Radio name="pay" checked={value === m} onChange={() => onChange(m)} />
-            <span className="w-[30px] h-[30px] grid place-items-center flex-none">
-              <PaymentLogo method={m} />
-            </span>
-            <span className="font-medium text-base text-strong">{t(`checkout.pay.${m}.name`)}</span>
-            <span className="ml-auto text-xs text-muted text-right max-sm:basis-full">
-              {t(`checkout.pay.${m}.meta`)}
-            </span>
-          </label>
+          </div>
         ))}
       </div>
+      {value === null && (
+        <p role="alert" className="m-0 mt-1 flex items-center gap-1.5 text-sm text-red-600">
+          <Icon name="circle-alert" size={15} className="flex-none" />
+          {t('checkout.pay.pick_again')}
+        </p>
+      )}
     </section>
   );
 }
@@ -309,7 +355,7 @@ export function CheckoutSummary({
   price: PriceBreakdown;
   orderCount: number;
   itemCount: number;
-  method: PaymentMethod;
+  method: PaymentMethod | null;
   canPlace: boolean;
   placing: boolean;
   /** Có hạn giữ (chế độ mock) → đồng hồ + nút "Giữ lại"; không có (API thật) → dòng thông báo tĩnh. */
@@ -363,14 +409,16 @@ export function CheckoutSummary({
         <p className="m-0 mt-0.5 text-xs text-muted text-right">
           {t('checkout.summary.count', { orders: orderCount, items: itemCount })}
         </p>
-        {isEscrowed(method) && (
+        {method && isEscrowed(method) && (
           <HoldNote className="mt-3.5">
             {t('checkout.summary.hold', { amount: vnd(price.total) })}
           </HoldNote>
         )}
         <div className="tr-inline-cta mt-3.5">
           <Button block size="lg" disabled={!canPlace} loading={placing} onClick={onPlace}>
-            {placing ? t('checkout.place.processing') : t(placeLabelKey(method))}
+            {placing
+              ? t('checkout.place.processing')
+              : t(method ? placeLabelKey(method) : 'checkout.place.short')}
           </Button>
         </div>
         <p className="m-0 mt-2.5 text-xs text-subtle text-center">

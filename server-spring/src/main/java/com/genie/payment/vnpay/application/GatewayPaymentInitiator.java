@@ -39,17 +39,29 @@ public class GatewayPaymentInitiator implements PaymentInitiator {
     private final Clock clock;
     private final List<String> allowedOrigins;
     private final String defaultReturnUrl;
+    private final PaymentProperties props;
 
     public GatewayPaymentInitiator(PaymentTransactionRepository transactions, OrderPaymentFacade sessions,
                                    VnpayUrlBuilder vnpay, VietQrBuilder vietqr, Clock clock, SecurityProperties security,
+                                   PaymentProperties props,
                                    @Value("${genie.web-url:http://localhost:4321}") String webUrl) {
         this.transactions = transactions;
         this.sessions = sessions;
         this.vnpay = vnpay;
         this.vietqr = vietqr;
         this.clock = clock;
+        this.props = props;
         this.allowedOrigins = security.corsOrigins().stream().map(GatewayPaymentInitiator::origin).toList();
         this.defaultReturnUrl = trimSlash(webUrl) + "/checkout/result";
+    }
+
+    @Override
+    public long minAmount(PaymentMethod method) {
+        return switch (method) {
+            case VNPAY -> props.vnpay().minAmount();
+            case VIETQR -> props.sepay().minAmount();
+            case COD -> 0;
+        };
     }
 
     @Override

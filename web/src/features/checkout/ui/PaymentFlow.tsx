@@ -86,6 +86,7 @@ export function PaymentFlow({ session: placed, pick = false, onClose }: PaymentF
       amount={session.summary.grandTotal}
       qr={waitingQr && pay?.method === 'VIETQR' ? pay.vietqr : null}
       initial={session.paymentMethod}
+      options={session.paymentMethods}
       busy={retry.isPending}
       onPick={choose}
       onBackFromQr={() => setPicking(true)}

@@ -66,8 +66,10 @@ public class CandidateLoader {
     public record Loaded(List<Line> lines, List<ShopIn> shops, List<Candidate> candidates, int coinBalance,
                          Map<Long, Long> shopIdToVendor, Map<Long, Voucher> vouchersById, long minNetGoods) {
 
-        public Input input(boolean useCoins) {
-            return new Input(lines, shops, candidates, coinBalance, useCoins, minNetGoods);
+        /** {@code coinLimit}: số Điểm tối đa khách muốn dùng ({@code null} = theo số dư). */
+        public Input input(boolean useCoins, Long coinLimit) {
+            int usable = coinLimit == null ? coinBalance : (int) Math.max(0, Math.min(coinBalance, coinLimit));
+            return new Input(lines, shops, candidates, usable, useCoins, minNetGoods);
         }
     }
 

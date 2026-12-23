@@ -83,6 +83,7 @@ public class CheckoutService {
     private final ShopFacade shops;
     private final CategoryFacade categories;
     private final PaymentInitiator payments;
+    private final PaymentMethodPolicy methodPolicy;
     private final CheckoutDiscountPolicy discountPolicy;
     private final FlashSaleReservations flashSales;
     private final OrderDiscountRepository orderDiscounts;
@@ -96,7 +97,8 @@ public class CheckoutService {
     public CheckoutService(CheckoutPricer pricer, CheckoutSessionRepository sessions, OrderRepository orders,
                            OrderItemRepository orderItems, CartItemRepository cartItems, ReservationService reservations,
                            OrderCodeGenerator codes, ShopFacade shops, CategoryFacade categories,
-                           PaymentInitiator payments, CheckoutDiscountPolicy discountPolicy,
+                           PaymentInitiator payments, PaymentMethodPolicy methodPolicy,
+                           CheckoutDiscountPolicy discountPolicy,
                            FlashSaleReservations flashSales, OrderDiscountRepository orderDiscounts,
                            IdempotencyStore idempotency, ApplicationEventPublisher events,
                            ObjectMapper json, Clock clock, PlatformTransactionManager txManager,
@@ -111,6 +113,7 @@ public class CheckoutService {
         this.shops = shops;
         this.categories = categories;
         this.payments = payments;
+        this.methodPolicy = methodPolicy;
         this.discountPolicy = discountPolicy;
         this.flashSales = flashSales;
         this.orderDiscounts = orderDiscounts;
@@ -191,6 +194,7 @@ public class CheckoutService {
         }
         rejectUnavailable(userId, priced);
         rejectDroppedVouchers(cmd.selection(), priced.discounts());
+        methodPolicy.require(cmd.paymentMethod(), priced.summary().grandTotal());   // trước khi tạo phiên / giữ hàng / trừ mã
 
         OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime expiresAt = now.plus(ttl);
@@ -494,7 +498,8 @@ public class CheckoutService {
                 : list.get(0).getPaymentMethod().name();
         return new CheckoutView(s.getId(), OrderCodeGenerator.sessionCode(s.getId()), s.getStatus().name(), method,
                 s.getCreatedAt(), s.getExpiresAt(), lines,
-                new CheckoutView.Summary(sub, ship, disc, coin, money(s.getTotalAmount())), null);
+                new CheckoutView.Summary(sub, ship, disc, coin, money(s.getTotalAmount())), null,
+                methodPolicy.options(money(s.getTotalAmount()), 0));   // đã đặt xong: không đổi được Điểm
     }
 
     /** Khối payment: COD → chỉ method; online còn chờ → hỏi cổng thanh toán; đã kết thúc → null. */

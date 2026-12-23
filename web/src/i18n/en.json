@@ -122,6 +122,7 @@
     "GNE-PAY-4092": "This transaction was already processed.",
     "GNE-PAY-4093": "The escrow was already released or refunded.",
     "GNE-PAY-4094": "This session is no longer awaiting payment — please check your order.",
+    "GNE-PAY-4221": "The amount is below the minimum for this payment method. Please choose another method.",
     "GNE-VCH-4041": "This voucher code doesn't exist or has expired.",
     "GNE-VCH-4091": "You've already saved this voucher.",
     "GNE-VCH-4092": "This voucher code already exists.",
@@ -964,7 +965,8 @@
       "qr_title": "Pay with VietQR",
       "pay": "Pay {amount}",
       "cod": "Confirm COD {amount}",
-      "cod_meta": "Awaiting shop confirmation"
+      "cod_meta": "Awaiting shop confirmation",
+      "min_amount": "Accepts from {amount}"
     },
     "gateway": {
       "title": "VNPAY gateway (simulated)",
@@ -1330,7 +1332,10 @@
       "COD": {
         "name": "Cash on delivery (COD)",
         "meta": "Pay when you receive it"
-      }
+      },
+      "below_min": "{method} only accepts payments from {amount}. Please choose another method.",
+      "reduce_points": "Use {points} fewer Points to pay with {method}",
+      "pick_again": "The method you chose does not accept this amount. Please choose a payment method again."
     },
     "hold": {
       "left": "Stock is held for",

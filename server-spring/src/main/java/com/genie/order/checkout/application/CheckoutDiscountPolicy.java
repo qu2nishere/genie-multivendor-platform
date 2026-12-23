@@ -32,16 +32,22 @@ public interface CheckoutDiscountPolicy {
 
     /**
      * Lựa chọn voucher của khách (API 6.8 {@code vouchers}). {@code auto = true} khi client không gửi {@code vouchers}
-     * → server tự chọn bộ giảm nhiều nhất (plan C6 D2, D6).
+     * → server tự chọn bộ giảm nhiều nhất (plan C6 D2, D6). {@code coinLimit} = số Điểm tối đa khách muốn dùng
+     * ({@code null} = dùng hết mức cho phép) — để đủ mức tối thiểu của phương thức thanh toán.
      */
     record Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers, boolean useCoins,
-                     boolean auto) {
+                     boolean auto, Long coinLimit) {
 
         public static final Selection EMPTY = new Selection(null, null, List.of(), false, false);
 
         public Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers,
                          boolean useCoins) {
-            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, false);
+            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, false, null);
+        }
+
+        public Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers,
+                         boolean useCoins, boolean auto) {
+            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, auto, null);
         }
 
         public Selection {

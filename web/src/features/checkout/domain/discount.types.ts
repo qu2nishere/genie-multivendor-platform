@@ -1,6 +1,8 @@
 // Giảm giá do SERVER tính ở Giỏ / Thanh toán (API 6.8 — plan C6 X08.01): voucher 3 tầng + Điểm + giá Flash Sale.
 // Cùng hình dạng lựa chọn với bộ tính phía client (promotions VoucherSelection: id voucher dạng chuỗi).
 
+import type { PaymentOption } from './checkout.types';
+
 export interface DiscountSelection {
   platform: string | null;
   freeship: string | null;
@@ -70,4 +72,6 @@ export interface ServerPricing {
   warnings: DiscountWarning[];
   /** Tổng giảm Shop + Sàn đã chạm trần 85% ở ít nhất một dòng. */
   capped: boolean;
+  /** Phương thức thanh toán dùng được với tổng tiền này. */
+  paymentMethods: PaymentOption[];
 }

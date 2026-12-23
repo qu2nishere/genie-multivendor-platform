@@ -73,7 +73,7 @@ public class VoucherPickerService {
             if (current.shopVouchers() != null) extra.addAll(current.shopVouchers().values());
         }
         CandidateLoader.Loaded data = loader.load(userId, shops, extra, byCode ? code : null, now);
-        Input in = data.input(false);
+        Input in = data.input(false, null);
         Choice best = StackingEngine.best(in);
         Choice cur = current == null ? best : toChoice(current, data.shopIdToVendor());
         Long vendorOfShop = shopId == null ? null : data.shopIdToVendor().get(shopId);

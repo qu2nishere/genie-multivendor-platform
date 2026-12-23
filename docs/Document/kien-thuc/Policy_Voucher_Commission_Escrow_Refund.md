@@ -196,7 +196,7 @@ Shop miễn ship từ 300.000đ. Freeship Voucher cho Điện tử từ 200.000�
 Grand Total = Subtotal − Shop Voucher − Platform Voucher − Điểm + phí ship − Freeship Voucher
 ```
 
-Tổng cả Checkout Session dưới 5.000đ thì khóa VNPay, khách dùng VietQR hoặc COD. **[Chưa làm]**
+Tổng cả Checkout Session dưới 5.000đ thì khóa VNPay, khách dùng VietQR hoặc COD.
 
 ## 7. Commission (hoa hồng) và Net Amount (tiền shop nhận)
 
@@ -518,7 +518,7 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 
 | # | Việc | Mục |
 |---|---|---|
-| 1 | Khóa VNPay dưới 5.000đ | 6 |
+| 1 | ✅ Khóa VNPay dưới 5.000đ | 6 |
 | 2 | ✅ Trần 85% cho cả Shop Voucher; tiền hàng còn lại ít nhất 1.000đ | 4.5 |
 | 3 | ✅ Đã bỏ voucher Co-sponsor | 3 |
 | 4 | ✅ Đã cấm voucher freeship của shop; mã cũ bị tắt | 5.2 |

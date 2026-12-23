@@ -173,6 +173,9 @@ public enum ErrorCode {
     PAYMENT_ALREADY_PROCESSED("GNE-PAY-4092", HttpStatus.CONFLICT, "Giao dịch đã được xử lý trước đó."),
     ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
+    /** {@code details {method, amount, min_amount}} — policy thanh toán tối thiểu mục 7. */
+    PAYMENT_AMOUNT_BELOW_MIN("GNE-PAY-4221", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này."),
 
     // ===== Ví & rút tiền (API_SPEC 10.10, 11.6, 15 — UC-VND-20, UC-ADM-04, UC-ADM-05; plan C9 D3, D4, D9) =====
     WALLET_INSUFFICIENT_BALANCE("GNE-WAL-4001", HttpStatus.BAD_REQUEST, "Số dư khả dụng không đủ."),

@@ -9,6 +9,7 @@ import com.genie.order.checkout.application.CheckoutPricer;
 import com.genie.order.checkout.application.CheckoutPricer.Priced;
 import com.genie.order.checkout.application.CheckoutPricer.PricedItem;
 import com.genie.order.checkout.application.CheckoutPricer.PricedShop;
+import com.genie.order.checkout.application.PaymentMethodPolicy;
 import com.genie.vendor.shop.application.ShopFacade.ShopMiniView;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.List;
  */
 public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied vouchersApplied,
                               BestSelection bestSelection, Coins coins, List<Warning> warnings, boolean capped,
-                              Summary summary) {
+                              Summary summary, List<PaymentMethodPolicy.Option> paymentMethods) {
 
     /** {@code $Address} rút gọn từ ảnh chụp sổ địa chỉ (địa giới 2 cấp). */
     public record Address(long id, String recipientName, String phoneNumber, Region province, Ward ward,
@@ -77,7 +78,7 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
                           long shopDiscount, long coinDiscount, long grandTotal, int orderCount, int itemCount) {
     }
 
-    static PreviewResponse of(Priced p) {
+    static PreviewResponse of(Priced p, List<PaymentMethodPolicy.Option> methods) {
         Discounts d = p.discounts();
         List<Shop> shops = p.shops().stream().map(s -> shop(s, d)).toList();
         CheckoutPricer.Summary s = p.summary();
@@ -91,7 +92,8 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
                 .map(w -> new Warning(w.voucherId(), w.code(), w.reason(), w.message())).toList();
         return new PreviewResponse(address(p.address()), shops, applied, best, coins, warnings, d.capped(),
                 new Summary(s.subtotal(), s.shippingTotal(), s.platformDiscount(), s.freeshipDiscount(),
-                        s.shopDiscount(), s.coinDiscount(), s.grandTotal(), s.orderCount(), s.itemCount()));
+                        s.shopDiscount(), s.coinDiscount(), s.grandTotal(), s.orderCount(), s.itemCount()),
+                methods);
     }
 
     static Address address(AddressSnapshot a) {
