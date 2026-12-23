@@ -3,6 +3,7 @@
 > **Ngày lập:** 2026-11-16 (phân công cập nhật 2026-11-26, tiến độ B1 / B2 / B3 cập nhật 2026-11-24, B4 cập nhật 2026-11-25, C8 cập nhật 2026-12-05, C10 cập nhật 2026-12-06) · **Phạm vi:** 87 use case của [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4)
 > **Mục đích:** chỉ ra use case nào làm riêng được (một plan riêng, chạy song song) mà không chờ hay làm ảnh hưởng use case khác, use case nào phải làm theo cụm hoặc theo chuỗi — làm đầu vào để lập plan trong `plan/<ngày>/<thể loại>/`.
 > **Nguồn đã quét:** quan hệ «include» / «extend», *Tiền điều kiện* và *Thực thể CSDL* của từng use case trong Usecase.md; bảng ánh xạ use case ↔ API ở [API_SPEC.md](document/API_SPEC.md); hiện trạng code `genie-multivendor-platform` (AUTH đã hiện thực; 65 bảng + `V1…V14` có sẵn; `common` đã có Silo, email, nhật ký kiểm toán, phân quyền). Tiến độ từng use case: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
+> **Ghi chú 2026-12-22:** các dòng về voucher freeship của shop, đồng tài trợ (co-sponsor) và ai chịu ship trong báo cáo này là hiện trạng tại ngày lập. Luật đang áp dụng: [policy tiền 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
 > **Cách ghi:** mỗi use case ghi **tên đầy đủ** theo Usecase.md, mã đặt trong ngoặc để tra cứu.
 
 ---
@@ -156,7 +157,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 | Use case | Trạng thái | Còn lại |
 |---|---|---|
 | Tạo & Quản lý Voucher Gian hàng (UC-PRO-01) | ✅ Đã triển khai (2026-11-28) | — (áp vào giá ở C6) |
-| Tạo & Quản lý Voucher Toàn sàn (UC-PRO-02) | ✅ Đã triển khai (2026-11-28) | — (chia chi phí đồng tài trợ khi áp ở C6) |
+| Tạo & Quản lý Voucher Toàn sàn (UC-PRO-02) | ✅ Đã triển khai (2026-11-28) | — (đã bỏ đồng tài trợ từ policy 2.2) |
 | Khách hàng thu thập Voucher vào Kho Voucher cá nhân (UC-PRO-03) | ✅ Đã triển khai (2026-11-28) | — (Voucher Picker / tra mã khi thanh toán ở C6) |
 
 *Ghi chú:* chỉ tạo / sửa / lưu voucher. *Voucher Gian hàng* cần shop `VERIFIED` (seed được). Việc **áp** voucher khi mua (*Thuật toán Stacking Voucher 3 Tầng & Điểm*) thuộc nhóm C.

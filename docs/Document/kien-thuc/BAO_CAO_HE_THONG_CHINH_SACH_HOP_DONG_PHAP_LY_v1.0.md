@@ -62,18 +62,23 @@ Theo NĐ 117/2025/NĐ-CP, sàn TMĐT **có chức năng thanh toán** phải kh�
 - Sàn **không** cung cấp ví điện tử cho người mua (tránh yêu cầu giấy phép trung gian thanh toán; vốn tối thiểu ví điện tử 50 tỷ đồng theo NĐ 52/2024 — cần pháp chế xác nhận). Tiền khách đi qua VNPay (đơn vị được cấp phép), chuyển khoản thẳng vào tài khoản doanh nghiệp của sàn (SePay chỉ đọc biến động số dư để đối soát, không giữ tiền — cần thỏa thuận xử lý dữ liệu giao dịch với SePay) hoặc GHN (thu hộ COD).
 - `VendorWallet` là **sổ công nợ** sàn phải trả shop, không cho nạp tiền / chuyển tiền giữa người dùng.
 - **Chính sách thanh toán & hoàn tiền:** thời hạn hoàn VNPay theo ngân hàng phát hành (thường 3–15 ngày làm việc); VietQR / COD hoàn bằng chuyển khoản trong 3 ngày làm việc sau khi phán quyết.
+- **Mức tối thiểu:** đơn dưới 5.000đ không thanh toán được qua VNPay (giới hạn của cổng); khách dùng VietQR hoặc COD. Trang thanh toán phải nói rõ lý do ([policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md)).
 
 ## PHẦN 5 — VẬN CHUYỂN
 
-Chính sách vận chuyển nêu: các đơn vị vận chuyển (GHN mặc định; GHTK / ViettelPost / J&T khi shop bật — hệ thống chọn hãng theo phí và thời gian); phí theo bảng giá hãng hiển thị khi đặt; ngưỡng miễn phí vận chuyển do shop tự chịu; thời gian giao dự kiến; xử lý giao thất bại (GHN giao lại tối đa 3 lần rồi hoàn); hàng hư hỏng do vận chuyển → sàn khiếu nại GHN theo chính sách bồi thường của GHN, người mua vẫn được hoàn tiền theo quy trình khiếu nại.
+Chính sách vận chuyển nêu: các đơn vị vận chuyển (GHN mặc định; GHTK / ViettelPost / J&T khi shop bật — khách chọn hãng khi đặt hàng, mặc định GHN); phí theo bảng giá hãng hiển thị khi đặt; shop được tự miễn phí vận chuyển theo ngưỡng đơn hoặc theo sản phẩm và tự chịu phí; thời gian giao dự kiến; xử lý giao thất bại (GHN giao lại tối đa 3 lần rồi hoàn); hàng hư hỏng do vận chuyển → sàn khiếu nại GHN theo chính sách bồi thường của GHN, người mua vẫn được hoàn tiền theo quy trình khiếu nại.
+
+**Ai chịu phí ship khi trả hàng** ([policy tiền](Policy_Voucher_Commission_Escrow_Refund.md), mục 10 và 11): người mua không trả phí chiều về. Shop có lỗi thì shop chịu; hãng vận chuyển có lỗi thì sàn ứng trước rồi đòi hãng, shop vẫn nhận đủ tiền. Hàng giao thất bại về shop: trong 48 giờ shop giao lại (shop chịu phí lượt đó) hoặc kết thúc đơn; quá hạn thì hệ thống tự kết thúc và hoàn đủ cho đơn đã thanh toán.
 
 ## PHẦN 6 — HỢP ĐỒNG / ĐIỀU KHOẢN NGƯỜI BÁN
 
 Người bán tick đồng ý **Điều khoản dịch vụ người bán** khi mở shop (UC-VND-01), lưu thời điểm và phiên bản điều khoản trong `system_logs`. Nội dung tối thiểu: phí hoa hồng theo ngành (công khai), cơ chế ký quỹ & giải ngân 7 ngày, nghĩa vụ giao hàng trong 2 ngày làm việc, nghĩa vụ xử lý khiếu nại 48 giờ, cấm hàng giả / hàng cấm, quyền của sàn khóa gian hàng & giữ tiền khi có tranh chấp, chỉ rút tiền về tài khoản chính chủ. *(Bản đầy đủ có entity `PartnerAgreement` lưu phiên bản hợp đồng — thêm khi mở rộng.)*
 
+**Điều khoản khấu trừ cần có trước khi áp dụng thật:** người bán đồng ý cho sàn trừ phí ship phát sinh do lỗi của người bán theo thứ tự: tiền ký quỹ còn lại của đơn, số dư ví, rồi ghi nợ và trừ vào các lần giải ngân sau. Sàn báo trước số tiền trên màn trả hàng, ghi lại trong sổ giao dịch và không trừ vào khoản đang chờ rút. Câu chữ cuối cùng cần pháp chế duyệt.
+
 ## PHẦN 8 — BẢO VỆ NGƯỜI TIÊU DÙNG
 
-- **Đổi trả 7 ngày** kể từ khi giao thành công: hàng lỗi, sai mô tả, thiếu, hư hỏng → hoàn tiền toàn phần / một phần, có thể yêu cầu gửi trả hàng (UC-SUP-01…04).
+- **Đổi trả 7 ngày** kể từ khi giao thành công: hàng lỗi, sai mô tả, thiếu, hư hỏng → hoàn tiền toàn phần / một phần, có thể yêu cầu gửi trả hàng (UC-SUP-01…04). Các lý do được nhận đều là lỗi hàng hoặc vận chuyển, nên người mua không chịu phí ship chiều về; trả hết đơn thì hoàn cả phí ship đã trả. Shop phản hồi trong 48 giờ. Yêu cầu phải gửi trước khi bấm "Đã nhận hàng".
 - Thông tin sản phẩm trung thực; đánh giá chỉ từ người đã mua (UC-SOC-03) — tránh đánh giá giả.
 - Không mua hàng của chính shop mình (chống thao túng đánh giá).
 
@@ -87,7 +92,7 @@ Quy trình 3 bước trùng luồng hệ thống: (1) khách – shop tự thỏ
 
 ## PHẦN 12 — KHUYẾN MẠI
 
-Mỗi voucher hiển thị thể lệ: tầng (Shop / Sàn / Freeship), mức giảm, trần, đơn tối thiểu, thời hạn, số lượt, phạm vi (shop / toàn sàn / danh mục / sản phẩm), đơn vị tài trợ. Flash Sale công bố khung giờ, giá, số suất; Điểm Genie công bố cách nhận, giá trị quy đổi (1 Điểm = 1₫), giới hạn dùng 50% và hạn 12 tháng. Tổng mức giảm ≤ 85% giá trị hàng (tham số chuẩn). Khi vận hành thật, chương trình khuyến mại vượt ngưỡng phải thực hiện thủ tục thông báo theo quy định hiện hành.
+Mỗi voucher hiển thị thể lệ: tầng (Shop / Sàn / Freeship), mức giảm, trần, đơn tối thiểu, thời hạn, số lượt, phạm vi (shop / toàn sàn / danh mục / sản phẩm), bên chịu chi phí (voucher shop: shop; voucher sàn và mã freeship: sàn 100%). Chỉ sàn phát hành mã freeship, luôn có mức giảm tối đa. Flash Sale công bố khung giờ, giá, số suất; Điểm Genie công bố cách nhận, giá trị quy đổi (1 Điểm = 1₫), giới hạn dùng 50% và hạn 12 tháng. Voucher shop + voucher sàn ≤ 85% tiền gốc của từng món. Khi vận hành thật, chương trình khuyến mại vượt ngưỡng phải thực hiện thủ tục thông báo theo quy định hiện hành.
 
 ---
 
@@ -112,6 +117,7 @@ Mỗi voucher hiển thị thể lệ: tầng (Shop / Sàn / Freeship), mức gi
 ---
 
 ## LỊCH SỬ PHIÊN BẢN
+- **TLCN v1.5 (2026-12-22):** theo policy tiền 2.2: ai chịu ship khi trả hàng, điều khoản khấu trừ, mức tối thiểu của VNPay, bên chịu chi phí voucher.
 - **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: thêm thỏa thuận SePay + dữ liệu giao dịch ngân hàng (SePay là bên xử lý dữ liệu), dữ liệu thiết bị đăng nhập (90 ngày), ảnh Google sao về kho tệp; luồng xóa tài khoản theo hiện thực (chặn trước khi gửi mã, email, giữ phiên hiện tại, cron 02:30); nhóm 15 — giấy phép phần mềm (Silo AGPL-3.0 thay MinIO).
 - **MVP v1.0 (2026-10-28):** rút gọn từ bản đầy đủ (14 nhóm) còn 10 nhóm áp dụng cho MVP; tách rõ yêu cầu cho demo đồ án và cho chạy thử thương mại; nêu rủi ro khấu trừ thuế thay (NĐ 117/2025) do MVP chưa hiện thực.
 - **TLCN v1.1 (2026-10-29):** cập nhật theo 86 use case: xóa tài khoản tự phục vụ (UC-AUTH-10), dữ liệu OAuth và dữ liệu gửi Gemini, đa hãng vận chuyển, kiểm duyệt Gemini + Moderator, báo cáo đánh giá, thể lệ voucher 3 tầng / Flash Sale / Điểm, kiểm soát nhân viên bằng mã quyền.

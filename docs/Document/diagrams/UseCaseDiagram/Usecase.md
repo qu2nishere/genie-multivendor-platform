@@ -3,7 +3,7 @@
 
 > **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân (8 con người / chức danh + 8 hệ thống) · 4 use case phụ dùng chung — phủ **toàn bộ giao diện client + prototype** (đối chiếu ở [BAO_CAO_DOI_CHIEU_GIAO_DIEN.md](../../BAO_CAO_DOI_CHIEU_GIAO_DIEN.md)).
 > **Mã và tên use case lấy theo bản hoàn chỉnh DATN** (`DATN/diagrams/UseCaseDiagram/Usecase.md`) để đối chiếu và mở rộng; khoảng trống trong dãy số là use case chỉ có ở DATN. `UC-CAT-16/17/18`, `UC-VND-20/21`, `UC-LOG-16` là use case mới phát sinh từ giao diện — đã thêm cả vào DATN.
-> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) (65 entity) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
+> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) (71 entity) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
 > **Phạm vi so với DATN và lý do cắt:** [BAO_CAO_PHAM_VI_MVP.md](../../BAO_CAO_PHAM_VI_MVP.md).
 > **Tiến độ hiện thực từng UC:** [CHECKLIST_TIEN_DO_UC.md](../../CHECKLIST_TIEN_DO_UC.md) · **Phiên bản:** TLCN v1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform` (xem CHANGELOG cuối file).
 
@@ -39,7 +39,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
    - **Backend:** **Spring Boot 3 (Java 21) dạng modular monolith** — mỗi phân hệ là một module; sự kiện nội bộ Spring `ApplicationEvent` + `@Async`, tác vụ định kỳ `@Scheduled`; WebSocket (STOMP) cho chat và thông báo; phân quyền `@PreAuthorize` theo 13 mã quyền.
    - **AI Worker (Python FastAPI):** KYC (QR, MRZ, so khớp khuôn mặt ONNX) và phân tích cảm xúc đánh giá bằng mô hình **PhoBERT** công khai [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis) (PhoBERT-base fine-tune trên 31.436 đánh giá sản phẩm tiếng Việt — có ghi nguồn) (ONNX Runtime, CPU).
    - **Google Gemini API:** kiểm duyệt sản phẩm tự động (structured output JSON).
-   - **Dữ liệu:** PostgreSQL 16 (65 bảng), Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
+   - **Dữ liệu:** PostgreSQL 16 (71 bảng), Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
 2. **Quy tắc bất biến trong giao dịch:** tiền `DECIMAL(19,2)`; snapshot dữ liệu đơn hàng; khóa lạc quan `version` chống bán vượt tồn kho / suất Flash Sale / tiêu Điểm / rút tiền 2 lần; IPN / webhook idempotent; sổ cái kép chỉ ghi thêm.
 3. **Thuộc DATN, không làm ở TLCN:** ví khách hàng, MoMo / ZaloPay / thẻ quốc tế / BNPL, Genie Express kèm app tài xế & Hub, voucher tầng 4 (ưu đãi thanh toán), gamification ngoài Điểm (hạng thành viên, nhiệm vụ, vòng quay, vật phẩm trang trí), AI gợi ý vector / trợ lý mua sắm, đa kho, tài khoản phụ shop, livestream, B2B, đa tiền tệ, A/B testing, Kafka / Saga / feature flag, ticket CSKH.
 
@@ -124,7 +124,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 <a id="phan-ii"></a>
 # PHẦN II: MA TRẬN TRUY VẾT YÊU CẦU & THỰC THỂ DỮ LIỆU (TRACEABILITY MATRIX)
 
-> Liên kết hai chiều giữa **87 use case**, **65 entity** (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
+> Liên kết hai chiều giữa **87 use case**, **71 entity** (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
 
 | Mã UC | Tên Use Case | Phân Hệ | Tác Nhân Chính · Phụ | Thực Thể CSDL | Kế hoạch | Nguồn |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
@@ -627,7 +627,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   2. Người dùng chọn tiêu chí sắp xếp: Phổ biến nhất, Bán chạy nhất, Giá tăng dần, Giá giảm dần, Hàng mới về (`sort` = `RELEVANCE` / `BEST_SELLING` / `PRICE_ASC` / `PRICE_DESC` / `NEWEST`; "Phổ biến nhất" = `RELEVANCE` khi có từ khóa, `BEST_SELLING` khi không — API_SPEC 5.3).
   3. Client cập nhật URL params và gửi request đến Backend.
   4. Backend dựng câu truy vấn kết hợp các facet filters và order clauses, trả về danh sách phân trang.
-  5. Bộ lọc bổ sung theo giao diện: **Shop Chính Hãng** (`VendorProfile.isMall`), **Chính hãng** (shop `isMall` hoặc thương hiệu đã xác minh `Brand.isVerified`), **Thương hiệu** (`brandId`), **Miễn phí vận chuyển** (shop có `freeshipThreshold`), số sao (≥ N★), khoảng giá, thuộc tính `isFilterable` của ngành (UC-CAT-15).
+  5. Bộ lọc bổ sung theo giao diện: **Shop Chính Hãng** (`VendorProfile.isMall`), **Chính hãng** (shop `isMall` hoặc thương hiệu đã xác minh `Brand.isVerified`), **Thương hiệu** (`brandId`), **Miễn phí vận chuyển** (sản phẩm đủ điều kiện từ một trong ba nguồn: giá đã đạt ngưỡng miễn ship của shop, sản phẩm cài người bán trả ship, hoặc mã freeship của sàn đang chạy), số sao (≥ N★), khoảng giá, thuộc tính `isFilterable` của ngành (UC-CAT-15).
   6. Tìm **trong shop** (từ trang shop) ↔ "Mở rộng tìm toàn sàn"; sắp xếp Liên quan / Mới nhất / Bán chạy / Giá.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -741,7 +741,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   14. **Mô tả rich-text** ≤ 10.000 ký tự: in đậm / nghiêng / gạch chân, tiêu đề, danh sách, chèn liên kết và ảnh (ảnh tải lên Silo); HTML được lọc whitelist chống XSS.
   15. **Ảnh:** tối đa 8 ảnh sản phẩm (ảnh đầu là ảnh chính, kéo thả sắp xếp); chọn **thuộc tính có ảnh** để mỗi giá trị phân loại (vd. màu) có ảnh riêng (`variantImageAttribute`).
   16. **Giấy tờ chứng thực:** tối đa 4 tệp PDF / DOC / XLS ≤ 10 MB (không nhận ảnh) → `product_documents`; bắt buộc ít nhất 1 tệp khi danh mục `requiresBusinessLicense = true`.
-  17. **Vận chuyển:** cân nặng, kích thước đóng gói, "Gửi hàng từ" (lấy theo kho VND-05), phí ship do người mua chịu hoặc shop hỗ trợ; **Đặt trước** 7–30 ngày nếu shop bật (`markPreOrder`).
+  17. **Vận chuyển:** cân nặng, kích thước đóng gói, "Gửi hàng từ" (lấy theo kho VND-05), người trả phí ship: người mua (mặc định) hoặc **Shop trả phí vận chuyển** (`shippingPayer = SELLER`, Seller-paid Shipping — shop chịu, trừ vào tiền thực nhận; form cảnh báo với hàng giá rẻ); **Đặt trước** 7–30 ngày nếu shop bật (`markPreOrder`).
   18. Bấm "Đăng bán" → `PENDING_APPROVAL` và kích hoạt kiểm duyệt tự động (UC-CAT-12); "Lưu nháp" giữ `DRAFT`. Biến thể có giá = 0 và tồn = 0 → hỏi xác nhận trước khi lưu.
 - **Luồng thay thế / Ngoại lệ:**
   - *8a. Dữ liệu không hợp lệ:* Rollback transaction, đánh dấu lỗi cụ thể trên các ô nhập liệu SKU.
@@ -1053,13 +1053,15 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Với mỗi Shop: Lấy địa chỉ kho lấy hàng (`pickupProvinceId`, `pickupDistrictId`, `pickupWardCode`) từ `vendor_profiles`.
      - Tính tổng trọng lượng các món hàng của Shop đó.
   4. **Tính phí vận chuyển độc lập:**
-     - Gọi API GHN tính cước từ Kho Shop A đến Địa chỉ Khách ➔ Phí ship A.
+     - Tính cước từ Kho Shop A đến địa chỉ khách theo hãng khách chọn (mặc định GHN) ➔ Phí ship A.
      - Gọi API vận chuyển tính cước từ Kho Shop B đến Địa chỉ Khách ➔ Phí ship B.
      - Tổng phí vận chuyển = Phí ship A + Phí ship B.
-  5. Tính toán giảm giá Voucher (nếu có áp dụng): Phân bổ chiết khấu tương ứng cho từng dòng hàng (Prorated Discount).
+  5. Tính tiền theo thứ tự: **shop tự miễn ship** (Freeship Threshold — ngưỡng miễn ship của shop, hoặc Seller-paid Shipping — người bán trả ship; xét trên tiền gốc trước voucher) → voucher 3 tầng → Điểm; phân bổ chiết khấu cho từng dòng hàng (Prorated Discount). Luật đầy đủ: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
   6. Trả về cấu trúc JSON xem trước đơn hàng đầy đủ để khách hàng rà soát trước khi đặt lệnh thanh toán.
   7. Mỗi shop có ô **"Lời nhắn cho Shop"** (≤ 500 ký tự) — lưu vào `Order.buyerNote` khi tạo đơn.
   8. Voucher (UC-PRO-04) và Điểm (UC-PRO-10) được tính lại ngay khi khách đổi lựa chọn.
+  9. Khách chọn hãng vận chuyển cho từng shop trong các hãng shop bật; đổi hãng thì phí ship, mã freeship và tổng tiền tính lại.
+  10. Mỗi phương thức thanh toán kèm trạng thái dùng được hay không theo mức tối thiểu (UC-PAY-01).
 - **Luồng thay thế / Ngoại lệ:**
   - *4a. API vận chuyển bên thứ ba bị timeout hoặc lỗi mạng:* Hệ thống tự động kích hoạt cơ chế dự phòng Fallback sang Bảng phí cố định vùng (Flat Fee: ví dụ 15.000 VNĐ nội tỉnh, 30.000 VNĐ liên tỉnh) để phiên xem trước không bị gián đoạn.
 - **Quan hệ Use Case:** `<<include>>` Tính phí vận chuyển qua GHN API (`UC-ORD-06`); được bao gồm bởi `UC-ORD-07`; được mở rộng bởi `UC-PRO-04` (điểm «Chọn voucher»).
@@ -1083,13 +1085,14 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   2. Kiểm tra cache Redis `ship:fee:{hash(tham số)}`; có thì trả ngay.
   3. Gửi request tới API GHN `POST /shiip/public-api/v2/shipping-order/preview` (xem trước đơn — địa giới 2 cấp: `is_new_to_address: true` + mã phường mới; hiện thực 2026-11-26, plan C2 O11.01) với token của sàn và `shop_id` = `VendorProfile.ghnShopId`.
   4. Nhận số tiền cước, lưu cache 10 phút và trả về cho bước tính tổng đơn hàng.
-  5. Shop đạt ngưỡng **freeship của shop** (`VendorShippingConfig.freeshipThreshold`): phí ship khách trả = 0, shop chịu (`EscrowLedger.shopShippingSubsidy`).
+  5. Shop đạt **ngưỡng miễn ship của shop** (`VendorShippingConfig.freeshipThreshold`, xét trên tiền gốc **trước voucher**): khách trả 0đ với mọi hãng, shop chịu (`EscrowLedger.shopShippingSubsidy`, tối đa bằng tiền còn lại sau hoa hồng, phần thiếu sàn chịu).
+     - Kiện trộn món người bán trả ship và món thường: khách chỉ trả phí tính riêng cho phần món thường, shop bù phần chênh.
   6. Sản phẩm đặt trước: ngày giao dự kiến cộng thêm `preOrderDays`.
 - **Luồng thay thế / Ngoại lệ:**
   - *3a. GHN timeout (> 3 giây) hoặc lỗi:* dùng bảng phí cố định dự phòng (15.000đ nội tỉnh, 30.000đ liên tỉnh), đánh dấu "phí tạm tính" trên giao diện; phí thật được cập nhật khi tạo vận đơn (`UC-LOG-02`) và chênh lệch do sàn chịu.
   - *3b. GHN không phục vụ tuyến (khu vực không hỗ trợ):* báo khách chọn địa chỉ khác; không cho đặt kiện của shop đó.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-ORD-04`.
-- **Ràng buộc nghiệp vụ & Kỹ thuật:** Gói dịch vụ mặc định GHN "Chuẩn"; `Product.shippingPayer = SELLER` thì phí ship hiển thị 0đ cho khách và ghi `EscrowLedger.shopShippingSubsidy`.
+- **Ràng buộc nghiệp vụ & Kỹ thuật:** Gói dịch vụ mặc định GHN "Chuẩn"; `Product.shippingPayer = SELLER` cho mọi món của kiện thì phí ship hiển thị 0đ cho khách và ghi `EscrowLedger.shopShippingSubsidy`. Mỗi shop một kho, một kiện, tính ship một lần — không nhân theo số món.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (plan C2, 2026-11-26; chạy thật 2026-11-28 — Nghiêm Phú Đăng Quân xác nhận đạt) — backend `shipping/fee` (`ShippingFeeQuoter`, bảng phí dự phòng `FlatFeeTable`, `HttpGhnFeeClient` cache Redis 10 phút) + test `ShippingFeeQuoterTest`, `HttpGhnFeeClientTest`; web hiển thị phí từ `POST /me/checkout/preview` (nhãn "phí tạm tính" khi `is_estimated_fee`). Chế độ `GHN_MODE=stub` (mặc định — bảng phí 15k / 30k làm phí thật) / `http` (GHN thật). Địa giới 2 cấp (spike D4, 2026-11-26): `POST /v2/shipping-order/fee` không nhận mã phường mới → phí thật lấy qua `POST /v2/shipping-order/preview` (xem trước, không tạo đơn) với `is_new_to_address` + mã phường v3, kho gửi theo `ShopId` của shop; đã gọi thật trên môi trường thử GHN. Shop chưa có kho lấy hàng → phí liên tỉnh 30.000đ tạm tính.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1122,12 +1125,14 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   10. Sản phẩm đang Flash Sale: giữ suất theo UC-PRO-06; shop đang tạm nghỉ → từ chối (`GNE-ORD-4093`).
   11. Sau khi thanh toán: trang **"Đặt hàng thành công"** (mã giao dịch, mã phiên, danh sách đơn tách theo shop "Cung cấp bởi …", tạm tính, giảm giá voucher & khuyến mãi, nút Về trang chủ / Xem đơn mua) hoặc **"Thanh toán thất bại"** (`PAYMENT_FAILED`, tồn kho vẫn được giữ, nút Thử thanh toán lại / Đổi phương thức / Về giỏ hàng).
 - **Luồng thay thế / Ngoại lệ:**
+  - *Tổng khách trả dưới mức tối thiểu của phương thức (VNPay 5.000đ, VietQR 1.000đ):* từ chối `422 GNE-PAY-4221` **trước khi** giữ hàng và tạo phiên ([policy thanh toán tối thiểu](../../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md)).
   - *Giỏ có sản phẩm của chính shop người mua:* từ chối toàn phiên với `GNE-ORD-4094` — kiểm tra lại ở bước này vì sản phẩm có thể đã vào giỏ trước khi người dùng mở shop.
   - *Tài khoản nội bộ (`STAFF` / `ADMIN`) đặt hàng:* từ chối `403 GNE-ORD-4031` — tách tài khoản vận hành khỏi mua sắm, tránh xung đột lợi ích (tự duyệt đánh giá / hoàn tiền cho đơn của mình).
   - *Bất kỳ bước nào gặp lỗi (DB lỗi, khóa ngoại lỗi):* `tx.Rollback()`, toàn bộ dữ liệu trở về trạng thái ban đầu, giỏ hàng giữ nguyên, báo lỗi cho khách hàng.
 - **Quan hệ Use Case:** `<<include>>` Xem trước đơn hàng & Tách giỏ hàng đa nhà bán (Cart Preview & Splitting) (`UC-ORD-04`); được mở rộng bởi `UC-PRO-06` (điểm «Giữ chỗ tồn kho»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Áp dụng triệt để **Snapshot Pattern**: Đơn hàng cũ không bao giờ bị biến đổi giá trị hay tên sản phẩm dù sau này người bán có sửa giá hay đổi tên.
+  - Tiền hàng còn lại của cả phiên sau voucher và Điểm luôn ≥ 1.000đ (hoặc bằng tiền hàng nếu hàng rẻ hơn), không tính ship; vượt thì cắt Điểm → voucher sàn → voucher shop.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (plan C2, 2026-11-26; chạy thật 2026-11-28 — Nghiêm Phú Đăng Quân xác nhận đạt) — backend `POST /me/checkout-sessions` (Idempotency-Key), `GET /me/checkout-sessions/{id}` (`order/checkout`: `CheckoutService.place` một transaction — tính lại giá, tách đơn theo shop, mã `TR-yyyyMMdd-######` từ Redis, snapshot + hoa hồng, giữ chỗ tồn 15 phút, xóa dòng giỏ; COD hoàn tất ngay, VNPAY / VIETQR chờ thanh toán qua cổng `PaymentInitiator` — bản giả lập tới khi có UC-PAY-01) + test `CheckoutSessionIT`, `CheckoutConcurrencyIT`; web đặt hàng thật (cờ `PUBLIC_REAL_API=checkout`). Còn: cổng thanh toán thật (C3).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1294,7 +1299,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Tạo bản ghi `payment_transactions`: Lưu `checkoutSessionId`, `paymentMethod = 'VNPAY'`, `amount`, `status = 'PENDING'`, `idempotencyKey = vnp_TxnRef`.
   4. Trả URL thanh toán về cho client; client chuyển hướng trình duyệt của khách hàng sang VNPay.
 - **Luồng thay thế / Ngoại lệ:**
-  - *Đơn hàng có tổng tiền sau giảm giá = 0đ (voucher 100%):* không gọi VNPay; hệ thống xác nhận nội bộ như IPN thành công (`PaymentTransaction` số tiền 0, `status = SUCCESS`).
+  - *Tổng khách trả dưới 5.000đ:* VNPay bị khóa (cổng không nhận), màn hình báo lý do và gợi ý VietQR (từ 1.000đ), COD, hoặc dùng bớt Điểm; gọi API trực tiếp → `422 GNE-PAY-4221` ([policy thanh toán tối thiểu](../../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md)).
+  - *Tổng khách trả = 0đ:* không xảy ra, vì tiền hàng còn lại luôn ≥ 1.000đ (UC-ORD-07); hệ thống không có nhánh xác nhận đơn 0đ.
   - *Thanh toán lại / đổi phương thức:* trên màn "Thanh toán thất bại" hoặc Đơn mua ("Thanh toán ngay"), khi phiên còn giữ chỗ 15 phút, khách chọn lại VNPay / VietQR / COD → tạo `PaymentTransaction` mới cho cùng `CheckoutSession` (giữ nguyên đơn đã chốt, không xóa / tạo lại đơn, không làm trống giỏ).
   - *Màn VietQR:* hiển thị mã QR động, ngân hàng, số tài khoản sàn, số tiền, nội dung `TR{id}`, đồng hồ đếm ngược 15 phút; trang tự chuyển "Thanh toán thành công" khi webhook SePay báo nhận tiền (UC-PAY-03).
 - **Quan hệ Use Case:** Không có.
@@ -1359,7 +1365,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Tính toán dòng tiền:
      - `OrderItem.grossAmount` = `lineTotal - shopDiscount`; `OrderItem.commissionAmount` = `grossAmount × commissionRate` (mỗi dòng theo ngành hàng của sản phẩm đó).
      - `EscrowLedger.grossAmount` = Σ `OrderItem.grossAmount`; `EscrowLedger.commissionFee` = Σ `OrderItem.commissionAmount` (không nhân một tỷ lệ chung — đơn có hàng điện tử 3.5% và thời trang 8% vẫn khớp từng dòng).
-     - `EscrowLedger.netAmount` = `grossAmount - commissionFee - shopShippingSubsidy`.
+     - `EscrowLedger.netAmount` = `grossAmount - commissionFee - shopShippingSubsidy`, không âm. Voucher sàn, mã freeship của sàn và Điểm **không** làm giảm `grossAmount`, hoa hồng hay `netAmount` (sàn chịu 100%).
   4. Tạo bản ghi `escrow_ledgers`:
      - `orderId = order.id`, `vendorId = order.vendorId`.
      - `grossAmount`, `commissionFee`, `netAmount`, `gatewayFundedAmount` / `codFundedAmount` theo nguồn tiền.
@@ -1394,7 +1400,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** được bao gồm bởi `UC-PAY-05`, `UC-PAY-07`, `UC-ADM-05`, `UC-SUP-04`, `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).
-- **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`.
+- **Hiện thực (plan C3, 2026-11-29):** danh mục tài khoản `LedgerAccount` và bảng bút toán ở ENTITY 6.7 f); chi phí sàn tài trợ (voucher sàn, freeship, Điểm) ghi **lúc tiền vào** cùng nhóm `ESCROW_IN`; trigger `trg_financial_ledger_append_only` chặn `UPDATE / DELETE` (một tài khoản CSDL nên không tách quyền được); đối soát hằng đêm 02:00 báo `ESCROW_DISCREPANCY`. Từ 2026-12-22 (policy 2.2): tài khoản `VENDOR_RECEIVABLE` (ship trả hàng shop còn nợ); hủy trước khi giao xóa khoản `SHIPPING_PAYABLE`; ship trả hàng và giao thất bại ghi đủ hai chiều theo vận đơn thật.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (2026-11-30, plan C3) — `LedgerPoster` (nhóm bút toán cân Nợ = Có, 10 tài khoản `LedgerAccount`, `balance_after` theo tài khoản), trigger `trg_financial_ledger_append_only` chặn UPDATE / DELETE, `LedgerReconciliationJob` 02:00 (hash ví, cân sổ → `ESCROW_DISCREPANCY`); test `LedgerPosterIT`, `LedgerAppendOnlyIT`, `LedgerReconciliationIT`; chạy thật (sổ cân, trigger chặn) đạt. Màn Sổ cái Admin để C10.
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1417,7 +1423,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Cập nhật số dư: `UPDATE vendor_wallets SET balance = balance + net_payout, version = version + 1 WHERE id = ?`.
      - Tạo bản ghi `wallet_transactions` ghi nhận dòng tiền `CREDIT_ESCROW_RELEASE`.
   3. Commit transaction. Gửi thông báo đẩy đến Vendor Portal.
-  4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và chi phí sàn tài trợ của đơn (`PLATFORM_VOUCHER`, `FREESHIP_COST`, `COIN_COST`) — UC-PAY-06.
+  4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và hoa hồng — UC-PAY-06 (chi phí sàn tài trợ đã ghi lúc tiền vào).
+  5. Thu ship shop phải chịu (giao lại, trả hàng do lỗi shop) khi ký quỹ của đơn đóng: ký quỹ còn lại → ví → ghi nợ `vendor_debts`; sau đó trừ nợ cũ vào khoản vừa cộng ví (`DEBIT_DEBT_REPAYMENT`). Ví không bao giờ âm; tiền đang chờ rút không bị trừ.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-ORD-12`.
 - **Hiện thực (plan C3, 2026-11-29):** cron 15 phút chọn ký quỹ `HELD` có `release_eligible_at <= now` và đơn `COMPLETED` (`FOR UPDATE SKIP LOCKED`, lô 100, mỗi ký quỹ một transaction); `EscrowFacade.releaseNow` dùng chung cho UC-ORD-11 / 12. Ví shop khóa dòng + `balance_hash` HMAC, mỗi lần cộng một dòng `wallet_transactions`; hai lượt giải ngân song song chỉ cộng một lần.
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -1737,7 +1744,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Shop tải ảnh bìa (khuyến nghị 1200×300, ≤ 2 MB) và logo qua Silo Presigned URL.
   2. Sửa tên shop (kiểm tra trùng, tối đa 1 lần / 30 ngày) và mô tả.
-  3. Mục Đơn vị vận chuyển: bật / tắt GHN (mặc định), GHTK, ViettelPost, J&T Express, Genie Express nội thành → `vendor_shipping_config`; đặt "Miễn phí vận chuyển cho đơn từ …" (`freeshipThreshold`, shop tự chịu).
+  3. Mục Đơn vị vận chuyển: bật / tắt GHN (mặc định), GHTK, ViettelPost, J&T Express, Genie Express nội thành → `vendor_shipping_config`; đặt "Miễn phí vận chuyển cho đơn từ …" (`freeshipThreshold`: Freeship Threshold — xét trên tiền gốc trước voucher, áp cho mọi hãng, shop tự chịu; để trống = tắt).
   4. Tuỳ chọn vận hành: "Cho phép đặt trước (Pre-order)" (`preOrderEnabled`), "Tự động trả lời chat" (UC-VND-06), "Chế độ nghỉ" (UC-VND-19).
   5. Bấm "Lưu cài đặt"; trang shop (UC-CAT-16) phản ánh ngay.
 - **Luồng thay thế / Ngoại lệ:**
@@ -1796,7 +1803,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. GHN xử lý và trả về mã vận đơn (Tracking Code, ví dụ: `GHN-ABC123XYZ`) và thời gian dự kiến bưu tá đến lấy hàng.
   4. Backend lưu `orders.ghnOrderCode = trackingCode`.
   5. Người bán bấm nút "In phiếu gửi hàng": Hệ thống sinh file nhãn PDF khổ chuẩn 100x150mm (A6) chứa thông tin người gửi, người nhận, danh sách hàng ẩn giá, và mã vạch Barcode Code128 để dán lên kiện hàng.
-  6. Hãng vận chuyển do UC-LOG-15 chọn trong các hãng shop đã bật; có thể "In lại vận đơn" bất kỳ lúc nào trước khi hãng lấy hàng.
+  6. Hãng vận chuyển là hãng khách đã chọn lúc đặt hàng (UC-LOG-15); có thể "In lại vận đơn" bất kỳ lúc nào trước khi hãng lấy hàng.
 - **Luồng thay thế / Ngoại lệ:**
   - *2a. GHN API gặp sự cố timeout:* Hệ thống giữ nguyên trạng thái `PREPARING`, báo lỗi cho người bán thử lại sau vài phút mà không làm mất thông tin đóng gói.
 - **Quan hệ Use Case:** `<<include>>` Điều phối đa hãng vận chuyển (Dynamic Carrier Routing) (`UC-LOG-15`).
@@ -1831,7 +1838,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Sau `markPaid()`: nếu khách đã xác nhận (`customerConfirmedAt ≠ null`) hoặc đã quá 7 ngày từ `deliveredAt` và không có khiếu nại mở → `Order.complete()` + `EscrowLedger.scheduleRelease(now)` ngay; ký quỹ được giải ngân ở lượt Cron kế tiếp (`UC-PAY-07`). Còn lại chờ `UC-ORD-12`.
 - **Luồng phụ — Hãng hoàn hàng về shop (`returned`) — chờ xử lý (2026-12-18, `V36`):** hàng chưa tới tay khách (sai địa chỉ, khách không nhận, đóng gói hư…) nên **không hoàn tiền ngay**. Đơn chuyển `RETURNED_AWAITING_ACTION`, hạn xử lý `returnDecisionDueAt = mốc returned + 48 giờ`; shop và khách nhận thông báo.
   1. **Shop giao lại** (`POST /seller/orders/{id}/redeliver`): đơn về `PREPARING`, shop chọn hãng và tạo **vận đơn chiều đi mới** như `UC-LOG-02` (mã gửi hãng thêm hậu tố `-G<lần>`; vận đơn cũ giữ làm lịch sử). **Phí vận đơn mới shop chịu** — cộng vào `EscrowLedger.shopShippingSubsidy`, trừ khi giải ngân.
-  2. **Shop kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), **khách hủy và nhận lại tiền** (`POST /me/orders/{id}/refund-returned`), hoặc **quá 48 giờ** chưa ai xử lý (`ReturnDecisionTimeoutJob`, 15 phút / lần): đơn → `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do `DELIVERY_FAILED_RETURNED`) và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí vận chuyển hai chiều do sàn ghi nhận vào chi phí.
+  2. **Shop kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), **khách hủy và nhận lại tiền** (`POST /me/orders/{id}/refund-returned`), hoặc **quá 48 giờ** chưa ai xử lý (`ReturnDecisionTimeoutJob`, 15 phút / lần): đơn → `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do `DELIVERY_FAILED_RETURNED`) và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí thật của mọi lượt vận chuyển do sàn chịu và ghi vào chi phí (cả đơn trả trước lẫn COD, kể cả đơn shop tự miễn ship).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
@@ -1844,13 +1851,13 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-LOG-15`
 - **Tác nhân chính:** — (use case nội bộ, được «include» bởi `UC-LOG-02`)
 - **Tác nhân phụ:** `ACT-3PL` Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T)
-- **Mục đích nghiệp vụ:** Chọn hãng vận chuyển cho từng đơn trong số các hãng shop đã bật (GHN, GHTK, ViettelPost, J&T Express; Genie Express chỉ giao nội thành) theo phí và thời gian giao dự kiến.
-- **Tiền điều kiện:** Shop bấm "Yêu cầu lấy hàng (3PL)" ở UC-LOG-02; `vendor_shipping_config` có ít nhất 1 hãng được bật (mặc định GHN).
+- **Mục đích nghiệp vụ:** Cho khách chọn hãng vận chuyển cho từng shop trong số các hãng shop đã bật (GHN, GHTK, ViettelPost, J&T Express; Genie Express chỉ giao nội thành), kèm phí và thời gian giao dự kiến; shop bàn giao đúng hãng đó.
+- **Tiền điều kiện:** Khách ở trang thanh toán (chọn hãng) hoặc shop bấm "Yêu cầu lấy hàng (3PL)" ở UC-LOG-02 (dùng hãng đã chọn); `vendor_shipping_config` có ít nhất 1 hãng được bật (mặc định GHN).
 - **Hậu điều kiện:** Đơn được gán `carrierType`; vận đơn được tạo ở hãng đã chọn.
 - **Luồng sự kiện chính:**
   1. Hệ thống đọc `VendorShippingConfig` của shop và lấy danh sách hãng đang bật.
   2. Gọi API tính phí song song tới các hãng đang bật (timeout 3 giây mỗi hãng) với cân nặng / kích thước kiện và địa chỉ lấy – giao.
-  3. Chọn hãng có điểm tốt nhất: phí thấp nhất trong các hãng có thời gian giao dự kiến ≤ hãng nhanh nhất + 1 ngày; nội thành ≤ 15 km và ≤ 30 kg có thể chọn Genie Express nếu shop bật.
+  3. Khách chọn hãng ở trang thanh toán. Không chọn thì lấy GHN; shop không bật GHN thì lấy hãng rẻ nhất. Hãng đã chọn lưu ở `Order.shippingCarrier`.
   4. Trả hãng đã chọn cho UC-LOG-02 để tạo vận đơn; `ShipmentTracking.carrierType` ghi nhận hãng.
   5. Webhook hành trình của mọi hãng chuẩn hóa về cùng `ShipmentTrackingStatus` (UC-LOG-03) qua lớp adapter theo hãng.
 - **Luồng thay thế / Ngoại lệ:**
@@ -1901,7 +1908,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-PRO-01`
 - **Tác nhân chính:** `ACT-VND` Vendor (người bán/shop)
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Cho phép người bán tự thiết kế các chương trình kích cầu riêng cho shop: Mã giảm giá theo phần trăm, giảm tiền mặt cố định, hoặc hỗ trợ một phần phí vận chuyển; chi phí chiết khấu do Người bán tự chi trả.
+- **Mục đích nghiệp vụ:** Cho phép người bán tự thiết kế các chương trình kích cầu riêng cho shop: Mã giảm giá theo phần trăm hoặc giảm tiền mặt cố định; chi phí chiết khấu do Người bán tự chi trả.
 - **Tiền điều kiện:** Người bán đã đăng nhập và được duyệt KYC.
 - **Hậu điều kiện:** Tạo bản ghi trong `vouchers` với `type = 'SHOP'`, `scope = 'ALL'` (hoặc `CATEGORY` / `PRODUCT` theo cấu hình), `vendorId = currentVendorId`.
 - **Luồng sự kiện chính:**
@@ -1915,15 +1922,17 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Phạm vi áp dụng: tất cả sản phẩm của Shop (`scope = ALL`; giới hạn theo sản phẩm / danh mục để bản mở rộng).
   7. Bấm "Lưu và Kích hoạt".
   8. Hệ thống validate dữ liệu (lỗi trả một lần theo từng ô), **tự sinh tiêu đề** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫"), tạo bản ghi `vouchers`. Trạng thái: `ACTIVE` (nếu bắt đầu ngay) hoặc `SCHEDULED`.
-  9. Loại giảm: **%**, **tiền**, **Freeship** (shop tài trợ); phạm vi: **toàn shop / danh mục cụ thể / sản phẩm cụ thể**, kèm **loại trừ** danh mục / sản phẩm (4 bảng phạm vi); mã 6–12 ký tự chữ HOA và số (nút "Tự tạo").
+  9. Loại giảm: **%**, **tiền** (không có loại freeship); phạm vi: **toàn shop / danh mục cụ thể / sản phẩm cụ thể**, kèm **loại trừ** danh mục / sản phẩm (4 bảng phạm vi); mã 6–12 ký tự chữ HOA và số (nút "Tự tạo").
   10. Danh sách voucher shop: Đang chạy / Đã lên lịch / Đã kết thúc / Đã tắt; thao tác **Chỉnh sửa**, **Nhân bản**, **Tắt** (hộp xác nhận; tắt bản đã lên lịch = huỷ lịch; tắt là một chiều). Công bằng với người đã lưu mã: voucher **đã lên lịch và chưa ai lưu** sửa được mọi trường; **đang chạy** (hoặc đã có người lưu) chỉ được kéo dài ngày kết thúc, tăng số lượt / ngân sách — trường khác bị khóa (`409 GNE-VCH-4094`); đã kết thúc / đã tắt thì dùng *Nhân bản*.
   11. Thẻ thống kê: Voucher đang chạy, **Lượt dùng tháng này**, **Doanh thu từ khuyến mãi** (Σ giá trị đơn đã hoàn tất có `OrderDiscount` của shop — bằng 0 tới khi luồng đặt hàng áp voucher, UC-PRO-04).
   12. Thẻ "FLASH SALE — Đăng ký gian hàng" dẫn tới UC-PRO-05.
+- **Luồng thay thế / Ngoại lệ:**
+  - *Shop gửi loại `FREESHIP`:* từ chối `422 GNE-VAL-4220` (`discount_type`, `NOT_ALLOWED`) và chỉ sang hai cách tự miễn ship: ngưỡng miễn ship ở Cài đặt (UC-VND-21) hoặc "Shop trả phí vận chuyển" theo sản phẩm (UC-CAT-09). Lý do cấm: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 5.2. Voucher freeship cũ của shop đã bị tắt (`V38`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
    - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `promotion/voucher`: `/seller/vouchers` (danh sách theo trạng thái + 3 chỉ số, chi tiết kèm `locked_fields`, tạo / sửa / tắt một chiều), tiêu đề tự sinh, giới hạn giá trị, phạm vi ALL / CATEGORY / PRODUCT + loại trừ, luật sửa khi đang chạy (`409 GNE-VCH-4094`), xóa cache bộ lọc "Shop có voucher" sau commit; web nối thật cờ `seller-vouchers`. Test `VoucherTest`, `VoucherInputValidatorTest`, `SellerVoucherIT`; chạy thật `docs/kiem-thu/kich-ban-2026-11-26-voucher.md` (plan `plan/2026-11-26/server-spring/plan_voucher_b5.md`). Áp voucher khi mua thuộc UC-PRO-04 (C6).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
 ---
 
@@ -1931,24 +1940,24 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-PRO-02`
 - **Tác nhân chính:** `ACT-FIN` Finance Officer (Nhân viên tài chính); `ACT-ADM` Admin
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Staff / Admin phát hành mã giảm giá áp dụng chung toàn sàn (Platform Voucher, Tầng 2 — áp cho cả phiên thanh toán); chi phí do sàn chi trả (`sponsorType = PLATFORM`). Mã miễn phí vận chuyển và đồng tài trợ để bản mở rộng.
+- **Mục đích nghiệp vụ:** Staff / Admin phát hành voucher sàn (Platform Voucher, tầng 2) và mã freeship của sàn (Freeship Voucher, tầng 3) áp cho cả phiên thanh toán; sàn chịu 100% chi phí (`sponsorType = PLATFORM`).
 - **Tiền điều kiện:** Đăng nhập vai trò `STAFF` / `ADMIN`.
-- **Hậu điều kiện:** Tạo `vouchers` với `type = 'PLATFORM'`, `scope = 'ALL'`, quản lý hạn mức ngân sách (`budget`).
+- **Hậu điều kiện:** Tạo `vouchers` với `type = 'PLATFORM'` hoặc `'FREESHIP'`, `scope = 'ALL'` / `'CATEGORY'`, quản lý hạn mức ngân sách (`budget`).
 - **Luồng sự kiện chính:**
   1. Admin truy cập Quản trị Khuyến mãi > Tạo Voucher Sàn.
   2. Nhập Mã, Loại giảm giá, Giá trị chiết khấu, Mức giảm tối đa, Đơn tối thiểu.
   3. Cài đặt **Hạn mức Ngân sách chiến dịch (Budget Cap)**: Ví dụ 100.000.000 VNĐ. Khi tổng số tiền giảm thực tế đạt ngưỡng ngân sách, voucher tự động ngừng kích hoạt kể cả khi chưa hết hạn ngày.
-  4. Chọn Nhà tài trợ (`sponsorType: FundingParty`): Sàn chi trả (`PLATFORM`) hoặc Shop đồng tài trợ (`VENDOR`).
+  4. Chi phí luôn do sàn chịu (`sponsorType = PLATFORM`), không có bước chọn nhà tài trợ. `CO_SPONSOR` chỉ còn khi đọc voucher cũ.
   5. Chọn thời gian hiệu lực và bấm "Phát hành".
   6. Hệ thống hiển thị Voucher trên mục "Mã giảm giá hot" ở trang chủ storefront.
   7. Trường: **tên chương trình**, mã (6–12 ký tự), loại %, tiền, **Freeship**; mức giảm, giảm tối đa, đơn tối thiểu, số lượng phát hành, giới hạn / người, **ngân sách tối đa** (voucher tự tắt khi tổng giảm vượt `budget`), thời gian hiệu lực (ngày bắt đầu không ở quá khứ).
-  8. Phạm vi toàn sàn / danh mục cụ thể kèm **loại trừ**; nhà tài trợ **Genie** hoặc **Co-sponsor với Shop** (`sponsorType = CO_SPONSOR`, `platformSharePercent` 1–99 — voucher không gắn shop cụ thể; phần shop chịu chia cho shop có sản phẩm trong đơn khi áp voucher, UC-PRO-04).
+  8. Phạm vi toàn sàn / danh mục cụ thể kèm **loại trừ** danh mục, sản phẩm. Riêng **Freeship**: bắt buộc **mức giảm tối đa** (từ 1.000đ) và chọn được **phạm vi shop** — toàn sàn, chỉ một số shop (`voucher_vendors`), hoặc trừ một số shop (`voucher_excluded_vendors`).
   9. Thao tác Nhân bản, Sửa (luật khóa trường như UC-PRO-01 b10, thêm được đổi tên chương trình), Tắt, **Xóa vĩnh viễn** (chỉ khi đã kết thúc / đã tắt **và** chưa có lượt dùng; voucher là quà đổi Điểm không đổi mã, không xóa); mọi thao tác ghi nhật ký `VOUCHER_*`; thẻ thống kê: đang chạy, lượt dùng hệ thống, tổng giảm giá đã dùng, voucher sắp ra mắt, ngân sách còn lại.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn tài trợ hoặc đồng tài trợ (`platformSharePercent`), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca. Chia chi phí đồng tài trợ khi áp voucher thuộc C6.
+   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn chịu 100%, mã freeship có phạm vi shop và bắt buộc mức giảm tối đa (policy 2.2, 2026-12-22), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
 ---
 
@@ -1987,24 +1996,25 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Hệ thống quét Kho voucher (`user_vouchers` chưa dùng, còn hạn) và mã khách nhập; nhóm theo tầng.
   2. Kiểm tra từng mã: còn hiệu lực (`validFrom ≤ now ≤ validTo`, `isActive`), còn lượt toàn hệ thống (`usageLimit`) và theo người (`usagePerUser`), còn ngân sách (`totalDiscountUsed < budget`), đúng phạm vi (`scope` ALL / CATEGORY / PRODUCT qua bảng phạm vi) và không thuộc danh sách loại trừ.
-  3. **Tầng 1 — Voucher Shop** (mỗi shop tối đa 1 mã): điều kiện đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop đó; giảm trực tiếp trên tiền hàng của shop.
-  4. **Tầng 2 — Voucher Sàn** (tối đa 1 mã): đơn tối thiểu tính trên tổng sau tầng 1; số giảm phân bổ về từng shop rồi từng dòng theo tỷ lệ giá trị (`Item Platform Discount = lineTotal / tổng hợp lệ × số giảm`); nhà tài trợ `PLATFORM` hoặc `CO_SPONSOR` (chia theo `platformSharePercent`).
-  5. **Tầng 3 — Freeship** (tối đa 1 mã): trừ vào tổng phí ship GHN, phân bổ theo phí ship từng shop, không vượt phí ship thực tế.
-  6. **Sau cùng — Điểm** (UC-PRO-10): tối đa 50% tiền hàng còn lại sau 3 tầng, 1 Điểm = 1₫.
-  7. Hệ thống tự gợi ý bộ mã cho tổng giảm lớn nhất (thử các tổ hợp hợp lệ, mỗi tầng ≤ 5 ứng viên); khách đổi tay được.
-  8. Hiển thị bảng chi tiết: tổng tiền hàng, phí ship, giảm Shop / Sàn / Freeship / Điểm, "Voucher Sàn phân bổ" theo shop, tổng thanh toán.
+  3. **Xét shop tự miễn ship trước** (UC-ORD-06), trên tiền gốc của shop, trước mọi voucher.
+  4. **Tầng 1 — Voucher Shop** (mỗi shop tối đa 1 mã): điều kiện đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop đó; giảm trực tiếp trên tiền hàng của shop.
+  5. **Tầng 2 — Voucher Sàn** (tối đa 1 mã): đơn tối thiểu tính trên tiền hàng hợp lệ sau tầng 1; chia xuống từng dòng theo **số tiền còn lại**, làm tròn xuống, phần dư cộng vào dòng có số tiền còn lại lớn nhất; sàn chịu 100%. Tầng 1 + 2 ≤ 85% tiền gốc từng dòng.
+  6. **Tầng 3 — Freeship** (tối đa 1 mã của sàn): bỏ qua shop đã tự miễn ship (kể cả khi xét đơn tối thiểu, không mất lượt) và shop ngoài phạm vi; một món hợp lệ thì giảm ship cả kiện; chia theo phí ship từng shop, không vượt mức giảm tối đa.
+  7. **Sau cùng — Điểm** (UC-PRO-10): tối đa 50% tiền hàng còn lại sau 3 tầng, 1 Điểm = 1₫.
+  8. Hệ thống tự gợi ý bộ mã cho tổng giảm lớn nhất **tính cả ship** (bằng nhau thì chọn bộ ít mã hơn; thử các tổ hợp hợp lệ, mỗi tầng ≤ 5 ứng viên); khách đổi tay được.
+  9. Hiển thị bảng chi tiết: tổng tiền hàng, phí ship, giảm Shop / Sàn / Freeship / Điểm, "Voucher Sàn phân bổ" theo shop, tổng thanh toán.
 - **Luồng thay thế / Ngoại lệ:**
   - *Mã hết lượt / hết ngân sách / hết hạn lúc bấm Đặt hàng:* báo "Mã voucher không còn hiệu lực", tính lại không có mã đó (khóa lạc quan `Voucher.version`).
   - *Mã không đủ điều kiện:* hiển thị lý do ("Chưa đạt giá trị tối thiểu …", "Giỏ hàng chưa có sản phẩm phù hợp").
-  - *Hủy đơn / hoàn tiền:* trả lượt dùng (`usedCount − 1`, xóa `voucher_usages`) và hoàn Điểm theo phần đã phân bổ của các dòng bị hủy.
+  - *Hủy đơn:* trả lượt voucher shop của đơn đó; voucher sàn và mã freeship chỉ trả lượt khi **mọi** đơn con của phiên đều hủy; hoàn Điểm theo phần đã phân bổ. *Trả hàng sau khi giao:* hoàn Điểm nhưng **không** trả lượt voucher, không tính lại voucher của phần còn lại.
 - **Quan hệ Use Case:** `<<extend>>` Xem trước đơn hàng & Tách giỏ hàng đa nhà bán (Cart Preview & Splitting) (`UC-ORD-04`) tại điểm mở rộng «Chọn voucher» khi {khách chọn hoặc nhập mã voucher}; được mở rộng bởi `UC-PRO-10` (điểm «Dùng Điểm»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
-  - `grandTotal ≥ 0` luôn đúng; thứ tự áp dụng cố định Shop → Sàn → Freeship → Điểm (khớp `Voucher.priority`).
+  - Tiền hàng còn lại của phiên ≥ 1.000đ; thứ tự cố định: shop tự miễn ship → Shop → Sàn → Freeship → Điểm (khớp `Voucher.priority`).
   - Giảm giá do sàn tài trợ không làm giảm hoa hồng / tiền shop nhận (UC-PAY-05).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai — code + test xong (`./mvnw verify`, `npm run verify` xanh), chờ chạy thật** (plan C6, 2026-12-03) — backend `promotion/stacking`: bộ tính thuần `StackingEngine` (tầng Shop → Sàn → Freeship, trần Shop + Sàn ≤ 85% mỗi dòng, bộ tốt nhất ≤ 5 ứng viên / tầng, phân bổ theo dòng `DiscountAllocator`), `PromotionCheckoutPolicy` cài cổng `CheckoutDiscountPolicy` (xem trước 6.8 tự chọn bộ tốt nhất khi không gửi `vouchers`; đặt hàng khóa voucher `FOR UPDATE` theo id, `consume`, `voucher_usages`, `order_discounts`, `422 GNE-VCH-4221` khi mã vừa hết hiệu lực), Voucher Picker `POST /me/checkout/applicable-vouchers` (lý do + số giảm ước tính + `is_best`), `PromotionCompensation` hoàn khi phiên hết hạn / hủy đơn (voucher sàn chỉ hoàn khi mọi đơn con đã hủy). Test `StackingEngineTest`, `DiscountAllocatorTest`, `CheckoutPromotionIT` (gồm đồng thời lượt cuối). Web: Giỏ / Thanh toán / Picker lấy số từ 6.8 / 6.9 theo cờ `checkout-vouchers`. Quà đổi Điểm chỉ dùng được khi có trong Kho; voucher shop FREESHIP do shop chịu (tính vào giảm của shop).
   - *Kế hoạch:* Sprint 8 (tuần 15–16) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
-  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct), [UserVoucher](../ClassDiagram/ENTITY.md#43-uservoucher--ví-voucher-của-người-dùng), [VoucherUsage](../ClassDiagram/ENTITY.md#42-voucherusage--lịch-sử-sử-dụng-voucher), [OrderDiscount](../ClassDiagram/ENTITY.md#54-orderdiscount--chi-tiết-các-mã-đã-áp-cho-đơn), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
+  - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor), [UserVoucher](../ClassDiagram/ENTITY.md#43-uservoucher--ví-voucher-của-người-dùng), [VoucherUsage](../ClassDiagram/ENTITY.md#42-voucherusage--lịch-sử-sử-dụng-voucher), [OrderDiscount](../ClassDiagram/ENTITY.md#54-orderdiscount--chi-tiết-các-mã-đã-áp-cho-đơn), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
 
 ---
 
@@ -2377,9 +2387,9 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Quá thời hạn 7 ngày kể từ khi Delivered:* Nút "Trả hàng / Hoàn tiền" bị ẩn, hệ thống hiển thị thông báo: "Đơn hàng đã quá thời hạn 7 ngày bảo vệ khiếu nại".
   - *Shop yêu cầu bổ sung bằng chứng (`AWAITING_EVIDENCE`, UC-SUP-02):* khách nhận thông báo kèm nội dung `evidenceRequestNote`, tải thêm ảnh/video (`refund_evidences.submission_round = 2`) trong 48 giờ → `RefundRequest.submitAdditionalEvidence()` đưa yêu cầu về `REQUESTED` và shop có lại đủ 48 giờ (`shopResponseDueAt`). Quá 48 giờ không nộp → Cron `closeIfEvidenceNotProvided()` đóng yêu cầu (`REJECTED`). Khách cũng có thể bấm "Khiếu nại lên Sàn" nếu cho rằng yêu cầu bổ sung là vô lý (→ `DISPUTED`).
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage; `<<extend>>` Khách hàng xác nhận "Đã nhận hàng thành công" (`UC-ORD-11`) tại điểm mở rộng «Báo hàng có vấn đề» khi {hàng lỗi / thiếu / sai mô tả, còn trong hạn 7 ngày}.
-- **Ràng buộc nghiệp vụ & Kỹ thuật:** Số tiền hoàn không bao giờ vượt quá số tiền thực tế khách đã trả cho các sản phẩm đó (`item_refund_amount <= prorated_price * quantity`).
+- **Ràng buộc nghiệp vụ & Kỹ thuật:** Số tiền hoàn không bao giờ vượt quá số tiền thực tế khách đã trả cho các sản phẩm đó (`item_refund_amount <= prorated_price * quantity`). Không có lý do "đổi ý", nên khách không bao giờ trả ship chiều về. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/me/refund-requests` (hạn 7 ngày, tiền hoàn từng dòng, ship hoàn khi trả hết) + test `RefundRequestCreateIT`, `PartialRefundIT`; web nối API thật (cờ `refunds`). Còn: chủ dự án chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền), [RefundRequestItem](../ClassDiagram/ENTITY.md#82-refundrequestitem--dòng-sản-phẩm-muốn-hoàn), [RefundEvidence](../ClassDiagram/ENTITY.md#83-refundevidence--bằng-chứng-khiếu-nại).
 
@@ -2395,6 +2405,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Người bán nhận thông báo, mở chi tiết yêu cầu Trả hàng / Hoàn tiền.
   2. Xem video mở hộp và hình ảnh khách tải lên.
+  2a. Màn hình báo trước **số ship shop phải chịu** nếu đồng ý (chiều về; thêm chiều đi khi trả hết đơn).
   3. Người bán chọn 1 trong 4 hướng giải quyết trong vòng 48 giờ (tính đến `shopResponseDueAt`):
      - **Phương án 0 - Yêu cầu bổ sung bằng chứng (tối đa 1 lần):** Bấm "Yêu cầu bổ sung" và ghi rõ cần gì → `RefundRequest.requestMoreEvidence(note)` → `AWAITING_EVIDENCE`; đồng hồ của shop tạm dừng, khách có 48 giờ để nộp (UC-SUP-01).
      - **Phương án 1 - Đồng ý hoàn tiền ngay, không thu hồi hàng (Chấp nhận lỗi thuộc về shop):** Bấm "Đồng ý hoàn tiền" → `approveByShop(APPROVE_REFUND_ONLY, …)` → `APPROVED`. Hệ thống kích hoạt `UC-SUP-04` hoàn tiền tức thì. Áp dụng cho mọi `requestType` (với `RETURN_AND_REFUND`, shop chủ động miễn gửi trả các món giá trị thấp).
@@ -2406,9 +2417,10 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
        + *Trường hợp 3b (Khách leo thang hoặc Shop chủ động nhờ Sàn can thiệp):* Chuyển trạng thái `refund_requests.status = 'DISPUTED'` để Chuyên viên sàn tiến hành điều tra độc lập (`UC-SUP-03`). Sau khi phân xử, nếu Sàn bác bỏ yêu cầu của khách thì cập nhật `status = 'REJECTED'` (đóng tranh chấp, giải phóng Escrow cho Shop).
 - **Luồng thay thế / Ngoại lệ:**
   - *Quá 48 giờ người bán không bấm phản hồi:* Hệ thống coi như người bán mặc nhiên đồng ý theo đúng phương án khách đã chọn (Auto-Approval Policy): Cron `RefundDeadlineJob` (15 phút/lần) gọi `RefundRequest.autoApproveIfShopSilent()` → `APPROVED` (khách chọn `REFUND_ONLY`, kích hoạt hoàn tiền `UC-SUP-04` ngay) hoặc `AWAITING_RETURN_SHIPMENT` (khách chọn `RETURN_AND_REFUND`, sinh vận đơn chiều về như Phương án 2); đơn hàng `RETURN_APPROVED`. Bảng đồng bộ trạng thái `RefundRequest` ↔ `Order` ↔ `EscrowLedger`: [ENTITY.md mục 8.1](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền).
+  - *Lý do lỗi hãng vận chuyển (vỡ khi vận chuyển, không nhận được hàng) mà shop đồng ý hoặc im lặng 48 giờ:* chưa hoàn ngay — chuyển `DISPUTED` cho nhân viên sàn xác nhận, vì tiền hoàn do sàn ứng.
 - **Quan hệ Use Case:** được mở rộng bởi `UC-SUP-03` (điểm «Phản hồi của shop»), `UC-SUP-04` (điểm «Phản hồi của shop»).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Chưa triển khai backend — giao diện đã dựng xong trên lớp mock (`web/`, plan G00–G13), chờ API.
+  - *Hiện trạng:* **Đang triển khai** — backend `/seller/refund-requests`, vận đơn chiều về, hạn 48 giờ, ship tính theo bên có lỗi, `vendor_debts` + test `SellerRefundIT`, `ReturnShipmentIT`, `RefundDeadlineJobIT`; web nối API thật. Còn: chủ dự án chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền) (`requestType`, `resolutionMode`, `returnDueAt`, `returnShippedAt`, `returnReceivedAt`), [ShipmentTracking](../ClassDiagram/ENTITY.md#71-shipmenttracking--vận-đơn) (`direction = RETURN`).
 
@@ -2419,7 +2431,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-CS` CS Specialist (Nhân viên CSKH); `ACT-ADM` Admin
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Trọng tài công tâm độc lập của sàn; xem xét chứng cứ của cả hai bên (Người mua vs Người bán) để đưa ra phán quyết cuối cùng có giá trị cưỡng chế thi hành về mặt tài chính.
-- **Tiền điều kiện:** Yêu cầu hoàn tiền ở trạng thái tranh chấp `DISPUTED` — do khách bấm "Khiếu nại lên Sàn" trong 48 giờ sau khi Shop từ chối (`SHOP_REJECTED`), hoặc do Shop chủ động nhờ Sàn can thiệp. *Shop im lặng quá 48 giờ **không** tạo tranh chấp mà được tự động chấp thuận hoàn tiền (Auto-Approval, UC-SUP-02).*
+- **Tiền điều kiện:** Yêu cầu hoàn tiền ở trạng thái tranh chấp `DISPUTED` — do khách bấm "Khiếu nại lên Sàn" trong 48 giờ sau khi Shop từ chối (`SHOP_REJECTED`), hoặc do Shop chủ động nhờ Sàn can thiệp. *Shop im lặng quá 48 giờ **không** tạo tranh chấp mà được tự động chấp thuận hoàn tiền (Auto-Approval, UC-SUP-02), trừ lý do lỗi hãng vận chuyển thì chuyển sàn xác nhận.*
 - **Hậu điều kiện:** Phán quyết được lưu trữ; thực hiện giải ngân cho shop hoặc hoàn tiền cho khách; ghi log kiểm toán.
 - **Luồng sự kiện chính:**
   1. Chuyên viên CSKH mở màn hình "Phân xử tranh chấp đơn hàng" trên Admin Portal, xem xét chứng cứ và ra quyết định: `approve(staffId, resolution, note)` → `APPROVED` (hoàn ngay, `APPROVE_REFUND_ONLY`) hoặc `AWAITING_RETURN_SHIPMENT` (buộc gửi trả hàng, `APPROVE_WITH_RETURN`); hoặc `reject()` → `REJECTED`. Khi hoàn tiền thành công, chuyển sang `REFUNDED`.
@@ -2431,7 +2443,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - **Trường hợp A - Người mua đúng (Hàng lỗi từ người bán):** Phán quyết hoàn tiền 100% cho người mua. Tiền ký quỹ bị hủy/hoàn trả (`REFUNDED`); số khiếu nại thua của shop hiển thị trong báo cáo shop (`UC-VND-08`).
        + *Hàng giả / hàng nhái được xác minh (lý do "Hàng giả/nhái"):* vẫn hoàn **100%** giá trị phần hàng khiếu nại — không bồi thường vượt giá trị đơn, giữ đúng "khách + shop + sàn = tiền đơn"; đồng thời khóa sản phẩm (`UC-CAT-11`), ghi cảnh báo shop; shop có nhãn Chính hãng (`isMall`) có thể bị gỡ nhãn khi Moderator / Admin xét lại hồ sơ.
      - **Trường hợp B - Người bán đúng (Khách cố tình đánh tráo hoặc làm hỏng):** Phán quyết bác bỏ yêu cầu hoàn tiền. Mở khóa giải ngân số tiền ký quỹ vào ví người bán, gửi thông báo cảnh cáo tài khoản khách hàng.
-     - **Trường hợp C - Lỗi thuộc về Đơn vị vận chuyển (Làm mất/vỡ trên đường):** Bảo hiểm vận chuyển bồi thường: Hoàn tiền cho khách hàng và đền bù tiền hàng cho người bán theo giá trị khai giá.
+     - **Trường hợp C - Lỗi thuộc về Đơn vị vận chuyển (làm mất / vỡ trên đường):** sàn ứng tiền hoàn đủ cho khách rồi đòi hãng (`CARRIER_CLAIM_RECEIVABLE`); shop không có lỗi nên vẫn nhận đủ `netAmount`. Phán quyết của sàn quyết định bên có lỗi, ghi đè lý do khách chọn.
   4. Nhập biên bản kết luận phân xử vào hệ thống và bấm "Thực thi phán quyết".
 - **Quan hệ Use Case:** `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop từ chối và khách khiếu nại lên sàn trong 48 giờ}; được mở rộng bởi `UC-SUP-04` (điểm «Phán quyết»).
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -2451,19 +2463,25 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Hệ thống đọc `Order.paymentMethod` và `EscrowLedger.fundingSource`:
      - **VNPay (`ONLINE_GATEWAY`):** tạo `PaymentRefund` (`PENDING`), gọi API refund VNPay (`vnp_Command = refund`, toàn phần `02` / một phần `03`) với `vnp_TxnRef` gốc; thành công → `PaymentRefund.markSuccess()`, `PaymentTransaction.recordRefund(amount)`.
-     - **Chuyển khoản VietQR (SePay) và COD (`COD_CASH`):** không có API hoàn qua cổng. Staff chuyển khoản từ tài khoản sàn tới số tài khoản người mua cung cấp (nhập trong form yêu cầu hoàn tiền / chat) với nội dung bắt buộc `TRRF{refundRequestId}`; SePay báo **tiền ra** khớp mã và số tiền → hệ thống tự ghi `referenceCode` vào `RefundRequest.resolutionNote` và hoàn tất (không khớp sau 24 giờ → Staff xác nhận tay). Với COD nếu GHN **chưa** chuyển tiền thu hộ (`PENDING_FUNDING`), sàn vẫn hoàn cho khách và trừ vào lần đối soát COD kế tiếp.
+     - **Chuyển khoản VietQR (SePay) và COD (`COD_CASH`):** không có API hoàn qua cổng. Staff chuyển khoản từ tài khoản sàn tới số tài khoản người mua cung cấp (nhập trong form yêu cầu hoàn tiền / chat) với nội dung bắt buộc `TRRF{refundRequestId}`; SePay báo **tiền ra** khớp mã và số tiền → hệ thống tự ghi `referenceCode` vào `RefundRequest.resolutionNote` và hoàn tất (không khớp sau 24 giờ → Staff xác nhận tay). Với COD nếu GHN **chưa** chuyển tiền thu hộ (`PENDING_FUNDING`), lệnh hoàn chờ tới khi đối soát xong mới mở.
   2. Mở transaction:
      - `RefundRequest.markRefunded()`; `Order.markRefunded(refundAmount)` → `REFUNDED` hoặc `PARTIALLY_REFUNDED`.
      - **Hoàn toàn phần:** `EscrowLedger.markRefunded()` → `REFUNDED`.
      - **Hoàn một phần:** `EscrowLedger.applyPartialRefund(refundGross, refundCommission)` giảm `grossAmount` và hoa hồng đúng các dòng bị trả, tính lại `netAmount`; rồi `releaseDisputeHold()` → `HELD` để Cron giải ngân phần còn lại cho shop.
-     - Nếu ký quỹ đã giải ngân trước đó (hiếm — khiếu nại muộn được sàn chấp nhận): `VendorWallet.debit()` thu hồi từ ví shop, ghi `WalletTransaction` `DEBIT_REFUND`.
+     - *Mở rộng DATN:* hoàn sau khi ký quỹ đã giải ngân (trừ ví shop, `DEBIT_REFUND`). Bản TLCN không nhận yêu cầu sau giải ngân.
      - Nhập lại tồn kho cho số lượng hàng đã trả về (`RefundRequestItem`).
      - Ghi `system_logs` `REFUND_PROCESSED`.
   3. Gửi thông báo in-app + email hoàn tiền thành công cho khách (`UC-NOT-01`, `UC-NOT-03`).
   4. Màn **"Trạng thái hoàn tiền Gateway"**: VNPay — mã GD gốc, mã hoàn tiền, "Đồng bộ trạng thái", "Thử lại hoàn tiền" khi lỗi; VietQR & COD — trạng thái **"Chờ chuyển khoản thủ công"**, nhân viên chuyển khoản rồi bấm "Đã chuyển khoản" hoặc webhook SePay (nội dung `TRRF{id}`) tự xác nhận.
   5. Hoàn Điểm đã dùng cho các dòng được hoàn (`ORDER_REFUND`); ghi sổ cái `REFUND` (UC-PAY-06).
+  6. **Ship:** trả hết đơn (tính ở lần cuối nếu trả nhiều lần) thì hoàn cả ship khách đã trả, trả một phần thì không. Bên có lỗi chịu:
+     - *Shop có lỗi:* chiều về theo vận đơn thật, cộng chiều đi (gồm cả phần mã freeship sàn đã trả) khi trả hết. Cộng dồn qua các lần trả, thu một lần khi ký quỹ của đơn đóng: ký quỹ còn lại → ví (`DEBIT_RETURN_SHIPPING`) → nợ `vendor_debts`.
+     - *Hãng có lỗi, giao thất bại:* sàn chịu / ứng trước, shop không bị trừ.
+     - Hủy trước khi giao: chưa phát sinh ship, khách nhận lại 100%.
+     Bảng tính và ví dụ: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11 và 12.
+  7. Phần trả chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu, không tạo lệnh hoàn tiền.
 - **Luồng thay thế / Ngoại lệ:**
-  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại hoặc chuyển khoản tay như đơn COD. Không giải ngân cho shop khi chưa hoàn xong.
+  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại, hoặc đổi sang chuyển khoản tay sau khi hệ thống hỏi `querydr` chắc chắn VNPay chưa hoàn. Không giải ngân cho shop khi chưa hoàn xong.
   - *1b. Số tiền hoàn ≥ `grossAmount`:* xử lý như hoàn toàn phần.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop chấp thuận hoặc im lặng quá 48 giờ}; `<<extend>>` Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) (`UC-SUP-03`) tại điểm mở rộng «Phán quyết» khi {phán quyết có lợi cho người mua}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Tổng hoàn không vượt `PaymentTransaction.refundableAmount()` (VNPay) hoặc `Order.grandTotal` (COD); khách + shop + sàn luôn bằng đúng số tiền gốc của đơn (ví dụ số ở ENTITY.md mục 8.1).

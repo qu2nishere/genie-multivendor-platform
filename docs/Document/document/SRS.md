@@ -4,13 +4,13 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-SRS |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.1 (đồng bộ bộ tài liệu TLCN v1.4 và mã nguồn 2026-11-16) |
+| Phiên bản | 1.2 (đồng bộ policy tiền 2.2, 2026-12-22) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
 | Mục đích | Đặc tả đầy đủ, kiểm chứng được các yêu cầu chức năng, phi chức năng, giao diện và dữ liệu của hệ thống Genie bản TLCN (cấu trúc theo ISO/IEC/IEEE 29148). |
 | Người đọc | Nhóm phát triển, kiểm thử, giảng viên hướng dẫn, hội đồng đánh giá |
-| Tài liệu liên quan | BRD.md, PRD.md, HLD.md, LLD.md; Usecase.md (đặc tả 87 use case); ENTITY.md (65 bảng); Quản Lý UseCase.xlsx |
+| Tài liệu liên quan | BRD.md, PRD.md, HLD.md, LLD.md; Usecase.md (đặc tả 87 use case); ENTITY.md (71 bảng); Quản Lý UseCase.xlsx |
 
 > Các tham chiếu trong tài liệu ghi theo **tên tệp và mục** (ví dụ "Usecase.md, Phần III, UC-ORD-07"), không dùng liên kết, để tài liệu dùng được khi tách khỏi thư mục gốc.
 
@@ -20,6 +20,7 @@
 |---|---|---|
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
+| 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
 ## Mục lục
 
 1. Giới thiệu
@@ -38,7 +39,7 @@
 Tài liệu đặc tả các yêu cầu phần mềm của **Genie** — sàn thương mại điện tử đa người bán bản TLCN — làm căn cứ cho thiết kế (HLD.md, LLD.md), hiện thực, kiểm thử và nghiệm thu. Mỗi yêu cầu có mã duy nhất, mức ưu tiên và truy vết tới use case.
 
 ### 1.2 Phạm vi sản phẩm
-Hệ thống gồm Storefront (người mua), Seller Center (người bán), Admin Portal (nhân viên sàn) và các dịch vụ nền: thanh toán có ký quỹ, vận chuyển qua 3PL, KYC bằng AI, kiểm duyệt sản phẩm bằng Gemini, phân tích cảm xúc đánh giá bằng PhoBERT. Quy mô: **87 use case · 11 phân hệ · 16 tác nhân · 65 bảng**, ~50 người dùng đồng thời trên 1 máy chủ.
+Hệ thống gồm Storefront (người mua), Seller Center (người bán), Admin Portal (nhân viên sàn) và các dịch vụ nền: thanh toán có ký quỹ, vận chuyển qua 3PL, KYC bằng AI, kiểm duyệt sản phẩm bằng Gemini, phân tích cảm xúc đánh giá bằng PhoBERT. Quy mô: **87 use case · 11 phân hệ · 16 tác nhân · 71 bảng**, ~50 người dùng đồng thời trên 1 máy chủ.
 
 #### 1.2.1 Trong phạm vi
 
@@ -90,7 +91,7 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 
 ### 1.5 Tài liệu tham khảo
 - Usecase.md — đặc tả chi tiết 87 use case (luồng chính, luồng thay thế, ràng buộc).
-- ENTITY.md, GIAI_NGHIA_ENTITY.md — mô hình dữ liệu 65 entity, 55 enum.
+- ENTITY.md, GIAI_NGHIA_ENTITY.md — mô hình dữ liệu 71 entity.
 - Document_Vi.md — tài liệu gộp SRS / HLD / LLD gốc.
 - TECH_STACK_VA_QUY_UOC.md, LUU_TRU_DU_LIEU.md — quy ước hiện thực và lưu trữ.
 - ISO/IEC/IEEE 29148:2018 — cấu trúc tài liệu yêu cầu.
@@ -239,7 +240,7 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 
 ### 4.3 FR-ORD: Giỏ hàng & Đơn hàng
 - **FR-ORD-01** Giỏ hàng tài khoản; khách vãng lai lưu giỏ tạm ở trình duyệt và gộp khi đăng nhập; mini-cart ở header; cấm mua sản phẩm của chính shop mình (`GNE-ORD-4094`) — UC-ORD-01.
-- **FR-ORD-02** Xem trước & tách đơn theo shop, phí ship theo hãng đã chọn cho từng shop, áp voucher 3 tầng + Điểm, ghi chú cho shop — UC-ORD-04, UC-ORD-06.
+- **FR-ORD-02** Xem trước & tách đơn theo shop; mỗi shop một kiện, một phí ship theo hãng khách chọn (mặc định GHN); xét shop tự miễn ship trên tiền gốc trước voucher; áp voucher 3 tầng + Điểm; ghi chú cho shop — UC-ORD-04, UC-ORD-06.
 - **FR-ORD-03** Tạo phiên thanh toán: 1 `CheckoutSession` + N `Order`, snapshot giá / địa chỉ / voucher / Điểm, giữ chỗ tồn kho 15 phút — UC-ORD-07.
 - **FR-ORD-04** Scheduler 60 giây hủy phiên quá hạn, nhả tồn, hoàn lượt voucher và Điểm — UC-ORD-08.
 - **FR-ORD-05** Theo dõi đơn theo dòng thời gian trạng thái + hành trình hãng vận chuyển — UC-ORD-09.
@@ -249,15 +250,16 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 ### 4.4 FR-PAY: Thanh toán, Ký quỹ & Sổ cái
 - **FR-PAY-01** Thanh toán VNPay (`vnp_Version 2.1.0`, chữ ký HMAC-SHA512) hoặc **chuyển khoản VietQR** (QR động, nội dung `TR{paymentTransactionId}`), hết hạn 15 phút; hoặc **COD** — UC-PAY-01.
 - **FR-PAY-02** IPN VNPay và webhook SePay idempotent: kiểm tra chữ ký / API Key, số tiền, trạng thái đã xử lý (SePay chống trùng theo `id`); Return URL chỉ hiển thị, không cập nhật trạng thái — UC-PAY-03.
-- **FR-PAY-03** Ghi ký quỹ cho từng đơn con: `grossAmount`, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount`; **COD kết hợp Escrow**: ký quỹ `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
+- **FR-PAY-03** Ghi Escrow (ký quỹ) cho từng đơn con: `grossAmount` = tiền gốc − voucher shop, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount` = `grossAmount` − `commissionFee` − ship shop chịu, không âm; **COD kết hợp Escrow**: `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
 - **FR-PAY-04** Mọi biến động tiền ghi **sổ cái kép bất biến** (`financial_ledger`: nợ / có cân bằng, chỉ ghi thêm, bút toán đảo khi điều chỉnh) — UC-PAY-06.
-- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`; ví có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`, trừ nợ cũ của shop (`vendor_debts`) nếu có; ví không âm, có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-06** Mức tối thiểu theo phương thức: tổng khách trả dưới 5.000đ thì khóa VNPay, dưới 1.000đ thì khóa VietQR (cấu hình được), COD không giới hạn; kiểm ở xem trước, đặt hàng và thanh toán lại (`GNE-PAY-4221`); luật chi tiết ở Policy_Thanh_Toan_Toi_Thieu.md — UC-PAY-01, UC-ORD-07.
 
 ### 4.5 FR-VND: Gian hàng & KYC
 - **FR-VND-01** Mở shop từ tài khoản khách (một tài khoản một shop) — UC-VND-01.
 - **FR-VND-02** Nộp CCCD 2 mặt + selfie (kiểm tra mờ / lóa phía client), ảnh mã hóa AES-256-GCM trên Silo — UC-VND-02.
 - **FR-VND-03** AI thẩm định theo tầng: QR mặt trước, MRZ mặt sau, đối chiếu QR ↔ MRZ, dấu hiệu quốc huy / vân tay ghi vào `riskSignalsJson`, so khớp khuôn mặt + liveness, chấm `riskScore` (< 30 tự duyệt, 30–69 duyệt tay, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm) — UC-VND-03, UC-VND-04.
-- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng freeship) — UC-VND-05, UC-VND-21.
+- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng miễn ship do shop chịu phí) — UC-VND-05, UC-VND-21.
 - **FR-VND-05** Tài khoản nhận tiền phải **chính chủ** (tên chủ tài khoản khớp họ tên CCCD) — UC-VND-07.
 - **FR-VND-06** Báo cáo doanh thu & phân tích: doanh thu, số đơn, tỷ lệ hủy, tiền đang ký quỹ, lượt xem / tỉ lệ chuyển đổi theo nguồn truy cập, sản phẩm bán chạy; kết quả đơn (hoàn tất / khách hủy / shop từ chối / trả hàng), tiền thực về shop (sau hoa hồng và voucher shop), tỉ lệ shop tự hủy / từ chối, số khiếu nại shop thua và số đơn sàn tự xác nhận do quá 24 giờ trong 30 ngày; tỉ lệ đánh giá tích cực / trung tính / tiêu cực do PhoBERT chấm (UC-AI-07) — UC-VND-08 (**SHOULD**).
 - **FR-VND-07** Tin nhắn tự trả lời (chào mừng, ngoài giờ) — UC-VND-06; chế độ tạm nghỉ (ẩn nút mua, tự tắt khi hết hạn) — UC-VND-19 (**SHOULD**).
@@ -267,15 +269,16 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 ### 4.6 FR-LOG: Vận chuyển qua 3PL
 - **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop — UC-LOG-16.
 - **FR-LOG-02** Shop đóng gói, tạo vận đơn và in phiếu A6 (hạn bàn giao 2 ngày làm việc) — UC-LOG-01, UC-LOG-02.
-- **FR-LOG-03** Điều phối đa hãng: gọi tính phí song song các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng), chọn phí thấp nhất trong các hãng có thời gian giao ≤ hãng nhanh nhất + 1 ngày; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
+- **FR-LOG-03** Đa hãng: gọi tính phí các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng); **khách chọn hãng** cho từng shop ở checkout, không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất; shop bàn giao đúng hãng khách chọn; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
 - **FR-LOG-04** Webhook hãng vận chuyển (xác thực token, idempotent theo `trackingCode + status + time`) cập nhật `ShipmentEvent` và trạng thái đơn — UC-LOG-03.
 - **FR-LOG-05** Đối soát COD: SePay báo tiền hãng chuyển về, Finance Officer tải bảng kê, hệ thống khớp tổng tiền và từng vận đơn, nạp ký quỹ — UC-LOG-03.
+- **FR-LOG-06** Giao thất bại, hàng về shop: trong 48 giờ shop giao lại (shop chịu phí lượt đó) hoặc kết thúc đơn, khách cũng được hủy; quá hạn hệ thống tự kết thúc, đơn trả trước hoàn đủ, sàn chịu ship — UC-LOG-03, UC-SUP-04.
 
 ### 4.7 FR-PRO: Khuyến mãi, Voucher, Flash Sale & Điểm
-- **FR-PRO-01** Voucher shop (giảm % có trần / số tiền cố định, đơn tối thiểu, tổng lượt, lượt / người, ngân sách, phạm vi danh mục / sản phẩm) — UC-PRO-01.
-- **FR-PRO-02** Voucher sàn và voucher Freeship (sàn tài trợ, `platformSharePercent` khi đồng tài trợ) — UC-PRO-02.
+- **FR-PRO-01** Shop Voucher (voucher của shop): giảm % có trần / số tiền cố định, đơn tối thiểu tính trên món hợp lệ, tổng lượt, lượt / người, ngân sách, phạm vi và loại trừ danh mục / sản phẩm; **không có loại freeship** (shop muốn miễn ship thì cài ngưỡng miễn ship hoặc người bán trả ship) — UC-PRO-01.
+- **FR-PRO-02** Platform Voucher (voucher sàn) và Freeship Voucher (mã freeship của sàn), sàn chịu 100%, không đồng tài trợ; Freeship Voucher bắt buộc mức giảm tối đa, chọn được phạm vi shop (toàn sàn / chỉ một số / trừ một số) và danh mục — UC-PRO-02.
 - **FR-PRO-03** Khách lưu voucher vào kho cá nhân — UC-PRO-03.
-- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout: Tầng 1 — tối đa 1 voucher Shop cho **mỗi** shop; Tầng 2 — 1 voucher Sàn trên tổng sau tầng 1; Tầng 3 — 1 mã Freeship trừ vào phí ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫); hệ thống tự gợi ý bộ mã giảm nhiều nhất; phân bổ chiết khấu xuống từng dòng hàng — UC-PRO-04.
+- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout, sau bước shop tự miễn ship: Tầng 1 — tối đa 1 Shop Voucher cho **mỗi** shop; Tầng 2 — 1 Platform Voucher trên tiền món hợp lệ sau tầng 1; Tầng 3 — 1 Freeship Voucher trừ vào phí ship, bỏ qua shop đã tự miễn ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Tầng 1 + 2 ≤ 85% tiền gốc từng dòng, tiền hàng còn lại của phiên ≥ 1.000đ; hệ thống tự chọn bộ mã giảm nhiều nhất tính cả ship; phân bổ xuống từng dòng, phần dư vào dòng có số tiền còn lại lớn nhất; luật chi tiết ở Policy_Voucher_Commission_Escrow_Refund.md — UC-PRO-04.
 - **FR-PRO-05** Flash Sale: nhân viên (Finance Officer / Admin) tạo chiến dịch & khung giờ, shop đăng ký sản phẩm (giảm ≥ 15% so với giá 30 ngày, suất ≤ tồn khả dụng), nhân viên duyệt; cron mở / đóng; mua chống bán vượt suất bằng UPDATE có điều kiện trên `flash_stock − sold_count − reserved_count` — UC-PRO-05, UC-PRO-06 (**SHOULD**).
 - **FR-PRO-06** Điểm: điểm danh hằng ngày (ngày 1–6: 100 Điểm, ngày 7 liên tiếp: 1.000 Điểm), tra cứu số dư, Điểm sắp hết hạn & lịch sử, đổi Điểm lấy voucher sàn (trừ lô sắp hết hạn trước — FEFO); Điểm hết hạn sau **12 tháng**; dùng Điểm giảm trừ khi thanh toán, sàn chịu phần giảm — UC-PRO-08, UC-PRO-09, UC-PRO-10 (**SHOULD**).
 
@@ -290,9 +293,10 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 
 ### 4.9 FR-SUP: Trả hàng & Hoàn tiền
 - **FR-SUP-01** Yêu cầu trả hàng / hoàn tiền trong 7 ngày từ khi giao, kèm bằng chứng; ký quỹ đóng băng (`DISPUTED`) — UC-SUP-01.
-- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối); im lặng quá hạn → tự chấp thuận — UC-SUP-02.
+- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối), màn hình báo trước số ship shop phải chịu; im lặng quá hạn → tự chấp thuận; riêng lý do lỗi hãng vận chuyển mà shop đồng ý hoặc im lặng thì chuyển nhân viên sàn xác nhận — UC-SUP-02.
 - **FR-SUP-03** Khách khiếu nại lên sàn trong 48 giờ sau khi shop từ chối; CS Specialist phân xử — UC-SUP-03.
-- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ — UC-SUP-04.
+- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ; chỉ nhận yêu cầu trước khi giải ngân — UC-SUP-04.
+- **FR-SUP-05** Ship khi trả hàng do **bên có lỗi** chịu, khách không trả ship chiều về; trả hết đơn thì hoàn cả ship khách đã trả, trả một phần thì không. Shop có lỗi: trừ ký quỹ còn lại → ví → ghi nợ; hãng có lỗi: sàn ứng trước, shop vẫn nhận đủ — UC-SUP-04.
 
 ### 4.10 FR-NOT: Thông báo
 - **FR-NOT-01** Thông báo in-app lưu bảng `notifications` và đẩy qua WebSocket khi người dùng online; badge số chưa đọc; chuông Admin Console dùng bảng riêng `admin_notifications` (hộp thư chung của đội vận hành: đơn mới, KYC chờ duyệt, yêu cầu rút tiền, lệch số dư, cảnh báo hệ thống — có `referenceUrl` tới trang xử lý) — UC-NOT-01.

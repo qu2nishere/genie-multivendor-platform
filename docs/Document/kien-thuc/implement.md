@@ -1,8 +1,8 @@
 # 🎯 BẢN ĐẶC TẢ KỸ THUẬT & LỘ TRÌNH TRIỂN KHAI — BẢN TLCN (IMPLEMENTATION BLUEPRINT)
 ## Dự án Sàn TMĐT Đa Người Bán Genie — Phạm vi Đồ án
 
-> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 65 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
-> **Nguồn đồng bộ:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
+> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 71 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
+> **Nguồn đồng bộ:** [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](../document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
 > **Nguyên tắc:** làm **đúng và đủ** vòng nghiệp vụ trước, tối ưu sau. Không thêm hạ tầng (Kafka, Elasticsearch, Kubernetes…) khi chưa có số liệu chứng minh cần.
 
 ---
@@ -52,7 +52,7 @@
 
 | Sprint | Tuần | Mục tiêu (Definition of Done) | Số UC | Use case |
 |:---:|:---:|---|:---:|---|
-| **S1** | 1–2 | **Nền tảng tài khoản & phân quyền** — Repo, Docker Compose local, Flyway V1–V12 (65 bảng), Spring Security + JWT + RBAC 13 quyền, seed Admin, mời nhân viên; CI chạy test; storefront khung + đăng nhập | 7 | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-11, ADM-01, ADM-02 |
+| **S1** | 1–2 | **Nền tảng tài khoản & phân quyền** — Repo, Docker Compose local, Flyway V1–V12 (65 bảng gốc), Spring Security + JWT + RBAC 13 quyền, seed Admin, mời nhân viên; CI chạy test; storefront khung + đăng nhập | 7 | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-11, ADM-01, ADM-02 |
 | **S2** | 3–4 | **Danh mục, sản phẩm & KYC** — Danh mục, sản phẩm, tìm kiếm, trang shop; mở shop + KYC (nộp hồ sơ, AI Worker, duyệt tay); kho GHN; hàng chờ duyệt sản phẩm | 17 | AUTH-08, AUTH-09, CAT-01, CAT-02, CAT-05, CAT-06, CAT-09, CAT-10, CAT-11, CAT-13, CAT-14, CAT-16, VND-01, VND-02, VND-03, VND-04, VND-05 |
 | **S3** | 5–6 | **Giỏ hàng, đặt hàng & thanh toán** — Giỏ hàng, checkout tách đơn, giữ chỗ, sweeper, phí ship; VNPay + VietQR (SePay) + COD, IPN / webhook, ký quỹ, sổ cái kép | 9 | ORD-01, ORD-04, ORD-06, ORD-07, ORD-08, PAY-01, PAY-03, PAY-05, PAY-06 |
 | **S4** | 7–8 | **Vận chuyển, ví & rút tiền** — Shop xác nhận / từ chối đơn, vận đơn GHN, webhook, đối soát COD; xác nhận nhận hàng, tự hoàn tất, giải ngân; ví shop, rút tiền | 12 | ORD-09, ORD-10, ORD-11, ORD-12, PAY-07, VND-07, LOG-01, LOG-02, LOG-03, LOG-16, ADM-04, ADM-05 |
@@ -138,7 +138,7 @@ class NotifyVendorOnOrderPaid {
 <a id="phan-3"></a>
 ## 🗃️ PHẦN 3: CƠ SỞ DỮ LIỆU, MIGRATION & DỮ LIỆU MẪU
 
-### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng)
+### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng gốc; `V23`–`V40` thêm 6 bảng)
 
 | File | Bảng |
 |---|---|
@@ -547,6 +547,7 @@ public void post(FinancialEventType type, String refId, Long orderId, Long vendo
 | `PAYOUT_SETTLE` (SePay báo tiền ra) | Phải trả người bán | Tiền gửi ngân hàng của sàn |
 | `PLATFORM_VOUCHER` / `FREESHIP_COST` / `COIN_COST` | Chi phí khuyến mãi | Phải trả ký quỹ |
 | `REFUND` | Phải trả ký quỹ | Tiền gửi ngân hàng của sàn |
+| `REFUND` — ship trả hàng do shop có lỗi | Phải trả ký quỹ / Phải trả người bán / Phải thu người bán (`VENDOR_RECEIVABLE`) | Phải trả hãng vận chuyển |
 
 Không UPDATE / DELETE bảng `financial_ledger` (thu hồi quyền ở cấp CSDL cho user ứng dụng); điều chỉnh bằng bút toán đảo. Job đêm kiểm tra tổng Nợ = tổng Có và đối chiếu số dư tài khoản "Phải trả người bán" với Σ `vendor_wallets.balance`.
 
@@ -637,7 +638,7 @@ public interface CarrierAdapter {
     ShipmentTrackingStatus mapStatus(String carrierStatus);
 }
 // chọn hãng: gọi quote() song song các hãng shop bật (vendor_shipping_config), bỏ hãng lỗi,
-// lấy phí thấp nhất trong các hãng có ETA ≤ ETA nhanh nhất + 1 ngày; mặc định GHN
+// khách chọn hãng ở checkout; không chọn → GHN, shop không bật GHN → hãng rẻ nhất (policy tiền 5.5)
 ```
 Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapStatus()` → cùng `ShipmentTrackingStatus` và cùng bảng ánh xạ đơn hàng bên dưới.
 
@@ -673,25 +674,31 @@ Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapSt
 ## 🎟️ PHẦN 10: VOUCHER 3 TẦNG, ĐIỂM, FLASH SALE & PHÂN BỔ CHIẾT KHẤU
 
 1. **Kiểm tra:** `Voucher.isApplicable(value, now)`, phạm vi (`scope` + `voucher_categories` / `voucher_products` / danh sách loại trừ), lượt / người (`voucher_usages`), khách đã lưu (`user_vouchers`), ngân sách còn.
+   Trước tầng 1: xét shop tự miễn ship (ngưỡng của shop / người bán trả ship) trên tiền gốc, trước voucher — shop chịu, ghi `EscrowLedger.shopShippingSubsidy`. Luật đầy đủ: [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md).
 2. **Tầng 1 — voucher Shop** (mỗi shop tối đa 1) áp trên tạm tính hàng hợp lệ của **đơn con** → `OrderDiscount(tier=SHOP, fundedBy=VENDOR)`, `order_items.shop_discount`.
-3. **Tầng 2 — voucher Sàn** (tối đa 1) áp trên tổng **sau tầng 1** của cả phiên → chia cho các đơn con rồi từng dòng theo tỷ lệ giá trị → `OrderDiscount(tier=PLATFORM)`, `order_items.platform_discount`; nếu `platformSharePercent` < 100 thì shop đồng tài trợ phần còn lại.
-4. **Tầng 3 — Freeship** (tối đa 1) trừ vào tổng phí ship, phân bổ theo phí ship từng shop, không vượt phí thực tế → `OrderDiscount(tier=FREESHIP)`.
+3. **Tầng 2 — voucher Sàn** (tối đa 1) áp trên tổng **sau tầng 1** của cả phiên → chia cho các đơn con rồi từng dòng theo tỷ lệ số tiền còn lại → `OrderDiscount(tier=PLATFORM)`, `order_items.platform_discount`; sàn chịu 100%. Tầng 1 + 2 ≤ 85% tiền gốc từng dòng.
+4. **Tầng 3 — Freeship** (tối đa 1) của sàn, trừ vào phí ship của các shop trong phạm vi và chưa tự miễn ship, phân bổ theo phí ship từng shop, không vượt phí thực tế → `OrderDiscount(tier=FREESHIP)`.
 5. **Điểm** (UC-PRO-10): `N = min(số dư, 50% tiền hàng sau 3 tầng)`, 1 Điểm = 1₫ → `orders.coin_used_count`, `coin_discount_amount`, `order_items.coin_discount`; sàn chịu (bút toán `COIN_COST`).
+   Sau cùng: tiền hàng còn lại của phiên ≥ 1.000đ (vượt thì cắt Điểm → voucher sàn → voucher shop); tổng khách trả dưới 5.000đ thì khóa VNPay ([policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md)).
 6. **Phân bổ xuống dòng hàng** (để hoàn tiền một phần đúng):
 
 ```java
-static void allocate(List<OrderItem> items, BigDecimal discount) {      // phần dư dồn dòng cuối
-    BigDecimal base = items.stream().map(OrderItem::getLineTotal).reduce(ZERO, BigDecimal::add), used = ZERO;
-    for (int i = 0; i < items.size(); i++) {
-        OrderItem it = items.get(i);
-        BigDecimal part = i == items.size() - 1 ? discount.subtract(used)
-            : discount.multiply(it.getLineTotal()).divide(base, 0, RoundingMode.DOWN);
-        it.allocateDiscount(part); used = used.add(part);
+// remaining = số tiền còn lại của từng dòng ở tầng đang tính; phần dư cộng vào dòng lớn nhất
+static long[] allocate(long total, long[] remaining) {
+    long base = LongStream.of(remaining).sum(), used = 0;
+    long[] parts = new long[remaining.length];
+    int largest = 0;
+    for (int i = 0; i < remaining.length; i++) {
+        parts[i] = Math.floorDiv(Math.multiplyExact(total, remaining[i]), base);
+        used += parts[i];
+        if (remaining[i] > remaining[largest]) largest = i;
     }
+    parts[largest] += total - used;
+    return parts;
 }
 ```
 7. **Ghi lượt:** `Voucher.consume()` (`@Version`) + `VoucherUsage` (UNIQUE `voucher_id, checkout_session_id`); `UserCoin.spend()` (`@Version`) + `CoinTransaction(USED_AT_CHECKOUT)`; sweeper / hủy toàn phiên gọi `restore()` và hoàn Điểm (`ORDER_REFUND`, giữ hạn lô cũ).
-8. **Gợi ý tự động:** với mỗi đơn con thử các voucher shop khách đã lưu, chọn mã giảm nhiều nhất; rồi thử voucher sàn và freeship trên kết quả đó (số mã nhỏ nên duyệt hết tổ hợp).
+8. **Gợi ý tự động:** duyệt các tổ hợp (mỗi tầng ≤ 5 ứng viên), chọn bộ có tổng giảm lớn nhất **tính cả ship**; bằng nhau thì chọn bộ ít mã hơn.
 
 **Flash Sale (UC-PRO-05, UC-PRO-06):**
 ```sql
@@ -786,7 +793,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 - [ ] Repo + nhánh `main` / `develop`, quy ước commit, template PR (Document_Vi 4.1).
 - [ ] `docker-compose.local.yml`: PostgreSQL, Redis, Silo, Mailpit chạy được trên máy cả nhóm.
 - [ ] Spring Boot khung 11 package module + ArchUnit + `ApiResponse` / `ErrorCode` chung.
-- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
+- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng gốc + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
 - [ ] GitHub Actions CI: build + test (Testcontainers).
 - [ ] Astro + React khung 3 khu vực (storefront, seller, admin) + `api.ts` có refresh token.
 - [ ] Đăng ký tài khoản sandbox: VNPay, GHN dev, SePay; Cloudflare Tunnel cho IPN / webhook.
@@ -799,7 +806,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 | 87 UC trong 16 tuần với 4 người là **nhiều** khi xây từ đầu | Cao | Làm theo đúng thứ tự sprint; S1–S6 là vòng lõi phải xong; UC SHOULD của S8 rồi S7 cắt trước nếu trễ; không thêm tính năng ngoài tài liệu |
 | Gemini trả kết quả thất thường / hết hạn mức miễn phí | Trung bình | Moderator luôn duyệt cuối; `fallback()` khi lỗi; ghi phản hồi gốc để chỉnh prompt |
 | Hãng 3PL phụ không cấp tài khoản dev | Thấp | Adapter giả lập trả phí / trạng thái cố định; demo bằng GHN |
-| Tính tiền xếp chồng 3 tầng + Điểm sai lệch vài đồng | Cao | Phân bổ dồn phần dư dòng cuối; test bất biến "tổng phân bổ = tổng giảm" và sổ cái cân bằng |
+| Tính tiền xếp chồng 3 tầng + Điểm sai lệch vài đồng | Cao | Phân bổ cộng phần dư vào dòng có số tiền còn lại lớn nhất; test bất biến "tổng phân bổ = tổng giảm" và sổ cái cân bằng |
 | Sprint 2 dồn 17 UC | Trung bình | Phần lớn là UC đọc dữ liệu (danh mục, tìm kiếm, chi tiết); AI Worker KYC giao riêng cho thành viên AI làm song song từ tuần 1 |
 | Tích hợp VNPay / SePay / GHN cần URL HTTPS công khai | Trung bình | Cloudflare Tunnel từ S1; có file giả lập webhook (`scripts/*.http`) để test offline |
 | Luồng tiền sai (bán vượt, IPN lặp, hoàn một phần) | Cao | 5 kịch bản test bắt buộc (Document_Vi 4.3) viết **cùng lúc** với code ở S3–S5 |
@@ -814,7 +821,7 @@ Dùng [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md) (tick theo từng l�
 <a id="phan-16"></a>
 ## 🧪 PHẦN 16: KIỂM THỬ, TRIỂN KHAI & CHECKLIST DEMO
 
-- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](document/Document_Vi.md) mục 4.3.
+- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](../document/Document_Vi.md) mục 4.3.
 - Docker Compose, CI/CD, giám sát: Document_Vi.md mục 4.4–4.6.
 
 **Checklist trước buổi bảo vệ:**

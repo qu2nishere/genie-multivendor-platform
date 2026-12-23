@@ -5,13 +5,13 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| **Phiên bản tài liệu** | TLCN v1.4 (2026-11-16, đồng bộ mã nguồn) — 87 use case / 11 phân hệ / 16 tác nhân / 65 bảng. Đặc tả API: `document/API_SPEC.md`. Bản hoàn chỉnh cho đồ án tốt nghiệp: `DATN/document/Document_Vi.md` (206 use case) |
+| **Phiên bản tài liệu** | TLCN v1.5 (2026-12-22, đồng bộ policy tiền 2.2 — [Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md)) — 87 use case / 11 phân hệ / 16 tác nhân / 71 bảng. Đặc tả API: `document/API_SPEC.md`. Bản hoàn chỉnh cho đồ án tốt nghiệp: `DATN/document/Document_Vi.md` (206 use case) |
 | **Thời điểm ban hành** | Tháng 10/2026 |
 | **Nhóm tác giả** | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | **Backend** | Java 21 LTS, Spring Boot 3.3.x (Web, Security 6, Data JPA, Validation, WebSocket, Mail, Scheduling), Flyway — **một ứng dụng modular monolith** |
 | **AI** | AI Worker Python 3.12, FastAPI, ONNX Runtime — KYC (OpenCV: QR, MRZ, YuNet/SFace) và **phân tích cảm xúc đánh giá bằng PhoBERT** (mô hình nhóm tự fine-tune, 3 nhãn) · **Google Gemini API** (structured output JSON) kiểm duyệt sản phẩm tự động |
 | **Frontend** | Astro (storefront SSR cho SEO, thẻ Open Graph cho link chia sẻ) + React 19 (Kênh Người bán, Admin Portal), Tailwind CSS, đa ngôn ngữ vi / en (i18n) |
-| **Cơ sở dữ liệu** | PostgreSQL 16 — **65 bảng** (full-text search `tsvector` + `unaccent` + `pg_trgm`) |
+| **Cơ sở dữ liệu** | PostgreSQL 16 — **71 bảng** (full-text search `tsvector` + `unaccent` + `pg_trgm`) |
 | **Cache & tạm thời** | Redis 7 (OTP, rate limit, cache số liệu, token bị thu hồi, bộ đếm lượt xem / từ khóa / banner, suất Flash Sale) |
 | **Lưu trữ tệp** | Silo (S3-compatible, Presigned URL, bucket riêng tư cho KYC) |
 | **Thanh toán** | VNPay (sandbox, có API hoàn tiền), chuyển khoản VietQR xác nhận tự động qua **SePay**, **COD kết hợp ký quỹ** (tiền thu hộ về sàn rồi mới vào Escrow); ký quỹ Escrow 7 ngày, sổ cái kép, ví shop & rút tiền |
@@ -201,7 +201,7 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 
 ### 1.7.3 FR-ORD: Giỏ hàng & Đơn hàng
 - **FR-ORD-01** Giỏ hàng tài khoản; khách vãng lai lưu giỏ tạm ở trình duyệt và gộp khi đăng nhập; mini-cart ở header; cấm mua sản phẩm của chính shop mình (`GNE-ORD-4094`) — UC-ORD-01.
-- **FR-ORD-02** Xem trước & tách đơn theo shop, phí ship theo hãng đã chọn cho từng shop, áp voucher 3 tầng + Điểm, ghi chú cho shop — UC-ORD-04, UC-ORD-06.
+- **FR-ORD-02** Xem trước & tách đơn theo shop; mỗi shop một kiện, một phí ship theo hãng khách chọn (mặc định GHN); xét shop tự miễn ship trên tiền gốc trước voucher; áp voucher 3 tầng + Điểm; ghi chú cho shop — UC-ORD-04, UC-ORD-06.
 - **FR-ORD-03** Tạo phiên thanh toán: 1 `CheckoutSession` + N `Order`, snapshot giá / địa chỉ / voucher / Điểm, giữ chỗ tồn kho 15 phút — UC-ORD-07.
 - **FR-ORD-04** Scheduler 60 giây hủy phiên quá hạn, nhả tồn, hoàn lượt voucher và Điểm — UC-ORD-08.
 - **FR-ORD-05** Theo dõi đơn theo dòng thời gian trạng thái + hành trình hãng vận chuyển — UC-ORD-09.
@@ -211,15 +211,16 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 ### 1.7.4 FR-PAY: Thanh toán, Ký quỹ & Sổ cái
 - **FR-PAY-01** Thanh toán VNPay (`vnp_Version 2.1.0`, chữ ký HMAC-SHA512) hoặc **chuyển khoản VietQR** (QR động, nội dung `TR{paymentTransactionId}`), hết hạn 15 phút; hoặc **COD** — UC-PAY-01.
 - **FR-PAY-02** IPN VNPay và webhook SePay idempotent: kiểm tra chữ ký / API Key, số tiền, trạng thái đã xử lý (SePay chống trùng theo `id`); Return URL chỉ hiển thị, không cập nhật trạng thái — UC-PAY-03.
-- **FR-PAY-03** Ghi ký quỹ cho từng đơn con: `grossAmount`, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount`; **COD kết hợp Escrow**: ký quỹ `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
+- **FR-PAY-03** Ghi Escrow (ký quỹ) cho từng đơn con: `grossAmount` = tiền gốc − voucher shop, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount` = `grossAmount` − `commissionFee` − ship shop chịu, không âm; **COD kết hợp Escrow**: `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
 - **FR-PAY-04** Mọi biến động tiền ghi **sổ cái kép bất biến** (`financial_ledger`: nợ / có cân bằng, chỉ ghi thêm, bút toán đảo khi điều chỉnh) — UC-PAY-06.
-- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`; ví có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`, trừ nợ cũ của shop (`vendor_debts`) nếu có; ví không âm, có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-06** Mức tối thiểu theo phương thức: tổng khách trả dưới 5.000đ thì khóa VNPay, dưới 1.000đ thì khóa VietQR (cấu hình được), COD không giới hạn; kiểm ở xem trước, đặt hàng và thanh toán lại (`GNE-PAY-4221`); luật chi tiết ở Policy_Thanh_Toan_Toi_Thieu.md — UC-PAY-01, UC-ORD-07.
 
 ### 1.7.5 FR-VND: Gian hàng & KYC
 - **FR-VND-01** Mở shop từ tài khoản khách (một tài khoản một shop) — UC-VND-01.
 - **FR-VND-02** Nộp CCCD 2 mặt + selfie (kiểm tra mờ / lóa phía client), ảnh mã hóa AES-256-GCM trên Silo — UC-VND-02.
 - **FR-VND-03** AI thẩm định theo tầng: QR mặt trước, MRZ mặt sau, đối chiếu QR ↔ MRZ, dấu hiệu quốc huy / vân tay ghi vào `riskSignalsJson`, so khớp khuôn mặt + liveness, chấm `riskScore` (< 30 tự duyệt, 30–69 duyệt tay, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm) — UC-VND-03, UC-VND-04.
-- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng freeship) — UC-VND-05, UC-VND-21.
+- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng miễn ship do shop chịu phí) — UC-VND-05, UC-VND-21.
 - **FR-VND-05** Tài khoản nhận tiền phải **chính chủ** (tên chủ tài khoản khớp họ tên CCCD) — UC-VND-07.
 - **FR-VND-06** Báo cáo doanh thu & phân tích: doanh thu, số đơn, tỷ lệ hủy, tiền đang ký quỹ, lượt xem / tỉ lệ chuyển đổi theo nguồn truy cập, sản phẩm bán chạy; kết quả đơn (hoàn tất / khách hủy / shop từ chối / trả hàng), tiền thực về shop (sau hoa hồng và voucher shop), tỉ lệ shop tự hủy / từ chối, số khiếu nại shop thua và số đơn sàn tự xác nhận do quá 24 giờ trong 30 ngày; tỉ lệ đánh giá tích cực / trung tính / tiêu cực do PhoBERT chấm (UC-AI-07) — UC-VND-08 (**SHOULD**).
 - **FR-VND-07** Tin nhắn tự trả lời (chào mừng, ngoài giờ) — UC-VND-06; chế độ tạm nghỉ (ẩn nút mua, tự tắt khi hết hạn) — UC-VND-19 (**SHOULD**).
@@ -229,15 +230,16 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 ### 1.7.6 FR-LOG: Vận chuyển qua 3PL
 - **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop — UC-LOG-16.
 - **FR-LOG-02** Shop đóng gói, tạo vận đơn và in phiếu A6 (hạn bàn giao 2 ngày làm việc) — UC-LOG-01, UC-LOG-02.
-- **FR-LOG-03** Điều phối đa hãng: gọi tính phí song song các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng), chọn phí thấp nhất trong các hãng có thời gian giao ≤ hãng nhanh nhất + 1 ngày; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
+- **FR-LOG-03** Đa hãng: gọi tính phí các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng); **khách chọn hãng** cho từng shop ở checkout, không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất; shop bàn giao đúng hãng khách chọn; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
 - **FR-LOG-04** Webhook hãng vận chuyển (xác thực token, idempotent theo `trackingCode + status + time`) cập nhật `ShipmentEvent` và trạng thái đơn — UC-LOG-03.
 - **FR-LOG-05** Đối soát COD: SePay báo tiền hãng chuyển về, Finance Officer tải bảng kê, hệ thống khớp tổng tiền và từng vận đơn, nạp ký quỹ — UC-LOG-03.
+- **FR-LOG-06** Giao thất bại, hàng về shop: trong 48 giờ shop giao lại (shop chịu phí lượt đó) hoặc kết thúc đơn, khách cũng được hủy; quá hạn hệ thống tự kết thúc, đơn trả trước hoàn đủ, sàn chịu ship — UC-LOG-03, UC-SUP-04.
 
 ### 1.7.7 FR-PRO: Khuyến mãi, Voucher, Flash Sale & Điểm
-- **FR-PRO-01** Voucher shop (giảm % có trần / số tiền cố định, đơn tối thiểu, tổng lượt, lượt / người, ngân sách, phạm vi danh mục / sản phẩm) — UC-PRO-01.
-- **FR-PRO-02** Voucher sàn và voucher Freeship (sàn tài trợ, `platformSharePercent` khi đồng tài trợ) — UC-PRO-02.
+- **FR-PRO-01** Shop Voucher (voucher của shop): giảm % có trần / số tiền cố định, đơn tối thiểu tính trên món hợp lệ, tổng lượt, lượt / người, ngân sách, phạm vi và loại trừ danh mục / sản phẩm; **không có loại freeship** (shop muốn miễn ship thì cài ngưỡng miễn ship hoặc người bán trả ship) — UC-PRO-01.
+- **FR-PRO-02** Platform Voucher (voucher sàn) và Freeship Voucher (mã freeship của sàn), sàn chịu 100%, không đồng tài trợ; Freeship Voucher bắt buộc mức giảm tối đa, chọn được phạm vi shop (toàn sàn / chỉ một số / trừ một số) và danh mục — UC-PRO-02.
 - **FR-PRO-03** Khách lưu voucher vào kho cá nhân — UC-PRO-03.
-- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout: Tầng 1 — tối đa 1 voucher Shop cho **mỗi** shop; Tầng 2 — 1 voucher Sàn trên tổng sau tầng 1; Tầng 3 — 1 mã Freeship trừ vào phí ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫); hệ thống tự gợi ý bộ mã giảm nhiều nhất; phân bổ chiết khấu xuống từng dòng hàng — UC-PRO-04.
+- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout, sau bước shop tự miễn ship: Tầng 1 — tối đa 1 Shop Voucher cho **mỗi** shop; Tầng 2 — 1 Platform Voucher trên tiền món hợp lệ sau tầng 1; Tầng 3 — 1 Freeship Voucher trừ vào phí ship, bỏ qua shop đã tự miễn ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Tầng 1 + 2 ≤ 85% tiền gốc từng dòng, tiền hàng còn lại của phiên ≥ 1.000đ; hệ thống tự chọn bộ mã giảm nhiều nhất tính cả ship; phân bổ xuống từng dòng, phần dư vào dòng có số tiền còn lại lớn nhất; luật chi tiết ở Policy_Voucher_Commission_Escrow_Refund.md — UC-PRO-04.
 - **FR-PRO-05** Flash Sale: nhân viên (Finance Officer / Admin) tạo chiến dịch & khung giờ, shop đăng ký sản phẩm (giảm ≥ 15% so với giá 30 ngày, suất ≤ tồn khả dụng), nhân viên duyệt; cron mở / đóng; mua chống bán vượt suất bằng UPDATE có điều kiện trên `flash_stock − sold_count − reserved_count` — UC-PRO-05, UC-PRO-06 (**SHOULD**).
 - **FR-PRO-06** Điểm: điểm danh hằng ngày (ngày 1–6: 100 Điểm, ngày 7 liên tiếp: 1.000 Điểm), tra cứu số dư, Điểm sắp hết hạn & lịch sử, đổi Điểm lấy voucher sàn (trừ lô sắp hết hạn trước — FEFO); Điểm hết hạn sau **12 tháng**; dùng Điểm giảm trừ khi thanh toán, sàn chịu phần giảm — UC-PRO-08, UC-PRO-09, UC-PRO-10 (**SHOULD**).
 
@@ -252,9 +254,10 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 
 ### 1.7.9 FR-SUP: Trả hàng & Hoàn tiền
 - **FR-SUP-01** Yêu cầu trả hàng / hoàn tiền trong 7 ngày từ khi giao, kèm bằng chứng; ký quỹ đóng băng (`DISPUTED`) — UC-SUP-01.
-- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối); im lặng quá hạn → tự chấp thuận — UC-SUP-02.
+- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối), màn hình báo trước số ship shop phải chịu; im lặng quá hạn → tự chấp thuận; riêng lý do lỗi hãng vận chuyển mà shop đồng ý hoặc im lặng thì chuyển nhân viên sàn xác nhận — UC-SUP-02.
 - **FR-SUP-03** Khách khiếu nại lên sàn trong 48 giờ sau khi shop từ chối; CS Specialist phân xử — UC-SUP-03.
-- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ — UC-SUP-04.
+- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ; chỉ nhận yêu cầu trước khi giải ngân — UC-SUP-04.
+- **FR-SUP-05** Ship khi trả hàng do **bên có lỗi** chịu, khách không trả ship chiều về; trả hết đơn thì hoàn cả ship khách đã trả, trả một phần thì không. Shop có lỗi: trừ ký quỹ còn lại → ví → ghi nợ; hãng có lỗi: sàn ứng trước, shop vẫn nhận đủ — UC-SUP-04.
 
 ### 1.7.10 FR-NOT: Thông báo
 - **FR-NOT-01** Thông báo in-app lưu bảng `notifications` và đẩy qua WebSocket khi người dùng online; badge số chưa đọc; chuông Admin Console dùng bảng riêng `admin_notifications` (hộp thư chung của đội vận hành: đơn mới, KYC chờ duyệt, yêu cầu rút tiền, lệch số dư, cảnh báo hệ thống — có `referenceUrl` tới trang xử lý) — UC-NOT-01.
@@ -344,7 +347,7 @@ flowchart LR
     AI["AI Worker\nFastAPI · ONNX\n(KYC · PhoBERT cảm xúc)"]
     GEM["Google Gemini API\nkiểm duyệt sản phẩm"]
     IDP["Google / Apple\nOAuth2 · OIDC"]
-    PG[("PostgreSQL 16\n65 bảng")]
+    PG[("PostgreSQL 16\n71 bảng")]
     RD[("Redis 7")]
     MN[("Silo")]
     VNP["VNPay"]
@@ -410,7 +413,7 @@ Bộ 13 sơ đồ (tác nhân, tổng quan, 11 phân hệ) ở [UML_UseCase_Plan
 Client xin Presigned PUT URL (5 phút) cho từng ảnh, tải thẳng lên Silo, gửi danh sách khóa ảnh cùng dữ liệu SPU + SKU. Backend kiểm tra shop đã `VERIFIED` và `isPickupConfigured()`, kiểm tra thuộc tính bắt buộc của danh mục (`category_attributes`) và giấy tờ bắt buộc (`requiresBusinessLicense`), tạo `products` (`PENDING_APPROVAL`), `product_variants`, `product_images`, `product_documents` trong 1 transaction → sự kiện `ProductSubmitted` → Gemini chấm (mục 2.4.8) → `REJECTED` tự động hoặc hàng chờ Moderator → Moderator duyệt → `PUBLISHED`.
 
 ### 2.4.4 Checkout nhiều shop (UC-ORD-04, UC-ORD-07)
-Nhóm dòng giỏ theo `vendorId` → phí ship GHN từng shop → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING`, đơn chờ shop xác nhận.
+Nhóm dòng giỏ theo `vendorId` → phí ship từng shop theo hãng khách chọn (mặc định GHN) → xét shop tự miễn ship → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING`, đơn chờ shop xác nhận. Trước khi ghi, tổng khách trả phải đạt mức tối thiểu của phương thức (VNPay 5.000đ) — thiếu thì `422 GNE-PAY-4221`, chưa giữ hàng.
 
 ### 2.4.5 IPN VNPay & ký quỹ (UC-PAY-03, UC-PAY-05)
 Kiểm tra `vnp_SecureHash` (HMAC-SHA512) → tìm giao dịch theo `vnp_TxnRef` → đã `SUCCESS` thì trả `02` (idempotent) → số tiền khớp → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop.
@@ -419,13 +422,13 @@ Kiểm tra `vnp_SecureHash` (HMAC-SHA512) → tìm giao dịch theo `vnp_TxnRef`
 Bưu tá GHN thu tiền khi giao (`DELIVERED`) → GHN chuyển tiền thu hộ về tài khoản sàn theo chu kỳ kèm bảng kê → Staff tải bảng kê → hệ thống khớp `trackingCode` + số tiền → `EscrowLedger.fund(COD_CASH)` → `HELD`, `Order.markPaid()`, ghi bút toán sổ cái. Ký quỹ COD chỉ giải ngân sau bước này — COD dùng **cùng** cơ chế Escrow 7 ngày với VNPay / VietQR, khác ở thời điểm tiền vào ký quỹ.
 
 ### 2.4.7 Giải ngân 7 ngày (UC-ORD-11, UC-ORD-12, UC-PAY-07)
-Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction.
+Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction. `netAmount` đã trừ ship shop tự miễn; lúc giải ngân còn trừ ship trả hàng, giao lại do shop chịu và nợ cũ (`vendor_debts`), ví không bao giờ âm.
 
 ### 2.4.8 Kiểm duyệt sản phẩm bằng Gemini (UC-CAT-12, UC-CAT-13)
 Sau commit, listener `@Async` dựng yêu cầu (tên, mô tả đã bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh, tên + loại giấy tờ chứng thực, chính sách cấm bán) và gọi `generateContent` với `responseMimeType = application/json` + `responseSchema` (`decision` APPROVE / REJECT / NEED_REVIEW, `riskScore` 0–100, `violations[]`, `reasoning`). Kết quả lưu `product_moderation_results` (`modelName`, phản hồi gốc). `REJECT` và `riskScore` ≥ 85 → `REJECTED` + thông báo lý do; `NEED_REVIEW` / `REJECT` dưới ngưỡng → `Product.flag()` vào hàng chờ ưu tiên cao; `APPROVE` → hàng chờ thường; Moderator duyệt cuối (UC-CAT-13) kèm ô "Phân tích từ AI". Gemini lỗi / quá 20 s / hết hạn mức: thử lại 3 lần (2 s, 8 s, 30 s) rồi `ProductModerationResult.fallback()` (`fallbackToManual = true`). Sửa tên / mô tả / ảnh của sản phẩm đã duyệt → chấm lại.
 
 ### 2.4.9 Xếp chồng voucher 3 tầng + Điểm (UC-PRO-04, UC-PRO-10)
-Tầng 1 — mỗi shop tối đa 1 voucher Shop, đơn tối thiểu tính trên tạm tính hàng hợp lệ của shop, giảm trực tiếp tiền hàng của shop. Tầng 2 — 1 voucher Sàn trên tổng sau tầng 1, phân bổ về từng shop rồi từng dòng theo tỷ lệ giá trị. Tầng 3 — 1 mã Freeship trừ vào tổng phí ship, phân bổ theo phí ship từng shop, không vượt phí thực tế. Sau cùng — Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Ghi `order_discounts` từng tầng, `order_items` (`shopDiscount`, `platformDiscount`, `coinDiscount`, `proratedDiscount`). Điểm trừ trong cùng transaction tạo đơn (`UserCoin.spend()` có `version`), hoàn lại theo phần phân bổ khi đơn hủy / quá hạn / hoàn tiền; sàn chịu phần giảm Điểm (bút toán `COIN_COST`).
+Bước 0 — shop tự miễn ship: tiền gốc của shop đạt Freeship Threshold (ngưỡng miễn ship của shop) hoặc món cài Seller-paid Shipping (người bán trả ship) thì shop chịu phí ship; tính **trước** mọi voucher. Tầng 1 — mỗi shop tối đa 1 Shop Voucher (voucher của shop), đơn tối thiểu chỉ cộng món hợp lệ. Tầng 2 — 1 Platform Voucher (voucher sàn) trên tiền món hợp lệ sau tầng 1, chia xuống từng dòng theo số tiền còn lại. Tầng 3 — 1 Freeship Voucher (mã freeship của sàn) trừ vào phí ship còn lại, bỏ qua shop đã tự miễn ship và shop ngoài phạm vi, chia theo phí ship từng shop. Sau cùng — Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Hai trần: tầng 1 + 2 ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của cả phiên ≥ 1.000đ. Ghi `order_discounts` từng tầng, `order_items` (`shopDiscount`, `platformDiscount`, `coinDiscount`, `proratedDiscount`). Điểm trừ trong cùng transaction tạo đơn (`UserCoin.spend()` có `version`), hoàn lại theo phần phân bổ khi đơn hủy / quá hạn / hoàn tiền; sàn chịu 100% Platform Voucher, Freeship Voucher và Điểm. Luật đầy đủ: Policy_Voucher_Commission_Escrow_Refund.md, mục 4 đến 8.
 
 ### 2.4.10 Mua Flash Sale chống bán vượt suất (UC-PRO-05, UC-PRO-06)
 Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi tạo đơn: `UPDATE flash_sale_items SET reserved_count = reserved_count + :q WHERE id = :id AND flash_stock - sold_count - reserved_count >= :q` (0 dòng → `GNE-INV-4091`, khách mua giá thường); giá Flash Sale snapshot vào `order_items`; thanh toán thành công `recordSale()` chuyển suất giữ thành đã bán; phiên hết hạn `releaseReservation()`.
@@ -457,7 +460,7 @@ Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi
 | Silo | Client ↔ Silo | Presigned URL | Chữ ký S3 v4, hết hạn 5 phút | Khóa đối tượng UUID |
 | Client ↔ Backend | | REST JSON + STOMP/WebSocket | JWT Bearer; WebSocket xác thực ở `CONNECT` | Header `Idempotency-Key` cho POST tạo đơn / rút tiền |
 
-## 2.7 Thiết kế dữ liệu mức khái niệm (12 nhóm, 65 entity)
+## 2.7 Thiết kế dữ liệu mức khái niệm (12 nhóm, 71 entity)
 
 | Nhóm | Entity | Ghi chú |
 |---|---|---|
@@ -763,9 +766,9 @@ CS -> DB : products.status = PUBLISHED / REJECTED
 |:---:|---|---|---|
 | 1 | Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1) | `User`, `CustomerProfile`, `Address`, `VendorProfile`, `AdminProfile`, `KycResult`, `RefreshToken`, `StaffPermission` | `Diagram01_IdentityAndRbac.java` |
 | 2 | Danh mục, Thương hiệu, Sản phẩm, Biến thể SKU, Yêu thích & Giỏ hàng (Nhóm 2–3) | `Category`, `CategoryAttribute`, `Brand`, `Product`, `ProductVariant`, `ProductImage`, `UserWishlist`, `Cart`, `CartItem` | `Diagram02_CatalogAndCart.java` |
-| 3 | Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4) | `Voucher`, `VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`, `VoucherUsage`, `UserVoucher` | `Diagram03_VoucherPromotion.java` |
+| 3 | Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4) | `Voucher`, `VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`, `VoucherVendor`, `VoucherExcludedVendor`, `VoucherUsage`, `UserVoucher` | `Diagram03_VoucherPromotion.java` |
 | 4 | Phiên thanh toán, Đơn hàng con theo shop & Giữ chỗ tồn kho (Nhóm 5) | `CheckoutSession`, `Order`, `OrderItem`, `OrderDiscount`, `StockReservation` | `Diagram04_OrderAndInventory.java` |
-| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | `PaymentTransaction`, `PaymentRefund`, `EscrowLedger`, `VendorWallet`, `WalletTransaction`, `WithdrawalRequest`, `FinancialLedger` | `Diagram05_PaymentAndEscrow.java` |
+| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | `PaymentTransaction`, `PaymentRefund`, `EscrowLedger`, `VendorWallet`, `WalletTransaction`, `WithdrawalRequest`, `FinancialLedger`, `VendorDebt` | `Diagram05_PaymentAndEscrow.java` |
 | 6 | Vận đơn 3PL, Cấu hình vận chuyển của shop, Trả hàng & Hoàn tiền (Nhóm 7–8) | `ShipmentTracking`, `ShipmentEvent`, `VendorShippingConfig`, `RefundRequest`, `RefundRequestItem`, `RefundEvidence` | `Diagram06_ShippingAndRefund.java` |
 | 7 | Đánh giá, Hữu ích, Báo cáo vi phạm, Theo dõi shop & Chat (Nhóm 9, 11) | `ProductReview`, `ReviewHelpfulVote`, `ReviewReport`, `ShopFollow`, `Conversation`, `Message` | `Diagram07_ReviewFollowAndChat.java` |
 | 8 | Kiểm duyệt sản phẩm, Giấy tờ chứng thực, Đề xuất danh mục & Thống kê truy cập (Nhóm 2) | `ProductDocument`, `ProductModerationResult`, `CategoryProposal`, `SearchKeywordStat`, `ProductViewStat` | `Diagram08_ProductModerationAndInsights.java` |
@@ -774,7 +777,7 @@ CS -> DB : products.status = PUBLISHED / REJECTED
 
 Mỗi sơ đồ có danh sách entity (PK / FK / UQ), enum, ngăn Operations và ma trận quan hệ ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md) Phụ lục C; import vào Enterprise Architect bằng `Genie_ClassDiagram_UML25.xmi` hoặc *Code Import* thư mục `java-code/`.
 
-## 3.3 Lược đồ CSDL vật lý (65 bảng)
+## 3.3 Lược đồ CSDL vật lý (71 bảng)
 
 | # | Bảng | Entity | Nhóm | Số cột | Ghi chú |
 |:---:|---|---|---|:---:|---|
@@ -843,6 +846,12 @@ Mỗi sơ đồ có danh sách entity (PK / FK / UQ), enum, ngăn Operations và
 | 63 | `messages` | `Message` | 11. Nhắn tin (chat) | 10 |  |
 | 64 | `system_logs` | `SystemLog` | 12. Nhật ký hệ thống | 11 | Không FK cứng — chụp email / role |
 | 65 | `cod_remittances` | `CodRemittance` | 6. Thanh toán & ký quỹ | 12 | Phiên đối soát COD, UNIQUE `bank_reference` (TLCN v1.3) |
+| 66 | `platform_settings` | `PlatformSetting` | 12. Nhật ký hệ thống |  | Tham số sàn, vd `commission.default_rate` |
+| 67 | `bank_transactions` | `BankTransaction` | 6. Thanh toán & ký quỹ |  | Giao dịch ngân hàng SePay báo về |
+| 68 | `flash_sale_purchases` | `FlashSalePurchase` | 4. Khuyến mãi |  | Suất Flash Sale theo khách |
+| 69 | `voucher_vendors` | `VoucherVendor` | 4. Khuyến mãi | 2 | Freeship Voucher chỉ áp cho các shop này |
+| 70 | `voucher_excluded_vendors` | `VoucherExcludedVendor` | 4. Khuyến mãi | 2 | Freeship Voucher trừ các shop này |
+| 71 | `vendor_debts` | `VendorDebt` | 6. Thanh toán & ký quỹ |  | Ship trả hàng shop còn nợ sàn |
 
 ## 3.4 Máy trạng thái hữu hạn
 
@@ -913,7 +922,9 @@ stateDiagram-v2
     DELIVERING --> DELIVERY_FAILED : Không liên lạc được / Sai địa chỉ (tổng tối đa 3 lần giao = 1 lần đầu + 2 lần giao lại)
     DELIVERY_FAILED --> DELIVERING : Tái phát giao (Leg tiếp theo)
     DELIVERY_FAILED --> RETURNING : Chuyển hoàn về kho Shop sau 3 lần thất bại
-    RETURNING --> RETURNED_TO_VENDOR : Shop nhận lại hàng
+    RETURNING --> RETURNED_AWAITING_ACTION : Hàng về tới shop, chờ xử lý (hạn 48 giờ)
+    RETURNED_AWAITING_ACTION --> PREPARING : Shop giao lại (vận đơn mới, shop chịu phí lượt này)
+    RETURNED_AWAITING_ACTION --> RETURNED_TO_VENDOR : Shop kết thúc / khách hủy / quá 48 giờ
     RETURNED_TO_VENDOR --> REFUNDED : Đơn đã trả tiền online — tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
     DELIVERED --> RETURN_REQUESTED : Khách mở yêu cầu đổi trả/khiếu nại
     PAID --> RETURN_REQUESTED : Đơn COD đã đối soát — khách khiếu nại trong 7 ngày
@@ -1125,7 +1136,8 @@ Admin có thể thêm / bớt từng quyền cho từng nhân viên; bảng trê
 | `GNE-WAL-4032` | 403 Forbidden | Tài khoản nhận tiền chưa xác minh chính chủ (UC-VND-07, UC-ADM-04) | Chuyển tới màn hình xác minh tài khoản ngân hàng |
 | `GNE-PAY-4021` | 402 Payment Required | VNPay từ chối giao dịch (thẻ hết hạn, không đủ số dư) | Gợi ý thanh toán lại hoặc chọn COD |
 | `GNE-PAY-4092` | 409 Conflict | IPN/Webhook trùng lặp (`Idempotency-Key` hoặc mã giao dịch đã xử lý) | Trả HTTP 200 cho cổng, không xử lý lại |
-| `GNE-VCH-4221` | 422 Unprocessable | Voucher không hợp lệ: hết hạn, chưa đạt đơn tối thiểu, sai cổng (`applicablePaymentMethod`) hoặc Tầng 1 + 2 vượt 85% | Bỏ chọn voucher, gợi ý voucher khác |
+| `GNE-PAY-4221` | 422 Unprocessable | Tổng khách trả dưới mức tối thiểu của phương thức (`details`: `method`, `amount`, `min_amount`) — VNPay 5.000đ, VietQR 1.000đ | Chọn VietQR / COD, hoặc dùng bớt Điểm |
+| `GNE-VCH-4221` | 422 Unprocessable | Voucher không hợp lệ: hết hạn, chưa đạt đơn tối thiểu, sai phạm vi shop / danh mục hoặc sai cổng (`applicablePaymentMethod`) | Bỏ chọn voucher, gợi ý voucher khác |
 | `GNE-INV-4093` | 409 Conflict | Giữ chỗ tồn kho đã hết hạn 15 phút | Tải lại giỏ hàng, kiểm tra tồn kho |
 | `GNE-INV-4091` | 409 Conflict | Sản phẩm Flash Sale đã hết suất (UC-PRO-06) | Mua với giá thường |
 | `GNE-ORD-4093` | 409 Conflict | Shop đang tạm nghỉ hoặc đã từ chối đơn (UC-VND-19, UC-LOG-16) | Bỏ sản phẩm khỏi giỏ / chọn shop khác |

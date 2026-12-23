@@ -1,7 +1,7 @@
 # TECH STACK & QUY ƯỚC THỐNG NHẤT — GENIE TLCN
 ## Nền tảng để dựng codebase: kiến trúc, cấu trúc repo, công nghệ và mọi luật phải theo
 
-> **Phạm vi:** 87 use case · 11 phân hệ · 65 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker Python (KYC + PhoBERT) + 1 frontend Astro / React · triển khai Docker Compose trên 1 VPS.
+> **Phạm vi:** 87 use case · 11 phân hệ · 71 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker Python (KYC + PhoBERT) + 1 frontend Astro / React · triển khai Docker Compose trên 1 VPS.
 > **Nguồn tổng hợp:** `document/Document_Vi.md` (2.1–2.9, 3.4–3.7, 4.1–4.6, NFR-01…15, ADR-01…15), `diagrams/ClassDiagram/ENTITY.md` (12 quy ước chung, 13.1–13.3), `kien-thuc/implement.md` (Phần 2, 3, 4, 14, 16, 17), `kien-thuc/Kien_Thuc_Can_Nam.md` (Phần 6, 7, 8, 22), `PRODUCT.md` / `DESIGN.md` ở gốc repo prototype.
 > **Tài liệu đi kèm:** [LUU_TRU_DU_LIEU.md](./LUU_TRU_DU_LIEU.md) — dữ liệu nào lưu ở PostgreSQL, Redis, Silo hay trình duyệt.
 > **Thứ tự ưu tiên khi có mâu thuẫn:** file này (mục 12 đã chốt) → `Usecase.md` / `ENTITY.md` (nghiệp vụ, dữ liệu) → `Document_Vi.md` → `implement.md` → phần còn lại.
@@ -332,7 +332,7 @@ scripts/
 
 | Thành phần | Phiên bản | Vai trò |
 |---|---|---|
-| PostgreSQL | **16** (+ `unaccent`, `pg_trgm`) | Nguồn sự thật — 65 bảng |
+| PostgreSQL | **16** (+ `unaccent`, `pg_trgm`) | Nguồn sự thật — 71 bảng |
 | Redis | **7** (AOF bật, có mật khẩu) | OTP, rate limit, idempotency, cache, bộ đếm — **không** là nguồn sự thật |
 | Kho tệp S3 | Máy dev / test: **Silo** `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` (chốt tag); production: **AWS S3** (`ap-southeast-1`, tiền tố bucket `STORAGE_BUCKET_PREFIX` — ADR 0010 trong repo) | Ảnh, video, hồ sơ KYC, giấy tờ, bằng chứng — Presigned URL |
 | Nginx | 1.27-alpine | HTTPS (Let's Encrypt), reverse proxy, phục vụ ảnh công khai |
@@ -415,7 +415,7 @@ com.genie.<module>.<feature>.<layer>
 | `event` | Sự kiện công khai `record` (`OrderPaidEvent`, `ReviewCreatedEvent`) — chỉ chứa ID và giá trị, không chứa entity | `common` | Chứa logic; tham chiếu entity |
 | `infra` | Cài đặt port: `VnPayGateway`, `GhnCarrierAdapter`, `SiloObjectStorage`, `GeminiModerationClient`, `HttpAiWorkerClient`, truy vấn native / Specification phức tạp | `domain`, `application` (port), `common` | Bị `api` / `application` gọi trực tiếp không qua port |
 
-**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 65 bảng / 16 tuần.
+**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 71 bảng / 16 tuần.
 
 ### 4.3 Cây package mẫu
 
@@ -759,6 +759,9 @@ Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt 
 | 21 | Liên kết Google thủ công gắn được bất kỳ Gmail nào | Email Google phải trùng email tài khoản (`409 GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu | API_SPEC 3.3, Usecase UC-AUTH-03 |
 | 22 | Xóa tài khoản đăng xuất mọi phiên | Đăng xuất thiết bị **khác**, giữ phiên hiện tại để thấy băng đỏ + nút hủy | API_SPEC 3.7, Usecase UC-AUTH-10 |
 | 23 | Production: tài liệu cũ chạy PostgreSQL + Silo trong Docker trên VPS | **AWS RDS PostgreSQL 16 + AWS S3**; máy dev / test giữ PostgreSQL (Docker hoặc cài máy) + Silo. Code một cài đặt `S3ObjectStorage` (biến `STORAGE_REGION`, `STORAGE_BUCKET_PREFIX`); compose VPS bỏ `postgres`, `silo`, nginx `s3.genie.vn`; `deploy/aws/` tạo bucket + IAM — ADR 0010 trong repo |
+| 24 | Shop tạo được voucher freeship; voucher sàn có đồng tài trợ (`CO_SPONSOR`) | Chỉ sàn phát hành mã freeship; sàn chịu 100% voucher sàn. Shop miễn ship bằng ngưỡng của shop hoặc người bán trả ship. `CO_SPONSOR`, `platform_share_percent` giữ tên để đọc dữ liệu cũ (`V38`) | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 3, 5 |
+| 25 | "Tối thiểu 1.000đ" không nói tính trên gì; không có mức tối thiểu của cổng | Hai mức khác nhau: **tiền hàng còn lại** của cả phiên ≥ 1.000đ (không gồm ship); **tổng khách trả** ≥ 5.000đ mới dùng được VNPay, ≥ 1.000đ với VietQR (`GNE-PAY-4221`) | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 4.5; [policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md) |
+| 26 | Ship khi trả hàng không nói ai chịu; hệ thống tự chọn hãng | Bên có lỗi chịu ship, khách không trả chiều về; shop thiếu tiền thì ghi `vendor_debts`. Khách chọn hãng, mặc định GHN | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 5.5, 11.4 |
 
 ---
 
@@ -991,7 +994,7 @@ Certbot (container hoặc cài trên VPS) cấp chứng chỉ Let's Encrypt cho 
 
 ### 16.5 Khởi tạo dữ liệu & dịch vụ
 
-- **PostgreSQL (dev: Docker / cài máy; prod: AWS RDS):** Flyway tạo 65 bảng khi backend khởi động; `V13__bootstrap_admin.sql` tạo Admin đầu tiên từ biến môi trường; dữ liệu mẫu (`R__seed_demo.sql` + thư mục `db/seed/`) chỉ nạp khi `GENIE_SEED_DEMO=true` (mặc định ở profile `local`, luôn `false` ở `prod`); nạp tay vào CSDL local bằng `scripts/seed/seed.sh` / `seed.ps1`, ảnh mẫu bằng `scripts/seed/upload-assets.*` (hướng dẫn: `scripts/seed/README.md`).
+- **PostgreSQL (dev: Docker / cài máy; prod: AWS RDS):** Flyway tạo 71 bảng khi backend khởi động; `V13__bootstrap_admin.sql` tạo Admin đầu tiên từ biến môi trường; dữ liệu mẫu (`R__seed_demo.sql` + thư mục `db/seed/`) chỉ nạp khi `GENIE_SEED_DEMO=true` (mặc định ở profile `local`, luôn `false` ở `prod`); nạp tay vào CSDL local bằng `scripts/seed/seed.sh` / `seed.ps1`, ảnh mẫu bằng `scripts/seed/upload-assets.*` (hướng dẫn: `scripts/seed/README.md`).
 - **Kho tệp:** production dùng **`deploy/aws/s3-init.sh`** (9 bucket có tiền tố, bucket policy đọc công khai trừ `tmp/`, chặn công khai bucket riêng tư, lifecycle `tmp/` 1 ngày, CORS, SSE-S3, versioning `kyc-dossiers`) + IAM user theo `deploy/aws/iam-policy.json`. Máy dev: **Silo (`deploy/silo/init.sh`, container chạy một lần):** tạo 9 bucket; `anonymous download` cho `product-media`, `avatar-assets`, `review-media`, `content-assets`; lifecycle xóa `tmp/` sau 1 ngày; tài khoản ứng dụng riêng (không dùng root). Ảnh KYC do backend mã hóa AES-256-GCM khi chuyển từ `tmp/` sang `kyc-dossiers`.
 - **Redis:** `deploy/redis/redis.conf` — AOF `everysec`, `requirepass`, `maxmemory 256mb`, `volatile-lru`.
 - **AI Worker:** `scripts/fetch-models.sh` tải mô hình đúng phiên bản trước khi khởi động; `/health` chỉ báo sẵn sàng khi đã nạp xong.

@@ -4,6 +4,8 @@
 > **Ngày lập:** 2026-10-28 (v1.0) · **Cập nhật:** 2026-10-29 (v1.1 — phủ toàn bộ giao diện client + prototype, xem mục 0). Bản hoàn chỉnh cho đồ án tốt nghiệp nay ở `fix-doc/DATN/` (trước nằm ở gốc `fix-doc/`).
 > **Bản MVP:** cùng cấu trúc thư mục và tên file trong `fix-doc/TLCN/`. Mọi danh sách bên dưới được **sinh tự động** từ dữ liệu (`backup/mvp-generator/scope.py` + mô hình ENTITY.md) nên khớp 100% với tài liệu.
 
+> **Cập nhật v1.5 (2026-12-22):** phạm vi vẫn 87 UC. Khi hiện thực thêm 6 bảng (71 bảng), xem [ENTITY.md](diagrams/ClassDiagram/ENTITY.md); luật tiền theo [policy 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
+>
 > **Cập nhật v1.4 (2026-11-16):** phạm vi **không đổi** (87 UC / 65 bảng / 55 enum). Đổi tên 3 UC theo giao diện (`UC-AUTH-03`, `UC-AUTH-06`, `UC-AUTH-11` — giữ mã), kho tệp MinIO → Silo, AUTH bổ sung schema bằng `V14__auth_additions.sql` (chỉ thêm cột / index / giá trị enum — đúng quy tắc mở rộng NFR-12). Chi tiết: [BAO_CAO_DOI_CHIEU_GIAO_DIEN.md mục 18](BAO_CAO_DOI_CHIEU_GIAO_DIEN.md#muc-18); tiến độ: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
 
 ---
