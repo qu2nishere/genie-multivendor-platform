@@ -39,6 +39,7 @@ import {
   type ResolveValues,
 } from '../domain/dispute.schema';
 import type { Dispute, GatewayRefund, Media } from '../domain/dispute.types';
+import { PaymentRefundsSection } from './PaymentRefundsSection';
 
 const info = 'text-xs text-muted';
 const val = 'text-sm font-medium text-body';
@@ -658,6 +659,7 @@ export default function RefundsPage() {
           </Badge>
         ))}
       </div>
+      <PaymentRefundsSection />
       {items.length === 0 ? (
         <EmptyState icon="undo-2" title={t('admin-disputes.empty')} />
       ) : (

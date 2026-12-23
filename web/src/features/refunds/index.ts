@@ -13,3 +13,4 @@ export { useBanks } from './application/useRefunds';
 export { refundBankSchema, type RefundBankValues } from './domain/refund.schema';
 export { ReturnModal, type ReturnModalProps, type ReturnOrder } from './ui/ReturnModal';
 export { RefundBlock, type RefundBlockProps } from './ui/RefundBlock';
+export { PaymentRefundsNotice } from './ui/PaymentRefundsNotice';

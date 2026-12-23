@@ -1880,6 +1880,16 @@
     "auto": {
       "DELIVERY_FAILED_RETURNED": "The carrier could not deliver and returned the parcel to the shop. Genie is refunding {amount} (shipping included) to your payment method — no action needed.",
       "ORDER_CANCELLED": "The order was cancelled after you paid. Genie is refunding {amount} to your payment method — no action needed."
+    },
+    "payment_refunds": {
+      "title": "Money Genie is returning to you",
+      "DUPLICATE_PAYMENT": "You paid {amount} twice (transaction {code}).",
+      "LATE_PAYMENT": "The payment of {amount} (transaction {code}) arrived after the order was cancelled.",
+      "vnpay": "Genie has sent the refund back to your VNPay payment source.",
+      "need_account": "Enter a bank account so Genie can transfer the money back.",
+      "transfer_pending": "Genie will transfer it to {account}.",
+      "enter_account": "Enter refund account",
+      "saved": "Account saved. Genie will transfer the money soon."
     }
   },
   "coins": {
@@ -3846,6 +3856,18 @@
       "note_placeholder": "For example: the carrier found the parcel at the Tan Binh hub",
       "confirmed": "Lost parcel confirmed.",
       "dismissed": "Dismissed, the order continues."
+    },
+    "payment_refunds": {
+      "title": "Refunds for duplicate and late payments",
+      "purpose": {
+        "DUPLICATE_PAYMENT": "Duplicate",
+        "LATE_PAYMENT": "Late"
+      },
+      "vnpay": "Refund via VNPay",
+      "waiting_account": "Waiting for the buyer's account",
+      "execute": "Refund via VNPay",
+      "transferred": "Transferred",
+      "done": "Refund order updated."
     }
   },
   "admin-moderation": {

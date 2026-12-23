@@ -1880,6 +1880,16 @@
     "auto": {
       "DELIVERY_FAILED_RETURNED": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Genie tự hoàn {amount} (gồm cả phí vận chuyển) về phương thức thanh toán của bạn — bạn không cần làm gì thêm.",
       "ORDER_CANCELLED": "Đơn đã hủy sau khi bạn thanh toán. Genie tự hoàn {amount} về phương thức thanh toán của bạn — bạn không cần làm gì thêm."
+    },
+    "payment_refunds": {
+      "title": "Khoản Genie đang hoàn cho bạn",
+      "DUPLICATE_PAYMENT": "Bạn đã thanh toán trùng {amount} (giao dịch {code}).",
+      "LATE_PAYMENT": "Khoản {amount} (giao dịch {code}) tới sau khi đơn đã hủy.",
+      "vnpay": "Genie đã gửi lệnh hoàn về nguồn thanh toán VNPay.",
+      "need_account": "Nhập tài khoản ngân hàng để Genie chuyển lại tiền.",
+      "transfer_pending": "Genie sẽ chuyển khoản tới {account}.",
+      "enter_account": "Nhập tài khoản nhận tiền",
+      "saved": "Đã lưu tài khoản. Genie sẽ chuyển khoản sớm."
     }
   },
   "coins": {
@@ -3846,6 +3856,18 @@
       "note_placeholder": "Ví dụ: hãng báo đã tìm thấy kiện tại kho Tân Bình",
       "confirmed": "Đã xác nhận thất lạc.",
       "dismissed": "Đã bỏ qua, đơn tiếp tục được giao."
+    },
+    "payment_refunds": {
+      "title": "Hoàn khoản trả trùng / trả trễ",
+      "purpose": {
+        "DUPLICATE_PAYMENT": "Trả trùng",
+        "LATE_PAYMENT": "Trả trễ"
+      },
+      "vnpay": "Hoàn qua VNPay",
+      "waiting_account": "Chờ khách nhập tài khoản",
+      "execute": "Gọi VNPay hoàn",
+      "transferred": "Đã chuyển khoản",
+      "done": "Đã cập nhật lệnh hoàn."
     }
   },
   "admin-moderation": {
