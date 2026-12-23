@@ -459,6 +459,10 @@ class SellerProductIT extends IntegrationTestBase {
         mvc.perform(get("/api/v1/seller/categories").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].commission_rate").exists());
+        long leaf = data.category("Android", data.category("Điện thoại", data.category("Điện tử", null)));
+        categoryCatalog.evictAfterCommit();
+        mvc.perform(get("/api/v1/seller/categories").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.data[*].children[*].children[?(@.id == %d)]".formatted(leaf)).isNotEmpty());
         mvc.perform(get("/api/v1/seller/categories/999999999/listing-rules").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("GNE-CAT-4041"));

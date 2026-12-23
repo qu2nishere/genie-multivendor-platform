@@ -78,7 +78,7 @@ public class VoucherManagementService {
         return write(() -> {
             OffsetDateTime now = now();
             Voucher v = ownShopVoucher(me, id);
-            VoucherDraft d = validated(in, Kind.SHOP, now, false, me, VoucherScopes.Sets.EMPTY);
+            VoucherDraft d = validated(in, Kind.SHOP, now, false, me, scopes.of(v.getId()));
             edit(v, Voucher.createShop(me, d.terms()), d, now, false);
             events.publishEvent(new VoucherChangedEvent(v.getId(), true));
             return detail(v, now);
@@ -209,7 +209,7 @@ public class VoucherManagementService {
     /**
      * Kiểm input + các kiểm phụ thuộc CSDL (ngành đang bật, sản phẩm của chính shop, shop đang hoạt động) — gom lỗi một lần.
      *
-     * @param current phạm vi đang lưu: shop đã có trong voucher được giữ dù vừa bị khóa, để vẫn sửa được voucher
+     * @param current phạm vi đang lưu: shop / ngành đã có trong voucher được giữ dù vừa bị khóa / ẩn, để vẫn sửa được voucher
      */
     private VoucherDraft validated(VoucherInput in, Kind kind, OffsetDateTime now, boolean creating, Long vendorUserId,
                                    VoucherScopes.Sets current) {
@@ -217,9 +217,9 @@ public class VoucherManagementService {
         List<Violation> errors = new ArrayList<>(r.violations());
         VoucherDraft d = r.draft();
         if (d != null) {
-            missing(errors, "category_ids", d.categoryIds(), readModel.activeCategories(d.categoryIds()), "Ngành hàng không tồn tại.");
-            missing(errors, "excluded_category_ids", d.excludedCategoryIds(),
-                    readModel.activeCategories(d.excludedCategoryIds()), "Ngành hàng không tồn tại.");
+            categories(errors, "category_ids", d.categoryIds(), current.categoryIds());
+            categories(errors, "excluded_category_ids", d.excludedCategoryIds(), current.excludedCategoryIds());
+            deadCategories(errors, d, current);
             if (vendorUserId != null) {
                 missing(errors, "product_ids", d.productIds(), readModel.productsOwnedBy(vendorUserId, d.productIds()),
                         "Chỉ chọn được sản phẩm của shop.");
@@ -250,6 +250,28 @@ public class VoucherManagementService {
         }
         missing(errors, field, shopIds, ok, "Shop không tồn tại hoặc không còn hoạt động.");
         return out;
+    }
+
+    private void categories(List<Violation> errors, String field, Set<Long> wanted, Set<Long> kept) {
+        Set<Long> ok = new LinkedHashSet<>(readModel.visibleCategories(wanted));
+        ok.addAll(kept);
+        missing(errors, field, wanted, ok, "Ngành hàng không tồn tại hoặc đang ẩn.");
+    }
+
+    /**
+     * Loại trừ ngành cha của ngành đang áp dụng → phần được chọn không còn món nào (policy 4.2). Voucher cũ đã sai sẵn thì chỉ
+     * báo khi hai tập ngành thay đổi, để vẫn sửa được trường khác.
+     */
+    private void deadCategories(List<Violation> errors, VoucherDraft d, VoucherScopes.Sets current) {
+        if (d.categoryIds().equals(current.categoryIds()) && d.excludedCategoryIds().equals(current.excludedCategoryIds())) {
+            return;
+        }
+        Set<Long> dead = new LinkedHashSet<>(d.excludedCategoryIds());
+        dead.retainAll(readModel.categoryAncestors(d.categoryIds()));
+        if (!dead.isEmpty()) {
+            errors.add(VoucherInputValidator.err("excluded_category_ids", "OVERLAP", List.copyOf(dead),
+                    "Không loại trừ được ngành cha của ngành đang áp dụng."));
+        }
     }
 
     private static void missing(List<Violation> errors, String field, Set<Long> wanted, Set<Long> found, String message) {
