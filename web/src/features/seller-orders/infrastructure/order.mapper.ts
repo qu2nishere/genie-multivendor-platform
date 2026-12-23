@@ -22,6 +22,9 @@ export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   readyForPickupAt: d.ready_for_pickup_at,
   deliveredAt: d.delivered_at,
   returnDecisionDueAt: d.return_decision_due_at ?? null,
+  lostParcel: d.lost_parcel
+    ? { status: d.lost_parcel.status, reportedAt: d.lost_parcel.reported_at }
+    : null,
   rejectReason: d.reject_reason,
   shipment: d.shipment && {
     carrier: d.shipment.carrier,

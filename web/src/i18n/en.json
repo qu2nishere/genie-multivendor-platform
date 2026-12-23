@@ -1776,6 +1776,11 @@
       "text": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel and get a refund.",
       "text_cod": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel the order — you will not be charged.",
       "due": "If the shop has not redelivered by {date}, Genie cancels the order and refunds you automatically."
+    },
+    "lost_note": {
+      "verifying": "The carrier reported this parcel as lost. Genie is checking and will let you know.",
+      "confirmed": "The order was cancelled because the carrier lost the parcel. Genie refunds {amount} and {coins} points to you.",
+      "confirmed_cod": "The order was cancelled because the carrier lost the parcel. You will not be charged."
     }
   },
   "refunds": {
@@ -2435,6 +2440,10 @@
       "refund_text": "The items go back to stock and Genie refunds {amount} to the customer. This cannot be undone.",
       "refund_text_cod": "The items go back to stock, the order ends and the customer is not charged. This cannot be undone.",
       "refunded": "Returned order ended."
+    },
+    "lost": {
+      "verifying": "The carrier reported this parcel as lost. Genie is checking.",
+      "confirmed": "Lost parcel confirmed: the order is cancelled, the shop still gets the full goods amount and Genie claims it from the carrier."
     }
   },
   "seller-dashboard": {
@@ -3393,6 +3402,9 @@
         "FINANCE_OFFICER": "Finance Officer",
         "CUSTOM": "Custom"
       }
+    },
+    "nav": {
+      "carrier_claims": "Lost parcels & carrier claims"
     }
   },
   "admin-dashboard": {
@@ -3791,6 +3803,49 @@
       "desc": "Ask the customer for an account to receive {amount} and enter it here. The system checks VNPay first: if the refund already went through, no transfer is created.",
       "submit": "Create transfer",
       "done": "Refund updated."
+    },
+    "claims": {
+      "desc": "Parcels the carrier reported as lost or damaged. Check with the carrier before confirming: confirming refunds the buyer and pays the shop right away.",
+      "status": {
+        "PENDING_REVIEW": "Pending review",
+        "OPEN": "Claiming",
+        "SETTLED": "Compensated",
+        "WRITTEN_OFF": "Written off",
+        "DISMISSED": "Carrier found it"
+      },
+      "kind": {
+        "LOST_OUTBOUND": "Lost on delivery",
+        "LOST_RETURN": "Lost on return",
+        "DELIVERED_DAMAGED": "Damaged on delivery"
+      },
+      "col": {
+        "claim": "Claim",
+        "order": "Order",
+        "kind": "Type",
+        "carrier": "Carrier",
+        "advanced": "Advanced",
+        "suggested": "Suggested claim",
+        "created": "Reported at"
+      },
+      "empty": "No claims in this status.",
+      "detail_title": "Claim #{id}",
+      "preview": {
+        "customer": "Buyer gets back",
+        "vendor": "Shop gets",
+        "platform": "Platform advances",
+        "coins": "{n} points",
+        "cod_free": "Not charged (COD)"
+      },
+      "confirm": "Confirm lost",
+      "confirm_sure": "Yes, confirm",
+      "confirm_hint": "The order is cancelled, the buyer is refunded money and points, and the shop is paid right away. This cannot be undone.",
+      "confirm_hint_return": "The return counts as a carrier fault: the buyer is refunded, the shop keeps the goods amount and pays no return shipping.",
+      "dismiss": "Carrier found it",
+      "dismiss_sure": "Dismiss claim",
+      "note": "Note",
+      "note_placeholder": "For example: the carrier found the parcel at the Tan Binh hub",
+      "confirmed": "Lost parcel confirmed.",
+      "dismissed": "Dismissed, the order continues."
     }
   },
   "admin-moderation": {

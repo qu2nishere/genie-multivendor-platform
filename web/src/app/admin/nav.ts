@@ -8,6 +8,7 @@ export type AdminSection =
   | 'overview'
   | 'kyc'
   | 'refunds'
+  | 'carrier_claims'
   | 'reviews'
   | 'withdrawals'
   | 'cod'
@@ -79,6 +80,14 @@ export const NAV: AdminNavItem[] = [
     group: 'moderation',
     perm: 'HANDLE_DISPUTE',
     badge: 'disputesOpen',
+  },
+  {
+    section: 'carrier_claims',
+    to: '/carrier-claims',
+    icon: 'package',
+    group: 'moderation',
+    perm: 'HANDLE_DISPUTE',
+    badge: 'carrierClaimsPending',
   },
   {
     section: 'reviews',

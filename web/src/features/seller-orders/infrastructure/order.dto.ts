@@ -24,6 +24,7 @@ export interface SellerOrderDto {
   delivered_at?: string | null;
   /** RETURN_PENDING: hạn giao lại / xác nhận hoàn tiền — quá hạn sàn tự hoàn tiền cho khách. */
   return_decision_due_at?: string | null;
+  lost_parcel?: { status: 'VERIFYING' | 'CONFIRMED'; reported_at: string } | null;
   reject_reason: string | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';

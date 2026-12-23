@@ -1776,6 +1776,11 @@
       "text": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy và nhận lại tiền.",
       "text_cod": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy đơn — bạn không bị thu tiền.",
       "due": "Nếu đến {date} shop chưa giao lại, Genie tự hủy đơn và hoàn tiền."
+    },
+    "lost_note": {
+      "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh và sẽ báo bạn kết quả.",
+      "confirmed": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Genie hoàn {amount} và {coins} Điểm cho bạn.",
+      "confirmed_cod": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Bạn không bị thu tiền."
     }
   },
   "refunds": {
@@ -2435,6 +2440,10 @@
       "refund_text": "Hàng được trả về kho và Genie hoàn {amount} cho khách. Không thể hoàn tác.",
       "refund_text_cod": "Hàng được trả về kho, đơn kết thúc và khách không bị thu tiền. Không thể hoàn tác.",
       "refunded": "Đã kết thúc đơn hàng hoàn về."
+    },
+    "lost": {
+      "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh.",
+      "confirmed": "Hàng thất lạc đã được xác nhận: đơn hủy, shop vẫn nhận đủ tiền hàng, Genie đòi hãng bồi thường."
     }
   },
   "seller-dashboard": {
@@ -3393,6 +3402,9 @@
         "FINANCE_OFFICER": "Finance Officer",
         "CUSTOM": "Tùy chỉnh"
       }
+    },
+    "nav": {
+      "carrier_claims": "Hàng thất lạc & đòi hãng"
     }
   },
   "admin-dashboard": {
@@ -3791,6 +3803,49 @@
       "desc": "Hỏi khách tài khoản nhận {amount} rồi nhập vào đây. Hệ thống hỏi lại VNPay trước: nếu tiền đã hoàn thì không tạo lệnh chuyển khoản nữa.",
       "submit": "Tạo lệnh chuyển khoản",
       "done": "Đã cập nhật lệnh hoàn tiền."
+    },
+    "claims": {
+      "desc": "Kiện hàng bị đơn vị vận chuyển báo thất lạc hoặc làm vỡ. Xác minh với hãng trước khi xác nhận: xác nhận thì khách được hoàn và shop nhận tiền ngay.",
+      "status": {
+        "PENDING_REVIEW": "Chờ xác minh",
+        "OPEN": "Đang đòi hãng",
+        "SETTLED": "Hãng đã đền",
+        "WRITTEN_OFF": "Chấp nhận mất",
+        "DISMISSED": "Hãng đã tìm thấy"
+      },
+      "kind": {
+        "LOST_OUTBOUND": "Mất khi đi giao",
+        "LOST_RETURN": "Mất trên đường trả về",
+        "DELIVERED_DAMAGED": "Vỡ khi giao"
+      },
+      "col": {
+        "claim": "Khoản",
+        "order": "Đơn",
+        "kind": "Loại",
+        "carrier": "Hãng",
+        "advanced": "Sàn đã ứng",
+        "suggested": "Mức nên đòi",
+        "created": "Thời điểm báo"
+      },
+      "empty": "Không có khoản đòi nào ở trạng thái này.",
+      "detail_title": "Khoản đòi #{id}",
+      "preview": {
+        "customer": "Khách nhận lại",
+        "vendor": "Shop nhận",
+        "platform": "Sàn ứng trước",
+        "coins": "{n} Điểm",
+        "cod_free": "Không bị thu tiền (COD)"
+      },
+      "confirm": "Xác nhận thất lạc",
+      "confirm_sure": "Chắc chắn xác nhận",
+      "confirm_hint": "Đơn sẽ bị hủy, khách được hoàn tiền và Điểm, shop được giải ngân ngay. Không hoàn tác được.",
+      "confirm_hint_return": "Yêu cầu trả hàng tính là lỗi hãng: khách được hoàn, shop giữ tiền hàng và không chịu phí ship chiều về.",
+      "dismiss": "Hãng đã tìm thấy",
+      "dismiss_sure": "Bỏ qua khoản đòi",
+      "note": "Ghi chú",
+      "note_placeholder": "Ví dụ: hãng báo đã tìm thấy kiện tại kho Tân Bình",
+      "confirmed": "Đã xác nhận thất lạc.",
+      "dismissed": "Đã bỏ qua, đơn tiếp tục được giao."
     }
   },
   "admin-moderation": {

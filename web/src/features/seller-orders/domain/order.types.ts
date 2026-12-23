@@ -68,6 +68,8 @@ export interface SellerOrder {
   readyForPickupAt?: string | null;
   deliveredAt?: string | null;
   returnDecisionDueAt?: string | null;
+  /** Hãng báo thất lạc kiện chiều đi (policy 10.6) — shop vẫn nhận đủ tiền hàng khi Genie xác nhận. */
+  lostParcel?: { status: 'VERIFYING' | 'CONFIRMED'; reportedAt: string } | null;
   rejectReason: string | null;
   shipment: {
     carrier: Carrier;
