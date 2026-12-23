@@ -115,11 +115,12 @@ PUBLIC_API_URL=http://localhost:8080/api/v1
 INTERNAL_API_URL=http://localhost:8080/api/v1
 PUBLIC_S3_URL=http://localhost:9000
 PUBLIC_USE_MOCK=true
-PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission,catalog-proposals,seller-products,catalog-products,product-moderation,notifications,platform-notifications,chat,vouchers,admin-vouchers,seller-vouchers,cart,checkout,checkout-vouchers,payment,orders,seller-orders,cod-remittances,flash-sales,seller-flash-sales,admin-flash-sales,refunds,seller-refunds,admin-disputes,reviews,seller-reviews,review-moderation,sentiment,vacation,seller-dashboard,seller-analytics,admin-dashboard,ledger
+PUBLIC_REAL_API=...   # chép nguyên dòng này từ web/.env.example
 ```
 
 **Mock hay dữ liệu thật?** Một chức năng gọi backend khi tên cờ của nó có trong `PUBLIC_REAL_API`; không có thì dùng dữ liệu giả.
-Chức năng **chưa có backend** (ví shop & rút tiền C9, email giao dịch C11, tìm trong Seller Center…) luôn chạy mock.
+Thiếu cờ thì màn hình vẫn chạy nhưng là **dữ liệu giả**: chạy `npm run check:flags` trong `web/` để biết `web/.env` thiếu cờ nào.
+Chức năng **chưa có backend** (danh sách `PENDING` trong `scripts/check-api-flags.mjs`) luôn chạy mock.
 `PUBLIC_USE_MOCK=false` = mọi thứ gọi backend (màn chưa có API sẽ lỗi 404). Không cần xóa code mock.
 
 | Cờ | Chức năng | Backend |
