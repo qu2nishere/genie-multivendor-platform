@@ -1,0 +1,138 @@
+# PROGRESS BACKEND VÀ DỮ LIỆU
+
+| | |
+|---|---|
+| **Plan** | [plan_backend.md](./plan_backend.md) |
+| **Cập nhật gần nhất** | 2026-12-23: lập plan, chốt quyết định, chưa sửa code |
+| **Trạng thái** | 0 / 54 task |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
+
+## Tổng quan
+
+| Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
+|---|---:|---:|---|---|---|
+| N00 Sửa tài liệu cho các quyết định | 4 | 0 | | `docs/full-scan-decisions` | Chưa làm |
+| N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 0 | | `bugfix/ssr-client-address` | Chưa làm |
+| N02 Đổi email đăng nhập | 7 | 0 | | `feature/email-change` | Chưa làm |
+| N03 Chỉ mục khóa ngoại | 5 | 0 | | `feature/foreign-key-indexes` | Chưa làm |
+| N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
+| N05 Cài các cổng còn trống | 6 | 0 | | `feature/account-and-user-counters` | Chưa làm |
+| N06 Đánh giá đơn COD đã nhận | 4 | 0 | | `feature/cod-review-after-receipt` | Chưa làm |
+| N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 0 | | `bugfix/search-escape-and-labels` | Chưa làm |
+| N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
+| N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
+| N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
+| **Tổng** | **54** | **0** | | | |
+
+## Quyết định
+
+| # | Câu hỏi | Kết quả chốt | Ngày |
+|---|---|---|---|
+| QN1 | Sửa hạn mức cách nào? | Theo đề xuất: Gửi địa chỉ khách và giảm số lượt gọi, giữ 60/phút | 2026-12-23 |
+| QN2 | Đổi email xong có đăng xuất thiết bị khác? | Theo đề xuất: Có, giữ phiên đang dùng | 2026-12-23 |
+| QN3 | Thêm hết 55 chỉ mục? | Theo đề xuất: Chỉ cột có truy vấn hoặc bước xóa dùng tới, khoảng 38 cột | 2026-12-23 |
+| QN4 | Tạo chỉ mục có khóa bảng? | Theo đề xuất: Tạo thường trong transaction vì dữ liệu còn nhỏ | 2026-12-23 |
+| QN5 | Tên biến thể lấy từ đâu? | Theo đề xuất: Lưu vào dòng hàng lúc đặt | 2026-12-23 |
+| QN6 | Đơn COD đánh giá khi nào? | Theo đề xuất: Ngay khi khách xác nhận đã nhận | 2026-12-23 |
+| QN7 | "Cảnh báo" đếm gì? | Theo đề xuất: Đánh giá bị ẩn và khiếu nại shop thua | 2026-12-23 |
+| QN8 | Sửa banner đang chạy có bị chặn ngày bắt đầu đã qua? | Theo đề xuất: Chỉ chặn khi tạo mới hoặc khi đổi chính ngày đó; ngày kết thúc phải ở tương lai | 2026-12-23 |
+
+## Công việc
+
+### N00. Sửa tài liệu cho các quyết định
+
+- [ ] N00.01 API_SPEC: 0.11 ghi hạn mức tính theo địa chỉ khách, kể cả khi web gọi thay; 3.2 thêm việc thu hồi phiên; `GNE-SOC-4092` theo mục 3.6; 10.3 thêm `from`, `to`, `sku`; 11.13 định nghĩa hai cột đếm; 11.16 luật ngày của banner.
+- [ ] N00.02 ENTITY: cột `variant_name_snapshot`, danh sách chỉ mục V47, câu "sau khi đơn `COMPLETED`" ở phần đánh giá.
+- [ ] N00.03 Usecase: UC-AUTH-08, UC-SOC-03, UC-ADM-03, UC-ADM-12, UC-LOG-01.
+- [ ] N00.04 LLD và Document_Vi: dòng `GNE-SOC-4092`, luồng đổi email.
+
+### N01. Hạn mức theo từng khách, trang lỗi đúng nghĩa
+
+- [ ] N01.01 Test đỏ: hai khách khác địa chỉ, một người dùng hết 60 lượt thì người kia vẫn xem được.
+- [ ] N01.02 `middleware.ts` giữ `{ locale, forwardedFor }`; test hai request song song không lẫn nhau.
+- [ ] N01.03 `server-http.ts` gắn `X-Forwarded-For`. Trình duyệt không bao giờ gửi header này.
+- [ ] N01.04 Test backend: chuỗi nhiều địa chỉ, khách tự khai địa chỉ giả, người gọi ngoài mạng tin cậy.
+- [ ] N01.05 Gộp danh sách và bộ lọc vào một lượt gọi; đo lại số lượt gọi của 6 trang ở mục 2.1.
+- [ ] N01.06 Hàm dùng chung phân loại lỗi, áp dụng cho mọi trang SSR có gọi API; thêm `500.astro` và trang 503.
+- [ ] N01.07 Chạy lại phép đo: 30 lần mở `/c/dien-tu`; tắt backend rồi mở 6 trang.
+
+### N02. Đổi email đăng nhập
+
+- [ ] N02.01 IT đỏ: thành công, 3 lỗi của bước gửi, sai mã, hết hạn, mã của người khác, hai người tranh một email.
+- [ ] N02.02 `EmailChangeService` ở `auth/profile/application`, theo mục 3.2.
+- [ ] N02.03 Controller hai endpoint; giới hạn gửi mã dùng luật OTP có sẵn.
+- [ ] N02.04 Báo về email cũ bằng mẫu `email-changed`, có hướng dẫn khi không phải mình đổi; đủ vi, en.
+- [ ] N02.05 Rà nơi giữ bản sao email: shop, thư chờ gửi, JWT, nhật ký. Ghi kết quả vào progress.
+- [ ] N02.06 Web: thay `USE_MOCK` bằng cờ `profile` có sẵn, thêm 4 mã lỗi còn thiếu và câu chữ vi, en.
+- [ ] N02.07 Thêm file `docs/api-tests/auth-email-change.http`.
+
+### N03. Chỉ mục khóa ngoại
+
+- [ ] N03.01 Đo `EXPLAIN (ANALYZE)` trước khi sửa trên CSDL tạm có ít nhất 100.000 dòng hàng: chi tiết đơn, danh sách đơn shop, ảnh sản phẩm, sổ cái theo đơn, lịch sử Điểm.
+- [ ] N03.02 Viết `V47__foreign_key_indexes.sql`.
+- [ ] N03.03 IT: khóa ngoại nào không có chỉ mục và không nằm trong danh sách bỏ qua có lý do thì báo đỏ.
+- [ ] N03.04 Đo lại, ghi số trước và sau vào progress; so thời gian tạo đơn để chắc việc ghi không chậm đi.
+- [ ] N03.05 Đối chiếu ENTITY 13.1 với danh sách cuối.
+
+### N04. Tên biến thể cho shop
+
+- [ ] N04.01 Test đỏ: đơn có biến thể "Đen / 42", API của shop phải trả tên này.
+- [ ] N04.02 `V48__order_item_variant_name.sql`: thêm cột, điền đơn cũ.
+- [ ] N04.03 Ghi lúc đặt ở `CheckoutService`; đọc ở 4 chỗ của mục 2.3, trang đơn của khách và email.
+- [ ] N04.04 Phiếu gửi hàng và màn trả hàng hiện tên biến thể, SKU ở dòng phụ.
+- [ ] N04.05 Test: shop đổi tên biến thể thì đơn đã đặt giữ tên cũ.
+
+### N05. Cài các cổng còn trống
+
+- [ ] N05.01 `UserOrderStats` ở `order`.
+- [ ] N05.02 `UserWarningStats` theo mục 2.4; đổi nơi nhận sang danh sách để cộng hai nguồn.
+- [ ] N05.03 `BannerCategoryLookup` trong `admin`; danh mục không tồn tại trả `422`.
+- [ ] N05.04 Bốn cài đặt `AccountCounterContributor`.
+- [ ] N05.05 Test đếm số câu SQL: trang 20 người dùng không được chạy 20 câu.
+- [ ] N05.06 Chạy `ModuleBoundaryTest`; so số ở `GET /me` với số trên từng màn hình.
+
+### N06. Đánh giá đơn COD đã nhận
+
+- [ ] N06.01 Test cho bốn dòng của bảng 3.6.
+- [ ] N06.02 `ReviewEligibilityImpl` và `OrderActions` dùng chung một điều kiện, để nút hiện ra thì bấm được.
+- [ ] N06.03 Test tiền: đánh giá rồi đối soát COD, và đánh giá rồi trả hàng. Ký quỹ, sổ cái, Điểm phải như cũ.
+- [ ] N06.04 Web: nút đánh giá ở danh sách đơn, chi tiết đơn và câu chữ `GNE-SOC-4092`.
+
+### N07. Tìm kiếm, tên thuộc tính, ngày banner
+
+- [ ] N07.01 Sửa hai câu tìm ở mục 2.5 theo cách `position(… IN …)`; test với `%`, `_`, `\`.
+- [ ] N07.02 Tìm bằng số thì chỉ khớp mã sản phẩm; chạy `ProductScreeningIT` 20 lần liên tiếp.
+- [ ] N07.03 Tên thuộc tính tra ở ngành của sản phẩm trước, rồi lên các ngành cha; nhiều nơi cùng khai thì lấy ngành gần nhất.
+- [ ] N07.04 Khóa không tìm được tên: giữ nguyên chữ shop nhập. Xóa cache trang sản phẩm khi thuộc tính của ngành cha đổi.
+- [ ] N07.05 Luật ngày của banner theo QN8, trả `422` với lý do `IN_PAST`.
+
+### N08. Lọc đơn theo ngày, email mất kiện
+
+- [ ] N08.01 `GET /seller/orders` nhận `from`, `to` theo ngày Việt Nam; số trên các tab tính cùng khoảng ngày.
+- [ ] N08.02 `to` trước `from` trả `422`; test đơn lúc 23:59 và 00:00.
+- [ ] N08.03 Mẫu thư `lost-parcel-shop`, vi và en, gửi qua `TransactionalMailer` khi kiện được xác nhận thất lạc; nêu mã đơn và số tiền shop vẫn nhận.
+- [ ] N08.04 Test chống gửi trùng; tick L04.07 ở progress sổ cái.
+
+### N09. Dọn code trống
+
+- [ ] N09.01 Tra lại từng lớp có ai dùng không: `OpenApiConfig`, `Haversine`, `Money`, `CheckoutFacade`, `OrderResponse`, `OrderFacade`, `OrderService`.
+- [ ] N09.02 Xóa lớp chắc chắn không ai dùng. Lớp được tài liệu nhắc tới thì sửa tài liệu cùng PR.
+- [ ] N09.03 `VnPayIpnIdempotencyIT` đang rỗng: nếu ca này đã có ở test khác thì xóa, chưa có thì viết.
+
+### N10. Nghiệm thu
+
+- [ ] N10.01 `./mvnw clean verify`, chia nhóm chạy song song; `npm run verify`.
+- [ ] N10.02 Chạy V47, V48 trên bản sao CSDL có dữ liệu mẫu.
+- [ ] N10.03 Đi trọn một đơn COD và một đơn VietQR trên CSDL tạm, rồi chạy `ledger-reconciliation.sql`: phải 0 dòng lệch.
+- [ ] N10.04 Viết `docs/kiem-thu/kich-ban-quet-toan-dien.md`, phần backend.
+
+## Ghi chú
+
+- Chưa có.
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |

@@ -1,0 +1,126 @@
+# PROGRESS GIAO DIỆN
+
+| | |
+|---|---|
+| **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
+| **Cập nhật gần nhất** | 2026-12-23: lập plan, chốt quyết định, chưa sửa code |
+| **Trạng thái** | 0 / 52 task |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
+
+## Tổng quan
+
+| Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
+|---|---:|---:|---|---|---|
+| U00 Hiện trạng và ADR | 3 | 0 | | `docs/floating-layer-adr` | Chưa làm |
+| U01 Danh sách thả xuống | 7 | 0 | | `bugfix/floating-select` | Chưa làm |
+| U02 Hộp thoại không làm mất dữ liệu | 6 | 0 | | `bugfix/modal-unsaved-changes` | Chưa làm |
+| U03 Ô ngày dùng chung | 5 | 0 | | `feature/date-fields` | Chưa làm |
+| U04 Phân trang | 8 | 0 | | `feature/admin-list-paging` | Chưa làm |
+| U05 Bộ lọc | 6 | 0 | | `feature/missing-filters` | Chưa làm |
+| U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
+| U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
+| U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
+| **Tổng** | **52** | **0** | | | |
+
+## Quyết định
+
+| # | Câu hỏi | Kết quả chốt | Ngày |
+|---|---|---|---|
+| QU1 | Tự viết phần định vị hay thêm thư viện? | Theo đề xuất: Tự viết hook nhỏ, có test | 2026-12-23 |
+| QU2 | Lịch chọn ngày tự vẽ? | Theo đề xuất: Dùng ô của trình duyệt trong khung chung | 2026-12-23 |
+| QU3 | Bốn ô `<select>` của trình duyệt | Theo đề xuất: Ba ô ngôn ngữ giữ nguyên, thêm kiểu dáng chung; ô ở Tổng quan đổi sang `Select` | 2026-12-23 |
+| QU4 | Form đã sửa mà bấm Esc | Theo đề xuất: Hỏi lại | 2026-12-23 |
+| QU5 | Phân trang kiểu nào? | Theo đề xuất: Số trang cho bảng quản trị, "Xem thêm" cho khách | 2026-12-23 |
+| QU6 | Bảng rộng ở điện thoại | Theo đề xuất: Chuyển thành thẻ cho banner; bảng khác cuộn ngang, không ghim cột nút dưới 640 px | 2026-12-23 |
+
+## Công việc
+
+### U00. Hiện trạng và ADR
+
+- [ ] U00.01 Chụp ảnh các lỗi ở mục 1 tại 360, 768 và 1280 px để so sau khi sửa.
+- [ ] U00.02 Lập danh sách mọi chỗ dùng `Select`, `Popover`, `Modal`, ô ngày, kèm cột đã kiểm.
+- [ ] U00.03 Viết ADR 0012: lớp nổi vẽ vào `<body>`, thứ tự lớp, vì sao không thêm thư viện.
+
+### U01. Danh sách thả xuống
+
+- [ ] U01.01 Hàm thuần tính vị trí và test: đủ chỗ, sát đáy, sát phải, cả hai phía đều chật.
+- [ ] U01.02 Hook `useFloating` và biến `--z-popover`.
+- [ ] U01.03 `Select` dùng hook; giữ nguyên thuộc tính để 33 file đang dùng không phải sửa.
+- [ ] U01.04 Bàn phím và trình đọc màn hình: `aria-controls`, mục đang chọn được cuộn tới, đóng thì trả con trỏ về nút.
+- [ ] U01.05 `Popover` và 5 nơi dùng: chọn địa giới, sản phẩm của shop, đầu trang, chọn theme.
+- [ ] U01.06 Bốn ô `<select>` theo QU3.
+- [ ] U01.07 Kiểm từng dòng trong danh sách U00.02 ở 360 và 1280 px.
+
+### U02. Hộp thoại không làm mất dữ liệu
+
+- [ ] U02.01 Test cho từng dòng ở bảng 3.2, chạy đỏ trước.
+- [ ] U02.02 Danh sách hộp thoại đang mở; chỉ hộp trên cùng nhận Esc và không nhận khi lớp nổi đã xử lý.
+- [ ] U02.03 Thuộc tính `dirty`, `busy` và câu hỏi lại, đủ vi, en.
+- [ ] U02.04 Gắn `dirty`, `busy` cho mọi hộp thoại có form trong khoảng 50 file.
+- [ ] U02.05 Bỏ `dismissible={!isDirty}`; `dismissible={false}` chỉ còn dùng cho bước không được thoát.
+- [ ] U02.06 Soát tay banner, danh mục, nhân viên, tất toán, voucher, Flash Sale.
+
+### U03. Ô ngày dùng chung
+
+- [ ] U03.01 Ba component ở mục 3.3, thêm vào trang `/dev/ui`.
+- [ ] U03.02 Hàm thuần đổi ngày theo giờ Việt Nam; test lúc 23:59 và máy đặt múi giờ khác.
+- [ ] U03.03 Thay ở 8 màn: hồ sơ, banner, Flash Sale, thông báo sàn, nhật ký, thống kê, voucher, cài đặt shop.
+- [ ] U03.04 Schema `zod` kiểm cùng ràng buộc; câu lỗi vi, en.
+- [ ] U03.05 Lỗi `IN_PAST` từ backend hiện ngay dưới ô ngày.
+
+### U04. Phân trang
+
+- [ ] U04.01 Hook `usePagedQuery`: đọc và ghi trang, bộ lọc trên URL. Có test.
+- [ ] U04.02 Nhóm tiền: rút tiền, COD, ngân hàng, tất toán.
+- [ ] U04.03 Nhóm khiếu nại: khiếu nại, đòi hãng, lệnh hoàn, báo cáo đánh giá.
+- [ ] U04.04 Nhóm hệ thống: nhân viên, người dùng, voucher sàn, banner.
+- [ ] U04.05 Nhóm shop: trả hàng, voucher, đánh giá.
+- [ ] U04.06 Nhóm khách: voucher, Điểm, yêu thích, theo dõi có nút "Xem thêm".
+- [ ] U04.07 Dữ liệu giả cũng phân trang để test chạy giống thật.
+- [ ] U04.08 Thử với hơn 120 dòng: mở được dòng cuối, số trên tab đúng.
+
+### U05. Bộ lọc
+
+- [ ] U05.01 Tách bộ chọn khoảng ngày của màn Nhật ký ra dùng chung.
+- [ ] U05.02 Sổ cái: từ ngày, đến ngày, áp dụng cho cả file xuất.
+- [ ] U05.03 Sổ cái: nút "Chạy đối soát" gọi `POST /admin/ledger-reconciliation`, hiện kết quả.
+- [ ] U05.04 Đòi hãng và tất toán theo bảng 3.4.
+- [ ] U05.05 Đơn hàng của shop theo ngày.
+- [ ] U05.06 Nút xóa bộ lọc; câu báo riêng khi lọc không ra kết quả.
+
+### U06. Bố cục
+
+- [ ] U06.01 Thẻ sản phẩm: đưa nhãn shop vào luồng bình thường, không đè chữ; chiều cao các thẻ đều nhau.
+- [ ] U06.02 Banner: thẻ ở khổ hẹp, đủ cột thời gian ở 1280 px.
+- [ ] U06.03 Flash Sale và nút loại voucher.
+- [ ] U06.04 Sổ địa chỉ và các khối tài khoản cùng kiểu đầu mục.
+- [ ] U06.05 Seller trên điện thoại: đầu trang một dòng, menu mở bằng nút, phần đầu không quá 120 px.
+- [ ] U06.06 Nút tải ảnh ở thông báo sàn; gỡ các tên lớp CSS không có định nghĩa.
+- [ ] U06.07 Kiểm 9 theme cho các phần của storefront.
+
+### U07. Bảng trống, chữ và số
+
+- [ ] U07.01 Câu báo trống cho rút tiền, đối soát COD, hai khối xếp hạng ở Tổng quan; phân biệt "chưa có" với "lọc không ra".
+- [ ] U07.02 Các dòng ở bảng 3.5, vi và en.
+- [ ] U07.03 Test: mọi vai trò trong nhật ký đều có nhãn.
+- [ ] U07.04 Liên kết ảnh ở trang yêu thích có tên cho trình đọc màn hình.
+- [ ] U07.05 Tìm số liệu ghi cứng khác trong `vi.json`, `en.json` và đối chiếu với policy.
+
+### U08. Test chống lỗi quay lại, nghiệm thu
+
+- [ ] U08.01 Playwright: mở từng danh sách trong hộp thoại, kiểm mục cuối nhìn thấy và bấm được.
+- [ ] U08.02 Playwright: gõ dở, bấm Esc, dữ liệu còn nguyên.
+- [ ] U08.03 Playwright: khoảng 70 trang ở 360 và 1280 px không tràn ngang, không lỗi JavaScript.
+- [ ] U08.04 Luật ESLint cấm thêm `<select>` và ô ngày thô ngoài `shared/ui`; ba ô ngôn ngữ ghi ngoại lệ.
+- [ ] U08.05 `npm run verify`; phần giao diện của `kich-ban-quet-toan-dien.md`.
+
+## Ghi chú
+
+- Chưa có.
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
