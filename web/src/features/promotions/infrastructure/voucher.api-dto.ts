@@ -46,4 +46,5 @@ export interface ApplicableVouchersRequestDto {
     shop_vouchers: { shop_id: number; voucher_id: number }[];
   } | null;
   code: string | null;
+  carriers?: { shop_id: number; carrier: string }[];
 }

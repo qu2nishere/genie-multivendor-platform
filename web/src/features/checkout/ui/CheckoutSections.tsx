@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/cn';
 import { formatMmSs, formatNumber, formatVND } from '@/shared/lib/format';
 import { Badge, Button, Icon, Radio, Skeleton, Switch } from '@/shared/ui';
 import { isEscrowed, placeLabelKey, secondsLeft } from '../domain/checkout.rules';
+import type { DiscountWarning } from '../domain/discount.types';
 import { HOLD_MINUTES, PAYMENT_METHODS, type PaymentMethod } from '../domain/checkout.types';
 
 export const cardClass = 'bg-surface-card rounded-lg px-[18px] py-4 mb-3.5 shadow-sm';
@@ -57,11 +58,14 @@ export function AddressCard({
 export function PlatformVoucherCard({
   price,
   extraSaving,
+  warnings,
   onOpen,
   onBest,
 }: {
   price: PriceBreakdown;
   extraSaving: number;
+  /** Mã khách chọn mà không áp được (API 6.8 `warnings`). */
+  warnings: DiscountWarning[];
   onOpen: () => void;
   onBest: () => void;
 }) {
@@ -113,6 +117,27 @@ export function PlatformVoucherCard({
         </span>
         <Icon name="chevron-right" size={20} className="text-muted" />
       </button>
+      {(warnings.length > 0 || price.capped) && (
+        <ul className="list-none m-0 mt-2.5 p-0 flex flex-col gap-1.5" role="status">
+          {warnings.map((w) => (
+            <li key={w.voucherId} className="flex items-start gap-1.5 text-xs text-body">
+              <Icon name="circle-alert" size={14} className="mt-px flex-none text-amber-600" />
+              <span>
+                {w.code && <b className="font-mono">{w.code}: </b>}
+                {locale === 'vi' && w.message
+                  ? w.message
+                  : t(`checkout.voucher.reason.${w.reason}`)}
+              </span>
+            </li>
+          ))}
+          {price.capped && (
+            <li className="flex items-start gap-1.5 text-xs text-body">
+              <Icon name="circle-alert" size={14} className="mt-px flex-none text-muted" />
+              <span>{t('checkout.voucher.capped')}</span>
+            </li>
+          )}
+        </ul>
+      )}
       <div className="flex items-center gap-2 mt-2.5 text-xs text-muted flex-wrap">
         {extraSaving > 0 ? (
           <>

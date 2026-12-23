@@ -24,7 +24,12 @@ final class StackingFixtures {
     }
 
     static ShopIn shop(long vendor, long fee) {
-        return new ShopIn(vendor, vendor * 100, fee);
+        return new ShopIn(vendor, vendor * 100, fee, false);
+    }
+
+    /** Shop đã tự miễn trọn phí ship (Freeship Threshold / Seller-paid). */
+    static ShopIn freeShop(long vendor) {
+        return new ShopIn(vendor, vendor * 100, 0, true);
     }
 
     static Candidate shopFixed(long id, long vendor, long value, long minOrder) {

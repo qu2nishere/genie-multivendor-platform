@@ -290,6 +290,7 @@ function CheckoutScreen() {
               <PlatformVoucherCard
                 price={price}
                 extraSaving={saving}
+                warnings={pricing.warnings}
                 onOpen={() => setPicker({ mode: 'platform' })}
                 onBest={() =>
                   pricing.setSelection(

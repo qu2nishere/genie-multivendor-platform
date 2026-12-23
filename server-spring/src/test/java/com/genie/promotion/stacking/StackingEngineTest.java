@@ -3,6 +3,7 @@ package com.genie.promotion.stacking;
 import static com.genie.promotion.stacking.StackingFixtures.A;
 import static com.genie.promotion.stacking.StackingFixtures.B;
 import static com.genie.promotion.stacking.StackingFixtures.blocked;
+import static com.genie.promotion.stacking.StackingFixtures.freeShop;
 import static com.genie.promotion.stacking.StackingFixtures.freeship;
 import static com.genie.promotion.stacking.StackingFixtures.line;
 import static com.genie.promotion.stacking.StackingFixtures.platformFixed;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.Test;
 class StackingEngineTest {
 
     private static Input input(List<Line> lines, List<ShopIn> shops, List<Candidate> cands, int coins, boolean use) {
-        return new Input(lines, shops, cands, coins, use);
+        return new Input(lines, shops, cands, coins, use, 1_000);
     }
 
     private static Choice shopOnly(long vendor, long voucher) {
@@ -187,13 +188,220 @@ class StackingEngineTest {
 
     @Test
     void coinsCappedAtHalfOfMerchandiseAfterVouchers() {
-        List<Line> lines = List.of(line(1, A, 101, 1_000L));
-        Result r = StackingEngine.evaluate(input(lines, SA, List.of(), 900, true), Choice.NONE);
-        assertThat(r.coinMax()).isEqualTo(500);
-        assertThat(r.coinApplied()).isEqualTo(500);
-        Result off = StackingEngine.evaluate(input(lines, SA, List.of(), 900, false), Choice.NONE);
+        List<Line> lines = List.of(line(1, A, 101, 10_000L));
+        Result r = StackingEngine.evaluate(input(lines, SA, List.of(), 9_000, true), Choice.NONE);
+        assertThat(r.coinMax()).isEqualTo(5_000);
+        assertThat(r.coinApplied()).isEqualTo(5_000);
+        Result off = StackingEngine.evaluate(input(lines, SA, List.of(), 9_000, false), Choice.NONE);
         assertThat(off.coinApplied()).isZero();
-        assertThat(off.coinMax()).isEqualTo(500);
+        assertThat(off.coinMax()).isEqualTo(5_000);
+    }
+
+    // ===== Price Floor (policy 4.5) =====
+
+    @Test
+    void priceFloorLimitsCoinsFirst() {
+        Result cheap = StackingEngine.evaluate(input(List.of(line(1, A, 101, 1_000L)), SA, List.of(), 900, true),
+                Choice.NONE);
+        assertThat(cheap.coinMax()).isZero();
+        Result some = StackingEngine.evaluate(input(List.of(line(1, A, 101, 1_800L)), SA, List.of(), 900, true),
+                Choice.NONE);
+        assertThat(some.coinApplied()).isEqualTo(800);
+        Result below = StackingEngine.evaluate(input(List.of(line(1, A, 101, 600L)), SA, List.of(), 900, true),
+                Choice.NONE);
+        assertThat(below.coinMax()).isZero();   // hàng rẻ hơn 1.000₫ → giữ nguyên tiền hàng
+    }
+
+    @Test
+    void priceFloorCutsPlatformBeforeShop() {
+        // 4.000₫: shop 2.000 + sàn muốn 2.000 (trần 85% = 3.400 → còn 1.400) → còn 600 < 1.000 → sàn chỉ còn 1.000
+        List<Line> lines = List.of(line(1, A, 101, 4_000L));
+        List<Candidate> c = List.of(shopFixed(1, A, 2_000, 0), platformFixed(2, 2_000, 0));
+        Result r = StackingEngine.evaluate(input(lines, SA, c, 5_000, true), new Choice(Map.of(A, 1L), 2L, null));
+        assertThat(lineShop(r, 1)).isEqualTo(2_000);
+        assertThat(linePlatform(r, 1)).isEqualTo(1_000);
+        assertThat(r.coinApplied()).isZero();
+        assertThat(r.capped()).isTrue();
+    }
+
+    @Test
+    void priceFloorCutsShopVoucherAcrossShopsWhenNothingElseIsLeft() {
+        List<Line> lines = List.of(line(1, A, 101, 2_000L), line(2, B, 201, 1_000L));
+        List<ShopIn> shops = List.of(shop(A, 15_000), shop(B, 15_000));
+        List<Candidate> c = List.of(shopFixed(1, A, 1_700, 0), shopFixed(2, B, 850, 0));
+        Result r = StackingEngine.evaluate(input(lines, shops, c, 0, false),
+                new Choice(Map.of(A, 1L, B, 2L), null, null));
+        assertThat(shopOf(r, A).shop()).isEqualTo(1_150);   // mã giảm nhiều nhất bị cắt trước
+        assertThat(shopOf(r, B).shop()).isEqualTo(850);     // tổng 2.000 = 3.000 − 1.000
+        assertThat(shopOf(r, A).shopVoucher().discount()).isEqualTo(shopOf(r, A).shop());
+    }
+
+    @Test
+    void shopVoucherAloneIsCappedAt85Percent() {
+        List<Line> lines = List.of(line(1, A, 101, 20_000L));
+        Result r = StackingEngine.evaluate(input(lines, SA, List.of(shopFixed(1, A, 18_000, 0)), 0, false),
+                shopOnly(A, 1));
+        assertThat(lineShop(r, 1)).isEqualTo(17_000);
+        assertThat(r.capped()).isTrue();
+    }
+
+    // ===== Freeship Voucher gặp shop tự miễn ship (policy 5.3 bước 3) =====
+
+    @Test
+    void selfFreeShopIsExcludedFromFreeshipMinimumAndShare() {
+        List<Line> lines = List.of(line(1, A, 101, 400_000L), line(2, B, 201, 150_000L));
+        List<ShopIn> shops = List.of(freeShop(A), shop(B, 30_000));
+        Result min = StackingEngine.evaluate(input(lines, shops, List.of(freeship(7, 30_000L, 200_000)), 0, false),
+                new Choice(Map.of(), null, 7L));
+        assertThat(min.dropped()).singleElement().satisfies(d -> {
+            assertThat(d.reason()).isEqualTo(IneligibleReason.MIN_ORDER_NOT_MET);
+            assertThat(d.missing()).isEqualTo(50_000);   // chỉ tính 150k của shop B
+        });
+        Result ok = StackingEngine.evaluate(input(lines, shops, List.of(freeship(7, 30_000L, 150_000)), 0, false),
+                new Choice(Map.of(), null, 7L));
+        assertThat(shopOf(ok, B).freeship()).isEqualTo(30_000);
+        assertThat(shopOf(ok, A).freeship()).isZero();
+    }
+
+    @Test
+    void freeshipIsDroppedWithoutLosingAUseWhenEveryShopIsSelfFree() {
+        Result r = StackingEngine.evaluate(input(A2, List.of(freeShop(A)), List.of(freeship(7, 30_000L, 0)), 0, false),
+                new Choice(Map.of(), null, 7L));
+        assertThat(r.freeship()).isNull();
+        assertThat(r.dropped()).singleElement().extracting(d -> d.reason())
+                .isEqualTo(IneligibleReason.SHOP_ALREADY_FREESHIP);
+    }
+
+    // ===== Bài mẫu trong policy phần C =====
+
+    private static final long DIEN_TU = 1, DIEN_THOAI = 2, VI_TINH = 3, ME_BE = 4, THOI_TRANG = 5, NAM = 6, NU = 7;
+
+    /** D3: shop miễn ship từ 300k; điện thoại 200k + bóp 50k; dùng thêm voucher shop 10k thì rớt freeship. */
+    @Test
+    void policyD3BestComboKeepsTheFreeshipVoucher() {
+        List<Line> lines = List.of(line(1, A, 101, 200_000L, DIEN_THOAI, DIEN_TU), line(2, A, 102, 50_000L, THOI_TRANG));
+        Candidate shopV = scoped(shopFixed(1, A, 10_000, 0), VoucherScope.PRODUCT, Set.of(), Set.of(101L), Set.of(), Set.of());
+        Candidate ship = scoped(freeship(7, 30_000L, 200_000), VoucherScope.CATEGORY, Set.of(DIEN_TU), Set.of(), Set.of(),
+                Set.of());
+        Input in = input(lines, List.of(shop(A, 30_000)), List.of(shopV, ship), 0, false);
+        Result withShop = StackingEngine.evaluate(in, new Choice(Map.of(A, 1L), null, 7L));
+        assertThat(withShop.voucherTotal()).isEqualTo(10_000);   // khách trả 270k
+        Choice best = StackingEngine.best(in);
+        assertThat(best.shopVouchers()).isEmpty();
+        assertThat(best.freeshipVoucherId()).isEqualTo(7L);
+        assertThat(StackingEngine.evaluate(in, best).voucherTotal()).isEqualTo(30_000);   // khách trả 250k
+    }
+
+    /** D4: 80% chưa chạm trần; 6.000₫ dùng 3.000 Điểm. */
+    @Test
+    void policyD4SmallOrders() {
+        Result a = StackingEngine.evaluate(input(List.of(line(1, A, 101, 20_000L)), SA,
+                List.of(shopFixed(1, A, 16_000, 0), freeship(7, 15_000L, 0)), 0, false), new Choice(Map.of(A, 1L), null, 7L));
+        assertThat(20_000 + 15_000 - a.voucherTotal()).isEqualTo(4_000);
+        assertThat(a.capped()).isFalse();
+        Result b = StackingEngine.evaluate(input(List.of(line(1, A, 101, 6_000L)), SA, List.of(freeship(7, 15_000L, 0)),
+                3_000, true), new Choice(Map.of(), null, 7L));
+        assertThat(b.coinApplied()).isEqualTo(3_000);
+    }
+
+    @Test
+    void policyK1HitsThe85PercentCap() {
+        List<Candidate> c = List.of(shopFixed(1, A, 50_000, 0), platformFixed(2, 50_000, 0));
+        Result r = StackingEngine.evaluate(input(List.of(line(1, A, 101, 100_000L)), SA, c, 20_000, true),
+                new Choice(Map.of(A, 1L), 2L, null));
+        assertThat(lineShop(r, 1)).isEqualTo(50_000);
+        assertThat(linePlatform(r, 1)).isEqualTo(35_000);
+        assertThat(r.coinApplied()).isEqualTo(7_500);
+    }
+
+    @Test
+    void policyK2OddAmount() {
+        Result r = StackingEngine.evaluate(input(List.of(line(1, A, 101, 99_999L)), SA,
+                List.of(shopFixed(1, A, 10_000, 0)), 5_000, true), shopOnly(A, 1));
+        assertThat(99_999 - r.voucherTotal() - r.coinApplied() + 30_000).isEqualTo(114_999);
+    }
+
+    /** K3: ba shop, chia đúng từng dòng, bộ tự chọn trùng lời giải. */
+    @Test
+    void policyK3ThreeShops() {
+        long c3 = 3;
+        List<Line> lines = List.of(line(1, A, 101, 300_000L, DIEN_THOAI, DIEN_TU), line(2, A, 102, 200_000L, VI_TINH, DIEN_TU),
+                line(3, A, 103, 1_000_000L, ME_BE), line(4, B, 201, 250_000L, NAM, THOI_TRANG),
+                line(5, B, 202, 150_000L, NU, THOI_TRANG), line(6, c3, 301, 500_000L, DIEN_THOAI, DIEN_TU));
+        List<ShopIn> shops = List.of(shop(A, 30_000), freeShop(B), shop(c3, 15_000));
+        List<Candidate> c = List.of(
+                scoped(shopFixed(1, A, 20_000, 0), VoucherScope.CATEGORY, Set.of(ME_BE), Set.of(), Set.of(), Set.of()),
+                scoped(shopFixed(2, B, 20_000, 0), VoucherScope.CATEGORY, Set.of(THOI_TRANG), Set.of(), Set.of(NU), Set.of()),
+                scoped(shopPercent(3, B, 10, 30_000L, 0), VoucherScope.CATEGORY, Set.of(NAM), Set.of(), Set.of(), Set.of()),
+                scoped(platformPercent(4, 10, 100_000L, 800_000), VoucherScope.CATEGORY, Set.of(DIEN_TU), Set.of(),
+                        Set.of(VI_TINH), Set.of()),
+                scoped(platformFixed(5, 50_000, 1_000_000), VoucherScope.CATEGORY, Set.of(ME_BE), Set.of(), Set.of(), Set.of()),
+                freeship(6, 40_000L, 500_000));
+        Input in = input(lines, shops, c, 60_000, true);
+        Choice best = StackingEngine.best(in);
+        assertThat(best).isEqualTo(new Choice(Map.of(A, 1L, B, 3L), 4L, 6L));
+        Result r = StackingEngine.evaluate(in, best);
+        assertThat(r.lines()).containsExactly(new LineShare(1, 0, 30_000, 7_120), new LineShare(2, 0, 0, 5_274),
+                new LineShare(3, 20_000, 0, 25_848), new LineShare(4, 25_000, 0, 5_934), new LineShare(5, 0, 0, 3_956),
+                new LineShare(6, 0, 50_000, 11_868));
+        assertThat(r.shops()).extracting(ShopShare::freeship).containsExactly(26_667L, 0L, 13_333L);
+        assertThat(2_400_000 + 45_000 - r.voucherTotal() - r.coinApplied()).isEqualTo(2_220_000);
+        Result p2 = StackingEngine.evaluate(in, new Choice(Map.of(A, 1L), 5L, null));
+        assertThat(p2.dropped()).singleElement().extracting(d -> d.missing()).isEqualTo(20_000L);
+    }
+
+    /** Giỏ ngẫu nhiên: chia khớp tổng, không âm, không quá 85%, giữ Price Floor; bộ tự chọn không thua bộ vét cạn. */
+    @Test
+    void randomCartsKeepTheMoneyInvariants() {
+        java.util.Random rnd = new java.util.Random(20261222);
+        for (int n = 0; n < 1_500; n++) {
+            int shopCount = 1 + rnd.nextInt(3);
+            List<Line> lines = new ArrayList<>();
+            List<ShopIn> shops = new ArrayList<>();
+            List<Candidate> c = new ArrayList<>();
+            long id = 1;
+            int scale = rnd.nextBoolean() ? 5_000 : 400_000;
+            for (long v = 1; v <= shopCount; v++) {
+                shops.add(rnd.nextInt(3) == 0 ? freeShop(v) : shop(v, 15_000L * (1 + rnd.nextInt(2))));
+                for (int k = 0; k <= rnd.nextInt(3); k++) {
+                    lines.add(line(v * 10 + k, v, v * 100 + k, 1 + rnd.nextInt(scale), 1L + rnd.nextInt(3)));
+                }
+                for (int k = 0; k < 2; k++) {
+                    c.add(shopFixed(id++, v, 1 + rnd.nextInt(scale), rnd.nextInt(scale)));
+                }
+            }
+            c.add(platformPercent(id++, 1 + rnd.nextInt(100), rnd.nextBoolean() ? null : 50_000L, rnd.nextInt(scale)));
+            c.add(scoped(platformFixed(id++, 1 + rnd.nextInt(scale), rnd.nextInt(scale)), VoucherScope.CATEGORY, Set.of(1L),
+                    Set.of(), Set.of(), Set.of()));
+            c.add(freeship(id++, 1_000L + rnd.nextInt(40_000), rnd.nextInt(scale)));
+            Input in = input(lines, shops, c, rnd.nextInt(scale), true);
+            Result r = StackingEngine.evaluate(in, StackingEngine.best(in));
+
+            long subtotal = 0, left = 0, shopSum = 0, platformSum = 0, coinSum = 0;
+            for (int k = 0; k < lines.size(); k++) {
+                LineShare s = r.lines().get(k);
+                long amount = lines.get(k).amount();
+                assertThat(s.shop()).isNotNegative();
+                assertThat(s.platform()).isNotNegative();
+                assertThat(s.coin()).isNotNegative();
+                assertThat(s.shop() + s.platform()).isLessThanOrEqualTo(amount * 85 / 100);
+                assertThat(s.shop() + s.platform() + s.coin()).isLessThanOrEqualTo(amount);
+                subtotal += amount;
+                left += amount - s.shop() - s.platform() - s.coin();
+                shopSum += s.shop();
+                platformSum += s.platform();
+                coinSum += s.coin();
+            }
+            assertThat(left).isGreaterThanOrEqualTo(Math.min(1_000, subtotal));
+            assertThat(r.shops().stream().mapToLong(ShopShare::shop).sum()).isEqualTo(shopSum);
+            assertThat(r.shops().stream().filter(s -> s.shopVoucher() != null)
+                    .mapToLong(s -> s.shopVoucher().discount()).sum()).isEqualTo(shopSum);
+            assertThat(r.platform() == null ? 0 : r.platform().discount()).isEqualTo(platformSum);
+            assertThat(r.coinApplied()).isEqualTo(coinSum);
+            assertThat(r.shops().stream().mapToLong(ShopShare::freeship).sum())
+                    .isEqualTo(r.freeship() == null ? 0 : r.freeship().discount());
+            assertThat(r.dropped()).isEmpty();
+        }
     }
 
     @Test
@@ -223,7 +431,7 @@ class StackingEngineTest {
         Result r = StackingEngine.evaluate(input(lines, SA, c, 1_000_000, true), new Choice(Map.of(A, 1L), 2L, null));
         LineShare l = r.lines().get(0);
         assertThat(l.shop() + l.platform() + l.coin()).isLessThanOrEqualTo(10_000);
-        assertThat(l.shop()).isEqualTo(10_000);
+        assertThat(l.shop()).isEqualTo(8_500);   // voucher shop một mình cũng không quá 85% (policy 4.5)
     }
 
     @Test

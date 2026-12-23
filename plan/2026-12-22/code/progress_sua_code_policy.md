@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P02 xong: cấm voucher freeship của shop, bỏ đồng tài trợ, bắt buộc trần; migration V38, form và seed |
-| **Trạng thái** | 16 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P03 xong: trần 85% cho mọi voucher, tiền hàng còn ít nhất 1.000đ, freeship bỏ qua shop tự miễn ship, chọn bộ mã tốt nhất tính cả ship; bài D3, D4, K1, K2, K3 khớp |
+| **Trạng thái** | 23 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -14,7 +14,7 @@
 |---|---|---:|---:|---|---|---|
 | P01 Khôi phục shop tự miễn ship | API, UI, test | 8 | 8 | | | ✅ Xong |
 | P02 Luật tạo voucher | DB, API, UI, test | 7 | 7 | | | ✅ Xong |
-| P03 Bộ máy tính giảm giá | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
+| P03 Bộ máy tính giảm giá | API, UI, test | 7 | 7 | | | ✅ Xong |
 | P04 Mức tối thiểu VNPay | API, UI, test | 7 | 0 | | | Chưa bắt đầu |
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 0 | | | Chưa bắt đầu |
 | P06 Ghi sổ phí ship | API, test | 7 | 0 | | | Chưa bắt đầu |
@@ -22,7 +22,7 @@
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
 | P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **16** | | | |
+| **Tổng** | | **69** | **23** | | | |
 
 ## Quyết định
 
@@ -66,13 +66,13 @@
 
 ## P03. Bộ máy tính giảm giá
 
-- [ ] P03.01 Trần 85% cho cả Shop Voucher
-- [ ] P03.02 Price Floor 1.000đ
-- [ ] P03.03 Min Order Value bỏ qua shop đã miễn ship
-- [ ] P03.04 `best()` tính gộp cả ship
-- [ ] P03.05 Danh sách gợi ý khớp kết quả tính
-- [ ] P03.06 Web: pricing, mock, picker
-- [ ] P03.07 Test
+- [x] P03.01 Trần 85% cho cả Shop Voucher
+- [x] P03.02 Price Floor 1.000đ
+- [x] P03.03 Min Order Value bỏ qua shop đã miễn ship
+- [x] P03.04 `best()` tính gộp cả ship
+- [x] P03.05 Danh sách gợi ý khớp kết quả tính
+- [x] P03.06 Web: pricing, mock, picker
+- [x] P03.07 Test
 
 ## P04. Mức tối thiểu VNPay
 
@@ -181,3 +181,4 @@
 | 2026-12-22 | Khảo sát code, rà PR #154, lập plan và progress | PR `docs/policy-terms-and-alignment-plan` |
 | 2026-12-22 | P01 xong: khôi phục shop tự miễn ship, nhãn Freeship ba nguồn, giao diện shop và thanh toán | nhánh `bugfix/restore-shop-funded-shipping` |
 | 2026-12-22 | P02 xong: cấm voucher freeship của shop, bỏ đồng tài trợ, bắt buộc trần; migration V38, form và seed | `1c949ee0` đến `3d37fdd4`, nhánh `feature/voucher-funding-rules` |
+| 2026-12-22 | P03 xong: trần 85% cho mọi voucher, tiền hàng còn ít nhất 1.000đ, freeship bỏ qua shop tự miễn ship, chọn bộ mã tốt nhất tính cả ship; bài D3, D4, K1, K2, K3 khớp | nhánh `feature/stacking-caps-and-best-combo` |

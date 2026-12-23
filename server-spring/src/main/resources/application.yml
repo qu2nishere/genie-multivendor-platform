@@ -79,6 +79,8 @@ logging:
     com.genie: ${LOG_LEVEL_GENIE:INFO}
 
 genie:
+  checkout:
+    min-net-goods: ${CHECKOUT_MIN_NET_GOODS:1000}   # tiền hàng còn lại tối thiểu mỗi phiên sau voucher + Điểm (policy 4.5)
   version: ${GENIE_VERSION:0.0.1-SNAPSHOT}
   web-url: ${PUBLIC_WEB_URL:http://localhost:4321}
   mail-from: ${MAIL_FROM:no-reply@genie.local}   # gửi qua Gmail: MAIL_FROM phải trùng SMTP_USER

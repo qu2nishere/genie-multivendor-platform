@@ -13,7 +13,7 @@ import {
   useFindVoucher,
   useLookupVoucherCode,
 } from '../application/useVouchers';
-import { usableVouchers, voucherCheck, voucherDiscount } from '../domain/pricing.rules';
+import { priceCart, usableVouchers, voucherCheck } from '../domain/pricing.rules';
 import type {
   IneligibleReason,
   PricingContext,
@@ -198,14 +198,14 @@ export function VoucherPicker({
       server ? serverById.get(id ?? '')?.voucher : ctx.vouchers.find((v) => v.id === id),
     )
     .filter((v): v is Voucher => !!v && (mode === 'shop' ? v.kind === 'shop' : v.kind !== 'shop'));
-  const saving = chosen
-    .filter((v) => v.kind !== 'freeship')
-    .reduce(
-      (n, v) =>
-        n +
-        (server ? (serverById.get(v.id)?.estimated ?? 0) : voucherDiscount(v, lines, ctx, draft)),
-      0,
-    );
+  const local = server ? null : priceCart(lines, draft, ctx, { use: false, balance: 0 });
+  const saving = local
+    ? mode === 'shop'
+      ? local.shopDiscount
+      : local.platformDiscount
+    : chosen
+        .filter((v) => v.kind !== 'freeship')
+        .reduce((n, v) => n + (serverById.get(v.id)?.estimated ?? 0), 0);
   const hasFreeship = chosen.some((v) => v.kind === 'freeship');
 
   const section = (head: string, list: Voucher[]) =>

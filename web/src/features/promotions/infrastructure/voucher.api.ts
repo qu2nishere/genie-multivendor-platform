@@ -206,6 +206,10 @@ export async function listApplicableVouchers(
         }
       : null,
     code: code ? code.trim().toUpperCase() : null,
+    carriers: Object.entries(scope.carriers ?? {}).map(([sid, carrier]) => ({
+      shop_id: Number(sid),
+      carrier,
+    })),
   };
   return (await api.post<ApplicableVoucherDto[]>('/me/checkout/applicable-vouchers', body)).map(
     toApplicable,
