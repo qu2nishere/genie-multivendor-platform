@@ -182,7 +182,10 @@ class VnpayIpnIT extends PaymentTestSupport {
 
         ipn(vnpayCallback(code, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
 
-        assertThat(txStatus(code)).isEqualTo("SUCCESS");
+        // plan sửa sổ cái L05: mở lệnh hoàn LATE_PAYMENT và gọi VNPay ngay sau commit (cổng giả trả thành công)
+        assertThat(txStatus(code)).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForObject("SELECT purpose FROM payment_refunds WHERE source_payment_transaction_id = ?",
+                String.class, Long.parseLong(code.substring(2)))).isEqualTo("LATE_PAYMENT");
         assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE checkout_session_id = ?", String.class,
                 p.sessionId())).isEqualTo("AUTO_CANCELLED");
         assertThat(jdbc.queryForObject("SELECT credit FROM financial_ledger WHERE reference_id = ? AND account = "

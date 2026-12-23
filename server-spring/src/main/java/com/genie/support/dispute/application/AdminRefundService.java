@@ -47,12 +47,14 @@ public class AdminRefundService {
     }
 
     public RefundViews.RefundBlock sync(long paymentRefundId) {
+        requireRequestRefund(paymentRefundId);
         payments.sync(paymentRefundId);
         return queries.refundBlock(paymentRefundId);
     }
 
     /** 🔁 — cùng {@code Idempotency-Key} → không gọi cổng lần hai, trả trạng thái hiện tại. */
     public RefundViews.RefundBlock retry(long staffId, long paymentRefundId, String key) {
+        requireRequestRefund(paymentRefundId);
         if (idempotency.begin(RETRY_SCOPE, staffId, key).isPresent()) {
             return queries.refundBlock(paymentRefundId);
         }
@@ -72,6 +74,7 @@ public class AdminRefundService {
      */
     public RefundViews.RefundBlock switchToTransfer(long staffId, long paymentRefundId,
                                                     RefundBankAccounts.Account account, ClientInfo client) {
+        requireRequestRefund(paymentRefundId);
         RefundPaymentFacade.RefundView v = payments.confirmNotRefunded(paymentRefundId);
         if ("SUCCESS".equals(v.status())) {
             return queries.refundBlock(paymentRefundId);
@@ -94,7 +97,15 @@ public class AdminRefundService {
     }
 
     public RefundViews.RefundBlock markTransferred(long paymentRefundId, String bankReference) {
+        requireRequestRefund(paymentRefundId);
         payments.confirmManual(paymentRefundId, bankReference);
         return queries.refundBlock(paymentRefundId);
+    }
+
+    /** Màn này chỉ cho lệnh theo yêu cầu trả hàng; lệnh trả trùng / trả trễ (V44) dùng {@code /admin/payment-refunds}. */
+    private void requireRequestRefund(long paymentRefundId) {
+        if (payments.view(paymentRefundId).refundRequestId() == null) {
+            throw new com.genie.common.error.BusinessException(com.genie.common.error.ErrorCode.REFUND_NOT_FOUND);
+        }
     }
 }

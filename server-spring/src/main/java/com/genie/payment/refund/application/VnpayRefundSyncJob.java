@@ -56,6 +56,9 @@ public class VnpayRefundSyncJob {
                     continue;
                 }
                 boolean called = pr.getAttempts() != null && pr.getAttempts() > 0;
+                if (!called && !Boolean.TRUE.equals(pr.getAutoExecute())) {
+                    continue;   // lệnh cho dữ liệu cũ — chờ nhân viên bấm (S7)
+                }
                 RefundPaymentFacade.RefundView v = called ? facade.sync(id) : facade.executeGateway(id);
                 if ("SUCCESS".equals(v.status())) {
                     done++;
