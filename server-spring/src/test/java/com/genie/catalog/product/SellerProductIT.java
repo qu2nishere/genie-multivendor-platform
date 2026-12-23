@@ -333,6 +333,24 @@ class SellerProductIT extends IntegrationTestBase {
     }
 
     @Test
+    void sellerPaidShippingSurvivesEditsThatDoNotSendIt() throws Exception {
+        long id = published();
+        Map<String, Object> on = editBody(id);
+        on.put("shipping_payer", "SELLER");
+        send("PUT", URL + "/" + id, on).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT shipping_payer FROM products WHERE id = ?", String.class, id)).isEqualTo("SELLER");
+
+        Map<String, Object> edit = editBody(id);
+        edit.remove("shipping_payer");
+        send("PUT", URL + "/" + id, edit).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT shipping_payer FROM products WHERE id = ?", String.class, id)).isEqualTo("SELLER");
+
+        edit = editBody(id);
+        edit.put("shipping_payer", "CARRIER");
+        send("PUT", URL + "/" + id, edit).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void sellerEditsNeverOverwriteOrderReservations() throws Exception {
         long id = published();

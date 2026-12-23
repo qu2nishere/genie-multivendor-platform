@@ -16,6 +16,7 @@ import {
   type DiscountWarning,
   type ServerPricing,
   type ShipQuoteScope,
+  shopSubtotal,
 } from '@/features/checkout';
 import { useCoins } from '@/features/coins';
 import {
@@ -56,6 +57,8 @@ export interface CartPricing {
   /** Phí ship của shop với các dòng đang chọn; policy để biết shop tự miễn phí. */
   shipOfShop: (shopId: number) => number;
   freeByShop: (shopId: number) => boolean;
+  /** Tiền hàng còn thiếu để shop miễn ship; 0 = không có ngưỡng hoặc đã đạt. */
+  freeShipGap: (shopId: number) => number;
   /** Phí ship của shop là phí tạm tính (bảng dự phòng — API 6.8 `is_estimated_fee`). */
   estimatedShip: (shopId: number) => boolean;
   /** Danh sách đơn vị vận chuyển khả dụng của shop kèm phí & ETA (API 6.8 `carriers`). */
@@ -257,6 +260,11 @@ export function useCartPricing(
       if (serverData && shopId in serverData.freeByShop) return serverData.freeByShop[shopId];
       const p = policies[shopId];
       return !!p && p.fee > 0 && ctx.ship(shopId, lines) === 0;
+    },
+    freeShipGap: (shopId) => {
+      if (serverData) return serverData.freeShipGapByShop[shopId] ?? 0;
+      const from = policies[shopId]?.freeFrom;
+      return from == null ? 0 : Math.max(0, from - shopSubtotal(shopId, lines));
     },
     estimatedShip: (shopId) =>
       serverData && shopId in serverData.estimatedShipByShop

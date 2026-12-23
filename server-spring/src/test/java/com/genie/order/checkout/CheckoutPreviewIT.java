@@ -73,14 +73,13 @@ class CheckoutPreviewIT extends CartTestSupport {
         long lb = addLine(u, data.sku(noPickup, 50_000, 5).variantId(), 1);
         String byShop = "$.data.shops[?(@.shop.id == %d)].";
         preview(u, "{\"cart_item_ids\":[" + la + "," + lb + "]}")
-                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "shipping_fee").value(15_000))
-                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "is_free_shipping_by_shop").value(false))
+                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "shipping_fee").value(0))
+                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "is_free_shipping_by_shop").value(true))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "base_shipping_fee").value(15_000))
-                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "free_ship_threshold")
-                        .value(Matchers.contains(Matchers.nullValue())))
+                .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(free)) + "free_ship_threshold").value(300_000))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(noPickup)) + "shipping_fee").value(30_000))
                 .andExpect(jsonPath(byShop.formatted(data.base().shopIdOf(noPickup)) + "is_estimated_fee").value(true))
-                .andExpect(jsonPath("$.data.summary.shipping_total").value(45_000));
+                .andExpect(jsonPath("$.data.summary.shipping_total").value(30_000));
     }
 
     @Test

@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   Modal,
+  Radio,
   Select,
   Spinner,
   Switch,
@@ -974,6 +975,7 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
 
 export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
   const { t } = useT();
+  const payer = useWatch({ control: form.control, name: 'shippingPayer' });
   const dims = useWatch({ control: form.control, name: 'dims' });
   const weight = useWatch({ control: form.control, name: 'weightGrams' });
   const pre = useWatch({ control: form.control, name: 'isPreOrder' });
@@ -1052,6 +1054,34 @@ export function ShippingInfo({ form, readOnly, issues }: SectionProps) {
             )}
           </div>
         </div>
+        <fieldset className="border-0 p-0 m-0">
+          <legend className={labCls}>{t('seller-products.shipping.payer')}</legend>
+          <div className="flex flex-col gap-1">
+            <Radio
+              name="payer"
+              checked={payer === 'BUYER'}
+              disabled={readOnly}
+              onChange={() => form.setValue('shippingPayer', 'BUYER', { shouldDirty: true })}
+              className="text-sm"
+            >
+              {t('seller-products.shipping.buyer')}
+            </Radio>
+            <Radio
+              name="payer"
+              checked={payer === 'SELLER'}
+              disabled={readOnly}
+              onChange={() => form.setValue('shippingPayer', 'SELLER', { shouldDirty: true })}
+              className="text-sm"
+            >
+              {t('seller-products.shipping.seller')}
+            </Radio>
+          </div>
+          <p className="m-0 mt-1.5 text-xs text-muted">
+            {payer === 'SELLER'
+              ? t('seller-products.shipping.seller_hint')
+              : t('seller-products.shipping.threshold_hint')}
+          </p>
+        </fieldset>
       </div>
       <div className="flex items-center gap-3 mt-4 pt-3.5 border-0 border-t border-solid border-line-subtle flex-wrap">
         <Switch
