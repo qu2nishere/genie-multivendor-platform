@@ -29,10 +29,10 @@ describe('kyc.rules', () => {
     expect(kycActions('VERIFIED')).toEqual(['requeue']);
     expect(kycActions('SUPPLEMENT_REQUESTED')).toEqual(['requeue']);
   });
-  it('hoa hồng riêng 0–50%, rỗng = theo ngành', () => {
+  it('hoa hồng riêng 0–8%, rỗng = theo ngành', () => {
     expect(parseShopRate('')).toEqual({ ok: true, value: null });
     expect(parseShopRate('3,5')).toEqual({ ok: true, value: 3.5 });
-    expect(parseShopRate('51')).toEqual({ ok: false });
+    expect(parseShopRate('8,5')).toEqual({ ok: false });
     expect(parseShopRate('abc')).toEqual({ ok: false });
   });
   it('form từ chối: Lý do khác bắt buộc ghi chú', () => {

@@ -74,8 +74,8 @@ export const isKnownSignal = (code: string): code is (typeof KNOWN_SIGNALS)[numb
 export const isKnownAiError = (code: string): code is (typeof KNOWN_AI_ERRORS)[number] =>
   (KNOWN_AI_ERRORS as readonly string[]).includes(code);
 
-/** Hoa hồng riêng 0–50% (cùng giới hạn cấu hình hoa hồng 11.8). */
-export const MAX_COMMISSION_RATE = 50;
+/** Hoa hồng riêng 0–8% (cùng khoảng với API 11.8 — backend `ShopCommissionService`). */
+export const MAX_COMMISSION_RATE = 8;
 
 const WAITING: readonly KycStatus[] = ['PENDING', 'AI_PROCESSING', 'MANUAL_REVIEW'];
 
@@ -110,7 +110,7 @@ export function statusTone(s: KycStatus): 'PENDING' | 'VERIFIED' | 'REJECTED' {
 export const statusKey = (s: KycStatus): Exclude<KycTab, 'ALL'> =>
   isWaiting(s) ? 'PENDING' : (s as Exclude<KycTab, 'ALL' | 'PENDING'>);
 
-/** Ô "hoa hồng riêng": rỗng = theo ngành (null); ngoài 0–50 → không hợp lệ. */
+/** Ô "hoa hồng riêng": rỗng = theo ngành (null); ngoài 0–8 → không hợp lệ. */
 export function parseShopRate(raw: string): { ok: true; value: number | null } | { ok: false } {
   const s = raw.trim().replace(',', '.');
   if (!s) return { ok: true, value: null };
