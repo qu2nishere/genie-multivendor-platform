@@ -9,6 +9,8 @@ import com.genie.order.order.application.AutoCompleteOrdersJob;
 import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.payment.ledger.application.LedgerReconciliationJob;
 import com.genie.promotion.coin.application.CoinBalanceHasher;
+import com.genie.shipping.shipment.application.CarrierWebhookService;
+import com.genie.shipping.shipment.domain.CarrierType;
 import com.genie.support.OrderTestData;
 import com.genie.support.refund.RefundTestSupport;
 import java.math.BigDecimal;
@@ -33,7 +35,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Nghiệm thu policy voucher / commission / escrow / refund: chạy đủ bài D1 → K8 (mục 13) qua API thật, từ đặt hàng tới giải
+ * Nghiệm thu policy voucher / commission / escrow / refund: chạy đủ bài D1 → K10 (mục 13) qua API thật, từ đặt hàng tới giải
  * ngân hoặc hoàn tiền, so khách – shop – sàn với lời giải mục 16 (plan 2026-12-22 P10.01).
  */
 class PolicyScenariosIT extends RefundTestSupport {
@@ -48,6 +50,7 @@ class PolicyScenariosIT extends RefundTestSupport {
     @Autowired AutoCompleteOrdersJob autoComplete;
     @Autowired CoinBalanceHasher hasher;
     @Autowired StringRedisTemplate redis;
+    @Autowired CarrierWebhookService carrier;
 
     private final List<Long> platformVouchers = new ArrayList<>();
     private List<Long> hiddenVouchers = List.of();
@@ -620,5 +623,70 @@ class PolicyScenariosIT extends RefundTestSupport {
         clock.advance(Duration.ofDays(7).plusMinutes(1));
         createRefund(user, o.orderId(), "REFUND_ONLY", "DEFECTIVE", List.<long[]>of(new long[] {itemId(o.orderId()), 1}),
                 imageAndVideo(user), null, OrderTestData.key()).andExpect(status().is4xxClientError());
+    }
+
+    // ===== K9 / K10 — thất lạc chiều đi (policy 10.6, mục 16; plan sửa sổ cái L09.01) =====
+
+    /** Hãng báo mất kiện khi đang giao, nhân viên xác nhận; trả id khoản đòi hãng. */
+    private long lose(One o) throws Exception {
+        shipment(o.orderId(), now().minusDays(1));
+        jdbc.update("UPDATE shipment_trackings SET shipping_fee_actual = 30000 WHERE order_id = ?", o.orderId());
+        setStatus(o.orderId(), "DELIVERING");
+        carrier.apply(CarrierType.GHN, "GHN" + o.orderId(), "lost", now(), "Kho", "lost");
+        long claim = jdbc.queryForObject("SELECT id FROM carrier_claims WHERE order_id = ?", Long.class, o.orderId());
+        mvc.perform(post("/api/v1/admin/carrier-claims/" + claim + "/confirm")
+                .header(HttpHeaders.AUTHORIZATION, staffToken("HANDLE_DISPUTE")).header("Idempotency-Key", "k-lost-" + claim))
+                .andExpect(status().isOk());
+        return claim;
+    }
+
+    /** Hãng chuyển {@code amount} đền khoản {@code claim}; trả số sàn ghi lỗ (Nợ − Có của Carrier Loss) trong phiếu. */
+    private long compensate(long claim, long amount) throws Exception {
+        String content = "HANG DEN BU K " + claim;
+        sepay("in", amount, content).andExpect(status().isOk());
+        long tx = jdbc.queryForObject("SELECT id FROM bank_transactions WHERE content = ? ORDER BY id DESC LIMIT 1",
+                Long.class, content);
+        String code = json(mvc.perform(post("/api/v1/admin/settlements")
+                        .header(HttpHeaders.AUTHORIZATION, staffToken("PROCESS_PAYOUT")).header("Idempotency-Key", "k-" + claim)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"CARRIER_COMPENSATION\","
+                                + "\"bank_transaction_id\":" + tx + ",\"allocations\":[{\"claim_id\":" + claim
+                                + ",\"amount\":" + amount + "}],\"accept_shortfall\":true}"))
+                .andExpect(status().isOk()).andReturn(), "$.data.code");
+        assertThat(jdbc.queryForObject("SELECT status FROM carrier_claims WHERE id = ?", String.class, claim))
+                .isEqualTo("SETTLED");
+        return ledger(code, "CARRIER_LOSS_EXPENSE", false) - ledger(code, "CARRIER_LOSS_EXPENSE", true);
+    }
+
+    @Test
+    void k9LostCodParcel() throws Exception {
+        One o = buy("COD", 530_000, "{}", "", line(shop(OTHER_PROVINCE), null, 500_000, 1)).values().iterator().next();
+        long claim = lose(o);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refund_requests WHERE order_id = ?", Integer.class,
+                o.orderId())).as("khách chưa trả gì").isZero();
+        assertClosed(o, 475_000, 25_000, 30_000);
+        assertThat(sum(o, "CARRIER_CLAIM_RECEIVABLE")).isEqualTo(530_000);
+        long loss = compensate(claim, 500_000);
+        assertThat(loss).isEqualTo(30_000);
+        assertThat(profit(o) - loss).as("hãng đền 500.000").isEqualTo(-5_000);
+        assertThat(profit(o) - 530_000).as("hãng không đền").isEqualTo(-505_000);
+    }
+
+    @Test
+    void k10LostParcelWithVoucherAndPoints() throws Exception {
+        coins(20_000);
+        long p = voucher("PLATFORM", null, "FIXED_AMOUNT", 50_000, null, 0, null, null);
+        One o = buyOne(460_000, selection(p, null), ",\"use_coins\":true,\"coin_limit\":20000",
+                line(shop(OTHER_PROVINCE), null, 500_000, 1));
+        assertThat(coinBalance()).isZero();
+        long claim = lose(o);
+        assertThat(refunded(o.orderId())).as("khách nhận lại tiền đã trả").isEqualTo(460_000);
+        assertThat(coinBalance()).as("Điểm trả lại").isEqualTo(20_000);
+        assertClosed(o, 475_000, -45_000, 30_000);
+        assertThat(sum(o, "CARRIER_CLAIM_RECEIVABLE")).isEqualTo(460_000);
+        long loss = compensate(claim, 530_000);
+        assertThat(loss).isEqualTo(-70_000);                                 // đền dư so với khoản đã ứng
+        assertThat(profit(o) - loss).as("hãng đền 530.000").isEqualTo(25_000);
+        assertThat(profit(o) + 500_000 - 460_000).as("hãng đền 500.000").isEqualTo(-5_000);
+        assertThat(profit(o) - 460_000).as("hãng không đền").isEqualTo(-505_000);
     }
 }
