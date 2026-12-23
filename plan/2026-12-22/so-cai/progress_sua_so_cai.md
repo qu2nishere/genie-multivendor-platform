@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L03: V43 carrier_claims, hãng báo LOST mở khoản chờ xác minh, nhân viên xác nhận → đơn CANCELLED CARRIER_LOST, hoàn khách / nạp ký quỹ COD bằng khoản đòi, giải ngân shop ngay |
-| **Trạng thái** | 31 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L04 (trừ email shop, Playwright): mất chiều về tính lỗi hãng, hạn chót không đóng yêu cầu, nhắc 24/48 giờ, trang Admin Hàng thất lạc và đòi hãng + badge, thông báo cho khách / shop trên đơn, script giả lập hành trình |
+| **Trạng thái** | 37 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -16,13 +16,13 @@
 | L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 8 | Claude | `bugfix/refund-while-frozen` | Xong |
 | L02 Tự khớp lại | API, UI, test | 7 | 7 | Claude | `feature/bank-transaction-rematch` | Xong |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 11 | Claude | `feature/lost-parcel-claims` | Xong |
-| L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 0 | | | Chưa làm |
+| L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 6 | Claude | `feature/lost-parcel-screens` | Xong một phần |
 | L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 0 | | | Chưa làm |
 | L06 Tất toán, backend | DB, API, test | 8 | 0 | | | Chưa làm |
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **31** | | | |
+| **Tổng** | | **70** | **37** | | | |
 
 ## Quyết định
 
@@ -91,14 +91,14 @@
 
 ### L04. Thất lạc chiều về và giao diện
 
-- [ ] L04.01 Mất trên đường trả về (S5)
-- [ ] L04.02 Hạn chót
-- [ ] L04.03 Nhắc việc
-- [ ] L04.04 Trang Admin "Hàng thất lạc và đòi hãng"
-- [ ] L04.05 Khách
-- [ ] L04.06 Shop
-- [ ] L04.07 Thông báo và email
-- [ ] L04.08 Giả lập và test
+- [x] L04.01 Mất trên đường trả về (S5)
+- [x] L04.02 Hạn chót
+- [x] L04.03 Nhắc việc
+- [x] L04.04 Trang Admin "Hàng thất lạc và đòi hãng"
+- [x] L04.05 Khách
+- [x] L04.06 Shop
+- [~] L04.07 Thông báo và email
+- [~] L04.08 Giả lập và test
 
 ### L05. Hoàn tiền trả trùng và trả trễ
 
@@ -150,6 +150,8 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L04.08 | Đã có script scripts/webhooks/carrier-journey.mjs, LostReturnIT, test web; chưa viết kịch bản Playwright — làm cùng L09.03 khi thử trên trình duyệt. |
+| 2026-12-23 | L04.07 | Thông báo trong ứng dụng cho khách và shop; khách nhận email hủy đơn có sẵn (lý do CARRIER_LOST). Chưa thêm mẫu email riêng cho shop. |
 | 2026-12-23 | L03.11 | Ba ví dụ mục 3 kiểm bằng LostParcelIT (đơn trả trước, COD, mất khi đang hoàn về); bài K9 / K10 trong PolicyScenariosIT để L09. |
 | 2026-12-23 | L03.04 | Không mở bảng ALLOWED cho CANCELLED từ trạng thái đang giao; Order.cancelLost() tự kiểm tập trạng thái riêng nên khách / shop vẫn không hủy được đơn đang giao. |
 | 2026-12-23 | L02.05 | Lệnh VNPay PENDING chưa gọi cổng lần nào (mất lượt gọi sau commit) cũng được job gọi lại, không chỉ lệnh đã gọi. |
@@ -165,3 +167,4 @@
 | 2026-12-23 | Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web; RefundWhileFrozenIT 7 ca | nhánh `bugfix/refund-while-frozen` |
 | 2026-12-23 | Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp; BankRematchIT 6 ca | nhánh `feature/bank-transaction-rematch` |
 | 2026-12-23 | Xong L03: V43 carrier_claims, hãng báo LOST mở khoản chờ xác minh, nhân viên xác nhận → đơn CANCELLED CARRIER_LOST, hoàn khách / nạp ký quỹ COD bằng khoản đòi, giải ngân shop ngay; bỏ qua → vận đơn trở lại và áp dụng trạng thái mới nhất; LostParcelIT 6 ca | nhánh `feature/lost-parcel-claims` |
+| 2026-12-23 | Xong L04 (trừ email shop, Playwright): mất chiều về tính lỗi hãng, hạn chót không đóng yêu cầu, nhắc 24/48 giờ, trang Admin Hàng thất lạc và đòi hãng + badge, thông báo cho khách / shop trên đơn, script giả lập hành trình; LostReturnIT 3 ca | nhánh `feature/lost-parcel-screens` |

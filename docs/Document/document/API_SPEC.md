@@ -2983,7 +2983,7 @@ UC-LOG-03 luồng phụ, UC-SUP-04 · xem `VIEW_FINANCE` hoặc `HANDLE_DISPUTE`
 | `POST /admin/carrier-claims/{id}/dismiss` 🔁 | Body `{ "note": "Hãng đã tìm thấy" }` (bắt buộc). Vận đơn về trạng thái trước khi `LOST`; ghi `PARCEL_LOST_DISMISSED` |
 | `POST /admin/carrier-claims/{id}/write-off` 🔁 | `PROCESS_PAYOUT`. Body `{ "reason": "…" }` (bắt buộc). Hãng không đền: Nợ `CARRIER_LOSS_EXPENSE` / Có `CARRIER_CLAIM_RECEIVABLE` phần còn lại; → `WRITTEN_OFF` |
 
-Đơn của khách và của shop thêm `lost_parcel { status: "VERIFYING" | "CONFIRMED", reported_at }` khi có khoản đòi thất lạc chiều đi.
+Đơn của khách (7.2) và của shop thêm `lost_parcel { status: "VERIFYING" | "CONFIRMED", reported_at }` khi có khoản đòi thất lạc chiều đi (đã bỏ qua thì `null`). `GET /admin/queues` thêm `carrier_claims_pending` (`HANDLE_DISPUTE`). Job nhắc nhân viên khoản chờ xác minh quá 24 và 48 giờ, mỗi mốc một lần. Máy dev giả lập hành trình bằng `node scripts/webhooks/carrier-journey.mjs --tracking <mã> --journey lost`.
 
 ### 11.20 Giao dịch ngân hàng chưa khớp *(plan sửa sổ cái L02)*
 UC-PAY-06 · xem `VIEW_FINANCE` · khớp lại `PROCESS_PAYOUT` · **Màn hình:** nhóm Tài chính › "Giao dịch chưa khớp": mã SePay, chiều tiền, số tiền, nội dung, lý do tiếng Việt, số lần đã thử, nút "Khớp lại".

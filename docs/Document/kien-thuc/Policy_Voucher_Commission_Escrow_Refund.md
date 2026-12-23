@@ -338,7 +338,7 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | Đơn đã thanh toán, giao thất bại, không giao lại | Nhận lại 100% tiền và Điểm, gồm cả ship | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Hãng làm vỡ, khách đã nhận hàng (mục 11.4) | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
 | Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
-| **[Chưa làm]** Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
+| Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
 | Yêu cầu sau khi đã Release | Không nhận trong bản TLCN | | |
 
 Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở rộng, chưa áp dụng.
@@ -360,7 +360,7 @@ Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở
 | Khách hủy | Như trên |
 | Hết 48 giờ không ai làm gì | Hệ thống tự kết thúc đơn, như trên |
 
-### 10.6. Hàng thất lạc **[Chưa làm]**
+### 10.6. Hàng thất lạc
 
 Hãng báo mất kiện hàng (trạng thái `LOST`). Hãng có thể báo nhầm hoặc tìm lại được hàng, nên **hệ thống không tự hoàn tiền**.
 
@@ -611,7 +611,7 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 16 | ✅ Không phong tỏa khi lệnh hoàn đang chạy; tiền đã ra thì luôn ghi sổ; shop vẫn được Release sau khi gỡ phong tỏa | 9.3 |
 | 17 | ✅ Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
 | 18 | ✅ Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
-| 19 | [Chưa làm] Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
+| 19 | ✅ Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
 | 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
 | 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
 | 22 | [Chưa làm] Đối soát hằng đêm bắt các lỗi trên | 9 |
