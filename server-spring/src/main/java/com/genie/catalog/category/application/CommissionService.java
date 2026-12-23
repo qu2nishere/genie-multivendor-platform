@@ -142,6 +142,8 @@ public class CommissionService {
         details.put("category_id", categoryId);
         details.put("from", CommissionRates.toPercent(from));
         details.put("to", CommissionRates.toPercent(to));
+        details.put("changes", Map.of("commission_rate", Map.of("from", String.valueOf(CommissionRates.toPercent(from)),
+                "to", String.valueOf(CommissionRates.toPercent(to)))));   // màn Nhật ký đọc "changes"
         audit.record(AuditAction.COMMISSION_UPDATED, actorId, categoryId == null ? "DEFAULT" : String.valueOf(categoryId),
                 details, client, true);
     }

@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/cn';
 import { Button, EmptyState, Input, Skeleton, Switch, toast } from '@/shared/ui';
 import { useCommission, useSaveCategoryRates, useSaveDefaultRate } from '../application/useFinance';
 import { parseRate } from '../domain/finance.rules';
+import { ShopCommissionSection } from './ShopCommissionSection';
 
 interface Row {
   categoryId: number;
@@ -159,6 +160,7 @@ export default function CommissionPage() {
           </Button>
         </div>
       </section>
+      <ShopCommissionSection />
     </div>
   );
 }
