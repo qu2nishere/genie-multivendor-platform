@@ -1233,7 +1233,13 @@
 |---|---|---|:---:|---|
 | `id` | mã định danh (khóa chính) | số nguyên lớn | Có | Khoá chính. Khóa chính, CSDL tự tăng khi thêm dòng mới — không tự nhập. |
 | `paymentTransactionId` | mã giao dịch thanh toán | số nguyên lớn | Có | FK → payment_transactions.id — hoàn cho giao dịch gốc nào. **Khóa ngoại** → bảng của `PaymentTransaction`. |
-| `refundRequestId` | mã yêu cầu hoàn tiền | số nguyên lớn | Có | FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào. **Khóa ngoại** → bảng của `RefundRequest`. |
+| `refundRequestId` | mã yêu cầu hoàn tiền | số nguyên lớn | Không | FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào. **Khóa ngoại** → bảng của `RefundRequest`. Từ V44 để trống khi lệnh hoàn khoản trả trùng / trả trễ. |
+| `purpose` | mục đích lệnh hoàn | danh sách cố định `PaymentRefundPurpose` | Có | V44. `REFUND_REQUEST` (theo yêu cầu trả hàng, mặc định), `DUPLICATE_PAYMENT` (khách trả trùng), `LATE_PAYMENT` (khách trả sau khi phiên đã hủy). Chỉ `REFUND_REQUEST` có `refundRequestId`. |
+| `bankTransactionId` | giao dịch ngân hàng cần hoàn | số nguyên lớn | Không | V44. Khoản chuyển khoản VietQR trả trùng / trả trễ. Mỗi giao dịch tối đa một lệnh. |
+| `sourcePaymentTransactionId` | giao dịch VNPay cần hoàn | số nguyên lớn | Không | V44. Khoản VNPay trả trùng / trả trễ. Mỗi giao dịch tối đa một lệnh. |
+| `customerId` | chủ khoản tiền | số nguyên lớn | Không | V44. Chỉ người này được nhập tài khoản nhận tiền. |
+| `payoutAccountEncrypted`, `payoutAccountMasked` | tài khoản nhận tiền | chuỗi | Không | V44. Bản mã hóa AES-GCM và bản che số để hiển thị. |
+| `autoExecute` | tự chạy | đúng / sai | Có | V44. Lệnh do migration tạo cho dữ liệu cũ là `false`: nhân viên phải bấm, vì có thể đã hoàn tay ngoài hệ thống. |
 | `gatewayRefundId` | mã hoàn tiền bên cổng | chuỗi ≤ 255 ký tự | Có | Mã hoàn tiền bên cổng thanh toán cấp. |
 | `amount` | số tiền / số lượng | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền hoàn của lần này. |
 | `status` | trạng thái | danh sách cố định `PaymentRefundStatus` | Có || Có | UNFUNDED | PENDING | FUNDED | FAILED — gán UNFUNDED khi tạo đơn./ SUCCESS / FAILED. Giá trị: `PENDING` (đang chờ), `SUCCESS` (thành công), `FAILED` (thất bại). |
@@ -1268,6 +1274,7 @@
 | `codRemittedAt` | thời điểm nhận tiền COD từ hãng | ngày + giờ (có múi giờ) | Không | ← THÊM: Thời điểm kế toán xác nhận đã nhận COD. |
 | `releaseEligibleAt` | thời điểm đủ điều kiện giải ngân | ngày + giờ (có múi giờ) | Không | Thời điểm ĐỦ ĐIỀU KIỆN giải ngân (hết hạn khiếu nại). |
 | `releasedAt` | thời điểm giải ngân | ngày + giờ (có múi giờ) | Không | Thời điểm THỰC SỰ giải ngân. |
+| `vendorEntitledAt` | thời điểm shop được quyền nhận tiền | ngày + giờ (có múi giờ) | Không | V42. Đơn không bao giờ `COMPLETED` (hoàn do lỗi hãng, thất lạc) nhưng shop vẫn được nhận phần còn lại. Job giải ngân nhận ký quỹ `HELD` có cột này, kể cả khi vừa gỡ phong tỏa. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo bút toán ký quỹ. Hệ thống tự ghi khi tạo dòng. |
 
 <a id="vendorwallet"></a>
@@ -1405,6 +1412,47 @@
 | `createdAt` | lúc phát sinh | ngày giờ | Có | |
 | `settledAt` | lúc trả hết | ngày giờ | Không | |
 | `version` | khóa lạc quan | số nguyên lớn | Có | |
+
+## 6.11 `CarrierClaim` — Khoản đòi hãng vận chuyển
+
+- **Bảng trong CSDL:** `carrier_claims` (V43)
+- Chứng từ cho tài khoản `CARRIER_CLAIM_RECEIVABLE`: sàn đã ứng tiền thay hãng (hàng thất lạc, vỡ khi giao) và chờ hãng đền.
+
+| Trường | Nghĩa | Kiểu | Bắt buộc | Ghi chú |
+|---|---|---|---|---|
+| `id` | mã | số nguyên lớn | Có | Khoá chính. |
+| `orderId` | đơn liên quan | số nguyên lớn | Có | FK → orders.id. |
+| `shipmentId` | vận đơn bị mất | số nguyên lớn | Không | FK → shipment_trackings.id. Mỗi vận đơn mất chỉ có một khoản đòi. |
+| `refundRequestId` | yêu cầu trả hàng | số nguyên lớn | Không | FK → refund_requests.id (vỡ khi giao, mất chiều về). |
+| `carrierType` | hãng phải đền | danh sách cố định `CarrierType` | Có | |
+| `kind` | loại | danh sách cố định `CarrierClaimKind` | Có | `LOST_OUTBOUND` mất khi đi giao, `LOST_RETURN` mất trên đường trả về shop, `DELIVERED_DAMAGED` vỡ khi khách nhận. |
+| `status` | trạng thái | danh sách cố định `CarrierClaimStatus` | Có | `PENDING_REVIEW` chờ nhân viên xác minh → `OPEN` đang đòi → `SETTLED` đã đền / `WRITTEN_OFF` chấp nhận mất; hoặc `DISMISSED` khi hãng tìm lại được hàng. |
+| `advancedAmount` | sàn đã ứng | số tiền | Có | Đúng số ghi Nợ `CARRIER_CLAIM_RECEIVABLE`. |
+| `suggestedAmount` | mức nên đòi | số tiền | Có | Tiền hàng + phí ship, chỉ để gợi ý, không ghi sổ. |
+| `compensatedAmount` | hãng đã đền | số tiền | Có | Cộng dồn qua các phiếu tất toán. |
+| `reviewedBy`, `reviewedAt` | ai xác nhận, khi nào | số nguyên lớn, ngày giờ | Không | |
+| `note` | ghi chú | chuỗi | Không | Lý do bỏ qua hoặc chấp nhận mất. |
+| `remindersSent` | số lần đã nhắc | số nguyên | Có | 0, 1, 2 cho các mốc 24 và 48 giờ. |
+| `shipmentStatusBefore` | trạng thái vận đơn trước khi mất | chuỗi | Không | Bỏ qua khoản đòi thì vận đơn trở lại trạng thái này. |
+| `version` | khóa lạc quan | số nguyên lớn | Có | |
+
+## 6.12 `LedgerSettlement` / `LedgerSettlementItem` — Phiếu tất toán
+
+- **Bảng trong CSDL:** `ledger_settlements`, `ledger_settlement_items` (V45)
+- Mỗi phiếu gắn với một giao dịch ngân hàng thật và đưa một tài khoản trung gian về gần 0: VNPay chuyển tiền về (`GATEWAY_PAYOUT`), sàn trả hãng (`CARRIER_PAYMENT`), hãng đền (`CARRIER_COMPENSATION`). Bút toán tất toán không gắn đơn (`order_id` để trống); chi tiết từng đơn hoặc từng khoản đòi nằm ở `ledger_settlement_items`.
+
+| Trường | Nghĩa | Ghi chú |
+|---|---|---|
+| `code` | mã phiếu | `STL-yyyyMMdd-{id}`, không trùng. |
+| `kind` | loại | `SettlementKind`. |
+| `counterparty` | đối tác | VNPAY, GHN, GHTK… |
+| `settledAmount` | số trừ khỏi tài khoản trung gian | |
+| `bankAmount` | số tiền ngân hàng | Thực nhận hoặc thực chi. |
+| `differenceAmount`, `differenceReason` | chênh lệch và lý do | Phí cổng, chênh hóa đơn, đền thiếu / dư. |
+| `bankTransactionId` | giao dịch ngân hàng | Không trùng giữa các phiếu. |
+| `status` | trạng thái | `PENDING` chờ chuyển khoản (phiếu trả hãng), `POSTED` đã ghi sổ, `CANCELLED` đã hủy. |
+| `createdBy`, `createdAt`, `postedAt` | người lập, thời điểm | |
+| Item: `settlementId`, `orderId`, `carrierClaimId`, `amount` | dòng chi tiết | Một dòng cho mỗi đơn được trả phí ship hoặc mỗi khoản đòi được đền. |
 
 ## 7.1 `ShipmentTracking` — Vận đơn
 

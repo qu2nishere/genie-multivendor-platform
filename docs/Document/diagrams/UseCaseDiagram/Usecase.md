@@ -1397,6 +1397,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Màn "Sổ cái tài chính" (UC-ADM-06) đọc bảng này theo thứ tự `seq`, lọc theo thời gian / sự kiện / mã tham chiếu và xuất CSV.
 - **Luồng thay thế / Ngoại lệ:**
   - *Ghi sai:* không sửa / xóa dòng cũ — ghi **bút toán đảo** có cùng `referenceId`.
+  - *Tất toán (policy 9.4, `V45`):* nhân viên tài chính (`PROCESS_PAYOUT`) lập phiếu tất toán gắn một giao dịch ngân hàng thật cho ba loại: VNPay chuyển tiền về (Nợ `BANK` + `GATEWAY_FEE_EXPENSE` / Có `GATEWAY_CLEARING`), sàn trả hãng (Nợ `SHIPPING_PAYABLE` / Có `BANK`, phiếu `PENDING` tới khi SePay báo tiền ra `TRST{id}`), hãng đền (Nợ `BANK` / Có `CARRIER_CLAIM_RECEIVABLE`, chênh lệch vào `CARRIER_LOSS_EXPENSE`). Bút toán tất toán `order_id = NULL`. Vượt số dư → `422 GNE-PAY-4222`; giao dịch đã dùng → `409 GNE-PAY-4096`.
+  - *Đối soát hằng đêm mở rộng:* ví ↔ `VENDOR_PAYABLE`, ký quỹ đóng mà `ESCROW_LIABILITY` của đơn ≠ 0, ký quỹ kẹt `HELD`, tiền ra chưa khớp quá 1 giờ, lệnh hoàn chờ quá 3 ngày, vận đơn `LOST` thiếu khoản đòi, khoản đòi ↔ `CARRIER_CLAIM_RECEIVABLE`, lệnh trả trùng ↔ `CUSTOMER_REFUND_PAYABLE`.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-PAY-05`, `UC-PAY-07`, `UC-ADM-05`, `UC-SUP-04`, `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).
@@ -1425,6 +1427,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Commit transaction. Gửi thông báo đẩy đến Vendor Portal.
   4. Ghi sổ cái `ESCROW_RELEASE`, `PAYOUT_ACCRUE` và hoa hồng — UC-PAY-06 (chi phí sàn tài trợ đã ghi lúc tiền vào).
   5. Thu ship shop phải chịu (giao lại, trả hàng do lỗi shop) khi ký quỹ của đơn đóng: ký quỹ còn lại → ví → ghi nợ `vendor_debts`; sau đó trừ nợ cũ vào khoản vừa cộng ví (`DEBIT_DEBT_REPAYMENT`). Ví không bao giờ âm; tiền đang chờ rút không bị trừ.
+- **Luồng thay thế / Ngoại lệ:**
+  - *Shop được quyền nhận tiền dù đơn không `COMPLETED` (`V42`, policy 9.3):* đơn hoàn hết do lỗi hãng, đơn thất lạc đã xác nhận → `escrow_ledgers.vendor_entitled_at` được đặt. Cron nhận ký quỹ `HELD` có đơn `COMPLETED` **hoặc** cột này. Ký quỹ đang `FROZEN` lúc đó thì chờ gỡ phong tỏa rồi giải ngân ở lượt kế tiếp, đúng một lần.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); được bao gồm bởi `UC-ORD-12`.
 - **Hiện thực (plan C3, 2026-11-29):** cron 15 phút chọn ký quỹ `HELD` có `release_eligible_at <= now` và đơn `COMPLETED` (`FOR UPDATE SKIP LOCKED`, lô 100, mỗi ký quỹ một transaction); `EscrowFacade.releaseNow` dùng chung cho UC-ORD-11 / 12. Ví shop khóa dòng + `balance_hash` HMAC, mỗi lần cộng một dòng `wallet_transactions`; hai lượt giải ngân song song chỉ cộng một lần.
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -1839,6 +1843,11 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng phụ — Hãng hoàn hàng về shop (`returned`) — chờ xử lý (2026-12-18, `V36`):** hàng chưa tới tay khách (sai địa chỉ, khách không nhận, đóng gói hư…) nên **không hoàn tiền ngay**. Đơn chuyển `RETURNED_AWAITING_ACTION`, hạn xử lý `returnDecisionDueAt = mốc returned + 48 giờ`; shop và khách nhận thông báo.
   1. **Shop giao lại** (`POST /seller/orders/{id}/redeliver`): đơn về `PREPARING`, shop chọn hãng và tạo **vận đơn chiều đi mới** như `UC-LOG-02` (mã gửi hãng thêm hậu tố `-G<lần>`; vận đơn cũ giữ làm lịch sử). **Phí vận đơn mới shop chịu** — cộng vào `EscrowLedger.shopShippingSubsidy`, trừ khi giải ngân.
   2. **Shop kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), **khách hủy và nhận lại tiền** (`POST /me/orders/{id}/refund-returned`), hoặc **quá 48 giờ** chưa ai xử lý (`ReturnDecisionTimeoutJob`, 15 phút / lần): đơn → `RETURNED_TO_VENDOR`, tồn kho được cộng lại. Đơn đã trả **online** (VNPay / VietQR) → hệ thống tự tạo `RefundRequest` (`REFUND_ONLY`, `APPROVED`, lý do `DELIVERY_FAILED_RETURNED`) và hoàn tiền theo `UC-SUP-04` → `REFUNDED`. Đơn **COD** → không phát sinh tiền, ký quỹ `PENDING_FUNDING` đóng lại; phí thật của mọi lượt vận chuyển do sàn chịu và ghi vào chi phí (cả đơn trả trước lẫn COD, kể cả đơn shop tự miễn ship).
+- **Luồng phụ — Hãng báo mất kiện (`LOST`) (policy 10.6, `V43`):** hệ thống **không tự hoàn tiền** vì hãng có thể báo nhầm.
+  1. Webhook `LOST` của vận đơn chiều đi → mở khoản đòi hãng `PENDING_REVIEW` (webhook gửi lại không tạo hai); khách và shop nhận thông báo "Đơn vị vận chuyển báo thất lạc, đang xác minh". Quá 24 và 48 giờ chưa xử lý → nhắc nhân viên.
+  2. Nhân viên (`HANDLE_DISPUTE`) **xác nhận** ở màn "Hàng thất lạc và đòi hãng": đơn → `CANCELLED` (`cancelled_by = SYSTEM`, `cancel_reason = CARRIER_LOST`, không tính vào tỷ lệ hủy của shop), trả Điểm và lượt voucher theo policy 10.4, **không** trả tồn kho. Đơn trả trước: hoàn khách theo `UC-SUP-04`, sàn ứng (Nợ `CARRIER_CLAIM_RECEIVABLE`). Đơn COD: sàn nạp ký quỹ bằng khoản đòi hãng. Shop được giải ngân ngay (`vendor_entitled_at`).
+  3. Nhân viên **bỏ qua** (hãng tìm lại được hàng): vận đơn về trạng thái trước khi `LOST`, webhook sau chạy tiếp. Hãng báo `delivered` khi đang chờ xác minh → báo nhân viên, không tự đóng.
+  4. Vận đơn **chiều về** (khách trả hàng) bị `LOST`: khoản đòi `LOST_RETURN`; xác nhận thì tính là lỗi hãng — khách được hoàn phần trả, shop giữ tiền hàng, không chịu ship chiều về, không nhập kho.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
@@ -2483,6 +2492,10 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng thay thế / Ngoại lệ:**
   - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại, hoặc đổi sang chuyển khoản tay sau khi hệ thống hỏi `querydr` chắc chắn VNPay chưa hoàn. Không giải ngân cho shop khi chưa hoàn xong.
   - *1b. Số tiền hoàn ≥ `grossAmount`:* xử lý như hoàn toàn phần.
+  - *1c. Phong tỏa khi đang hoàn (policy 9.3, `V42`):* Admin không phong tỏa được ký quỹ khi đơn có lệnh hoàn đang chạy (`409 GNE-PAY-4095`). Nếu tiền vẫn ra trong lúc phong tỏa, hệ thống **vẫn ghi sổ** hoàn (ký quỹ hoàn hết → `REFUNDED`; một phần → giảm số tiền, giữ `FROZEN`), ghi nhật ký `ESCROW_REFUNDED_WHILE_FROZEN` và báo nhân viên. Hoàn do lỗi hãng thì shop được giải ngân sau khi gỡ phong tỏa.
+  - *1d. Ghi nhận tiền ra lỗi:* SePay báo tiền ra `TRRF…` nhưng bước ghi nhận lỗi → giao dịch ngân hàng `UNMATCHED` có `note` `ERROR:…`, báo nhân viên **không chuyển lại**; job khớp lại mỗi 5 phút. Lệnh VNPay `PENDING` quá 10 phút → job hỏi `querydr` và ghi nhận.
+  - *1e. Hàng thất lạc (policy 10.6):* nhân viên xác nhận thất lạc ở `UC-LOG-03` → hệ thống tạo yêu cầu hệ thống lý do `CARRIER_LOST`, sàn ứng tiền hoàn khách (Nợ `CARRIER_CLAIM_RECEIVABLE`), ký quỹ không bị rút và shop vẫn được giải ngân.
+  - *1f. Khách trả trùng / trả trễ (`V44`):* hệ thống mở lệnh hoàn `purpose = DUPLICATE_PAYMENT | LATE_PAYMENT` (không có yêu cầu trả hàng). VNPay tự gọi API hoàn; VietQR chờ khách nhập tài khoản rồi nhân viên chuyển khoản `TRDP{id}`. Xong: Nợ `CUSTOMER_REFUND_PAYABLE` / Có kênh tiền ra.
 - **Quan hệ Use Case:** `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`); `<<extend>>` Người bán tiếp nhận và xử lý yêu cầu trả hàng (`UC-SUP-02`) tại điểm mở rộng «Phản hồi của shop» khi {shop chấp thuận hoặc im lặng quá 48 giờ}; `<<extend>>` Nhân viên sàn phân xử tranh chấp khiếu nại (Dispute Arbitration) (`UC-SUP-03`) tại điểm mở rộng «Phán quyết» khi {phán quyết có lợi cho người mua}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Tổng hoàn không vượt `PaymentTransaction.refundableAmount()` (VNPay) hoặc `Order.grandTotal` (COD); khách + shop + sàn luôn bằng đúng số tiền gốc của đơn (ví dụ số ở ENTITY.md mục 8.1).
 - **Đối chiếu Hiện trạng & Thực thể:**
@@ -2745,6 +2758,10 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Bảng **"Vendor tiềm năng bứt phá"**: xếp hạng shop theo tăng trưởng GMV so với kỳ trước, lọc ngành hàng, tìm tên shop, phân trang.
   7. **Tab Sổ cái tài chính** (`VIEW_FINANCE`): bảng `financial_ledger` theo `seq` (thời gian, sự kiện, tham chiếu, tài khoản, Nợ, Có — chỉ ghi thêm, điều chỉnh bằng bút toán đảo), lọc và "Xuất sổ cái".
   8. Định nghĩa chỉ số sàn (GMV theo ngày giao, hoa hồng theo ngày giải ngân, chi phí sàn / phí cổng đọc từ sổ cái) ghi ở API_SPEC 11.2; các khối tài chính, biểu đồ và CSV cần `VIEW_FINANCE`, khối vận hành và bảng shop tăng trưởng cần `VIEW_DASHBOARD`; số liệu cache 5 phút.
+- **Luồng phụ — Tất toán và việc tài chính tồn (plan sửa sổ cái, `V42`–`V45`):**
+  1. Nhóm Tài chính thêm trang **"Tất toán"** (bốn ô số dư cần xử lý: tiền ở cổng VNPay, nợ phí ship hãng, khoản đòi hãng, tiền phải hoàn khách; lịch sử phiếu) và **"Giao dịch chưa khớp"** (giao dịch ngân hàng `UNMATCHED`, nút "Khớp lại").
+  2. Nhóm Tranh chấp thêm trang **"Hàng thất lạc và đòi hãng"** có badge số khoản chờ xác minh.
+  3. Sổ cái lọc được theo tài khoản; nhãn tiếng Việt cho `SETTLEMENT`, `CARRIER_LOSS_EXPENSE`; bấm mã tham chiếu mở chứng từ (đơn, phiếu tất toán, yêu cầu hoàn).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** — backend `GET /admin/dashboard/finance|gmv-chart|export` (`VIEW_FINANCE`), `operations|growing-shops` (`VIEW_DASHBOARD`; GMV shop chỉ trả khi có `VIEW_FINANCE`), `GET /admin/queues` (khóa theo quyền), sổ cái `GET /admin/ledger-entries` + `/export` (cursor theo `seq`, 11 tài khoản, CSV ≤ 100.000 dòng); số liệu đọc thẳng bảng đơn / ký quỹ / sổ cái, cache 5 phút; CSV tháng gồm chi tiết đơn đã giao để đối soát + test `AdminDashboardIT`, `AdminLedgerIT`; web nối API thật (cờ `admin-dashboard`, `ledger`); đã chạy thật trên máy dev với Admin, Finance Officer, Moderator (2026-12-06, plan C10).

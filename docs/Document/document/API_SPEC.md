@@ -2545,7 +2545,7 @@ Hiện thực (v1.14 — plan C8 D10–D14): `status` Admin ← trạng thái y�
 | `POST /admin/disputes/{id}/reopen` | "Mở lại" → về `OPEN` |
 | `POST /admin/refunds/{id}/sync` | Hỏi lại VNPay trạng thái hoàn → `200` khối `refund` |
 | `POST /admin/refunds/{id}/retry` 🔁 | Gửi lại lệnh hoàn VNPay khi `FAILED` |
-| `POST /admin/escrows/{id}/freeze` | "Phong tỏa ký quỹ" — body `{ "reason": "Nghi gian lận…" }` (bắt buộc). Ký quỹ → `FROZEN`, không giải ngân kể cả quá 7 ngày; ghi `system_logs`. `409 GNE-PAY-4093` khi ký quỹ đã `RELEASED / REFUNDED` |
+| `POST /admin/escrows/{id}/freeze` | "Phong tỏa ký quỹ" — body `{ "reason": "Nghi gian lận…" }` (bắt buộc). Ký quỹ → `FROZEN`, không giải ngân kể cả quá 7 ngày; ghi `system_logs`. `409 GNE-PAY-4093` khi ký quỹ đã `RELEASED / REFUNDED`; `409 GNE-PAY-4095` khi đơn có lệnh hoàn đang chạy (lệnh `PENDING`, hoặc lệnh VNPay `FAILED` của yêu cầu còn `APPROVED` — policy 9.3). Phần tử tranh chấp có `refund_in_progress` để giao diện khóa nút |
 | `POST /admin/escrows/{id}/unfreeze` | "Gỡ phong tỏa" → về trạng thái trước (`HELD` / `DISPUTED`) |
 | `POST /admin/refunds/{id}/mark-transferred` | Xác nhận đã chuyển khoản tay (VietQR/COD). Body `{ "bank_reference": "FT26170123456" }` (tùy chọn — webhook SePay `TRRF…` cũng tự đánh dấu) |
 | `POST /admin/refunds/{id}/switch-to-transfer` | VNPay từ chối hoàn → đổi sang chuyển khoản tay. Body `{ "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" }`. Server hỏi `querydr` trước: đã hoàn → trả `status = SUCCESS`, không tạo lệnh chuyển; đang xử lý hoặc không hỏi được → `409 GNE-SUP-4093`. Chỉ cho lệnh VNPay `FAILED`. Ghi nhật ký `REFUND_SWITCHED_TO_TRANSFER` |
@@ -2641,7 +2641,7 @@ UC-PAY-06 · `VIEW_FINANCE` · **Màn hình:** "Append-only · bất biến", t�
 ```json
 [ { "seq": 100482, "created_at": "2026-06-08T14:22:07+07:00", "event_type": "ESCROW_IN", "reference": "TR-20260608-000141", "account": "ESCROW_LIABILITY", "debit": null, "credit": 778000 } ]
 ```
-`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE`. `account` ∈ 12 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE, VENDOR_RECEIVABLE` (`VENDOR_RECEIVABLE` = ship trả hàng shop còn nợ — `V40`) (thay danh sách 5 tài khoản cũ — 2026-12-05).
+`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE, SETTLEMENT` (`SETTLEMENT` — tất toán, `V45`). `account` ∈ 13 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE, VENDOR_RECEIVABLE, CARRIER_LOSS_EXPENSE` (`VENDOR_RECEIVABLE` = ship trả hàng shop còn nợ — `V40`; `CARRIER_LOSS_EXPENSE` = phần sàn chịu khi hãng đền thiếu — `V45`) (thay danh sách 5 tài khoản cũ — 2026-12-05). Tham số lọc thêm `account`. Bút toán tất toán có `reference` = mã phiếu `STL-…`.
 Luật (plan C10 D8): sắp `seq` giảm dần; `limit` 1–100 (mặc định 50); `pagination` cursor (`next_cursor`, `has_more`) — dòng mới ghi giữa hai trang không làm trùng / sót; `q` khớp một phần `reference` (mã đơn, `TR…`, mã rút / hoàn) hoặc tên tài khoản, không phân biệt hoa thường; `from`, `to` (`YYYY-MM-DD` giờ VN, bao gồm) lọc `created_at`; `summary { "debit_total", "credit_total" }` của cả bộ lọc. Tham số sai → `422 GNE-VAL-4220`.
 
 #### `GET /admin/ledger-entries/export?event_type&q&from&to` → `text/csv` (`so-cai-tai-chinh.csv`)
@@ -2972,6 +2972,54 @@ Ghi `system_logs STAFF_INVITED / PERMISSION_GRANTED / PERMISSION_REVOKED / RBAC_
 
 ---
 
+### 11.19 Hàng thất lạc & đòi hãng *(plan sửa sổ cái L03, L04, L06 — `V43`)*
+UC-LOG-03 luồng phụ, UC-SUP-04 · xem `VIEW_FINANCE` hoặc `HANDLE_DISPUTE` · xác nhận / bỏ qua `HANDLE_DISPUTE` · ghi nhận đền / chấp nhận mất `PROCESS_PAYOUT` · **Màn hình:** nhóm Tranh chấp › "Hàng thất lạc và đòi hãng": lọc trạng thái / loại / hãng, badge số việc chờ; chi tiết hành trình vận đơn, xem trước tiền khách / shop / sàn; nút "Xác nhận thất lạc" / "Hãng đã tìm thấy" có hộp hỏi lại.
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/carrier-claims?status&kind&carrier&page&size` | Danh sách khoản đòi. `status` ∈ `PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED`, `kind` ∈ `LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED`. `summary.counts` theo trạng thái |
+| `GET /admin/carrier-claims/{id}` | Chi tiết + `events[]` (hành trình vận đơn) + `preview { customer_cash, customer_coins, vendor_net, platform_advance }` |
+| `POST /admin/carrier-claims/{id}/confirm` 🔁 | Xác nhận thất lạc. Chiều đi: đơn → `CANCELLED` (`CARRIER_LOST`), hoàn khách / nạp Escrow COD, Release shop. Chiều về: yêu cầu trả hàng tính lỗi hãng, hoàn khách. Khoản đòi → `OPEN`. Ghi `PARCEL_LOST_CONFIRMED`. Không còn `PENDING_REVIEW` → `409 GNE-LOG-4093` |
+| `POST /admin/carrier-claims/{id}/dismiss` 🔁 | Body `{ "note": "Hãng đã tìm thấy" }` (bắt buộc). Vận đơn về trạng thái trước khi `LOST`; ghi `PARCEL_LOST_DISMISSED` |
+| `POST /admin/carrier-claims/{id}/write-off` 🔁 | `PROCESS_PAYOUT`. Body `{ "reason": "…" }` (bắt buộc). Hãng không đền: Nợ `CARRIER_LOSS_EXPENSE` / Có `CARRIER_CLAIM_RECEIVABLE` phần còn lại; → `WRITTEN_OFF` |
+
+Đơn của khách và của shop thêm `lost_parcel { status: "VERIFYING" | "CONFIRMED", reported_at }` khi có khoản đòi thất lạc chiều đi.
+
+### 11.20 Giao dịch ngân hàng chưa khớp *(plan sửa sổ cái L02)*
+UC-PAY-06 · xem `VIEW_FINANCE` · khớp lại `PROCESS_PAYOUT` · **Màn hình:** nhóm Tài chính › "Giao dịch chưa khớp": mã SePay, chiều tiền, số tiền, nội dung, lý do tiếng Việt, số lần đã thử, nút "Khớp lại".
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/bank-transactions?status=UNMATCHED&type&page&size` | `note` gốc + `reason` (mã đã tách: `ERROR`, `AMOUNT_MISMATCH`, `NO_CODE`, …) + `retry_count` |
+| `POST /admin/bank-transactions/{id}/rematch` 🔁 | Chạy lại bước khớp nội dung. Đã `MATCHED` → trả nguyên trạng. Lệch số tiền / sai mã → vẫn `UNMATCHED`, `note` mới |
+
+Job `BankRematchJob` mỗi 5 phút thử lại giao dịch có `note` bắt đầu `ERROR:` (tối đa 5 lần trong 24 giờ). Job `VnpayRefundSyncJob` mỗi 15 phút hỏi `querydr` cho lệnh VNPay `PENDING` đã gọi cổng quá 10 phút.
+
+### 11.21 Tất toán *(plan sửa sổ cái L06, L07 — `V45`)*
+UC-PAY-06 · xem `VIEW_FINANCE` · lập / hủy `PROCESS_PAYOUT` · **Màn hình:** nhóm Tài chính › "Tất toán": 4 ô số dư cần xử lý (`GATEWAY_CLEARING`, `SHIPPING_PAYABLE`, `CARRIER_CLAIM_RECEIVABLE`, `CUSTOMER_REFUND_PAYABLE`), lịch sử phiếu; hộp tạo phiếu 3 loại có xem trước bút toán và cảnh báo chênh lệch.
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/settlements/balances` | `{ gateway_clearing, shipping_payable, carrier_claim_receivable, customer_refund_payable }` — số dư hiện tại |
+| `GET /admin/settlements/carrier-payables?carrier=GHN` | Đơn đã đóng Escrow còn nợ phí ship hãng: `order_id`, `order_code`, `owed` (= Σ `SHIPPING_PAYABLE` của đơn − đã tất toán) |
+| `GET /admin/settlements?kind&status&page&size` | Lịch sử phiếu |
+| `GET /admin/settlements/{id}` | Chi tiết + `items[]` + `entries[]` (bút toán) |
+| `POST /admin/settlements` 🔁 | Body theo `kind`: `GATEWAY_PAYOUT { bank_transaction_id, gross_amount }`; `CARRIER_PAYMENT { carrier, order_ids[], invoice_amount }` → phiếu `PENDING`, khối `transfer` nội dung `TRST{id}`; `CARRIER_COMPENSATION { bank_transaction_id, allocations[{ claim_id, amount }], accept_shortfall }`. Vượt số dư → `422 GNE-PAY-4222`; giao dịch ngân hàng đã dùng → `409 GNE-PAY-4096` |
+| `POST /admin/settlements/{id}/cancel` | Chỉ phiếu `PENDING` (chưa chuyển khoản) |
+
+SePay báo tiền ra nội dung `TRST{id}` đúng số tiền → phiếu `POSTED` + bút toán `SETTLEMENT`.
+
+### 11.22 Hoàn khoản trả trùng / trả trễ *(plan sửa sổ cái L05 — `V44`)*
+Khách trả lần hai cho cùng phiên, hoặc trả sau khi phiên đã hủy: hệ thống mở lệnh hoàn (`purpose = DUPLICATE_PAYMENT | LATE_PAYMENT`). VNPay gọi API hoàn sau commit; VietQR chờ khách nhập tài khoản nhận tiền rồi nhân viên chuyển khoản nội dung `TRDP{id}`. Admin thấy lệnh ở màn Trả hàng & Hoàn tiền với nhãn "Trả trùng" / "Trả trễ".
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /me/payment-refunds` | Lệnh hoàn trả trùng / trả trễ của tôi: `id`, `purpose`, `amount`, `status`, `needs_account`, `account_masked` |
+| `PUT /me/payment-refunds/{id}/payout-account` | Body `{ bank_code, account_number, account_holder }`. Chỉ chủ giao dịch (khác → `404`); lưu bản mã hóa và bản che số |
+| `GET /admin/payment-refunds?purpose&status&page&size` | `VIEW_FINANCE` / `HANDLE_DISPUTE` |
+| `POST /admin/payment-refunds/{id}/execute` | Lệnh cũ (`auto_execute = false`): nhân viên bấm để gọi VNPay |
+| `POST /admin/payment-refunds/{id}/mark-transferred` | Xác nhận đã chuyển khoản tay |
+
 ## 12. Webhook & API nội bộ
 
 Không có màn hình nhưng bắt buộc để các màn hình thanh toán, giao hàng, KYC, cảm xúc đánh giá chạy. Mọi webhook **idempotent** theo mã giao dịch, luôn trả 2xx cho bên gọi khi đã xử lý (kể cả trùng).
@@ -3216,6 +3264,10 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-PAY-4092` | 409 | IPN / webhook trùng (trả 200 cho cổng) | LLD |
 | `GNE-PAY-4093` | 409 | Ký quỹ đã giải ngân / hoàn, không phong tỏa được | mới |
 | `GNE-PAY-4094` | 409 | Phiên không còn chờ thanh toán (đã hoàn tất / hết hạn) — thanh toán lại / đổi phương thức | mới (v1.11) |
+| `GNE-PAY-4095` | 409 | Đơn có lệnh hoàn đang chạy, không phong tỏa ký quỹ được (policy 9.3) | mới (sổ cái L01) |
+| `GNE-PAY-4096` | 409 | Giao dịch ngân hàng đã dùng cho phiếu tất toán khác | mới (sổ cái L06) |
+| `GNE-PAY-4222` | 422 | Số tất toán vượt số dư của tài khoản | mới (sổ cái L06) |
+| `GNE-LOG-4093` | 409 | Khoản đòi hãng không ở bước cho phép thao tác này | mới (sổ cái L03) |
 | `GNE-PAY-4041` | 404 | Phiên thanh toán không tồn tại hoặc không thuộc người gọi | mới (v1.11) |
 | `GNE-VCH-4041` | 404 | Mã voucher không tồn tại / đã hết hạn | mới |
 | `GNE-VCH-4091` | 409 | Voucher đã được lưu | mới |

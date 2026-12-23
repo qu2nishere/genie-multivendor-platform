@@ -4676,8 +4676,18 @@ public class PaymentRefund {
 
     private Long paymentTransactionId;        // NULLABLE (V32) — FK → payment_transactions.id — giao dịch gốc (VNPay / VietQR); COD = NULL
 
-    @Column(nullable = false, unique = true)
-    private Long refundRequestId;             // FK → refund_requests.id, UNIQUE (V32) — mỗi yêu cầu một lệnh, thử lại dùng chính dòng này
+    @Column(unique = true)
+    private Long refundRequestId;             // NULLABLE (V44) — FK → refund_requests.id, UNIQUE (V32) — mỗi yêu cầu một lệnh, thử lại dùng chính dòng này; NULL khi purpose ≠ REFUND_REQUEST
+
+    // ---- V44 — plan sửa sổ cái L05 (lệnh hoàn khoản trả trùng / trả trễ) ----
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 30)
+    private PaymentRefundPurpose purpose;     // REFUND_REQUEST (mặc định) | DUPLICATE_PAYMENT | LATE_PAYMENT — CHECK: chỉ REFUND_REQUEST có refund_request_id
+    @Column(unique = true) private Long bankTransactionId;   // NULLABLE — FK → bank_transactions.id: giao dịch VietQR trả trùng / trả trễ (mỗi giao dịch tối đa một lệnh)
+    private Long sourcePaymentTransactionId;  // NULLABLE — giao dịch VNPay trả trùng / trả trễ cần hoàn (mỗi giao dịch tối đa một lệnh)
+    private Long customerId;                  // NULLABLE — FK → users.id: chủ khoản tiền (người nhập tài khoản nhận tiền)
+    @Column(columnDefinition = "TEXT") private String payoutAccountEncrypted; // NULLABLE — tài khoản nhận tiền VietQR, mã hóa AES-GCM
+    @Column(length = 64) private String payoutAccountMasked;  // NULLABLE — bản che số để hiển thị
+    @Column(nullable = false) private Boolean autoExecute;    // false với lệnh tạo bởi migration (có thể đã hoàn tay ngoài hệ thống)
 
     @Column(length = 255)
     private String gatewayRefundId;           // NULLABLE (V32) — Mã hoàn tiền bên cổng; chuyển khoản tay = NULL
@@ -4801,6 +4811,8 @@ public class EscrowLedger {
     private OffsetDateTime releaseEligibleAt;  // NULLABLE — Thời điểm ĐỦ ĐIỀU KIỆN giải ngân (hết hạn khiếu nại)
 
     private OffsetDateTime releasedAt;         // NULLABLE — Thời điểm THỰC SỰ giải ngân
+
+    private OffsetDateTime vendorEntitledAt;   // NULLABLE (V42) — shop được quyền nhận phần còn lại dù đơn không COMPLETED (hoàn do lỗi hãng, đơn thất lạc); job giải ngân nhận ký quỹ HELD có cột này
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -5440,6 +5452,7 @@ Sổ cái là nơi duy nhất trả lời được: *"Tháng này sàn thu bao n
 | `CUSTOMER_REFUND_PAYABLE` | Tiền phải hoàn cho khách (C8) |
 | `CARRIER_CLAIM_RECEIVABLE` | Sàn ứng tiền hoàn khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 `CARRIER_FAULT`) |
 | `VENDOR_RECEIVABLE` | Shop còn nợ sàn phí ship trả hàng (`vendor_debts`, V40) |
+| `CARRIER_LOSS_EXPENSE` | Phần sàn chịu khi hãng đền thiếu (Nợ); hãng đền dư thì ghi Có (V45, policy 9.4) |
 
 Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với thay đổi nghiệp vụ; `balanceAfter` = số dư lũy kế của **tài khoản đó** tính theo Nợ − Có):
 
@@ -5451,6 +5464,12 @@ Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với tha
 | Hoàn tiền `REFUND` khi giao thất bại hoặc khách trả hàng | `ESCROW_LIABILITY` = tiền hàng phần trả · `MARKETING_EXPENSE` = ship hoàn khách | `MARKETING_EXPENSE` = voucher sàn + Điểm của phần trả · kênh tiền ra |
 | Hoàn tiền `REFUND` khi hủy trước khi giao | `ESCROW_LIABILITY` = tiền hàng · `SHIPPING_PAYABLE` = `shippingFee` (chưa phát sinh ship) | `MARKETING_EXPENSE` = voucher sàn + Điểm + freeship · kênh tiền ra |
 | Đóng ký quỹ: đối chiếu phí hãng (`FREESHIP_COST`, `ShippingCostLedger`) | `MARKETING_EXPENSE` = tổng phí mọi lượt vận chuyển − phần đã ghi | `SHIPPING_PAYABLE` (phí thật thấp hơn đã ghi thì đảo hai vế) |
+| Thất lạc đơn COD, nhân viên xác nhận (`ESCROW_IN`, V43) | `CARRIER_CLAIM_RECEIVABLE` = tiền hàng + ship · `MARKETING_EXPENSE` = phần sàn tài trợ | `ESCROW_LIABILITY` · `SHIPPING_PAYABLE` |
+| Thất lạc đơn trả trước: hoàn khách (`REFUND`) | `CARRIER_CLAIM_RECEIVABLE` = tiền khách nhận | kênh tiền ra |
+| Hoàn khoản trả trùng / trả trễ (`REFUND`, V44) | `CUSTOMER_REFUND_PAYABLE` | `GATEWAY_CLEARING` (VNPay) / `BANK` |
+| Tất toán (`SETTLEMENT`, V45 — `order_id = NULL`) | xem policy 9.4 | xem policy 9.4 |
+
+**Bẫy tất toán:** `ShippingCostLedger` cộng mọi dòng `SHIPPING_PAYABLE` theo `order_id` để biết đã ghi nợ hãng bao nhiêu. Bút toán trả hãng vì vậy để `order_id = NULL`; chi tiết theo đơn lưu ở `ledger_settlement_items`.
 
 **Đối chiếu phí hãng (2026-12-22):** khi giải ngân, hoàn hết đơn, hoặc đóng đơn COD không thu được tiền, `SHIPPING_PAYABLE` của đơn được đưa về đúng tổng phí các vận đơn. Vận đơn chiều đi bị hoàn về tính hai lượt; vận đơn trả hàng chưa lấy hàng thì chưa tính. Phần chưa ai chịu là của sàn: ship vượt mức shop chịu, lượt hoàn về, chênh lệch phí thật.
 
@@ -5551,7 +5570,7 @@ public class BankTransaction {
     private String accountNumber;         // NULLABLE — số tài khoản của sàn nhận / chi
     private String gateway;               // NULLABLE — tên ngân hàng (SePay)
     private OffsetDateTime transactionDate;
-    private BankTransferMatchType matchedType; // NULLABLE — PAYMENT | COD_REMITTANCE | REFUND | WITHDRAWAL
+    private BankTransferMatchType matchedType; // NULLABLE — PAYMENT | COD_REMITTANCE | REFUND | WITHDRAWAL | CUSTOMER_REFUND (V44) | SETTLEMENT (V45)
     private Long matchedId;               // NULLABLE — id đối tượng đã khớp
     private BankTransactionStatus status; // MATCHED | UNMATCHED | IGNORED
     private String note;                  // NULLABLE — lý do không khớp (AMOUNT_MISMATCH, NO_CODE, LATE_PAYMENT_REFUND…)
@@ -5564,7 +5583,7 @@ public class BankTransaction {
 }
 ```
 
-Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TR\d+`. Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Lệch tiền / không có mã / phiên đã tự hủy → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TRDP\d+` (hoàn trả trùng, V44) → `TRST\d+` (trả hãng, V45) → `TR\d+`. Giao dịch `UNMATCHED` do lỗi tạm (`note` bắt đầu `ERROR:`) được job khớp lại mỗi 5 phút, tối đa 5 lần trong 24 giờ (plan sửa sổ cái L02). Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Lệch tiền / không có mã / phiên đã tự hủy → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
 
 ---
 
@@ -5609,6 +5628,79 @@ public class VendorDebt {
 
     /** Trả tối đa available; trả về số thực trả — UC-PAY-07 */
     public BigDecimal repay(BigDecimal available, OffsetDateTime now) { … }
+}
+```
+
+---
+
+## 6.11. `CarrierClaim` — Khoản đòi hãng vận chuyển *(bổ sung plan sửa sổ cái L03, `V43`)*
+Bảng: `carrier_claims`
+
+Mỗi đồng `CARRIER_CLAIM_RECEIVABLE` trên sổ cái phải có một khoản đòi làm chứng từ. Khoản đòi mở ra khi hãng báo mất kiện (chờ nhân viên xác minh) hoặc khi sàn ứng tiền cho lỗi hãng sau khi giao. Tổng `advancedAmount − compensatedAmount` của các khoản `OPEN` bằng số dư `CARRIER_CLAIM_RECEIVABLE` (đối soát hằng đêm kiểm).
+
+```java
+@Entity @Table(name = "carrier_claims")
+public class CarrierClaim {
+    private Long id;
+    private Long orderId;                  // FK → orders.id
+    private Long shipmentId;               // NULLABLE — FK → shipment_trackings.id; UNIQUE khi kind ∈ (LOST_OUTBOUND, LOST_RETURN) (chỉ mục một phần)
+    private Long refundRequestId;          // NULLABLE — FK → refund_requests.id (lỗi hãng sau khi giao, mất chiều về)
+    private CarrierType carrierType;       // hãng phải đền
+    private CarrierClaimKind kind;         // LOST_OUTBOUND | LOST_RETURN | DELIVERED_DAMAGED
+    private CarrierClaimStatus status;     // PENDING_REVIEW → OPEN → SETTLED | WRITTEN_OFF; PENDING_REVIEW → DISMISSED
+    private BigDecimal advancedAmount;     // sàn đã ứng (= số ghi Nợ CARRIER_CLAIM_RECEIVABLE), cộng dồn nếu ứng nhiều lần
+    private BigDecimal suggestedAmount;    // mức nên đòi = tiền hàng + phí ship (chỉ gợi ý, không ghi sổ — policy 10.6)
+    private BigDecimal compensatedAmount;  // hãng đã đền (tất toán CARRIER_COMPENSATION)
+    private Long reviewedBy;               // NULLABLE — nhân viên xác nhận / bỏ qua
+    private OffsetDateTime reviewedAt;     // NULLABLE
+    private String note;                   // NULLABLE — lý do bỏ qua / chấp nhận mất
+    private Integer remindersSent;         // 0, 1, 2 — đã nhắc mốc 24 / 48 giờ
+    private String shipmentStatusBefore;   // NULLABLE — trạng thái vận đơn trước khi LOST (bỏ qua thì trả lại)
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
+    private Long version;                  // @Version
+
+    public void confirm(long staffId, OffsetDateTime now) { … }      // PENDING_REVIEW → OPEN
+    public void dismiss(long staffId, String note, OffsetDateTime now) { … }   // PENDING_REVIEW → DISMISSED
+    public void addAdvance(BigDecimal amount) { … }
+    public void compensate(BigDecimal amount, boolean acceptShortfall, OffsetDateTime now) { … }  // → SETTLED khi đủ hoặc chấp nhận
+    public void writeOff(long staffId, String note, OffsetDateTime now) { … }  // OPEN → WRITTEN_OFF
+}
+```
+
+---
+
+## 6.12. `LedgerSettlement` / `LedgerSettlementItem` — Phiếu tất toán *(bổ sung plan sửa sổ cái L06, `V45`)*
+Bảng: `ledger_settlements`, `ledger_settlement_items`
+
+Một phiếu gắn với **một** giao dịch ngân hàng thật (UNIQUE `bank_transaction_id`) và ghi một nhóm bút toán `SETTLEMENT` có `order_id = NULL` (xem bẫy ở 6.7). Phiếu trả hãng lập trước ở `PENDING`, chuyển khoản nội dung `TRST{id}`, SePay báo tiền ra thì `POSTED`; phiếu chưa chuyển hủy được.
+
+```java
+@Entity @Table(name = "ledger_settlements")
+public class LedgerSettlement {
+    private Long id;
+    private String code;                   // UNIQUE — STL-yyyyMMdd-{id}
+    private SettlementKind kind;           // GATEWAY_PAYOUT | CARRIER_PAYMENT | CARRIER_COMPENSATION
+    private String counterparty;           // VNPAY | GHN | GHTK | …
+    private BigDecimal settledAmount;      // số trừ khỏi tài khoản trung gian
+    private BigDecimal bankAmount;         // số tiền ngân hàng thực nhận / thực chi
+    private BigDecimal differenceAmount;   // bankAmount − settledAmount (phí cổng, chênh hóa đơn, đền thiếu / dư)
+    private String differenceReason;       // NULLABLE
+    private Long bankTransactionId;        // NULLABLE tới khi POSTED — UNIQUE
+    private SettlementStatus status;       // PENDING | POSTED | CANCELLED
+    private Long createdBy;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime postedAt;       // NULLABLE
+    private Long version;
+}
+
+@Entity @Table(name = "ledger_settlement_items")
+public class LedgerSettlementItem {
+    private Long id;
+    private Long settlementId;             // FK → ledger_settlements.id
+    private Long orderId;                  // NULLABLE — đơn được trả phí ship (CARRIER_PAYMENT)
+    private Long carrierClaimId;           // NULLABLE — khoản đòi được đền (CARRIER_COMPENSATION)
+    private BigDecimal amount;
 }
 ```
 
@@ -7471,7 +7563,8 @@ enum WithdrawalStatus { PENDING, APPROVED, PROCESSING, COMPLETED, REJECTED }    
 enum CodRemittanceStatus { WAITING, DONE }                                               // ← CodRemittance.status (TLCN v1.3)
 enum FinancialEventType {                                                               // ← FinancialLedger.eventType (10 giá trị TLCN; mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
     ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE,
-    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE
+    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE,
+    SETTLEMENT                                                                          // V45 — tất toán Gateway Clearing / Shipping Payable / Carrier Claim (policy 9.4)
 }
 
 // ==========================================
@@ -7490,11 +7583,17 @@ enum RefundStatus {                                                             
 enum MediaType { IMAGE, VIDEO }                                                         // ← RefundEvidence.mediaType
 enum EvidenceRole { CUSTOMER, VENDOR }                                                  // ← RefundEvidence.uploadedByRole (V32)
 enum DisputeOutcome { REFUND_NOW, RETURN_THEN_REFUND, DENY, CARRIER_FAULT }             // ← RefundRequest.disputeOutcome (V32, API 11.4)
-enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 2 mã cuối chỉ cho yêu cầu hệ thống)
+enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 3 mã cuối chỉ cho yêu cầu hệ thống)
     DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
-    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED,
+    CARRIER_LOST                                                                        // V43 — hãng làm mất kiện chiều đi, nhân viên đã xác nhận
 }
 enum PaymentRefundMethod { VNPAY_API, MANUAL_TRANSFER }                                 // ← PaymentRefund.method (V32)
+enum PaymentRefundPurpose { REFUND_REQUEST, DUPLICATE_PAYMENT, LATE_PAYMENT }           // ← PaymentRefund.purpose (V44)
+enum CarrierClaimKind { LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED }                 // ← CarrierClaim.kind (V43)
+enum CarrierClaimStatus { PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED }       // ← CarrierClaim.status (V43)
+enum SettlementKind { GATEWAY_PAYOUT, CARRIER_PAYMENT, CARRIER_COMPENSATION }           // ← LedgerSettlement.kind (V45)
+enum SettlementStatus { PENDING, POSTED, CANCELLED }                                    // ← LedgerSettlement.status (V45)
 
 // ==========================================
 // NHÓM 09–10. ĐÁNH GIÁ, THÔNG BÁO & NỘI DUNG SÀN (7 enum)
@@ -8641,3 +8740,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **6.10 vendor_debts** — bảng mới, một khoản nợ cho mỗi đơn.
 - **6.5 wallet_transactions.type** thêm `DEBIT_RETURN_SHIPPING`, `DEBIT_DEBT_REPAYMENT`.
 - **6.7** thêm tài khoản `VENDOR_RECEIVABLE`. Thu ship trả hàng: Nợ `ESCROW_LIABILITY` / `VENDOR_PAYABLE` / `VENDOR_RECEIVABLE`, Có `SHIPPING_PAYABLE` (phần nợ hãng chưa ghi) và `MARKETING_EXPENSE` (phần sàn đã chịu). Trừ nợ khi giải ngân: Nợ `VENDOR_PAYABLE` / Có `VENDOR_RECEIVABLE`.
+
+### Bổ sung plan sửa sổ cái — Flyway V42–V45 (2026-12-23 — plan `plan/2026-12-22/so-cai/plan_sua_so_cai.md`)
+- **V42 — 6.3 escrow_ledgers** thêm `vendor_entitled_at`: shop được quyền nhận phần còn lại dù đơn không `COMPLETED`. Job giải ngân nhận ký quỹ `HELD` có đơn `COMPLETED` **hoặc** cột này khác `NULL`. Ký quỹ `FROZEN` vẫn ghi được bút toán hoàn khi tiền đã ra (policy 9.3). `AuditAction` + `ESCROW_REFUNDED_WHILE_FROZEN`.
+- **V43 — 6.11 carrier_claims** (bảng mới). Máy trạng thái đơn (5.2): `READY_FOR_PICKUP`, `DELIVERING`, `DELIVERY_FAILED`, `RETURNING` → `CANCELLED` chỉ qua `cancelLost()` (`cancelled_by = SYSTEM`, `cancel_reason = CARRIER_LOST`). `RefundReasonCode` + `CARRIER_LOST`. `AuditAction` + `PARCEL_LOST_CONFIRMED`, `PARCEL_LOST_DISMISSED`.
+- **V44 — 6.2 payment_refunds**: `refund_request_id` cho phép `NULL`; thêm `purpose`, `bank_transaction_id`, `source_payment_transaction_id`, `customer_id`, `payout_account_encrypted`, `payout_account_masked`, `auto_execute`. Mã chuyển khoản hoàn `TRDP{id}`. `BankTransferMatchType` + `CUSTOMER_REFUND`.
+- **V45 — 6.12 ledger_settlements, ledger_settlement_items** (bảng mới); 6.7 thêm tài khoản `CARRIER_LOSS_EXPENSE`, `FinancialEventType.SETTLEMENT`; `BankTransferMatchType` + `SETTLEMENT`; mã chuyển khoản trả hãng `TRST{id}`. `AuditAction` + `SETTLEMENT_POSTED`, `SETTLEMENT_CANCELLED`, `CARRIER_CLAIM_WRITTEN_OFF`.
