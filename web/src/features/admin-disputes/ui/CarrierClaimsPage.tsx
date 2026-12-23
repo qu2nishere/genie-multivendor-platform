@@ -110,8 +110,10 @@ function ClaimModal({ id, onClose }: { id: number | null; onClose: () => void })
   const { t, locale } = useT();
   const detail = useCarrierClaim(id);
   const command = useClaimCommand();
-  const mayReview = can(useAdminMe().data?.permissions, 'HANDLE_DISPUTE');
-  const [asking, setAsking] = useState<'confirm' | 'dismiss' | null>(null);
+  const perms = useAdminMe().data?.permissions;
+  const mayReview = can(perms, 'HANDLE_DISPUTE');
+  const mayWriteOff = can(perms, 'PROCESS_PAYOUT');
+  const [asking, setAsking] = useState<'confirm' | 'dismiss' | 'write_off' | null>(null);
   const [note, setNote] = useState('');
   const c = detail.data;
   const money = (n: number) => formatVND(n, { locale });
@@ -178,6 +180,31 @@ function ClaimModal({ id, onClose }: { id: number | null; onClose: () => void })
               </Button>
             </>
           )
+        ) : c && mayWriteOff && c.status === 'OPEN' ? (
+          asking === 'write_off' ? (
+            <>
+              <Button variant="ghost" onClick={() => setAsking(null)}>
+                {t('common.action.cancel')}
+              </Button>
+              <Button
+                variant="secondary"
+                loading={command.isPending}
+                disabled={note.trim() === ''}
+                onClick={() =>
+                  void run(
+                    { kind: 'write_off', id: c.id, reason: note.trim() },
+                    t('admin-disputes.claims.written_off'),
+                  )
+                }
+              >
+                {t('admin-disputes.claims.write_off_sure')}
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => setAsking('write_off')}>
+              {t('admin-disputes.claims.write_off')}
+            </Button>
+          )
         ) : undefined
       }
     >
@@ -233,9 +260,13 @@ function ClaimModal({ id, onClose }: { id: number | null; onClose: () => void })
               )}
             </p>
           )}
-          {asking === 'dismiss' && (
+          {(asking === 'dismiss' || asking === 'write_off') && (
             <Input
-              label={t('admin-disputes.claims.note')}
+              label={t(
+                asking === 'write_off'
+                  ? 'admin-disputes.claims.write_off_reason'
+                  : 'admin-disputes.claims.note',
+              )}
               value={note}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}

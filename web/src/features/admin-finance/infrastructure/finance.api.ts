@@ -230,6 +230,8 @@ export async function saveCategoryRates(
 export interface LedgerQuery {
   eventType?: LedgerEvent;
   q?: string;
+  /** Lọc đúng một tài khoản (plan sửa sổ cái L06.07). */
+  account?: string;
 }
 
 const LEDGER_LIMIT = 50;
@@ -253,7 +255,13 @@ export async function listLedger(
     return { ...page, items: keep(page.items) };
   }
   const res = await request<LedgerEntryDto[]>('/admin/ledger-entries', {
-    query: { event_type: f.eventType, q: f.q?.trim() || undefined, cursor, limit: LEDGER_LIMIT },
+    query: {
+      event_type: f.eventType,
+      account: f.account,
+      q: f.q?.trim() || undefined,
+      cursor,
+      limit: LEDGER_LIMIT,
+    },
   });
   const p = res.pagination && 'has_more' in res.pagination ? res.pagination : null;
   return {
@@ -286,7 +294,7 @@ export async function exportLedger(
 ): Promise<{ blob: Blob; fileName: string; truncated: boolean } | null> {
   if (LEDGER_MOCK) return null;
   const file = await requestBlob('/admin/ledger-entries/export', {
-    query: { event_type: f.eventType, q: f.q?.trim() || undefined },
+    query: { event_type: f.eventType, account: f.account, q: f.q?.trim() || undefined },
     timeout: 60_000,
   });
   return {

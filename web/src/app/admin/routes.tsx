@@ -52,6 +52,9 @@ const Ledger = lazy(() =>
 const Cod = lazy(() =>
   import('@/features/admin-finance').then((m) => ({ default: m.CodReconciliationPage })),
 );
+const Settlements = lazy(() =>
+  import('@/features/admin-finance').then((m) => ({ default: m.SettlementsPage })),
+);
 const BankTransactions = lazy(() =>
   import('@/features/admin-finance').then((m) => ({ default: m.BankTransactionsPage })),
 );
@@ -89,6 +92,7 @@ export const adminRoutes: AdminRoute[] = [
   { path: '/commission', section: 'commission', screen: Commission },
   { path: '/ledger', section: 'ledger', screen: Ledger },
   { path: '/bank-transactions', section: 'bank_transactions', screen: BankTransactions },
+  { path: '/settlements', section: 'settlements', screen: Settlements },
   { path: '/audit-logs', section: 'audit', screen: Audit },
   { path: '/catalog', section: 'catalog', screen: Catalog },
   { path: '/catalog/:id/attributes', section: 'catalog', screen: Attributes },

@@ -3417,7 +3417,8 @@
       }
     },
     "nav": {
-      "carrier_claims": "Hàng thất lạc & đòi hãng"
+      "carrier_claims": "Hàng thất lạc & đòi hãng",
+      "settlements": "Tất toán"
     }
   },
   "admin-dashboard": {
@@ -3858,7 +3859,11 @@
       "note": "Ghi chú",
       "note_placeholder": "Ví dụ: hãng báo đã tìm thấy kiện tại kho Tân Bình",
       "confirmed": "Đã xác nhận thất lạc.",
-      "dismissed": "Đã bỏ qua, đơn tiếp tục được giao."
+      "dismissed": "Đã bỏ qua, đơn tiếp tục được giao.",
+      "write_off": "Chấp nhận mất",
+      "write_off_sure": "Ghi nhận chấp nhận mất",
+      "write_off_reason": "Lý do hãng không đền",
+      "written_off": "Đã ghi nhận chấp nhận mất."
     },
     "payment_refunds": {
       "title": "Hoàn khoản trả trùng / trả trễ",
@@ -4336,7 +4341,8 @@
         "PAYOUT_ACCRUE": "Ghi có ví shop",
         "PAYOUT_SETTLE": "Chi rút tiền",
         "REFUND": "Hoàn tiền",
-        "GATEWAY_FEE": "Phí cổng thanh toán"
+        "GATEWAY_FEE": "Phí cổng thanh toán",
+        "SETTLEMENT": "Tất toán"
       },
       "export_truncated": "Sổ cái quá lớn — tệp chỉ gồm 100.000 dòng mới nhất. Thu hẹp bộ lọc để xuất đủ.",
       "accounts": {
@@ -4351,8 +4357,11 @@
         "GATEWAY_FEE_EXPENSE": "Chi phí cổng thanh toán",
         "CUSTOMER_REFUND_PAYABLE": "Phải hoàn khách",
         "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển",
-        "VENDOR_RECEIVABLE": "Shop còn nợ sàn"
-      }
+        "VENDOR_RECEIVABLE": "Shop còn nợ sàn",
+        "CARRIER_LOSS_EXPENSE": "Lỗ do hãng đền thiếu"
+      },
+      "account_filter": "Lọc tài khoản",
+      "all_accounts": "Tất cả tài khoản"
     },
     "cod": {
       "sessions": "Phiên đối soát",
@@ -4429,6 +4438,57 @@
       "matched": "Đã khớp giao dịch.",
       "still_unmatched": "Vẫn chưa khớp được. Xem lý do mới.",
       "empty": "Không có giao dịch nào chưa khớp."
+    },
+    "settlement": {
+      "desc": "Đưa các tài khoản trung gian về 0 khi tiền thật đã đến hoặc đi. Mỗi phiếu gắn đúng một giao dịch ngân hàng.",
+      "create": "Lập phiếu tất toán",
+      "submit": "Lập phiếu",
+      "created": "Đã lập phiếu tất toán.",
+      "cancelled": "Đã hủy phiếu.",
+      "empty": "Chưa có phiếu tất toán nào.",
+      "balance": {
+        "gateway_clearing": "Tiền còn ở cổng VNPay",
+        "shipping_payable": "Nợ phí ship hãng",
+        "carrier_claim_receivable": "Khoản đòi hãng",
+        "customer_refund_payable": "Tiền phải hoàn khách"
+      },
+      "kind": {
+        "GATEWAY_PAYOUT": "VNPay chuyển tiền về",
+        "CARRIER_PAYMENT": "Trả phí ship cho hãng",
+        "CARRIER_COMPENSATION": "Hãng đền bù"
+      },
+      "status": {
+        "PENDING": "Chờ chuyển khoản",
+        "POSTED": "Đã ghi sổ",
+        "CANCELLED": "Đã hủy"
+      },
+      "col": {
+        "code": "Mã phiếu",
+        "kind": "Loại",
+        "counterparty": "Đối tác",
+        "settled": "Số tất toán",
+        "bank": "Tiền ngân hàng",
+        "difference": "Chênh lệch",
+        "status": "Trạng thái",
+        "action": "Thao tác"
+      },
+      "transfer": "Chuyển {amount}, nội dung {content}",
+      "transfer_now": "Phiếu đã lập. Chuyển khoản {amount} cho hãng với nội dung {content}. SePay báo tiền ra đúng số thì phiếu tự ghi sổ.",
+      "bank_tx": "Giao dịch ngân hàng",
+      "pick_bank_tx": "Chọn giao dịch tiền vào chưa khớp",
+      "gross": "Số gộp VNPay đã thu",
+      "carrier": "Hãng vận chuyển",
+      "orders": "Đơn còn nợ phí ship (đã đóng ký quỹ)",
+      "no_payables": "Không có đơn nào còn nợ phí ship của hãng này.",
+      "invoice": "Số tiền theo hóa đơn hãng",
+      "claims": "Khoản đòi đang mở",
+      "outstanding": "còn chờ {amount}",
+      "allocate": "Số đền cho khoản #{id}",
+      "accept_shortfall": "Hãng đền thiếu: chấp nhận mất phần còn lại (ghi vào lỗ do hãng)",
+      "alloc_mismatch": "Tổng phân bổ phải bằng đúng số tiền của giao dịch ngân hàng.",
+      "reason": "Ghi chú chênh lệch",
+      "difference_warning": "Chênh lệch {amount}. Kiểm tra hóa đơn / sao kê trước khi lập phiếu.",
+      "preview": "Bút toán dự kiến (Nợ / Có)"
     }
   },
   "admin-marketing": {

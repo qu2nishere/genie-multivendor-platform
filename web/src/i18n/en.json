@@ -3417,7 +3417,8 @@
       }
     },
     "nav": {
-      "carrier_claims": "Lost parcels & carrier claims"
+      "carrier_claims": "Lost parcels & carrier claims",
+      "settlements": "Settlements"
     }
   },
   "admin-dashboard": {
@@ -3858,7 +3859,11 @@
       "note": "Note",
       "note_placeholder": "For example: the carrier found the parcel at the Tan Binh hub",
       "confirmed": "Lost parcel confirmed.",
-      "dismissed": "Dismissed, the order continues."
+      "dismissed": "Dismissed, the order continues.",
+      "write_off": "Write off",
+      "write_off_sure": "Confirm write-off",
+      "write_off_reason": "Why the carrier will not pay",
+      "written_off": "Claim written off."
     },
     "payment_refunds": {
       "title": "Refunds for duplicate and late payments",
@@ -4336,7 +4341,8 @@
         "PAYOUT_ACCRUE": "Shop wallet credit",
         "PAYOUT_SETTLE": "Payout settled",
         "REFUND": "Refund",
-        "GATEWAY_FEE": "Gateway fee"
+        "GATEWAY_FEE": "Gateway fee",
+        "SETTLEMENT": "Settlement"
       },
       "export_truncated": "The ledger is too large — the file only holds the latest 100,000 rows. Narrow the filter to export everything.",
       "accounts": {
@@ -4351,8 +4357,11 @@
         "GATEWAY_FEE_EXPENSE": "Gateway Fee Expense",
         "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
         "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable",
-        "VENDOR_RECEIVABLE": "Vendor Receivable"
-      }
+        "VENDOR_RECEIVABLE": "Vendor Receivable",
+        "CARRIER_LOSS_EXPENSE": "Carrier shortfall loss"
+      },
+      "account_filter": "Filter by account",
+      "all_accounts": "All accounts"
     },
     "cod": {
       "sessions": "Reconciliation sessions",
@@ -4429,6 +4438,57 @@
       "matched": "Transaction matched.",
       "still_unmatched": "Still unmatched. See the new reason.",
       "empty": "No unmatched transactions."
+    },
+    "settlement": {
+      "desc": "Bring the clearing accounts back to zero once real money has arrived or left. Each settlement is tied to exactly one bank transaction.",
+      "create": "New settlement",
+      "submit": "Create",
+      "created": "Settlement created.",
+      "cancelled": "Settlement cancelled.",
+      "empty": "No settlements yet.",
+      "balance": {
+        "gateway_clearing": "Still at VNPay",
+        "shipping_payable": "Owed to carriers",
+        "carrier_claim_receivable": "Carrier claims",
+        "customer_refund_payable": "Owed to buyers"
+      },
+      "kind": {
+        "GATEWAY_PAYOUT": "VNPay payout",
+        "CARRIER_PAYMENT": "Pay carrier shipping",
+        "CARRIER_COMPENSATION": "Carrier compensation"
+      },
+      "status": {
+        "PENDING": "Awaiting transfer",
+        "POSTED": "Posted",
+        "CANCELLED": "Cancelled"
+      },
+      "col": {
+        "code": "Code",
+        "kind": "Type",
+        "counterparty": "Counterparty",
+        "settled": "Settled",
+        "bank": "Bank amount",
+        "difference": "Difference",
+        "status": "Status",
+        "action": "Action"
+      },
+      "transfer": "Transfer {amount}, content {content}",
+      "transfer_now": "Settlement created. Transfer {amount} to the carrier with content {content}. It posts itself when SePay reports the outgoing amount.",
+      "bank_tx": "Bank transaction",
+      "pick_bank_tx": "Pick an unmatched incoming transaction",
+      "gross": "Gross amount VNPay collected",
+      "carrier": "Carrier",
+      "orders": "Orders still owing shipping (escrow closed)",
+      "no_payables": "No orders owe shipping to this carrier.",
+      "invoice": "Carrier invoice amount",
+      "claims": "Open claims",
+      "outstanding": "{amount} outstanding",
+      "allocate": "Amount for claim #{id}",
+      "accept_shortfall": "Short payment: accept the rest as a loss",
+      "alloc_mismatch": "The allocations must add up to the bank transaction amount.",
+      "reason": "Note on the difference",
+      "difference_warning": "Difference of {amount}. Check the invoice or statement before creating.",
+      "preview": "Expected entries (debit / credit)"
     }
   },
   "admin-marketing": {

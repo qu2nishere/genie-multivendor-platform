@@ -2,3 +2,5 @@
 export type { Dispute, DisputeStatus, DisputeOutcome } from './domain/dispute.types';
 export { default as RefundsPage } from './ui/RefundsPage';
 export { default as CarrierClaimsPage } from './ui/CarrierClaimsPage';
+export type { CarrierClaim, ClaimStatus } from './domain/claim.types';
+export { useCarrierClaims } from './application/useCarrierClaims';

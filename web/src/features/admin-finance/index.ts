@@ -5,3 +5,4 @@ export { default as CommissionPage } from './ui/CommissionPage';
 export { default as LedgerPage } from './ui/LedgerPage';
 export { default as CodReconciliationPage } from './ui/CodReconciliationPage';
 export { default as BankTransactionsPage } from './ui/BankTransactionsPage';
+export { default as SettlementsPage } from './ui/SettlementsPage';

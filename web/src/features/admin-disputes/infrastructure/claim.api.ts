@@ -89,3 +89,29 @@ export async function dismissClaim(
   }
   await api.post(`/admin/carrier-claims/${id}/dismiss`, { note }, { idempotencyKey });
 }
+
+/** Hãng không đền: chấp nhận mất phần còn lại (API 11.19 write-off — PROCESS_PAYOUT). */
+export async function writeOffClaim(
+  id: number,
+  reason: string,
+  idempotencyKey: string,
+): Promise<void> {
+  if (MOCK) {
+    await mockDelay(200);
+    const rows = adminCarrierClaimsStore.get();
+    const c = rows.find((x) => x.claim.id === id);
+    if (!c || c.claim.status !== 'OPEN') mockFail('GNE-LOG-4093');
+    adminCarrierClaimsStore.set(
+      rows.map((x) =>
+        x.claim.id === id
+          ? {
+              ...x,
+              claim: { ...x.claim, status: 'WRITTEN_OFF', note: reason, outstanding_amount: 0 },
+            }
+          : x,
+      ),
+    );
+    return;
+  }
+  await api.post(`/admin/carrier-claims/${id}/write-off`, { reason }, { idempotencyKey });
+}
