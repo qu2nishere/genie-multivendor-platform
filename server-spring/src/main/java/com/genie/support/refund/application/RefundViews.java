@@ -67,7 +67,8 @@ public final class RefundViews {
     public record Media(String type, String url) {
     }
 
-    public record EscrowRef(long id, String status) {
+    /** {@code refund_in_progress}: đơn có lệnh hoàn đang chạy → không phong tỏa được (policy 9.3, {@code 409 GNE-PAY-4095}). */
+    public record EscrowRef(long id, String status, boolean refundInProgress) {
     }
 
     /**

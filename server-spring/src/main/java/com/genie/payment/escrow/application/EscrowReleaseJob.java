@@ -79,7 +79,8 @@ public class EscrowReleaseJob {
 
     boolean releaseOne(long escrowId, OffsetDateTime now) {
         EscrowLedger e = escrows.lockHeldSkipLocked(escrowId).orElse(null);
-        if (e == null || !e.isReleasable(now) || !escrows.isOrderCompleted(e.getOrderId())) {
+        if (e == null || !e.isReleasable(now)
+                || (e.getVendorEntitledAt() == null && !escrows.isOrderCompleted(e.getOrderId()))) {
             return false;   // đang bị khóa / đã đổi trạng thái giữa lúc chọn và lúc khóa
         }
         releaser.release(e, now, TRIGGER);

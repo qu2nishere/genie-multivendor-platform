@@ -83,6 +83,8 @@ public class EscrowLedger {
     @Column(length = 30)
     private EscrowStatus statusBeforeFreeze;  // NULLABLE — trạng thái trước khi Admin phong tỏa, gỡ phong tỏa thì trả về (V32 — plan C8 D13)
 
+    private OffsetDateTime vendorEntitledAt;  // NULLABLE — shop được quyền nhận phần còn lại dù đơn không COMPLETED (V42 — plan sửa sổ cái L01)
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo bút toán ký quỹ
@@ -142,9 +144,19 @@ public class EscrowLedger {
         this.status = isFullyFunded() ? EscrowStatus.HELD : EscrowStatus.PENDING_FUNDING;
     }
 
-    /** Hoàn một phần: giảm grossAmount và commissionFee đúng bằng phần của các dòng bị trả (refundCommission = Σ OrderItem.commissionAmount × tỷ lệ số lượng trả), tính lại netAmount (khách + shop + sàn = tiền gốc); sau đó releaseDisputeHold() — UC-SUP-04 */
+    /**
+     * Shop được quyền nhận phần còn lại dù đơn không bao giờ COMPLETED (hoàn do lỗi hãng, thất lạc): đánh dấu và kéo mốc
+     * giải ngân về {@code now}. Đang phong tỏa thì job giải ngân làm sau khi gỡ — UC-PAY-07 (V42, policy 9.3)
+     */
+    public void entitleVendor(OffsetDateTime now) {
+        if (this.status == EscrowStatus.RELEASED || this.status == EscrowStatus.REFUNDED) return;
+        if (this.vendorEntitledAt == null) this.vendorEntitledAt = now;
+        if (this.releaseEligibleAt == null || this.releaseEligibleAt.isAfter(now)) this.releaseEligibleAt = now;
+    }
+
+    /** Hoàn một phần: giảm grossAmount và commissionFee đúng bằng phần của các dòng bị trả (refundCommission = Σ OrderItem.commissionAmount × tỷ lệ số lượng trả), tính lại netAmount (khách + shop + sàn = tiền gốc); sau đó releaseDisputeHold() — UC-SUP-04. Ký quỹ FROZEN vẫn hoàn được khi tiền đã ra (policy 9.3): giữ FROZEN, gỡ phong tỏa thì về HELD */
     public void applyPartialRefund(BigDecimal refundGross, BigDecimal refundCommission) {
-        if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
+        if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD && this.status != EscrowStatus.FROZEN) throw new IllegalStateException("Không thể hoàn ở " + this.status);
         if (refundGross.signum() <= 0 || refundGross.compareTo(this.grossAmount) >= 0)
             throw new IllegalArgumentException("Hoàn toàn bộ dùng markRefunded(); hoàn một phần phải 0 < số tiền < grossAmount");
         if (refundCommission.signum() < 0 || refundCommission.compareTo(this.commissionFee) > 0)
@@ -161,8 +173,7 @@ public class EscrowLedger {
      * khi giải ngân; không vượt {@code gross − commission} (phần vượt sàn chịu). Trả về số thực cộng.
      */
     public BigDecimal addShopShippingCharge(BigDecimal fee) {
-        if (this.status != EscrowStatus.PENDING_FUNDING && this.status != EscrowStatus.HELD)
-            throw new IllegalStateException("Không thể ghi phí ship ở " + this.status);
+        if (isClosed()) throw new IllegalStateException("Không thể ghi phí ship ở " + this.status);
         if (fee.signum() <= 0) return BigDecimal.ZERO;
         BigDecimal room = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
         BigDecimal added = fee.min(room);
@@ -187,10 +198,22 @@ public class EscrowLedger {
         this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).subtract(this.returnShippingCharge).max(BigDecimal.ZERO);
     }
 
-    /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04 */
+    /** Hoàn tiền cho khách từ ký quỹ — UC-SUP-04. Ký quỹ FROZEN cũng đóng được khi tiền đã ra (policy 9.3) */
     public void markRefunded() {
-        if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD) throw new IllegalStateException("Không thể hoàn ở " + this.status);
+        if (this.status != EscrowStatus.DISPUTED && this.status != EscrowStatus.HELD && this.status != EscrowStatus.FROZEN) throw new IllegalStateException("Không thể hoàn ở " + this.status);
         this.status = EscrowStatus.REFUNDED;
+        this.statusBeforeFreeze = null;
+    }
+
+    /** Hoàn một phần lúc đang phong tỏa: phần còn lại thuộc shop, gỡ phong tỏa sẽ về HELD — UC-SUP-04 (policy 9.3) */
+    public void closeDisputeWhileFrozen() {
+        if (this.status != EscrowStatus.FROZEN) return;
+        this.statusBeforeFreeze = isFullyFunded() ? EscrowStatus.HELD : EscrowStatus.PENDING_FUNDING;
+    }
+
+    /** Đã giải ngân hoặc đã hoàn hết */
+    public boolean isClosed() {
+        return this.status == EscrowStatus.RELEASED || this.status == EscrowStatus.REFUNDED;
     }
 
     /** Đóng ký quỹ chưa nhận đồng nào (đơn COD bị hủy / hoàn về trước khi thu tiền) — không có tiền nên không bút toán — UC-ORD-10 */

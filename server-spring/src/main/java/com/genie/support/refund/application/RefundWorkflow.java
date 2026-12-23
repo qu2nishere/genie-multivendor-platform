@@ -136,8 +136,10 @@ public class RefundWorkflow {
         if (r.getStatus() != RefundStatus.APPROVED) {
             return;
         }
+        orderReturns.lockOrder(r.getOrderId());   // thứ tự khóa đơn → ký quỹ (plan sửa sổ cái mục 5)
         OrderRefundFacade.Snapshot o = orders.find(r.getOrderId()).orElseThrow();
-        EscrowFacade.EscrowSnapshot e = escrow.snapshot(o.id()).orElse(null);
+        // khóa dòng ký quỹ tới hết transaction: Admin phong tỏa cùng lúc phải chờ rồi thấy lệnh hoàn → 409 (policy 9.3)
+        EscrowFacade.EscrowSnapshot e = escrow.lockSnapshot(o.id()).orElse(null);
         if (e != null && "FROZEN".equals(e.status())) {
             notifier.staffAlert("Hoàn tiền " + r.getRefundCode() + " chờ gỡ phong tỏa",
                     "Ký quỹ đơn " + o.code() + " đang phong tỏa — gỡ phong tỏa để hoàn tiền cho khách.");
@@ -221,8 +223,9 @@ public class RefundWorkflow {
                 }
             }
             orderStatus = orderReturns.recordReturnRefund(o.id(), amount, restock, ClientInfo.system());
-            if (wholeOrder && "HELD".equals(escrowStatus)) {
-                // các món trả trước đó do lỗi hãng nên tiền của shop còn trong ký quỹ; đơn REFUNDED không bao giờ COMPLETED
+            if (wholeOrder && !"REFUNDED".equals(escrowStatus)) {
+                // các món trả trước đó do lỗi hãng nên tiền của shop còn trong ký quỹ; đơn REFUNDED không bao giờ COMPLETED →
+                // ghi quyền nhận tiền; ký quỹ đang phong tỏa thì job giải ngân sau khi gỡ (V42)
                 escrow.releaseNow(o.id(), now, "RETURN_CLOSED");
             }
             coinsBack = refundCoins(r, o);

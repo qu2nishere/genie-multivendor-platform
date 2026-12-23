@@ -173,6 +173,8 @@ public enum ErrorCode {
     PAYMENT_ALREADY_PROCESSED("GNE-PAY-4092", HttpStatus.CONFLICT, "Giao dịch đã được xử lý trước đó."),
     ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
+    ESCROW_REFUND_IN_PROGRESS("GNE-PAY-4095", HttpStatus.CONFLICT,
+            "Đơn có lệnh hoàn tiền đang chạy, không phong tỏa ký quỹ được."),
     /** {@code details {method, amount, min_amount}} — policy thanh toán tối thiểu mục 7. */
     PAYMENT_AMOUNT_BELOW_MIN("GNE-PAY-4221", HttpStatus.UNPROCESSABLE_ENTITY,
             "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này."),
