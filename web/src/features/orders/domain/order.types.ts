@@ -146,6 +146,8 @@ export interface OrderDetail extends OrderSummary {
   cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
   cancelledAt: string | null;
   completedAt: string | null;
+  /** Hãng báo thất lạc kiện chiều đi (policy 10.6): Genie đang xác minh / đã xác nhận. */
+  lostParcel: { status: 'VERIFYING' | 'CONFIRMED'; reportedAt: string } | null;
 }
 
 /** Một trang "Đơn mua" (7.1 cursor) + số đơn theo tab do server đếm. */

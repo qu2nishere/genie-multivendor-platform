@@ -42,6 +42,6 @@ class OrderMilestonesTest {
                 null, null));
         var merged = OrderMilestones.merge(carrier, mine);
         assertThat(merged).extracting(e -> e.source() + ":" + e.status()).containsExactly("CARRIER:DELIVERED",
-                "ORDER:DELIVERED", "CARRIER:PICKED_UP", "ORDER:PAID", "ORDER:PLACED");
+                "CARRIER:PICKED_UP", "ORDER:PAID", "ORDER:PLACED");   // mốc DELIVERED của đơn gộp vào sự kiện hãng (L08.04)
     }
 }

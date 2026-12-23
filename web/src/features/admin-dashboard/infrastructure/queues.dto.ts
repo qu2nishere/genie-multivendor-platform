@@ -6,4 +6,5 @@ export interface AdminQueuesDto {
   withdrawals_pending?: number;
   withdrawals_blocked?: number;
   cod_remittances_waiting?: number;
+  carrier_claims_pending?: number;
 }

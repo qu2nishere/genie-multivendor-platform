@@ -93,6 +93,8 @@ export interface OrderDetailDto extends OrderSummaryDto {
   shipment: ShipmentDto | null;
   escrow_release_at: string | null;
   return_decision_due_at?: string | null;
+  /** API 11.19 — hãng báo thất lạc kiện chiều đi. */
+  lost_parcel?: { status: 'VERIFYING' | 'CONFIRMED'; reported_at: string; cod?: boolean } | null;
   return_window_closed: boolean;
   refund_request: RefundSummaryDto | null;
   cancel_reason: CancelReason | string | null;

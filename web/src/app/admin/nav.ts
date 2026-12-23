@@ -8,11 +8,14 @@ export type AdminSection =
   | 'overview'
   | 'kyc'
   | 'refunds'
+  | 'carrier_claims'
   | 'reviews'
   | 'withdrawals'
   | 'cod'
   | 'commission'
   | 'ledger'
+  | 'bank_transactions'
+  | 'settlements'
   | 'audit'
   | 'catalog'
   | 'product_moderation'
@@ -80,6 +83,14 @@ export const NAV: AdminNavItem[] = [
     badge: 'disputesOpen',
   },
   {
+    section: 'carrier_claims',
+    to: '/carrier-claims',
+    icon: 'package',
+    group: 'moderation',
+    perm: 'HANDLE_DISPUTE',
+    badge: 'carrierClaimsPending',
+  },
+  {
     section: 'reviews',
     to: '/reviews',
     icon: 'star',
@@ -114,6 +125,20 @@ export const NAV: AdminNavItem[] = [
   {
     section: 'ledger',
     to: '/ledger',
+    icon: 'scale',
+    group: 'finance',
+    perm: 'VIEW_FINANCE',
+  },
+  {
+    section: 'bank_transactions',
+    to: '/bank-transactions',
+    icon: 'refresh-cw',
+    group: 'finance',
+    perm: 'VIEW_FINANCE',
+  },
+  {
+    section: 'settlements',
+    to: '/settlements',
     icon: 'scale',
     group: 'finance',
     perm: 'VIEW_FINANCE',

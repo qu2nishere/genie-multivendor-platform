@@ -59,7 +59,14 @@ public final class BuyerOrderViews {
                          Address shippingAddress, Shipment shipment, List<Event> milestones,
                          OffsetDateTime escrowReleaseAt, boolean returnWindowClosed, RefundSummary refundRequest,
                          String cancelReason, String cancelledBy, OffsetDateTime cancelledAt, String note,
-                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt) {
+                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt, LostParcel lostParcel) {
+    }
+
+    /**
+     * Hãng báo thất lạc kiện chiều đi (policy 10.6 — API 11.19): {@code VERIFYING} = Genie đang xác minh, {@code CONFIRMED} =
+     * đã xác nhận mất (đơn hủy, hoàn tiền / không thu tiền COD). Không có hoặc hãng đã tìm thấy → {@code null}.
+     */
+    public record LostParcel(String status, OffsetDateTime reportedAt, boolean cod) {
     }
 
     /** 7.3 — {@code refundInitiated}: đơn đã trả tiền online, tiền sẽ được hoàn. */

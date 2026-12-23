@@ -200,7 +200,11 @@
     "GNE-PRO-4093": "Bạn đã mua suất Flash Sale của sản phẩm này rồi.",
     "GNE-PRO-4094": "Khung giờ trùng với chiến dịch Flash Sale khác.",
     "GNE-PRO-4095": "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này.",
-    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng."
+    "GNE-PRO-4225": "Điểm của bạn đang được kiểm tra, tạm thời chưa dùng được. Hãy bỏ chọn Điểm để đặt hàng.",
+    "GNE-LOG-4093": "Khoản đòi hãng không còn ở bước cho phép thao tác này.",
+    "GNE-PAY-4096": "Giao dịch ngân hàng này đã dùng cho phiếu tất toán khác.",
+    "GNE-PAY-4097": "Phiếu tất toán không còn ở bước cho phép thao tác này.",
+    "GNE-PAY-4222": "Số tất toán vượt số dư hiện có của tài khoản."
   },
   "ui": {
     "close": "Đóng",
@@ -1775,6 +1779,11 @@
       "text": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy và nhận lại tiền.",
       "text_cod": "Đơn vị vận chuyển chưa giao được và đã hoàn hàng về shop. Shop sẽ liên hệ để giao lại cho bạn. Nếu không muốn chờ, bạn có thể hủy đơn — bạn không bị thu tiền.",
       "due": "Nếu đến {date} shop chưa giao lại, Genie tự hủy đơn và hoàn tiền."
+    },
+    "lost_note": {
+      "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh và sẽ báo bạn kết quả.",
+      "confirmed": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Genie hoàn {amount} và {coins} Điểm cho bạn.",
+      "confirmed_cod": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Bạn không bị thu tiền."
     }
   },
   "refunds": {
@@ -1874,6 +1883,16 @@
     "auto": {
       "DELIVERY_FAILED_RETURNED": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Genie tự hoàn {amount} (gồm cả phí vận chuyển) về phương thức thanh toán của bạn — bạn không cần làm gì thêm.",
       "ORDER_CANCELLED": "Đơn đã hủy sau khi bạn thanh toán. Genie tự hoàn {amount} về phương thức thanh toán của bạn — bạn không cần làm gì thêm."
+    },
+    "payment_refunds": {
+      "title": "Khoản Genie đang hoàn cho bạn",
+      "DUPLICATE_PAYMENT": "Bạn đã thanh toán trùng {amount} (giao dịch {code}).",
+      "LATE_PAYMENT": "Khoản {amount} (giao dịch {code}) tới sau khi đơn đã hủy.",
+      "vnpay": "Genie đã gửi lệnh hoàn về nguồn thanh toán VNPay.",
+      "need_account": "Nhập tài khoản ngân hàng để Genie chuyển lại tiền.",
+      "transfer_pending": "Genie sẽ chuyển khoản tới {account}.",
+      "enter_account": "Nhập tài khoản nhận tiền",
+      "saved": "Đã lưu tài khoản. Genie sẽ chuyển khoản sớm."
     }
   },
   "coins": {
@@ -2434,6 +2453,10 @@
       "refund_text": "Hàng được trả về kho và Genie hoàn {amount} cho khách. Không thể hoàn tác.",
       "refund_text_cod": "Hàng được trả về kho, đơn kết thúc và khách không bị thu tiền. Không thể hoàn tác.",
       "refunded": "Đã kết thúc đơn hàng hoàn về."
+    },
+    "lost": {
+      "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh.",
+      "confirmed": "Hàng thất lạc đã được xác nhận: đơn hủy, shop vẫn nhận đủ tiền hàng, Genie đòi hãng bồi thường."
     }
   },
   "seller-dashboard": {
@@ -3338,6 +3361,7 @@
         "cod": "Đối soát COD",
         "commission": "Cấu hình hoa hồng",
         "ledger": "Sổ cái tài chính",
+        "bank_transactions": "Giao dịch chưa khớp",
         "audit": "Nhật ký hệ thống",
         "catalog": "Danh mục toàn sàn",
         "product_moderation": "Duyệt Sản phẩm",
@@ -3391,6 +3415,10 @@
         "FINANCE_OFFICER": "Finance Officer",
         "CUSTOM": "Tùy chỉnh"
       }
+    },
+    "nav": {
+      "carrier_claims": "Hàng thất lạc & đòi hãng",
+      "settlements": "Tất toán"
     }
   },
   "admin-dashboard": {
@@ -3789,6 +3817,65 @@
       "desc": "Hỏi khách tài khoản nhận {amount} rồi nhập vào đây. Hệ thống hỏi lại VNPay trước: nếu tiền đã hoàn thì không tạo lệnh chuyển khoản nữa.",
       "submit": "Tạo lệnh chuyển khoản",
       "done": "Đã cập nhật lệnh hoàn tiền."
+    },
+    "claims": {
+      "desc": "Kiện hàng bị đơn vị vận chuyển báo thất lạc hoặc làm vỡ. Xác minh với hãng trước khi xác nhận: xác nhận thì khách được hoàn và shop nhận tiền ngay.",
+      "status": {
+        "PENDING_REVIEW": "Chờ xác minh",
+        "OPEN": "Đang đòi hãng",
+        "SETTLED": "Hãng đã đền",
+        "WRITTEN_OFF": "Chấp nhận mất",
+        "DISMISSED": "Hãng đã tìm thấy"
+      },
+      "kind": {
+        "LOST_OUTBOUND": "Mất khi đi giao",
+        "LOST_RETURN": "Mất trên đường trả về",
+        "DELIVERED_DAMAGED": "Vỡ khi giao"
+      },
+      "col": {
+        "claim": "Khoản",
+        "order": "Đơn",
+        "kind": "Loại",
+        "carrier": "Hãng",
+        "advanced": "Sàn đã ứng",
+        "suggested": "Mức nên đòi",
+        "created": "Thời điểm báo"
+      },
+      "empty": "Không có khoản đòi nào ở trạng thái này.",
+      "detail_title": "Khoản đòi #{id}",
+      "preview": {
+        "customer": "Khách nhận lại",
+        "vendor": "Shop nhận",
+        "platform": "Sàn ứng trước",
+        "coins": "{n} Điểm",
+        "cod_free": "Không bị thu tiền (COD)"
+      },
+      "confirm": "Xác nhận thất lạc",
+      "confirm_sure": "Chắc chắn xác nhận",
+      "confirm_hint": "Đơn sẽ bị hủy, khách được hoàn tiền và Điểm, shop được giải ngân ngay. Không hoàn tác được.",
+      "confirm_hint_return": "Yêu cầu trả hàng tính là lỗi hãng: khách được hoàn, shop giữ tiền hàng và không chịu phí ship chiều về.",
+      "dismiss": "Hãng đã tìm thấy",
+      "dismiss_sure": "Bỏ qua khoản đòi",
+      "note": "Ghi chú",
+      "note_placeholder": "Ví dụ: hãng báo đã tìm thấy kiện tại kho Tân Bình",
+      "confirmed": "Đã xác nhận thất lạc.",
+      "dismissed": "Đã bỏ qua, đơn tiếp tục được giao.",
+      "write_off": "Chấp nhận mất",
+      "write_off_sure": "Ghi nhận chấp nhận mất",
+      "write_off_reason": "Lý do hãng không đền",
+      "written_off": "Đã ghi nhận chấp nhận mất."
+    },
+    "payment_refunds": {
+      "title": "Hoàn khoản trả trùng / trả trễ",
+      "purpose": {
+        "DUPLICATE_PAYMENT": "Trả trùng",
+        "LATE_PAYMENT": "Trả trễ"
+      },
+      "vnpay": "Hoàn qua VNPay",
+      "waiting_account": "Chờ khách nhập tài khoản",
+      "execute": "Gọi VNPay hoàn",
+      "transferred": "Đã chuyển khoản",
+      "done": "Đã cập nhật lệnh hoàn."
     }
   },
   "admin-moderation": {
@@ -4254,7 +4341,8 @@
         "PAYOUT_ACCRUE": "Ghi có ví shop",
         "PAYOUT_SETTLE": "Chi rút tiền",
         "REFUND": "Hoàn tiền",
-        "GATEWAY_FEE": "Phí cổng thanh toán"
+        "GATEWAY_FEE": "Phí cổng thanh toán",
+        "SETTLEMENT": "Tất toán"
       },
       "export_truncated": "Sổ cái quá lớn — tệp chỉ gồm 100.000 dòng mới nhất. Thu hẹp bộ lọc để xuất đủ.",
       "accounts": {
@@ -4269,8 +4357,11 @@
         "GATEWAY_FEE_EXPENSE": "Chi phí cổng thanh toán",
         "CUSTOMER_REFUND_PAYABLE": "Phải hoàn khách",
         "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển",
-        "VENDOR_RECEIVABLE": "Shop còn nợ sàn"
-      }
+        "VENDOR_RECEIVABLE": "Shop còn nợ sàn",
+        "CARRIER_LOSS_EXPENSE": "Lỗ do hãng đền thiếu"
+      },
+      "account_filter": "Lọc tài khoản",
+      "all_accounts": "Tất cả tài khoản"
     },
     "cod": {
       "sessions": "Phiên đối soát",
@@ -4313,6 +4404,91 @@
         "empty": "Không đọc được dòng nào. Cột cần có: mã vận đơn, số tiền, phí thu hộ.",
         "rows": "Dòng sai định dạng: {rows}. Kiểm tra mã vận đơn và số tiền."
       }
+    },
+    "bank": {
+      "desc": "Giao dịch SePay báo về mà hệ thống chưa khớp được với đơn, lệnh hoàn hay lệnh rút. Lỗi tạm được tự thử lại mỗi 5 phút, tối đa 5 lần.",
+      "type_filter": "Lọc chiều tiền",
+      "all_types": "Tiền vào và tiền ra",
+      "types": {
+        "IN": "Tiền vào",
+        "OUT": "Tiền ra"
+      },
+      "col": {
+        "time": "Thời gian",
+        "type": "Chiều",
+        "amount": "Số tiền",
+        "content": "Nội dung",
+        "reason": "Lý do chưa khớp",
+        "retries": "Tự thử lại",
+        "action": "Thao tác"
+      },
+      "reasons": {
+        "ERROR": "Lỗi khi ghi nhận, hệ thống đang tự thử lại",
+        "AMOUNT_MISMATCH": "Số tiền không khớp",
+        "NO_CODE": "Nội dung không có mã của Genie",
+        "NO_MATCHER": "Mã chưa có nơi xử lý",
+        "REFUND_NOT_FOUND": "Không tìm thấy lệnh hoàn",
+        "NOT_MANUAL_REFUND": "Lệnh hoàn không phải chuyển khoản tay",
+        "ALREADY_REFUNDED": "Lệnh hoàn đã xong trước đó"
+      },
+      "do_not_resend": "Tiền đã rời tài khoản sàn. Không chuyển lại.",
+      "retry_count": "{n} lần",
+      "auto_retry": "Đang tự thử",
+      "rematch": "Khớp lại",
+      "matched": "Đã khớp giao dịch.",
+      "still_unmatched": "Vẫn chưa khớp được. Xem lý do mới.",
+      "empty": "Không có giao dịch nào chưa khớp."
+    },
+    "settlement": {
+      "desc": "Đưa các tài khoản trung gian về 0 khi tiền thật đã đến hoặc đi. Mỗi phiếu gắn đúng một giao dịch ngân hàng.",
+      "create": "Lập phiếu tất toán",
+      "submit": "Lập phiếu",
+      "created": "Đã lập phiếu tất toán.",
+      "cancelled": "Đã hủy phiếu.",
+      "empty": "Chưa có phiếu tất toán nào.",
+      "balance": {
+        "gateway_clearing": "Tiền còn ở cổng VNPay",
+        "shipping_payable": "Nợ phí ship hãng",
+        "carrier_claim_receivable": "Khoản đòi hãng",
+        "customer_refund_payable": "Tiền phải hoàn khách"
+      },
+      "kind": {
+        "GATEWAY_PAYOUT": "VNPay chuyển tiền về",
+        "CARRIER_PAYMENT": "Trả phí ship cho hãng",
+        "CARRIER_COMPENSATION": "Hãng đền bù"
+      },
+      "status": {
+        "PENDING": "Chờ chuyển khoản",
+        "POSTED": "Đã ghi sổ",
+        "CANCELLED": "Đã hủy"
+      },
+      "col": {
+        "code": "Mã phiếu",
+        "kind": "Loại",
+        "counterparty": "Đối tác",
+        "settled": "Số tất toán",
+        "bank": "Tiền ngân hàng",
+        "difference": "Chênh lệch",
+        "status": "Trạng thái",
+        "action": "Thao tác"
+      },
+      "transfer": "Chuyển {amount}, nội dung {content}",
+      "transfer_now": "Phiếu đã lập. Chuyển khoản {amount} cho hãng với nội dung {content}. SePay báo tiền ra đúng số thì phiếu tự ghi sổ.",
+      "bank_tx": "Giao dịch ngân hàng",
+      "pick_bank_tx": "Chọn giao dịch tiền vào chưa khớp",
+      "gross": "Số gộp VNPay đã thu",
+      "carrier": "Hãng vận chuyển",
+      "orders": "Đơn còn nợ phí ship (đã đóng ký quỹ)",
+      "no_payables": "Không có đơn nào còn nợ phí ship của hãng này.",
+      "invoice": "Số tiền theo hóa đơn hãng",
+      "claims": "Khoản đòi đang mở",
+      "outstanding": "còn chờ {amount}",
+      "allocate": "Số đền cho khoản #{id}",
+      "accept_shortfall": "Hãng đền thiếu: chấp nhận mất phần còn lại (ghi vào lỗ do hãng)",
+      "alloc_mismatch": "Tổng phân bổ phải bằng đúng số tiền của giao dịch ngân hàng.",
+      "reason": "Ghi chú chênh lệch",
+      "difference_warning": "Chênh lệch {amount}. Kiểm tra hóa đơn / sao kê trước khi lập phiếu.",
+      "preview": "Bút toán dự kiến (Nợ / Có)"
     }
   },
   "admin-marketing": {
@@ -4840,7 +5016,12 @@
         "BANNER_DEACTIVATED": "Tắt banner",
         "BANNER_DELETED": "Xóa banner",
         "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa"
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
+        "PARCEL_LOST_CONFIRMED": "Xác nhận hàng thất lạc",
+        "PARCEL_LOST_DISMISSED": "Bỏ qua báo thất lạc (hãng tìm thấy hàng)",
+        "SETTLEMENT_POSTED": "Ghi sổ phiếu tất toán",
+        "SETTLEMENT_CANCELLED": "Hủy phiếu tất toán",
+        "CARRIER_CLAIM_WRITTEN_OFF": "Chấp nhận mất khoản đòi hãng"
       },
       "fields": {
         "title": "Tiêu đề",

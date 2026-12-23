@@ -200,7 +200,11 @@
     "GNE-PRO-4093": "You have already bought the Flash Sale slot for this product.",
     "GNE-PRO-4094": "This time window overlaps another Flash Sale campaign.",
     "GNE-PRO-4095": "This Flash Sale campaign is not in a state that allows this action.",
-    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order."
+    "GNE-PRO-4225": "Your Genie Coins are under review and cannot be used right now. Turn off Coins to place the order.",
+    "GNE-LOG-4093": "This carrier claim no longer allows this action.",
+    "GNE-PAY-4096": "This bank transaction is already used by another settlement.",
+    "GNE-PAY-4097": "This settlement no longer allows this action.",
+    "GNE-PAY-4222": "The settlement amount exceeds the account balance."
   },
   "ui": {
     "close": "Close",
@@ -1775,6 +1779,11 @@
       "text": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel and get a refund.",
       "text_cod": "The carrier could not deliver and returned the parcel to the shop. The shop will contact you to redeliver. If you do not want to wait, you can cancel the order — you will not be charged.",
       "due": "If the shop has not redelivered by {date}, Genie cancels the order and refunds you automatically."
+    },
+    "lost_note": {
+      "verifying": "The carrier reported this parcel as lost. Genie is checking and will let you know.",
+      "confirmed": "The order was cancelled because the carrier lost the parcel. Genie refunds {amount} and {coins} points to you.",
+      "confirmed_cod": "The order was cancelled because the carrier lost the parcel. You will not be charged."
     }
   },
   "refunds": {
@@ -1874,6 +1883,16 @@
     "auto": {
       "DELIVERY_FAILED_RETURNED": "The carrier could not deliver and returned the parcel to the shop. Genie is refunding {amount} (shipping included) to your payment method — no action needed.",
       "ORDER_CANCELLED": "The order was cancelled after you paid. Genie is refunding {amount} to your payment method — no action needed."
+    },
+    "payment_refunds": {
+      "title": "Money Genie is returning to you",
+      "DUPLICATE_PAYMENT": "You paid {amount} twice (transaction {code}).",
+      "LATE_PAYMENT": "The payment of {amount} (transaction {code}) arrived after the order was cancelled.",
+      "vnpay": "Genie has sent the refund back to your VNPay payment source.",
+      "need_account": "Enter a bank account so Genie can transfer the money back.",
+      "transfer_pending": "Genie will transfer it to {account}.",
+      "enter_account": "Enter refund account",
+      "saved": "Account saved. Genie will transfer the money soon."
     }
   },
   "coins": {
@@ -2434,6 +2453,10 @@
       "refund_text": "The items go back to stock and Genie refunds {amount} to the customer. This cannot be undone.",
       "refund_text_cod": "The items go back to stock, the order ends and the customer is not charged. This cannot be undone.",
       "refunded": "Returned order ended."
+    },
+    "lost": {
+      "verifying": "The carrier reported this parcel as lost. Genie is checking.",
+      "confirmed": "Lost parcel confirmed: the order is cancelled, the shop still gets the full goods amount and Genie claims it from the carrier."
     }
   },
   "seller-dashboard": {
@@ -3338,6 +3361,7 @@
         "cod": "COD reconciliation",
         "commission": "Commission settings",
         "ledger": "Financial ledger",
+        "bank_transactions": "Unmatched bank transactions",
         "audit": "System log",
         "catalog": "Platform catalog",
         "product_moderation": "Product review",
@@ -3391,6 +3415,10 @@
         "FINANCE_OFFICER": "Finance Officer",
         "CUSTOM": "Custom"
       }
+    },
+    "nav": {
+      "carrier_claims": "Lost parcels & carrier claims",
+      "settlements": "Settlements"
     }
   },
   "admin-dashboard": {
@@ -3789,6 +3817,65 @@
       "desc": "Ask the customer for an account to receive {amount} and enter it here. The system checks VNPay first: if the refund already went through, no transfer is created.",
       "submit": "Create transfer",
       "done": "Refund updated."
+    },
+    "claims": {
+      "desc": "Parcels the carrier reported as lost or damaged. Check with the carrier before confirming: confirming refunds the buyer and pays the shop right away.",
+      "status": {
+        "PENDING_REVIEW": "Pending review",
+        "OPEN": "Claiming",
+        "SETTLED": "Compensated",
+        "WRITTEN_OFF": "Written off",
+        "DISMISSED": "Carrier found it"
+      },
+      "kind": {
+        "LOST_OUTBOUND": "Lost on delivery",
+        "LOST_RETURN": "Lost on return",
+        "DELIVERED_DAMAGED": "Damaged on delivery"
+      },
+      "col": {
+        "claim": "Claim",
+        "order": "Order",
+        "kind": "Type",
+        "carrier": "Carrier",
+        "advanced": "Advanced",
+        "suggested": "Suggested claim",
+        "created": "Reported at"
+      },
+      "empty": "No claims in this status.",
+      "detail_title": "Claim #{id}",
+      "preview": {
+        "customer": "Buyer gets back",
+        "vendor": "Shop gets",
+        "platform": "Platform advances",
+        "coins": "{n} points",
+        "cod_free": "Not charged (COD)"
+      },
+      "confirm": "Confirm lost",
+      "confirm_sure": "Yes, confirm",
+      "confirm_hint": "The order is cancelled, the buyer is refunded money and points, and the shop is paid right away. This cannot be undone.",
+      "confirm_hint_return": "The return counts as a carrier fault: the buyer is refunded, the shop keeps the goods amount and pays no return shipping.",
+      "dismiss": "Carrier found it",
+      "dismiss_sure": "Dismiss claim",
+      "note": "Note",
+      "note_placeholder": "For example: the carrier found the parcel at the Tan Binh hub",
+      "confirmed": "Lost parcel confirmed.",
+      "dismissed": "Dismissed, the order continues.",
+      "write_off": "Write off",
+      "write_off_sure": "Confirm write-off",
+      "write_off_reason": "Why the carrier will not pay",
+      "written_off": "Claim written off."
+    },
+    "payment_refunds": {
+      "title": "Refunds for duplicate and late payments",
+      "purpose": {
+        "DUPLICATE_PAYMENT": "Duplicate",
+        "LATE_PAYMENT": "Late"
+      },
+      "vnpay": "Refund via VNPay",
+      "waiting_account": "Waiting for the buyer's account",
+      "execute": "Refund via VNPay",
+      "transferred": "Transferred",
+      "done": "Refund order updated."
     }
   },
   "admin-moderation": {
@@ -4254,7 +4341,8 @@
         "PAYOUT_ACCRUE": "Shop wallet credit",
         "PAYOUT_SETTLE": "Payout settled",
         "REFUND": "Refund",
-        "GATEWAY_FEE": "Gateway fee"
+        "GATEWAY_FEE": "Gateway fee",
+        "SETTLEMENT": "Settlement"
       },
       "export_truncated": "The ledger is too large — the file only holds the latest 100,000 rows. Narrow the filter to export everything.",
       "accounts": {
@@ -4269,8 +4357,11 @@
         "GATEWAY_FEE_EXPENSE": "Gateway Fee Expense",
         "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
         "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable",
-        "VENDOR_RECEIVABLE": "Vendor Receivable"
-      }
+        "VENDOR_RECEIVABLE": "Vendor Receivable",
+        "CARRIER_LOSS_EXPENSE": "Carrier shortfall loss"
+      },
+      "account_filter": "Filter by account",
+      "all_accounts": "All accounts"
     },
     "cod": {
       "sessions": "Reconciliation sessions",
@@ -4313,6 +4404,91 @@
         "empty": "No rows could be read. Columns needed: tracking code, amount, COD fee.",
         "rows": "Malformed rows: {rows}. Check the tracking code and amount."
       }
+    },
+    "bank": {
+      "desc": "SePay transactions the system could not match to an order, refund or withdrawal. Temporary errors are retried every 5 minutes, up to 5 times.",
+      "type_filter": "Filter by direction",
+      "all_types": "Money in and out",
+      "types": {
+        "IN": "Money in",
+        "OUT": "Money out"
+      },
+      "col": {
+        "time": "Time",
+        "type": "Direction",
+        "amount": "Amount",
+        "content": "Content",
+        "reason": "Why unmatched",
+        "retries": "Retries",
+        "action": "Action"
+      },
+      "reasons": {
+        "ERROR": "Error while recording, retrying automatically",
+        "AMOUNT_MISMATCH": "Amount does not match",
+        "NO_CODE": "No Genie code in the content",
+        "NO_MATCHER": "No handler for this code",
+        "REFUND_NOT_FOUND": "Refund order not found",
+        "NOT_MANUAL_REFUND": "Refund order is not a bank transfer",
+        "ALREADY_REFUNDED": "Refund order was already completed"
+      },
+      "do_not_resend": "The money has left the platform account. Do not send it again.",
+      "retry_count": "{n} times",
+      "auto_retry": "Retrying",
+      "rematch": "Match again",
+      "matched": "Transaction matched.",
+      "still_unmatched": "Still unmatched. See the new reason.",
+      "empty": "No unmatched transactions."
+    },
+    "settlement": {
+      "desc": "Bring the clearing accounts back to zero once real money has arrived or left. Each settlement is tied to exactly one bank transaction.",
+      "create": "New settlement",
+      "submit": "Create",
+      "created": "Settlement created.",
+      "cancelled": "Settlement cancelled.",
+      "empty": "No settlements yet.",
+      "balance": {
+        "gateway_clearing": "Still at VNPay",
+        "shipping_payable": "Owed to carriers",
+        "carrier_claim_receivable": "Carrier claims",
+        "customer_refund_payable": "Owed to buyers"
+      },
+      "kind": {
+        "GATEWAY_PAYOUT": "VNPay payout",
+        "CARRIER_PAYMENT": "Pay carrier shipping",
+        "CARRIER_COMPENSATION": "Carrier compensation"
+      },
+      "status": {
+        "PENDING": "Awaiting transfer",
+        "POSTED": "Posted",
+        "CANCELLED": "Cancelled"
+      },
+      "col": {
+        "code": "Code",
+        "kind": "Type",
+        "counterparty": "Counterparty",
+        "settled": "Settled",
+        "bank": "Bank amount",
+        "difference": "Difference",
+        "status": "Status",
+        "action": "Action"
+      },
+      "transfer": "Transfer {amount}, content {content}",
+      "transfer_now": "Settlement created. Transfer {amount} to the carrier with content {content}. It posts itself when SePay reports the outgoing amount.",
+      "bank_tx": "Bank transaction",
+      "pick_bank_tx": "Pick an unmatched incoming transaction",
+      "gross": "Gross amount VNPay collected",
+      "carrier": "Carrier",
+      "orders": "Orders still owing shipping (escrow closed)",
+      "no_payables": "No orders owe shipping to this carrier.",
+      "invoice": "Carrier invoice amount",
+      "claims": "Open claims",
+      "outstanding": "{amount} outstanding",
+      "allocate": "Amount for claim #{id}",
+      "accept_shortfall": "Short payment: accept the rest as a loss",
+      "alloc_mismatch": "The allocations must add up to the bank transaction amount.",
+      "reason": "Note on the difference",
+      "difference_warning": "Difference of {amount}. Check the invoice or statement before creating.",
+      "preview": "Expected entries (debit / credit)"
     }
   },
   "admin-marketing": {
@@ -4840,7 +5016,12 @@
         "BANNER_DEACTIVATED": "Banner deactivated",
         "BANNER_DELETED": "Banner deleted",
         "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow"
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow",
+        "PARCEL_LOST_CONFIRMED": "Lost parcel confirmed",
+        "PARCEL_LOST_DISMISSED": "Lost parcel report dismissed (carrier found it)",
+        "SETTLEMENT_POSTED": "Settlement posted",
+        "SETTLEMENT_CANCELLED": "Settlement cancelled",
+        "CARRIER_CLAIM_WRITTEN_OFF": "Carrier claim written off"
       },
       "fields": {
         "title": "Title",

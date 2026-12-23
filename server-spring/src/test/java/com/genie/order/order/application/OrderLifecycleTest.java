@@ -230,11 +230,33 @@ class OrderLifecycleTest {
     }
 
     @Test
-    void lostShipmentAlertsStaffAndKeepsOrder() {
+    void lostShipmentKeepsOrderUntilStaffConfirms() {
+        // policy 10.6: đơn giữ nguyên; support mở khoản đòi hãng và báo nhân viên (LostParcelIT)
         var order = order(PaymentMethod.COD, OrderStatus.DELIVERING);
         lifecycle.applyShipmentStatus(shipment("LOST"));
         assertEquals(OrderStatus.DELIVERING, order.getStatus());
-        verify(staffInbox).raise(eq(StaffAlertKind.SYSTEM_ALERT), anyString(), anyString(), any());
+        verify(staffInbox, never()).raise(any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void closeLostCancelsWithoutRestockAndRefundsPrepaidOrders() {
+        var order = order(PaymentMethod.VNPAY, OrderStatus.DELIVERING);
+        order.setPaymentConfirmedAt(now.minusDays(2));
+        lifecycle.closeLost(1, now);
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertEquals(CancelledBy.SYSTEM, order.getCancelledBy());
+        assertEquals("CARRIER_LOST", order.getCancelReason());
+        verify(refunds).refund(1, "TR-test", CancellationRefunds.Cause.CARRIER_LOST);
+        verify(reservations, never()).returnAll(anyLong(), any());
+    }
+
+    @Test
+    void customersStillCannotCancelAnOrderInTransit() {
+        var order = order(PaymentMethod.VNPAY, OrderStatus.DELIVERING);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> order.cancel(OrderStatus.CANCELLED));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> order(PaymentMethod.VNPAY, OrderStatus.DELIVERED).cancelLost(now));
     }
 
     @Test

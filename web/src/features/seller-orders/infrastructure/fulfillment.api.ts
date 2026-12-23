@@ -78,7 +78,7 @@ const toDetail = (d: DetailDto): SellerOrderDetail => ({
         shopShipping: d.money.shop_shipping,
         returnShipping: d.money.return_shipping,
         net: d.money.net_amount,
-        closed: d.money.escrow_status === 'REFUNDED',
+        closed: d.money.escrow_status === 'REFUNDED' || d.money.escrow_status === 'CLOSED_UNFUNDED',
       }
     : null,
 });

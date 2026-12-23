@@ -61,6 +61,10 @@ public class SellerOrderQuery {
                 'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
                 'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', CASE WHEN o.cancel_reason IS NULL THEN NULL
                                       ELSE concat_ws(' — ', o.cancel_reason, o.cancel_note) END,
+                'lost_parcel', (SELECT jsonb_build_object('status', CASE WHEN c.status = 'PENDING_REVIEW' THEN 'VERIFYING'
+                                                                    ELSE 'CONFIRMED' END, 'reported_at', c.created_at)
+                                FROM carrier_claims c WHERE c.order_id = o.id AND c.kind = 'LOST_OUTBOUND'
+                                  AND c.status <> 'DISMISSED' ORDER BY c.id DESC LIMIT 1),
                 'grand_total', o.grand_total, 'payment_method', o.payment_method,
                 'shipping_carrier', o.shipping_carrier,
                 'shipping_address', o.shipping_address_snapshot_json,
@@ -90,7 +94,7 @@ public class SellerOrderQuery {
                               'refunded', e.refunded_amount, 'gross_amount', e.gross_amount,
                               'commission', e.commission_fee, 'shop_shipping', e.shop_shipping_subsidy,
                               'return_shipping', e.return_shipping_charge, 'net_amount', e.net_amount,
-                              'escrow_status', e.status)
+                              'escrow_status', CASE WHEN e.status = 'REFUNDED' AND e.gateway_funded_amount = 0 AND e.cod_funded_amount = 0 THEN 'CLOSED_UNFUNDED' ELSE e.status END)
                           FROM escrow_ledgers e WHERE e.order_id = o.id),
                 'refund', (SELECT jsonb_build_object('status', r.status, 'amount', r.refund_amount, 'reason', r.reason)
                            FROM refund_requests r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1),

@@ -166,6 +166,31 @@ function ReturnedNote({ o }: { o: OrderDetail }) {
   );
 }
 
+/** Hãng báo thất lạc (policy 10.6): đang xác minh, hoặc đã hủy do thất lạc kèm số tiền / Điểm được hoàn. */
+function LostNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  const confirmed = o.lostParcel?.status === 'CONFIRMED';
+  const cod = o.paymentMethod === 'COD';
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="package" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {!confirmed
+          ? t('orders.lost_note.verifying')
+          : cod
+            ? t('orders.lost_note.confirmed_cod')
+            : t('orders.lost_note.confirmed', {
+                amount: formatVND(o.grandTotal, { locale }),
+                coins: o.coinDiscount,
+              })}
+      </p>
+    </div>
+  );
+}
+
 function EscrowNote({ o }: { o: OrderDetail }) {
   const { t, locale } = useT();
   const done = o.status === 'COMPLETED';
@@ -535,7 +560,9 @@ function Tracking({ id }: OrderTrackingProps) {
           <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-[18px] mt-[18px] items-start max-[900px]:grid-cols-1">
             <div className="flex flex-col gap-[18px] min-w-0">
               <Carrier o={o} />
-              {o.status === 'RETURNED_AWAITING_ACTION' ? (
+              {o.lostParcel ? (
+                <LostNote o={o} />
+              ) : o.status === 'RETURNED_AWAITING_ACTION' ? (
                 <ReturnedNote o={o} />
               ) : (
                 !(o.refund && ['APPROVED', 'REFUNDED'].includes(o.refund.status)) && (

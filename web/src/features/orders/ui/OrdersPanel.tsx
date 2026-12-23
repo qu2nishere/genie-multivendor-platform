@@ -2,6 +2,7 @@
 // Tab theo status_group (liên kết thật ?tab= — R16), thẻ đơn có chip "Genie giữ tiền", phương thức,
 // trạng thái; đơn online cùng phiên chờ thanh toán / đã hủy gộp thành "Nhóm đơn hàng".
 import { MoneyChip } from '@/features/payment';
+import { PaymentRefundsNotice } from '@/features/refunds';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
@@ -234,6 +235,7 @@ function Panel({ tab }: OrdersPanelProps) {
         <Tabs items={tabs} value={tab ?? 'ALL'} aria-label={t('orders.title')} />
       </div>
       <div className="px-[22px] pt-4 pb-[22px] flex flex-col gap-3.5 bg-surface-sunken max-sm:px-3">
+        <PaymentRefundsNotice />
         {q.isPending ? (
           [0, 1].map((i) => <Skeleton key={i} className="h-[180px]" rounded="lg" />)
         ) : rows.length === 0 ? (

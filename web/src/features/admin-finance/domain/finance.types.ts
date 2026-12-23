@@ -50,7 +50,8 @@ export type LedgerEvent =
   | 'PAYOUT_ACCRUE'
   | 'PAYOUT_SETTLE'
   | 'REFUND'
-  | 'GATEWAY_FEE';
+  | 'GATEWAY_FEE'
+  | 'SETTLEMENT';
 
 /** 12 tài khoản kế toán của sổ cái (ENTITY 6.7, API 11.9 — plan C10 D8). */
 export type LedgerAccount =
@@ -65,7 +66,8 @@ export type LedgerAccount =
   | 'GATEWAY_FEE_EXPENSE'
   | 'CUSTOMER_REFUND_PAYABLE'
   | 'CARRIER_CLAIM_RECEIVABLE'
-  | 'VENDOR_RECEIVABLE';
+  | 'VENDOR_RECEIVABLE'
+  | 'CARRIER_LOSS_EXPENSE';
 
 export interface LedgerEntry {
   seq: number;

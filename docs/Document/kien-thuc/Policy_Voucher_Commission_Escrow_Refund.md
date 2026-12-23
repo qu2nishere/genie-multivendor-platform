@@ -3,7 +3,7 @@
 **Phiên bản:** 2.3 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.2 (thêm phong tỏa khi đang hoàn 9.3, tất toán 9.4, hàng thất lạc 10.6, bài K9 đến K11)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
-Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md)).
+Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong. Từ 2026-12-23 ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md) xong) tài liệu không còn luật nào chưa làm.
 
 ## Mục lục
 
@@ -298,8 +298,6 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 - Hãng đền thiếu: nhân viên chọn "chờ đền thêm" hoặc "chấp nhận". Chỉ khi chấp nhận mới ghi Carrier Loss.
 - Phí trong bảng kê COD chỉ là phí thu hộ (Gateway Fee), không gồm cước ship.
 
-**[Chưa làm]** toàn bộ mục 9.4.
-
 ## 10. Refund Flow (luồng hoàn tiền) theo ngày
 
 ### 10.1. Khách trả hàng sau khi nhận
@@ -337,8 +335,8 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | COD giao thất bại, hàng về shop, không giao lại | Không mất gì, vì chưa trả | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Đơn đã thanh toán, giao thất bại, không giao lại | Nhận lại 100% tiền và Điểm, gồm cả ship | 0đ, nhận lại hàng | Lỗ 2 lượt ship |
 | Hãng làm vỡ, khách đã nhận hàng (mục 11.4) | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
-| **[Chưa làm]** Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
-| **[Chưa làm]** Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
+| Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
+| Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
 | Yêu cầu sau khi đã Release | Không nhận trong bản TLCN | | |
 
 Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở rộng, chưa áp dụng.
@@ -360,7 +358,7 @@ Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở
 | Khách hủy | Như trên |
 | Hết 48 giờ không ai làm gì | Hệ thống tự kết thúc đơn, như trên |
 
-### 10.6. Hàng thất lạc **[Chưa làm]**
+### 10.6. Hàng thất lạc
 
 Hãng báo mất kiện hàng (trạng thái `LOST`). Hãng có thể báo nhầm hoặc tìm lại được hàng, nên **hệ thống không tự hoàn tiền**.
 
@@ -609,12 +607,12 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 14 | ✅ Refund chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu | 11.2 |
 | 15 | ✅ Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: chuyển sàn xác nhận, không tự trừ tiền shop | 11.4 |
 | 16 | ✅ Không phong tỏa khi lệnh hoàn đang chạy; tiền đã ra thì luôn ghi sổ; shop vẫn được Release sau khi gỡ phong tỏa | 9.3 |
-| 17 | [Chưa làm] Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
-| 18 | [Chưa làm] Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
-| 19 | [Chưa làm] Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
-| 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
-| 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
-| 22 | [Chưa làm] Đối soát hằng đêm bắt các lỗi trên | 9 |
+| 17 | ✅ Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
+| 18 | ✅ Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
+| 19 | ✅ Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
+| 20 | ✅ Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
+| 21 | ✅ Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
+| 22 | ✅ Đối soát hằng đêm bắt các lỗi trên | 9 |
 
 Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md).
 

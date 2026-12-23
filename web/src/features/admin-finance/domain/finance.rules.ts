@@ -69,6 +69,7 @@ export const LEDGER_EVENTS: LedgerEvent[] = [
   'PAYOUT_SETTLE',
   'REFUND',
   'GATEWAY_FEE',
+  'SETTLEMENT',
 ];
 
 /** Màu nhãn sự kiện (prototype EVENT). */
@@ -86,6 +87,7 @@ export const EVENT_TONE: Record<
   PAYOUT_SETTLE: 'neutral',
   REFUND: 'danger',
   GATEWAY_FEE: 'neutral',
+  SETTLEMENT: 'mint',
 };
 
 export const LEDGER_ACCOUNTS: LedgerAccount[] = [
@@ -101,4 +103,5 @@ export const LEDGER_ACCOUNTS: LedgerAccount[] = [
   'CUSTOMER_REFUND_PAYABLE',
   'CARRIER_CLAIM_RECEIVABLE',
   'VENDOR_RECEIVABLE',
+  'CARRIER_LOSS_EXPENSE',
 ];

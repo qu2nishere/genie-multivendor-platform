@@ -4169,6 +4169,332 @@
             <ownedParameter xmi:type="uml:Parameter" xmi:id="EAID_C35EB106_9368_5772_9F53_4D1E64433965" name="now" direction="in" isStream="false" isException="false" isOrdered="false" isUnique="true"><type xmi:idref="EAJava_OffsetDateTime"/></ownedParameter>
           </ownedOperation>
         </packagedElement>
+        <!-- Bổ sung plan sửa sổ cái L08.05: bảng V28 / V40 còn thiếu và bảng mới V43, V45 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="EAID_2839BB32_450D_5321_B283_475AC2448472" name="BankTransaction" visibility="public" isAbstract="false">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_CA9D1764_99D9_5DB9_9ACB_E1DA04B558D9" name="id" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_7696361A_A858_5C49_BB85_878A8F16C6BA" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_062909A7_FDB5_5927_9D58_E5624C17CF4B" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_57A21A13_08CC_5A53_A75B_583B2DEFF563" name="sepayId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_6B2933B3_3F9B_56A8_A908_263884C74F49" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_8B71969E_FE7D_5386_AA77_19835597B029" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_00808C00_C21B_5B8C_851E_A0FDA1FCA539" name="transferType" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_BED6AB6D_211B_5E1F_831C_83F2E0BADCBA" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_9E558531_337E_5134_9AC9_68A3D416E48B" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_667D9964_ADB7_5890_A3FF_DCB33AE20E1A" name="amount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_3BB19B26_002C_5C28_A7EB_2934082A4AA6" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_8AB54A7B_7A6A_554B_B332_2B5E28A1A940" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_4AB72C46_FA3B_5366_9936_7FD059E7E85B" name="content" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_B35929DA_83C6_55C8_900C_362C8A9B7278" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_3C26E486_F957_594B_9E92_1AA55003AE52" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_AAD92F9D_0FB6_56AD_951D_9F8EF197DB8C" name="code" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_F32505CC_FED9_5EF2_8CAB_97256F1DB6EF" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_88396697_A13D_5D1B_843D_5584EE599F96" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_4B5E3E60_6EF7_5659_9776_21363E3F28D1" name="referenceCode" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_5EF3E751_5F4F_57EE_85BF_EEE4EBC99881" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_3CE58F87_81C1_576E_9FE1_CE031E2B45FC" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_FDB54C40_121B_53B5_B10C_BDA29BE8BEF1" name="accountNumber" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_44B769D8_EDD9_50FE_8BB1_6D56473923A0" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_A1699B6C_7A34_5E11_A5FF_F2C80260CD75" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_DBF73485_2407_5EB1_A1D3_84CE51F30E0C" name="gateway" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_E140887B_7C7C_5397_B5F4_3B09DE421739" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_719CA4D0_8832_51D8_BA5F_E5CA5DB1F454" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_56CBBE39_89D8_5B82_93BF_C58F3730CC00" name="transactionDate" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_EEBCABFA_AE92_5B34_A410_3FDD27BBA1DE" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_632DA899_B3EF_581B_926B_0E32AA54443A" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_44DEF673_2A12_55C2_A4A5_6A138B58DD1A" name="matchedType" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_8C877D81_6B87_5F8E_A571_5986B7118B29" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_B41C98D4_AD4F_567C_8854_A100BBDCD3CB" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_65CB30FB_C5EE_5A11_B570_6BAAD4544432" name="matchedId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_044BB634_D8E0_50CC_8FB3_75A69D437B05" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_BEC3EABC_1F64_50B0_B37D_EE2B4BF81D0A" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D2DAA7C5_7384_5526_A9DD_1C57C9C97B13" name="status" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_FEB62A04_6780_59CE_B6DE_7F080F676B03" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_F0677901_1960_5684_AB3F_2063BCA9C510" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_B8953E8C_206A_57AB_A88F_8B165330D284" name="note" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_1E22723E_3758_5C40_84E0_BFBC2195B070" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_42CEFA31_1814_5EEE_A649_56CDC9BA0687" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_CD96E0D4_4004_57BB_A891_4907D8EFD82F" name="rawJson" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_656726C0_E5BD_5D48_92B6_4A0EFBAD94E7" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_85BF7444_5B21_5035_99C7_C0709B65AC97" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_B5AAB3F2_8CD1_5E86_B7C5_B386B8F77055" name="createdAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_63E6F4B7_20F9_519A_B4B3_27D07DF04870" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_06FF7648_C43A_54E8_AB41_6FAB17A31977" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_FC9B9A0D_17B6_5C56_8807_720F243754E8" name="updatedAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_680DBA02_A9DC_54E3_B425_DE1BF37632B0" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_83FE997F_CFC0_5888_8FA2_883FA065CB62" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Class" xmi:id="EAID_64A4FA1B_84EE_5DA3_B0B5_BAAAD7575984" name="VendorDebt" visibility="public" isAbstract="false">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_A8673112_A683_5599_A3E8_3F03AA6CADA5" name="id" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_45781FDE_1548_5B6A_8D10_DA99B9D96EA9" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_0D89647F_587A_550F_85DF_775D6782BA46" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_FD567E0E_6CA3_57B9_81E9_A8D017EB69D2" name="vendorId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_2F40D71C_0459_5203_A197_61853C098808" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_BC2E9E07_E46C_5C5D_B264_88B2E033C592" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_16440FBA_38B8_5554_AC80_D9F5DAB3CF31" name="orderId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_19C6B240_8972_5541_BF9A_8C54BD0518D5" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_5F9AE622_92C0_5603_95FC_B5296F92BDB4" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_9842F76A_609B_54FB_BDA0_77F88DB3D009" name="amount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_64FD227C_DCA3_5C2C_87F4_7B0F0F9A25F9" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_EFA2D95D_2623_5887_8DF2_3FFE24CB8619" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_46BFA3DA_D50B_51FF_936B_C361DBE64796" name="remaining" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_8499272D_AED2_51A0_86B4_1DD4BB739DF9" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_83365055_7ECD_5493_85B0_970D90F09DCB" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_A579D06F_E027_5C16_B0B9_7D6A1C0ABC40" name="status" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_782018A0_BEC1_50F0_B510_AB7C4A0DE262" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_97E4ACEA_724C_5115_BC67_FDEDFE76225D" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_2D171D93_FBD8_5CB4_86C1_ADCB772C922C" name="createdAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_6EA0811C_4E3F_5BA6_93A4_8CE1438C7F1B" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_31A3DA5F_3A2C_5292_9236_2FF14EA29372" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_A98C650B_CD8F_5AAC_B40B_C53D05C43AEB" name="settledAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_8871332A_0B98_5DF8_9EC1_0060CDFFEBA2" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_E0430E94_2223_50A0_87FA_501836774A11" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_FB54177B_E57C_5275_8BB3_404F1EE7755E" name="version" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_D446619B_5D96_51C9_AD1C_B11EA20BDD9A" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_16E1F735_4370_5043_B86E_C0AB891511AC" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Class" xmi:id="EAID_756C8ECF_5581_5F7A_9993_8931F726085E" name="CarrierClaim" visibility="public" isAbstract="false">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_91106E7E_C96B_51B3_B4EF_2116055432CA" name="id" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_9AFAFE3F_8B4B_50F3_9D36_79915DFD79E4" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_61F2EBF7_03C1_5B47_91F1_1C6041EF48FE" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_109241F0_940A_55E7_9ADF_6759A00B22C8" name="orderId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_4AF11AF1_0A4E_50D8_8E30_643A749FCD4A" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_B7E50C1A_2363_5F53_87E3_DCAE310B036A" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_963BD0B6_E612_5B36_83B7_5DF147DFC62B" name="shipmentId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_DF32A16F_B43F_5DB1_AF43_11A793B630DD" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_0329CE26_BF1A_59A8_8F54_DA367B0A94A4" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_975610EB_A20F_52F5_8AAA_FCDDC95E61E5" name="refundRequestId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_EE6C5BAB_27D2_5AC8_981B_E27E79A8C65B" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_5CB8438E_A389_5C4A_A17F_667508D8B9C4" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_C5BCFF1E_37A9_55B1_96F1_28B283C58DB3" name="carrierType" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_946F120F_620C_5F5F_A7EB_D1A0CDDB6638" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_BA6D035D_3CB7_5058_8391_A9060496A354" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_A5500DE2_D0C8_53FB_B108_B2BFF81CAE7A" name="kind" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_D022FB22_F6DC_55C4_8908_16B2EF22064C" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_38B5EBAA_742A_5F63_BFF0_4A66087052F8" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_BD485765_327C_595F_8B04_E68066E06B9B" name="status" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_97BB79DB_A923_58DE_B559_721205F2EDC6" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_60CC9771_8EE3_53CC_A703_472ACB89F2CF" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F3BF71DB_2C41_503F_A80A_96A5AEE6DA18" name="advancedAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_FB983054_EA86_5CA8_94BE_4231E5F5F844" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_41D6E1C3_59B1_5E93_8EFE_C88401EDF9F6" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_901C1AF5_6C94_519F_92FE_3EBC9AC2954A" name="suggestedAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_C0AEB295_95DE_57FC_954E_172CA4E2F812" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_2CE5121A_769C_5381_9C5F_9C98AD04A438" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F874909C_6D0E_5983_9C0A_1F386EF8EC72" name="compensatedAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_A753E4FA_201A_5DF0_99A7_3E35B83FF375" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_DDAADED9_114A_5A40_9160_C043DF9E7710" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_54BBA5D6_D59C_54BC_B74D_289A83CED772" name="reviewedBy" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_F67E0A25_DDFD_51CD_95BE_42B7F7AED5E5" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_DA6725EC_D25E_589D_A2EF_4C4AECE7FD0E" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_452D509B_B4E5_59E2_BA91_607B57021AD9" name="reviewedAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_ED118F65_DDD8_5349_AFF5_3A359E04E4BC" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_07F232FA_535B_5EA3_9682_3C2E6B96BAD7" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_90A515B7_9B5E_5534_9CB6_8A2BE5761549" name="note" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_757C488D_5005_5405_9F51_CD4DB37350DF" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_A6104974_C6AF_5D64_B205_0CF7FB88549F" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_DA36D558_DCEB_5713_9210_75A69375947D" name="remindersSent" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_6A1D02E9_CDDD_5EF4_872F_303E98FB10E9" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_1DC9FEDF_E11C_5D93_AF23_C5F0BB0024B5" value="1"/>
+            <type xmi:idref="EAJava_Integer"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_CA69C7A0_AF2F_53D8_BF2C_27702D425E57" name="shipmentStatusBefore" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_0B0A991B_D255_5E42_8326_C8DD2C05E317" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_00962300_8B2E_512B_B6AB_2DE4870249AF" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_1C8055A6_2067_504B_B1D9_9C2E1C87EFE9" name="createdAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_F1DC4370_99D6_5A57_845C_75D314AAD4ED" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_0A763836_E114_50A8_922C_801238C55A55" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_3F069214_A10A_5AE6_AD5B_986065B25C4D" name="updatedAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_9856EEDA_F423_5ECC_A8D3_357DBCAC76F2" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_33C54244_F7E5_5678_A2C2_CEDF4D213293" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_97D788A3_D6CF_551E_A2A6_96AA8F65DC83" name="version" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_349B4A36_3B3E_5433_9B95_1AC407BB78CE" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_F8B17993_9A6F_564C_9A0E_0CAF786DC68F" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Class" xmi:id="EAID_D576A850_26F5_5392_84BF_504164DCD4C4" name="LedgerSettlement" visibility="public" isAbstract="false">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_BA5A8185_186B_5897_A223_19C97593F23C" name="id" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_61CB1E89_3CDA_592E_992A_B13DB9F76399" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_63197DDD_59DF_5A3D_B2AC_CBF26A143B29" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D47A7210_2287_574B_B02D_8C0B80A3B57A" name="code" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_8BC8DD40_1A24_5534_BC05_D07F72A32A18" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_3349168B_F7CE_5D55_9515_A3EBBBBDD4FA" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_121B8953_417F_56A0_9AFE_DF6FA3E21DEB" name="kind" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_85CEF959_A817_57DE_A48D_405CF0AD3110" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_799A6AAC_B194_5C1B_B5E9_52ED26EF238D" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_6C85CFD1_576C_54D6_9A1A_947F5B0D59D4" name="counterparty" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_B810DAF3_A547_59A7_85D7_C838336D432C" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_9BF633F3_E694_547A_AADB_2C2A86AF2A7A" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_7DB469B8_A9EB_5808_B168_58CE2F25A8EB" name="settledAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_60DA430D_EBB5_5E24_8DFF_CA15EA46291F" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_ECADFD1F_CA1D_5291_B6B3_2EB577845CC3" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_214A0479_8A88_56C3_A48F_7490058DC18B" name="bankAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_2EFF06DB_C6FD_51B9_B062_D2FD5EEF875B" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_D15ADD72_4080_547C_8407_F2D05D2B773D" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_1C9BA1DB_D434_5C3A_BBE5_64B0B378C65F" name="differenceAmount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_7B33F38D_035C_52BF_A955_4CE12D5D2530" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_5FF1F372_2A1B_5219_BCEC_E4C2B2CD9EB5" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_2933859A_D1D8_5523_8E30_03F4E6492790" name="differenceReason" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_501A8F21_8E4F_5B7D_A044_FB17982D02F3" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_F0ACFD24_2CDA_5C45_B42D_641C21489E97" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F754D52A_BA30_5A52_8BA7_A8386B509FF0" name="bankTransactionId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_5CB1B3C8_83B8_5D4D_AB4E_3B86661D9E21" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_A44817EC_C1DD_55E8_8950_72AAE1B47738" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D83AF1D6_5567_51E6_83B4_17D16DB7FECA" name="status" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_317C9BBE_B6A3_5D29_9FB5_12E843C43CE2" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_78CAB3DD_0911_5D8F_B222_827BA960AD58" value="1"/>
+            <type xmi:idref="EAJava_String"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_EFFC450A_D626_525E_B47E_318A24FF7CA1" name="createdBy" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_357954AF_FD1A_5C4E_BFF3_535A1632B63F" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_EC08A0D9_1A3A_5B1A_B558_9BF8E258663A" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_A8211739_5557_56B6_961B_18F3B0EC3311" name="createdAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_AED1E186_C268_5F5F_A505_A56EDE99E0DF" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_A262F9F0_4A5B_5D72_92E4_0AB18E13AA2A" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_6611A723_92C6_5448_A4C7_CB3206868DFE" name="postedAt" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_51BC6CCC_40BF_57B4_9F8D_D273709A0420" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_DDEDEF11_AB4E_53E1_8622_4017E4DE9965" value="1"/>
+            <type xmi:idref="EAJava_OffsetDateTime"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_916D1415_B941_5F34_873F_255CF6A4C009" name="version" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_11D94EBD_F521_5197_913F_EBF4EAC8732F" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_7E10B866_4575_5191_8C43_CC70075F2991" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Class" xmi:id="EAID_3D427300_373C_5C2A_A614_E4503014F3D6" name="LedgerSettlementItem" visibility="public" isAbstract="false">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_1AEAA9A0_3ACF_5290_A537_BF44D61F071E" name="id" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_B9C38B0C_DEAF_5845_BD3B_9D48D0E51923" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_88664FBB_7682_52D2_8C60_EF657E83E21A" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_4B683158_F9CA_52DD_916B_76B809CE8E3D" name="settlementId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_58962258_A49E_56A5_BFF3_36F844B79E39" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_30C6B5E9_EE93_5078_9BFA_4CFD2E14A5C4" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F7AD7920_5AFC_56DB_AC30_89A6BF0A3B54" name="orderId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_8834E01A_2090_5768_A72A_7B200FC60D6B" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_C38D76D2_155F_54B7_AB0F_DC259D72C21D" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_23C93796_79C5_5EB0_BFED_9625E9275778" name="carrierClaimId" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_003F780B_4458_57DD_ADEE_746D2E4B3250" value="0"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_F89EBF84_CC39_5F06_92D2_61883F1461F9" value="1"/>
+            <type xmi:idref="EAJava_Long"/>
+          </ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_5DFFFCB8_C617_5638_B9A4_BC19BF4FCC4A" name="amount" visibility="private" isStatic="false" isReadOnly="false" isDerived="false" isOrdered="false" isUnique="true" isDerivedUnion="false" aggregation="none">
+            <lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_D5C474B2_CC1F_54B7_B02B_177CB2EFA3F1" value="1"/>
+            <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_1BAB7842_8EB6_5F5E_A12F_5D78B30D7BAC" value="1"/>
+            <type xmi:idref="EAJava_BigDecimal"/>
+          </ownedAttribute>
+        </packagedElement>
         <packagedElement xmi:type="uml:Enumeration" xmi:id="EAID_595623BD_37CA_5ABB_B8CB_2293C4F00D47" name="PaymentRefundStatus" visibility="public">
           <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="EAID_D24D371C_59F0_5E08_8312_4D70AA718B35" name="PENDING"/>
           <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="EAID_7A5E7A0E_442B_58FD_B24B_FDD03F9C0FBB" name="SUCCESS"/>

@@ -247,7 +247,7 @@ public class AdminDashboardQueries {
     // ---------- hàng chờ (11.1) ----------
 
     public record Queues(long kycPending, long productsPending, long disputesOpen, long withdrawalsPending,
-                         long withdrawalsBlocked, long codRemittancesWaiting) {
+                         long withdrawalsBlocked, long codRemittancesWaiting, long carrierClaimsPending) {
     }
 
     public Queues queues() {
@@ -261,9 +261,11 @@ public class AdminDashboardQueries {
                        (SELECT count(*) FILTER (WHERE vp.kyc_status IS DISTINCT FROM 'VERIFIED') FROM withdrawal_requests wr
                           JOIN vendor_wallets w ON w.id = wr.wallet_id LEFT JOIN vendor_profiles vp ON vp.user_id = w.vendor_id
                           WHERE wr.status = 'PENDING') AS wd_blocked,
-                       (SELECT count(*) FROM cod_remittances WHERE status = 'WAITING') AS cod""",
+                       (SELECT count(*) FROM cod_remittances WHERE status = 'WAITING') AS cod,
+                       (SELECT count(*) FROM carrier_claims WHERE status = 'PENDING_REVIEW') AS claims""",
                 new MapSqlParameterSource(), (rs, n) -> new Queues(rs.getLong("kyc"), rs.getLong("products"),
-                        rs.getLong("disputes"), rs.getLong("wd"), rs.getLong("wd_blocked"), rs.getLong("cod")));
+                        rs.getLong("disputes"), rs.getLong("wd"), rs.getLong("wd_blocked"), rs.getLong("cod"),
+                        rs.getLong("claims")));
     }
 
     // ---------- CSV chi tiết đơn ----------
@@ -272,7 +274,9 @@ public class AdminDashboardQueries {
     public void deliveredOrders(OffsetDateTime start, OffsetDateTime end, Consumer<OrderLine> sink) {
         jdbc.query("""
                 SELECT o.order_code, vp.shop_name, o.delivered_at, o.grand_total, coalesce(e.commission_fee, 0) AS commission,
-                       o.platform_discount_amount, e.status AS escrow_status
+                       o.platform_discount_amount,
+                       -- COD đóng trước khi thu tiền: CSDL ghi REFUNDED dù không hoàn gì — nhãn riêng (plan sửa sổ cái L08.03)
+                       CASE WHEN e.status = 'REFUNDED' AND e.gateway_funded_amount = 0 AND e.cod_funded_amount = 0 THEN 'CLOSED_UNFUNDED' ELSE e.status END AS escrow_status
                 FROM orders o LEFT JOIN vendor_profiles vp ON vp.user_id = o.vendor_id
                 LEFT JOIN escrow_ledgers e ON e.order_id = o.id
                 WHERE""" + GMV_ORDER + " ORDER BY o.delivered_at, o.id", period(start, end), rs -> {

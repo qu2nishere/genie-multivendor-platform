@@ -2,7 +2,8 @@
 @api = http://localhost:8080/api/v1
 @ghnSecret = local-ghn-webhook-secret
 
-POST {{api}}/shipping/ghn/webhook?token={{ghnSecret}}
+### Cả hành trình (gồm báo thất lạc "lost"): node scripts/webhooks/carrier-journey.mjs --tracking <mã> --journey lost
+POST {{api}}/shipping/ghn/webhook/{{ghnSecret}}
 Content-Type: application/json
 
 {

@@ -124,7 +124,22 @@ function OrderCard({
             </span>
           </div>
         )}
-        {o.rejectReason && (
+        {o.lostParcel && (
+          <div
+            className="flex gap-2 mt-2 px-3 py-2 bg-amber-50 rounded-md text-sm text-body"
+            role="status"
+          >
+            <Icon name="package" size={15} className="text-amber-600 flex-none mt-0.5" />
+            <span>
+              {t(
+                o.lostParcel.status === 'CONFIRMED'
+                  ? 'seller-orders.lost.confirmed'
+                  : 'seller-orders.lost.verifying',
+              )}
+            </span>
+          </div>
+        )}
+        {o.rejectReason && !o.lostParcel && (
           <div className="mt-2 text-xs text-red-600">
             {t('seller-orders.card.rejected', { reason: o.rejectReason })}
           </div>

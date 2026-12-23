@@ -13,6 +13,8 @@ import com.genie.payment.ledger.application.LedgerGroup;
 import com.genie.payment.ledger.application.LedgerPoster;
 import com.genie.payment.ledger.domain.FinancialEventType;
 import com.genie.payment.ledger.domain.LedgerAccount;
+import com.genie.payment.refund.application.CustomerRefunds;
+import com.genie.payment.vnpay.domain.PaymentRefundPurpose;
 import com.genie.payment.vnpay.domain.PaymentTransaction;
 import com.genie.payment.vnpay.domain.PaymentTransactionRepository;
 import java.time.OffsetDateTime;
@@ -38,10 +40,12 @@ public class PaymentSuccessHandler {
     private final PaymentTransactionRepository transactions;
     private final AdminInboxFacade alerts;
     private final ApplicationEventPublisher events;
+    private final CustomerRefunds customerRefunds;
 
     public PaymentSuccessHandler(OrderPaymentFacade orders, EscrowFacade escrow, LedgerPoster ledger,
                                  PaymentTransactionRepository transactions, AdminInboxFacade alerts,
-                                 ApplicationEventPublisher events) {
+                                 ApplicationEventPublisher events, CustomerRefunds customerRefunds) {
+        this.customerRefunds = customerRefunds;
         this.orders = orders;
         this.escrow = escrow;
         this.ledger = ledger;
@@ -68,30 +72,34 @@ public class PaymentSuccessHandler {
                 return Outcome.PAID;
             }
             case ALREADY_COMPLETED -> {
-                owe(tx, channel, "DUPLICATE_PAYMENT");
+                owe(tx, channel, PaymentRefundPurpose.DUPLICATE_PAYMENT, r.userId());
                 alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Khách thanh toán trùng — cần hoàn tiền",
                         "Giao dịch " + tx.paymentCode() + " (" + tx.getAmount().toPlainString() + "₫) thành công cho phiên #"
-                                + sessionId + " đã được thanh toán trước đó. Hoàn lại khoản này cho khách.",
+                                + sessionId + " đã được thanh toán trước đó. Hệ thống đã mở lệnh hoàn (TRDP).",
                         "/admin/finance");
                 return Outcome.ALREADY_COMPLETED;
             }
             default -> {
-                owe(tx, channel, "LATE_PAYMENT_REFUND");
+                owe(tx, channel, PaymentRefundPurpose.LATE_PAYMENT, r.userId());
                 alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Tiền về sau khi đơn đã tự hủy — cần hoàn tiền",
                         "Giao dịch " + tx.paymentCode() + " (" + tx.getAmount().toPlainString() + "₫) của phiên #" + sessionId
-                                + " tới sau khi phiên hết hạn và đơn đã tự hủy (" + orderCodes(r) + "). Hoàn lại cho khách.",
+                                + " tới sau khi phiên hết hạn và đơn đã tự hủy (" + orderCodes(r) + "). Hệ thống đã mở lệnh hoàn (TRDP).",
                         "/admin/finance");
                 return Outcome.LATE;
             }
         }
     }
 
-    /** Đã nhận tiền nhưng không có đơn hợp lệ: Nợ kênh tiền vào / Có nợ phải hoàn khách. */
-    private void owe(PaymentTransaction tx, OnlineChannel channel, String reason) {
+    /**
+     * Đã nhận tiền nhưng không có đơn hợp lệ: Nợ kênh tiền vào / Có nợ phải hoàn khách, và mở lệnh hoàn cùng transaction
+     * (plan sửa sổ cái L05.02) để tài khoản {@code CUSTOMER_REFUND_PAYABLE} về 0 khi tiền ra.
+     */
+    private void owe(PaymentTransaction tx, OnlineChannel channel, PaymentRefundPurpose purpose, long customerId) {
         ledger.post(LedgerGroup.of(tx.paymentCode())
                 .debit(FinancialEventType.ESCROW_IN, channel.account(), tx.getAmount())
                 .credit(FinancialEventType.REFUND, LedgerAccount.CUSTOMER_REFUND_PAYABLE, tx.getAmount())
                 .build());
+        customerRefunds.openFor(tx, purpose, customerId);
     }
 
     private static String orderCodes(SessionPaid r) {

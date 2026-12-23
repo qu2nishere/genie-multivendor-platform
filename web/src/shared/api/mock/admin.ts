@@ -470,6 +470,116 @@ export const adminModerationStore = mockState<MockModerationRow[]>('admin.modera
   ),
 ]);
 
+/** Khoản đòi hãng (API 11.19 — hình DTO dòng danh sách + chi tiết; plan sửa sổ cái L04.04). */
+export interface MockCarrierClaim {
+  claim: {
+    id: number;
+    order_id: number;
+    shipment_id: number | null;
+    refund_request_id: number | null;
+    carrier_type: string;
+    kind: 'LOST_OUTBOUND' | 'LOST_RETURN' | 'DELIVERED_DAMAGED';
+    status: 'PENDING_REVIEW' | 'OPEN' | 'SETTLED' | 'WRITTEN_OFF' | 'DISMISSED';
+    advanced_amount: number;
+    suggested_amount: number;
+    compensated_amount: number;
+    outstanding_amount: number;
+    note: string | null;
+    created_at: string;
+    reviewed_at: string | null;
+  };
+  order: { id: number; code: string; status: string; payment_method: 'VNPAY' | 'VIETQR' | 'COD' };
+  tracking_code: string | null;
+  events: {
+    status: string;
+    occurred_at: string;
+    location: string | null;
+    description: string | null;
+  }[];
+  preview: {
+    customer_cash: number;
+    customer_coins: number;
+    vendor_net: number;
+    platform_advance: number;
+  };
+}
+
+export const adminCarrierClaimsStore = mockState<MockCarrierClaim[]>('admin.carrier-claims', () => [
+  {
+    claim: {
+      id: 41,
+      order_id: 9203,
+      shipment_id: 7702,
+      refund_request_id: null,
+      carrier_type: 'GHN',
+      kind: 'LOST_OUTBOUND',
+      status: 'PENDING_REVIEW',
+      advanced_amount: 0,
+      suggested_amount: 530_000,
+      compensated_amount: 0,
+      outstanding_amount: 0,
+      note: null,
+      created_at: '2026-06-12T09:40:00+07:00',
+      reviewed_at: null,
+    },
+    order: { id: 9203, code: 'TR-20260610-000203', status: 'DELIVERING', payment_method: 'VNPAY' },
+    tracking_code: 'GHN9203',
+    events: [
+      {
+        status: 'picked',
+        occurred_at: '2026-06-10T15:00:00+07:00',
+        location: 'Kho Q.1',
+        description: 'Đã lấy hàng',
+      },
+      {
+        status: 'storing',
+        occurred_at: '2026-06-11T08:10:00+07:00',
+        location: 'Kho Tân Bình',
+        description: null,
+      },
+      {
+        status: 'lost',
+        occurred_at: '2026-06-12T09:40:00+07:00',
+        location: 'Kho Tân Bình',
+        description: 'Thất lạc',
+      },
+    ],
+    preview: {
+      customer_cash: 530_000,
+      customer_coins: 0,
+      vendor_net: 475_000,
+      platform_advance: 530_000,
+    },
+  },
+  {
+    claim: {
+      id: 37,
+      order_id: 9150,
+      shipment_id: null,
+      refund_request_id: 228,
+      carrier_type: 'GHTK',
+      kind: 'DELIVERED_DAMAGED',
+      status: 'OPEN',
+      advanced_amount: 218_700,
+      suggested_amount: 218_700,
+      compensated_amount: 0,
+      outstanding_amount: 218_700,
+      note: null,
+      created_at: '2026-06-05T11:00:00+07:00',
+      reviewed_at: null,
+    },
+    order: { id: 9150, code: 'TR-20260601-000150', status: 'REFUNDED', payment_method: 'VNPAY' },
+    tracking_code: null,
+    events: [],
+    preview: {
+      customer_cash: 0,
+      customer_coins: 0,
+      vendor_net: 427_500,
+      platform_advance: 218_700,
+    },
+  },
+]);
+
 /** Hàng chờ cho thanh bên + "Việc cần xử lý" (GET /admin/queues) — đếm từ các kho trên. */
 export function mockAdminQueues() {
   const withdrawals = adminWithdrawalsStore.get().filter((w) => w.status === 'PENDING');
@@ -482,5 +592,8 @@ export function mockAdminQueues() {
     withdrawals_pending: withdrawals.length,
     withdrawals_blocked: withdrawals.filter((w) => w.shop_kyc_status !== 'VERIFIED').length,
     cod_remittances_waiting: adminCodStore.get().filter((c) => c.status === 'WAITING').length,
+    carrier_claims_pending: adminCarrierClaimsStore
+      .get()
+      .filter((c) => c.claim.status === 'PENDING_REVIEW').length,
   };
 }

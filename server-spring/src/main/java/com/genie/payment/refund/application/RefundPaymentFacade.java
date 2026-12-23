@@ -9,6 +9,10 @@ import com.genie.common.error.ErrorCode;
 import com.genie.notification.admin.application.AdminInboxFacade;
 import com.genie.notification.admin.application.StaffAlertKind;
 import com.genie.payment.event.PaymentRefundSucceededEvent;
+import com.genie.payment.ledger.application.LedgerGroup;
+import com.genie.payment.ledger.application.LedgerPoster;
+import com.genie.payment.ledger.domain.FinancialEventType;
+import com.genie.payment.ledger.domain.LedgerAccount;
 import com.genie.payment.vnpay.application.VnpayRefundGateway;
 import com.genie.payment.vnpay.domain.PaymentRefund;
 import com.genie.payment.vnpay.domain.PaymentRefundMethod;
@@ -62,9 +66,10 @@ public class RefundPaymentFacade {
     }
 
     /** Lệnh hoàn nhìn từ support / Admin (API 11.4 khối {@code refund}). */
-    public record RefundView(long id, long refundRequestId, String method, String status, long amount,
+    public record RefundView(long id, Long refundRequestId, String method, String status, long amount,
                              String gatewayRefundId, String originalTransactionId, String bankReference,
-                             String failureReason, int attempts, OffsetDateTime createdAt, OffsetDateTime completedAt) {
+                             String failureReason, int attempts, OffsetDateTime createdAt, OffsetDateTime completedAt,
+                             String purpose) {
 
         public boolean manual() {
             return PaymentRefundMethod.MANUAL_TRANSFER.name().equals(method);
@@ -79,10 +84,12 @@ public class RefundPaymentFacade {
     private final ObjectMapper json;
     private final Clock clock;
     private final TransactionTemplate newTx;
+    private final LedgerPoster ledger;
 
     public RefundPaymentFacade(PaymentRefundRepository refunds, PaymentTransactionRepository transactions,
                                VnpayRefundGateway gateway, ApplicationEventPublisher events, AdminInboxFacade staff,
-                               ObjectMapper json, Clock clock, PlatformTransactionManager txManager) {
+                               ObjectMapper json, Clock clock, PlatformTransactionManager txManager, LedgerPoster ledger) {
+        this.ledger = ledger;
         this.refunds = refunds;
         this.transactions = transactions;
         this.gateway = gateway;
@@ -143,7 +150,7 @@ public class RefundPaymentFacade {
                     && tx.getRefundedAmount().signum() == 0;
             VnpayRefundGateway.RefundCall call = new VnpayRefundGateway.RefundCall(requestId, tx.paymentCode(),
                     transactionNo(tx), payDate(tx), pr.getAmount().longValueExact(), full,
-                    "Hoan tien yeu cau TRRF" + pr.getRefundRequestId(), "genie-system", null);
+                    "Hoan tien " + pr.transferCode(), "genie-system", null);
             return new Attempt(call, null);
         });
         if (attempt == null || attempt.call() == null) {
@@ -246,7 +253,7 @@ public class RefundPaymentFacade {
             PaymentTransaction tx = transactions.findById(pr.getPaymentTransactionId()).orElseThrow();
             return new VnpayRefundGateway.QueryCall("QR" + pr.getId() + "-" + UUID.randomUUID().toString()
                     .replace("-", "").substring(0, 12), tx.paymentCode(), payDate(tx),
-                    "Truy van hoan tien TRRF" + pr.getRefundRequestId(), null);
+                    "Truy van hoan tien " + pr.transferCode(), null);
         });
         try {
             return gateway.query(call);
@@ -287,6 +294,14 @@ public class RefundPaymentFacade {
             tx.recordRefund(pr.getAmount());
             transactions.save(tx);
         }
+        if (pr.isCustomerRefund()) {
+            // trả trùng / trả trễ (V44 — policy 9.4): không có yêu cầu trả hàng → tất toán nợ phải hoàn khách ngay tại đây
+            ledger.post(LedgerGroup.of(pr.transferCode())
+                    .debit(FinancialEventType.REFUND, LedgerAccount.CUSTOMER_REFUND_PAYABLE, pr.getAmount())
+                    .credit(FinancialEventType.REFUND, pr.isManual() ? LedgerAccount.BANK : LedgerAccount.GATEWAY_CLEARING,
+                            pr.getAmount()).build());
+            return;
+        }
         events.publishEvent(new PaymentRefundSucceededEvent(pr.getId(), pr.getRefundRequestId(),
                 pr.getAmount().longValueExact(), pr.getMethod().name(), gatewayRefundId, bankReference, now));
     }
@@ -320,7 +335,7 @@ public class RefundPaymentFacade {
                 pr.markFailed(outcome.code() + (outcome.message() == null ? "" : " — " + outcome.message()));
                 refunds.save(pr);
                 staff.raise(StaffAlertKind.SYSTEM_ALERT, "Hoàn tiền VNPay thất bại",
-                        "Lệnh hoàn TRRF" + pr.getRefundRequestId() + " (" + pr.getAmount().toPlainString()
+                        "Lệnh hoàn " + pr.transferCode() + " (" + pr.getAmount().toPlainString()
                                 + "đ) bị VNPay từ chối: " + pr.getFailureReason()
                                 + ". Đồng bộ trạng thái hoặc thử lại ở màn Trả hàng & Hoàn tiền.", "/admin/refunds");
             }
@@ -328,11 +343,17 @@ public class RefundPaymentFacade {
         return view(pr);
     }
 
+    /**
+     * Giao dịch đã nạp ký quỹ của phiên (plan sửa sổ cái L05.05): bỏ các giao dịch trả trùng / trả trễ (đã có lệnh hoàn riêng),
+     * lấy giao dịch đã trả <b>đầu tiên</b> còn lại — phiên có trả trùng thì không hoàn nhầm vào giao dịch trùng.
+     */
     private Optional<PaymentTransaction> paidTransaction(Long sessionId) {
         if (sessionId == null) {
             return Optional.empty();
         }
-        return transactions.findByCheckoutSessionIdAndStatusIn(sessionId, PAID).stream().findFirst();
+        return transactions.findByCheckoutSessionIdAndStatusIn(sessionId, PAID).stream()
+                .filter(tx -> !refunds.existsBySourcePaymentTransactionId(tx.getId()))
+                .min(java.util.Comparator.comparing(PaymentTransaction::getId));
     }
 
     /** {@code gateway_transaction_id} lưu dạng {@code VNPAY:<vnp_TransactionNo>} (plan C3). */
@@ -364,6 +385,6 @@ public class RefundPaymentFacade {
         return new RefundView(pr.getId(), pr.getRefundRequestId(), pr.getMethod().name(), pr.getStatus().name(),
                 pr.getAmount().longValueExact(), pr.getGatewayRefundId(), original, pr.getBankReference(),
                 pr.getFailureReason(), pr.getAttempts() == null ? 0 : pr.getAttempts(), pr.getCreatedAt(),
-                pr.getCompletedAt());
+                pr.getCompletedAt(), pr.getPurpose().name());
     }
 }

@@ -5,5 +5,6 @@ package com.genie.payment.ledger.domain;
  */
 public enum FinancialEventType {                                                               // ← FinancialLedger.eventType (10 giá trị TLCN; mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
     ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE,
-    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE
+    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE,
+    SETTLEMENT   // V45 — tất toán Gateway Clearing / Shipping Payable / Carrier Claim (policy 9.4)
 }

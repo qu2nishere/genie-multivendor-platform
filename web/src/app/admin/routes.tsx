@@ -37,6 +37,9 @@ const CatProducts = lazy(() =>
   import('@/features/admin-catalog').then((m) => ({ default: m.CategoryProducts })),
 );
 
+const CarrierClaims = lazy(() =>
+  import('@/features/admin-disputes').then((m) => ({ default: m.CarrierClaimsPage })),
+);
 const Withdrawals = lazy(() =>
   import('@/features/admin-finance').then((m) => ({ default: m.WithdrawalsPage })),
 );
@@ -48,6 +51,12 @@ const Ledger = lazy(() =>
 );
 const Cod = lazy(() =>
   import('@/features/admin-finance').then((m) => ({ default: m.CodReconciliationPage })),
+);
+const Settlements = lazy(() =>
+  import('@/features/admin-finance').then((m) => ({ default: m.SettlementsPage })),
+);
+const BankTransactions = lazy(() =>
+  import('@/features/admin-finance').then((m) => ({ default: m.BankTransactionsPage })),
 );
 
 const Vouchers = lazy(() =>
@@ -76,11 +85,14 @@ export const adminRoutes: AdminRoute[] = [
   { path: '/', section: 'overview', screen: Dashboard },
   { path: '/kyc', section: 'kyc', screen: Kyc },
   { path: '/refunds', section: 'refunds', screen: Refunds },
+  { path: '/carrier-claims', section: 'carrier_claims', screen: CarrierClaims },
   { path: '/reviews', section: 'reviews', screen: Reviews },
   { path: '/withdrawals', section: 'withdrawals', screen: Withdrawals },
   { path: '/cod-reconciliation', section: 'cod', screen: Cod },
   { path: '/commission', section: 'commission', screen: Commission },
   { path: '/ledger', section: 'ledger', screen: Ledger },
+  { path: '/bank-transactions', section: 'bank_transactions', screen: BankTransactions },
+  { path: '/settlements', section: 'settlements', screen: Settlements },
   { path: '/audit-logs', section: 'audit', screen: Audit },
   { path: '/catalog', section: 'catalog', screen: Catalog },
   { path: '/catalog/:id/attributes', section: 'catalog', screen: Attributes },

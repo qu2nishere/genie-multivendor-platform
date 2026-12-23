@@ -9,7 +9,7 @@ import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Badge, Button, Icon, Input, Select, Skeleton, toast } from '@/shared/ui';
 import { exportLedger, listAllLedger, useLedger } from '../application/useFinance';
-import { EVENT_TONE, LEDGER_EVENTS } from '../domain/finance.rules';
+import { EVENT_TONE, LEDGER_ACCOUNTS, LEDGER_EVENTS } from '../domain/finance.rules';
 import type { LedgerEvent } from '../domain/finance.types';
 
 const th = 'px-3 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
@@ -20,12 +20,13 @@ export default function LedgerPage() {
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   const [ev, setEv] = useState<LedgerEvent | ''>('');
+  const [acc, setAcc] = useState<string>('');
   const [exporting, setExporting] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setTerm(q.trim()), 300);
     return () => clearTimeout(id);
   }, [q]);
-  const filter = { eventType: ev || undefined, q: term || undefined };
+  const filter = { eventType: ev || undefined, q: term || undefined, account: acc || undefined };
   const ledger = useLedger(filter);
   const rows = ledger.data?.pages.flatMap((p) => p.items) ?? [];
   const money = (v: number | null) => (v ? formatVND(v, { locale }) : '—');
@@ -108,6 +109,19 @@ export default function LedgerPage() {
             })),
           ]}
         />
+        <Select<string>
+          className="w-[240px] max-sm:w-full"
+          aria-label={t('admin-finance.ledger.account_filter')}
+          value={acc}
+          onChange={setAcc}
+          options={[
+            { value: '', label: t('admin-finance.ledger.all_accounts') },
+            ...LEDGER_ACCOUNTS.map((x) => ({
+              value: x,
+              label: t(`admin-finance.ledger.accounts.${x}`),
+            })),
+          ]}
+        />
       </div>
       <div className="bg-surface-card rounded-lg shadow-sm overflow-x-auto">
         {ledger.isPending ? (
@@ -147,7 +161,15 @@ export default function LedgerPage() {
                       {t(`admin-finance.ledger.events.${r.eventType}`)}
                     </Badge>
                   </td>
-                  <td className={cn(td, 'font-mono text-xs')}>{r.reference}</td>
+                  <td className={cn(td, 'font-mono text-xs')}>
+                    {r.reference.startsWith('STL-') ? (
+                      <a href="/admin/settlements" className="text-primary underline">
+                        {r.reference}
+                      </a>
+                    ) : (
+                      r.reference
+                    )}
+                  </td>
                   <td className={td}>{t(`admin-finance.ledger.accounts.${r.account}`)}</td>
                   <td
                     className={cn(

@@ -7,6 +7,8 @@ export interface AdminQueues {
   withdrawalsPending?: number;
   withdrawalsBlocked?: number;
   codRemittancesWaiting?: number;
+  /** Hàng thất lạc chờ nhân viên xác minh (policy 10.6). */
+  carrierClaimsPending?: number;
 }
 
 export type QueueKey = keyof AdminQueues;

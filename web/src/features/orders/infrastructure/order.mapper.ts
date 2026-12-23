@@ -76,6 +76,9 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
   },
   escrowReleaseAt: d.escrow_release_at,
   returnDecisionDueAt: d.return_decision_due_at ?? null,
+  lostParcel: d.lost_parcel
+    ? { status: d.lost_parcel.status, reportedAt: d.lost_parcel.reported_at }
+    : null,
   returnWindowClosed: d.return_window_closed,
   refund: d.refund_request && {
     id: d.refund_request.id,
