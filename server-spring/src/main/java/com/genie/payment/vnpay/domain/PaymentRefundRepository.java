@@ -22,4 +22,17 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM PaymentRefund r WHERE r.refundRequestId = :refundRequestId")
     Optional<PaymentRefund> lockByRefundRequestId(@Param("refundRequestId") long refundRequestId);
+
+    /**
+     * Lệnh VNPay còn {@code PENDING} tạo trước {@code before} (job đồng bộ — plan sửa sổ cái L02.05): chưa gọi cổng lần nào
+     * ({@code attempts = 0}) hoặc đã gọi mà chưa có kết quả.
+     */
+    @Query("""
+            SELECT r.id FROM PaymentRefund r
+            WHERE r.status = com.genie.payment.vnpay.domain.PaymentRefundStatus.PENDING
+              AND r.method = com.genie.payment.vnpay.domain.PaymentRefundMethod.VNPAY_API
+              AND r.createdAt <= :before
+            ORDER BY r.id""")
+    java.util.List<Long> findPendingGatewayIds(@Param("before") java.time.OffsetDateTime before,
+                                               org.springframework.data.domain.Pageable page);
 }

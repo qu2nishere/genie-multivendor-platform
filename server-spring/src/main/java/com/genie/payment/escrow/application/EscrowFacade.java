@@ -14,6 +14,7 @@ import com.genie.payment.escrow.domain.EscrowLedger;
 import com.genie.payment.escrow.domain.EscrowLedgerRepository;
 import com.genie.payment.escrow.domain.EscrowStatus;
 import com.genie.payment.escrow.domain.FundingSource;
+import com.genie.payment.event.EscrowUnfrozenEvent;
 import com.genie.payment.ledger.application.LedgerGroup;
 import com.genie.payment.ledger.application.LedgerPoster;
 import com.genie.payment.ledger.domain.FinancialEventType;
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,10 +68,12 @@ public class EscrowFacade {
     private final ShippingCostLedger shippingCosts;
     private final AuditLogger audit;
     private final AdminInboxFacade staff;
+    private final ApplicationEventPublisher events;
     private final BigDecimal vnpayFeePercent;
 
     public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger, EscrowReleaser releaser,
                         ShippingCostLedger shippingCosts, AuditLogger audit, AdminInboxFacade staff,
+                        ApplicationEventPublisher events,
                         @Value("${genie.payment.vnpay.fee-percent:0}") BigDecimal vnpayFeePercent) {
         this.escrows = escrows;
         this.ledger = ledger;
@@ -77,6 +81,7 @@ public class EscrowFacade {
         this.shippingCosts = shippingCosts;
         this.audit = audit;
         this.staff = staff;
+        this.events = events;
         this.vnpayFeePercent = vnpayFeePercent;
     }
 
@@ -512,6 +517,7 @@ public class EscrowFacade {
         if (e.getStatus() == EscrowStatus.FROZEN) {
             e.unfreeze();
             escrows.save(e);
+            events.publishEvent(new EscrowUnfrozenEvent(e.getId(), e.getOrderId()));
         }
         return Optional.of(snapshotOf(e));
     }
