@@ -10,7 +10,6 @@ import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.security.ClientInfo;
 import com.genie.notification.admin.application.AdminInboxFacade;
-import com.genie.notification.admin.application.StaffAlertKind;
 import com.genie.notification.inbox.application.NotificationCommand;
 import com.genie.notification.inbox.application.NotificationFacade;
 import com.genie.notification.inbox.application.NotificationKind;
@@ -426,9 +425,7 @@ public class OrderLifecycleService {
             return;
         }
         if (next.equals("LOST")) {
-            staffInbox.raise(StaffAlertKind.SYSTEM_ALERT, "Vận đơn thất lạc",
-                    "Đơn " + order.getOrderCode() + " — vận đơn " + event.trackingCode() + " bị hãng báo thất lạc / hư hỏng."
-                            + " Liên hệ hãng và shop để xử lý.", null);
+            // policy 10.6: đơn giữ nguyên tới khi nhân viên xác minh — support mở khoản đòi hãng, báo khách / shop / nhân viên
             return;
         }
         if (order.getStatus() == OrderStatus.READY_FOR_PICKUP) {
@@ -460,6 +457,35 @@ public class OrderLifecycleService {
             carrierStep(order, at, next, () -> order.markDelivered(at));
             notify(order.getCustomerId(), order, "Giao hàng thành công", "Vui lòng xác nhận đã nhận hàng");
         }
+    }
+
+    /** Kết quả đóng đơn thất lạc: đơn COD (sàn nạp ký quỹ bằng khoản đòi) hay đã trả online (đã mở hoàn tiền). */
+    public record LostClosure(long orderId, String orderCode, boolean cod, boolean paidOnline) {
+    }
+
+    /**
+     * Nhân viên xác nhận hãng làm mất kiện chiều đi (policy 10.6; plan sửa sổ cái L03.05): đơn → {@code CANCELLED}
+     * ({@code SYSTEM}, {@code CARRIER_LOST} — không tính vào tỷ lệ hủy của shop). <b>Không</b> trả tồn kho (hàng đã mất). Đã trả
+     * online → {@link CancellationRefunds} nguyên nhân {@code CARRIER_LOST} (sàn ứng tiền, không rút ký quỹ); voucher / Điểm
+     * trả theo policy 10.4 qua {@link CheckoutCompensation#onOrderCancelled} — nơi duy nhất trả Điểm. Người gọi đã khóa đơn.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public LostClosure closeLost(long orderId, OffsetDateTime now) {
+        Order o = orders.lockById(orderId).orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        if (!Order.lostCancellable(o.getStatus())) {
+            throw invalidStep();
+        }
+        OrderStatus from = o.getStatus();
+        boolean cod = isCod(o);
+        boolean paidOnline = !cod && o.getPaymentConfirmedAt() != null;
+        o.cancelLost(now);
+        orders.save(o);
+        if (paidOnline) {
+            refunds.refund(o.getId(), o.getOrderCode(), CancellationRefunds.Cause.CARRIER_LOST);
+        }
+        compensation.onOrderCancelled(o.getCheckoutSessionId(), o.getCustomerId(), o.getId());
+        recordTransition(o, from, CancelledBy.SYSTEM, null, "CARRIER_LOST", now, ClientInfo.system());
+        return new LostClosure(o.getId(), o.getOrderCode(), cod, paidOnline);
     }
 
     /**

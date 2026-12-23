@@ -64,7 +64,8 @@ public class OrderMailListener {
             Map.entry("WRONG_PRICE", "Sai giá niêm yết"),
             Map.entry("UNDELIVERABLE_AREA", "Không giao tới khu vực của bạn"),
             Map.entry("PAYMENT_TIMEOUT", "Quá hạn thanh toán"),
-            Map.entry("AUTO_CONFIRM_TIMEOUT", "Shop không xác nhận đơn đúng hạn"));
+            Map.entry("AUTO_CONFIRM_TIMEOUT", "Shop không xác nhận đơn đúng hạn"),
+            Map.entry("CARRIER_LOST", "Đơn vị vận chuyển làm thất lạc hàng"));   // policy 10.6 — sàn đã xác minh
 
     private final OrderRepository orders;
     private final NamedParameterJdbcTemplate jdbc;

@@ -10,6 +10,8 @@ import com.genie.common.security.ClientInfo;
 import com.genie.notification.admin.application.AdminInboxFacade;
 import com.genie.notification.admin.application.StaffAlertKind;
 import com.genie.order.checkout.application.OrderMoney;
+import com.genie.payment.claim.application.CarrierClaimFacade;
+import com.genie.payment.claim.domain.CarrierClaimKind;
 import com.genie.payment.escrow.domain.EscrowLedger;
 import com.genie.payment.escrow.domain.EscrowLedgerRepository;
 import com.genie.payment.escrow.domain.EscrowStatus;
@@ -69,11 +71,12 @@ public class EscrowFacade {
     private final AuditLogger audit;
     private final AdminInboxFacade staff;
     private final ApplicationEventPublisher events;
+    private final CarrierClaimFacade claims;
     private final BigDecimal vnpayFeePercent;
 
     public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger, EscrowReleaser releaser,
                         ShippingCostLedger shippingCosts, AuditLogger audit, AdminInboxFacade staff,
-                        ApplicationEventPublisher events,
+                        ApplicationEventPublisher events, CarrierClaimFacade claims,
                         @Value("${genie.payment.vnpay.fee-percent:0}") BigDecimal vnpayFeePercent) {
         this.escrows = escrows;
         this.ledger = ledger;
@@ -82,6 +85,7 @@ public class EscrowFacade {
         this.audit = audit;
         this.staff = staff;
         this.events = events;
+        this.claims = claims;
         this.vnpayFeePercent = vnpayFeePercent;
     }
 
@@ -473,15 +477,55 @@ public class EscrowFacade {
     }
 
     /**
-     * Lỗi hãng vận chuyển (D14 {@code CARRIER_FAULT}): sàn ứng tiền hoàn khách — Nợ {@code CARRIER_CLAIM_RECEIVABLE} / Có kênh
-     * tiền ra; ký quỹ không bị rút (shop vẫn được giải ngân đủ — người gọi đóng tranh chấp rồi giải ngân).
+     * Lỗi hãng vận chuyển (D14 {@code CARRIER_FAULT}, thất lạc — policy 10.6): sàn ứng tiền hoàn khách — Nợ
+     * {@code CARRIER_CLAIM_RECEIVABLE} / Có kênh tiền ra; ký quỹ không bị rút (shop vẫn được giải ngân đủ). Cùng transaction
+     * cộng vào khoản đòi hãng ({@code carrier_claims}, V43) để mỗi đồng phải đòi đều có chứng từ.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void advanceCarrierClaim(long orderId, String reference, long cash, OnlineChannel channel) {
+    public void advanceCarrierClaim(long orderId, String reference, long cash, OnlineChannel channel,
+                                    ClaimKind kind, Long refundRequestId) {
         EscrowLedger e = escrows.findByOrderId(orderId).orElseThrow();
         ledger.post(LedgerGroup.of(reference).order(orderId).vendor(e.getVendorId())
                 .debit(FinancialEventType.REFUND, LedgerAccount.CARRIER_CLAIM_RECEIVABLE, cash)
                 .credit(FinancialEventType.REFUND, channel.account(), cash).build());
+        claims.addAdvance(orderId, refundRequestId, CarrierClaimKind.valueOf(kind.name()), cash);
+    }
+
+    /** Vì sao sàn ứng tiền thay hãng — chọn khoản đòi để cộng (module khác không chạm {@code payment..domain}). */
+    public enum ClaimKind {
+        /** Hãng làm mất kiện khi đi giao (policy 10.6). */
+        LOST_OUTBOUND,
+        /** Hãng làm mất hàng khách trả trên đường về shop (policy 10.6). */
+        LOST_RETURN,
+        /** Hàng vỡ khi khách nhận, sàn kết luận lỗi hãng (plan C8 D14). */
+        DELIVERED_DAMAGED
+    }
+
+    /**
+     * Đơn COD bị hãng làm mất, nhân viên đã xác nhận (policy 10.6; plan sửa sổ cái L03.07): khách chưa trả nên sàn nạp ký quỹ
+     * bằng khoản đòi hãng — Nợ {@code CARRIER_CLAIM_RECEIVABLE} = khách lẽ ra trả + Nợ {@code MARKETING_EXPENSE} = phần sàn tài
+     * trợ / Có {@code ESCROW_LIABILITY} + {@code SHIPPING_PAYABLE}. Ký quỹ chờ nạp → {@code HELD} (shop được giải ngân ngay).
+     * Đối soát COD về sau không nạp lần hai vì ký quỹ đã có tiền.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void fundByCarrierClaim(OrderMoney m, OffsetDateTime at) {
+        EscrowLedger e = escrows.lockByOrderId(m.orderId()).orElseThrow();
+        EscrowAmounts a = EscrowAmounts.of(m);
+        if (e.getFundingSource() != null && e.getFundingSource() != FundingSource.COD_CASH || !e.isUnfunded()
+                || e.isClosed() || !a.balances()) {
+            throw new IllegalStateException("Ký quỹ đơn " + m.orderCode() + " không nạp bằng khoản đòi hãng được ("
+                    + e.getStatus() + ")");
+        }
+        e.fund(BigDecimal.valueOf(a.fundedGross()), FundingSource.COD_CASH, at);   // MVP: một nguồn / đơn — tiền do sàn ứng
+        escrows.save(e);
+        ledger.post(LedgerGroup.of(m.orderCode()).order(m.orderId()).vendor(m.vendorUserId())
+                .debit(FinancialEventType.ESCROW_IN, LedgerAccount.CARRIER_CLAIM_RECEIVABLE, a.customerPaid())
+                .debit(FinancialEventType.PLATFORM_VOUCHER, LedgerAccount.MARKETING_EXPENSE, a.platformVoucher())
+                .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.MARKETING_EXPENSE, a.freeship())
+                .debit(FinancialEventType.COIN_COST, LedgerAccount.MARKETING_EXPENSE, a.coin())
+                .credit(FinancialEventType.ESCROW_IN, LedgerAccount.ESCROW_LIABILITY, a.gross())
+                .credit(FinancialEventType.ESCROW_IN, LedgerAccount.SHIPPING_PAYABLE, a.platformShippingFee()).build());
+        claims.addAdvance(m.orderId(), null, CarrierClaimKind.LOST_OUTBOUND, a.customerPaid());
     }
 
     /**

@@ -302,6 +302,27 @@ public class Order {
         this.cancelledAt = now;
     }
 
+    /** Trạng thái đơn đang trong tay hãng — chỉ từ đây hủy được vì thất lạc (policy 10.6; V43) */
+    private static final Set<OrderStatus> LOST_CANCELLABLE = EnumSet.of(OrderStatus.READY_FOR_PICKUP, OrderStatus.DELIVERING,
+            OrderStatus.DELIVERY_FAILED, OrderStatus.RETURNING);
+
+    /**
+     * Hãng làm mất kiện, nhân viên đã xác nhận: đơn → CANCELLED, bên hủy hệ thống, lý do CARRIER_LOST. Đường riêng, không mở
+     * qua bảng ALLOWED — khách / shop vẫn không hủy được đơn đang giao (plan sửa sổ cái L03.04) — UC-LOG-03
+     */
+    public void cancelLost(OffsetDateTime now) {
+        if (!LOST_CANCELLABLE.contains(this.status))
+            throw new IllegalStateException("Đơn " + this.orderCode + ": không thể hủy vì thất lạc ở " + this.status);
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledBy = CancelledBy.SYSTEM;
+        this.cancelReason = "CARRIER_LOST";
+        this.cancelledAt = now;
+    }
+
+    public static boolean lostCancellable(OrderStatus status) {
+        return LOST_CANCELLABLE.contains(status);
+    }
+
     /** Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) — UC-SUP-01 */
     public void requestReturn() {
         if (this.deliveredAt == null) throw new IllegalStateException("Chỉ trả hàng sau khi đã giao");

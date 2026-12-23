@@ -196,11 +196,18 @@ public class RefundWorkflow {
         r.markRefunded();
         requests.saveAndFlush(r);   // sổ phí ship đọc return_received_at bằng JDBC trong cùng transaction
         String orderStatus;
-        if (r.isSystemGenerated()) {
+        if (carrierLost(r)) {
+            // policy 10.6: sàn ứng tiền hoàn khách rồi đòi hãng, ký quỹ không bị rút (shop đã / sẽ được giải ngân); Điểm và
+            // voucher đã trả lúc đóng đơn (OrderLifecycleService.closeLost) nên không trả ở đây
+            escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel, EscrowFacade.ClaimKind.LOST_OUTBOUND,
+                    r.getId());
+            orderStatus = orderReturns.recordCancellationRefund(o.id(), amount, ClientInfo.system());
+        } else if (r.isSystemGenerated()) {
             escrow.refund(posting(r, o.id(), reference, channel));
             orderStatus = orderReturns.recordCancellationRefund(o.id(), amount, ClientInfo.system());
         } else if (fault(r) == AtFaultParty.CARRIER) {
-            escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel);
+            escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel,
+                    EscrowFacade.ClaimKind.DELIVERED_DAMAGED, r.getId());
             escrow.releaseDisputeHold(o.id());
             orderStatus = orderReturns.recordReturnRefund(o.id(), amount, List.of(), ClientInfo.system());
             if ("REFUNDED".equals(orderStatus)) {
@@ -302,7 +309,13 @@ public class RefundWorkflow {
         return switch (CancellationRefunds.Cause.valueOf(r.getReason())) {
             case ORDER_CANCELLED -> EscrowFacade.RefundKind.CANCELLED_BEFORE_SHIP;
             case DELIVERY_FAILED_RETURNED -> EscrowFacade.RefundKind.DELIVERY_FAILED;
+            case CARRIER_LOST -> throw new IllegalStateException("Thất lạc không rút ký quỹ (policy 10.6)");
         };
+    }
+
+    /** Yêu cầu hệ thống do nhân viên xác nhận hãng làm mất kiện chiều đi. */
+    private static boolean carrierLost(RefundRequest r) {
+        return r.isSystemGenerated() && CancellationRefunds.Cause.CARRIER_LOST.name().equals(r.getReason());
     }
 
     private static EscrowFacade.RefundPosting posting(RefundRequest r, long orderId, String reference,
