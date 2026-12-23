@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_loi_ra_soat.md](./plan_sua_loi_ra_soat.md) |
-| **Cập nhật gần nhất** | 2026-12-23: F06 xong: tab Cần chú ý gồm đánh giá từ 3 sao trở xuống hoặc AI báo tiêu cực ≥ 0,85, số đếm khớp danh sách, nhãn AI nhận thấy tiêu cực |
-| **Trạng thái** | 40 / 49 task |
+| **Cập nhật gần nhất** | 2026-12-23: F07 xong: tìm nhanh của shop, thương hiệu xác minh, trang chiến dịch đọc campaigns.yml; bật 3 cờ, danh sách chờ rỗng. Sửa thêm: badge đơn chờ xác nhận ở menu Seller luôn là 0; ô tìm sản phẩm coi % và _ là ký tự đại diện |
+| **Trạng thái** | 45 / 49 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc PR.
 
@@ -19,9 +19,9 @@
 | F04 Nhật ký danh mục và khóa nhật ký | 8 | 8 | Claude | `feature/category-audit-log` | Xong |
 | F05 Hoa hồng riêng của shop | 5 | 5 | Claude | `feature/shop-commission-override` | Xong |
 | F06 "Cần chú ý" dùng nhãn AI | 4 | 4 | Claude | `feature/seller-review-attention` | Xong |
-| F07 Ba API còn thiếu | 5 | 0 |  | `feature/missing-public-apis` | Chưa làm |
+| F07 Ba API còn thiếu | 5 | 5 | Claude | `feature/missing-public-apis` | Xong |
 | F08 Nghiệm thu | 4 | 0 |  | `feature/audit-fixes-acceptance` | Chưa làm |
-| **Tổng** | **49** | **40** | | | |
+| **Tổng** | **49** | **45** | | | |
 
 ## Quyết định
 
@@ -100,11 +100,11 @@
 
 ### F07. Ba API còn thiếu
 
-- [ ] F07.01 `GET /seller/search`
-- [ ] F07.02 `GET /public/brands/verified`, có cache
-- [ ] F07.03 `GET /public/campaigns/{slug}` và `/slugs` theo Q6. Hết hạn trả `404 GNE-CMP-4041`
-- [ ] F07.04 Web: cờ `campaigns`, thống nhất DTO chiến dịch
-- [ ] F07.05 Bật 3 cờ ở 4 file, xóa `seller-search` khỏi danh sách chờ
+- [x] F07.01 `GET /seller/search`
+- [x] F07.02 `GET /public/brands/verified`, có cache
+- [x] F07.03 `GET /public/campaigns/{slug}` và `/slugs` theo Q6. Hết hạn trả `404 GNE-CMP-4041`
+- [x] F07.04 Web: cờ `campaigns`, thống nhất DTO chiến dịch
+- [x] F07.05 Bật 3 cờ ở 4 file, xóa `seller-search` khỏi danh sách chờ
 
 ### F08. Nghiệm thu
 
@@ -131,3 +131,4 @@
 | 2026-12-23 | F04 xong: V46 (8 mã nhật ký, trigger chỉ ghi thêm), nhật ký danh mục / thuộc tính / đề xuất / lệnh rút; bổ sung kèm 15 nhãn hành động cũ còn thiếu trên màn Nhật ký, có test đối chiếu enum | |
 | 2026-12-23 | F05 xong: API xem / đặt / bỏ hoa hồng riêng của shop (0–8%, bắt buộc lý do, khóa dòng), dùng chung khoảng với duyệt KYC, báo cho shop, khối trên /admin/commission; nhật ký đổi hoa hồng hiện được giá trị cũ → mới | |
 | 2026-12-23 | F06 xong: tab Cần chú ý gồm đánh giá từ 3 sao trở xuống hoặc AI báo tiêu cực ≥ 0,85, số đếm khớp danh sách, nhãn AI nhận thấy tiêu cực | |
+| 2026-12-23 | F07 xong: tìm nhanh của shop, thương hiệu xác minh, trang chiến dịch đọc campaigns.yml; bật 3 cờ, danh sách chờ rỗng. Sửa thêm: badge đơn chờ xác nhận ở menu Seller luôn là 0; ô tìm sản phẩm coi % và _ là ký tự đại diện | |

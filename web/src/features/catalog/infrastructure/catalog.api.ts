@@ -1,16 +1,17 @@
 // Danh mục: mock khi `isMocked('catalog')`; thật: /api/v1/public/categories (cây 5.1, web dàn phẳng) và
 // /public/categories/{slug} (5.2) — plan B2 C08.01. Bộ lọc thuộc tính ngành (UC-CAT-05) lấy từ
 // `summary.facets.attribute` của 5.3 qua `getFacets` (feature product) — plan 2026-11-24 D9, không có endpoint riêng.
-import { mockDelay, mockFail, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import { SEED_VERIFIED_BRANDS } from '@/shared/api/mock/seed';
 import { serverHttp } from '@/shared/api/server-http';
 import type { Category } from '../domain/catalog.types';
-import type { CategoryHeaderDto, CategoryNodeDto } from './catalog.dto';
+import type { CategoryHeaderDto, CategoryNodeDto, VerifiedBrandDto } from './catalog.dto';
 import { flattenTree, fromHeader, toCategory } from './catalog.mapper';
 import { CATEGORY_DTOS, SUB_CATEGORY_PRODUCTS } from './catalog.mock';
 
 const CATALOG_MOCK = isMocked('catalog');
+const BRANDS_MOCK = isMocked('brands');
 
 /** Mọi danh mục đang hiển thị (gốc + con), phẳng. */
 export async function listCategories(): Promise<Category[]> {
@@ -43,8 +44,8 @@ export function mockProductIdsOfSubcategory(categoryId: number): readonly number
   return SUB_CATEGORY_PRODUCTS[categoryId];
 }
 
-/** Thương hiệu đã xác minh (prototype VERIFIED_BRANDS) — bộ lọc "Thương hiệu" hiện dấu tích. */
+/** Tên thương hiệu đã xác minh (API 5.18, cờ `brands`) — bộ lọc "Thương hiệu" hiện dấu tích. */
 export async function listVerifiedBrands(): Promise<string[]> {
-  if (USE_MOCK) return [...SEED_VERIFIED_BRANDS]; // chưa có backend — giữ theo mock toàn cục
-  return serverHttp<string[]>('/public/brands/verified');
+  if (BRANDS_MOCK) return [...SEED_VERIFIED_BRANDS];
+  return (await serverHttp<VerifiedBrandDto[]>('/public/brands/verified')).map((b) => b.name);
 }

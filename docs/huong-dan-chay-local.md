@@ -141,7 +141,7 @@ Chức năng **chưa có backend** (danh sách `PENDING` trong `scripts/check-ap
 | `refunds` `seller-refunds` `admin-disputes` | Trả hàng / hoàn tiền, shop xử lý, Admin phân xử (C8) | ✅ |
 | `reviews` `seller-reviews` `review-moderation` `sentiment` | Đánh giá sản phẩm + Hữu ích + báo cáo, Seller › Đánh giá (phản hồi), Admin › Kiểm duyệt đánh giá, khối Cảm xúc ở Seller › Phân tích (C7) | ✅ |
 | `vacation` `seller-dashboard` `seller-analytics` `admin-dashboard` `ledger` | Chế độ nghỉ, Seller › Tổng quan + Phân tích, Admin › Tổng quan (+ hàng chờ việc), Sổ cái tài chính (C10) | ✅ |
-| `pickup` `seller-search` | Kho lấy hàng GHN, tìm trong Seller Center | ❌ chưa có — **đừng thêm** |
+| `seller-search` `brands` `campaigns` | Ô tìm nhanh ở Seller Center, dấu tích thương hiệu đã xác minh ở bộ lọc, trang chiến dịch `/campaign/{slug}` (nội dung ở `server-spring/src/main/resources/campaigns.yml`; máy dev mở đợt 12.12 đến 2027-12-12 để banner mẫu bấm được — đổi bằng `CAMPAIGN_1212_ENDS_AT`) | ✅ |
 
 Đổi `web/.env` xong phải **tắt và chạy lại** `npm run dev`. Kiểm tra một màn đang dùng gì: DevTools → Network, thấy request `localhost:8080/api/v1/...` là dữ liệu thật.
 
