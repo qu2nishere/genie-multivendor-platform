@@ -609,7 +609,7 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 14 | ✅ Refund chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu | 11.2 |
 | 15 | ✅ Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: chuyển sàn xác nhận, không tự trừ tiền shop | 11.4 |
 | 16 | ✅ Không phong tỏa khi lệnh hoàn đang chạy; tiền đã ra thì luôn ghi sổ; shop vẫn được Release sau khi gỡ phong tỏa | 9.3 |
-| 17 | [Chưa làm] Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
+| 17 | ✅ Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
 | 18 | [Chưa làm] Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
 | 19 | [Chưa làm] Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
 | 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |

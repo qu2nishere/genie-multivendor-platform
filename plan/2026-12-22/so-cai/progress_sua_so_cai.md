@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web |
-| **Trạng thái** | 13 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp |
+| **Trạng thái** | 20 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -14,7 +14,7 @@
 |---|---|---:|---:|---|---|---|
 | L00 Bổ sung luật | Tài liệu | 5 | 5 | Claude | `docs/ledger-policy-additions` | Xong |
 | L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 8 | Claude | `bugfix/refund-while-frozen` | Xong |
-| L02 Tự khớp lại | API, UI, test | 7 | 0 | | | Chưa làm |
+| L02 Tự khớp lại | API, UI, test | 7 | 7 | Claude | `feature/bank-transaction-rematch` | Xong |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 0 | | | Chưa làm |
 | L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 0 | | | Chưa làm |
 | L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 0 | | | Chưa làm |
@@ -22,7 +22,7 @@
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **13** | | | |
+| **Tổng** | | **70** | **20** | | | |
 
 ## Quyết định
 
@@ -67,13 +67,13 @@
 
 ### L02. Tự khớp lại
 
-- [ ] L02.01 Báo động
-- [ ] L02.02 `BankRematchService`
-- [ ] L02.03 `BankRematchJob` mỗi 5 phút
-- [ ] L02.04 Gỡ phong tỏa thì thử lại ngay
-- [ ] L02.05 `VnpayRefundSyncJob` mỗi 15 phút
-- [ ] L02.06 API và giao diện
-- [ ] L02.07 Test
+- [x] L02.01 Báo động
+- [x] L02.02 `BankRematchService`
+- [x] L02.03 `BankRematchJob` mỗi 5 phút
+- [x] L02.04 Gỡ phong tỏa thì thử lại ngay
+- [x] L02.05 `VnpayRefundSyncJob` mỗi 15 phút
+- [x] L02.06 API và giao diện
+- [x] L02.07 Test
 
 ### L03. Thất lạc chiều đi
 
@@ -150,6 +150,8 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L02.05 | Lệnh VNPay PENDING chưa gọi cổng lần nào (mất lượt gọi sau commit) cũng được job gọi lại, không chỉ lệnh đã gọi. |
+| 2026-12-23 | L02.06 | Web dùng cờ PUBLIC_REAL_API=…,bank-transactions để nối API thật; mặc định chạy mock. |
 | 2026-12-23 | L01.08 | Ca cứu dữ liệu cũ chạy nguyên văn câu UPDATE của V42 trên dữ liệu dựng lại; đếm dữ liệu kẹt trên AWS vẫn chờ (mục Kiểm tra ban đầu). |
 
 ## Nhật ký
@@ -159,3 +161,4 @@
 | 2026-12-22 | Lập plan và progress | |
 | 2026-12-23 | L00: chốt S1–S9 theo đề xuất; policy 2.3 (9.3, 9.4, 10.6, K9–K11); ENTITY V42–V45; API_SPEC 11.19–11.22; Usecase | nhánh `docs/ledger-policy-additions` |
 | 2026-12-23 | Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web; RefundWhileFrozenIT 7 ca | nhánh `bugfix/refund-while-frozen` |
+| 2026-12-23 | Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp; BankRematchIT 6 ca | nhánh `feature/bank-transaction-rematch` |
