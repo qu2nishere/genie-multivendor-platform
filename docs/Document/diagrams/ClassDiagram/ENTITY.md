@@ -7251,12 +7251,12 @@ Tuỳ `type` mà trường nào được dùng:
 # 12. NHÓM NHẬT KÝ HỆ THỐNG
 
 ## 12.1. `SystemLog` — Nhật ký kiểm toán
-Bảng: `system_logs`
+Bảng: `system_logs` — **chỉ ghi thêm**: trigger `tg_system_logs_append_only` (V46) từ chối `UPDATE` / `DELETE`, entity không có setter.
 
 ```java
 @Entity
 @Table(name = "system_logs")
-@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+@Getter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class SystemLog {
 
     @Id
@@ -7641,11 +7641,14 @@ enum AuditAction {                                                              
     ESCROW_REFUNDED_WHILE_FROZEN,                                                          // tiền hoàn ra lúc ký quỹ đang phong tỏa, vẫn ghi sổ (V42, policy 9.3) — nhóm FINANCE
     PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,                                          // nhân viên xác nhận / bỏ qua hàng thất lạc (V43, policy 10.6) — nhóm FINANCE
     SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF,                    // tất toán sổ cái, chấp nhận mất khoản đòi (V45, policy 9.4) — nhóm FINANCE
+    CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, // Cây danh mục (V46, UC-CAT-14) — details.changes khi sửa
+    CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED,                                // thuộc tính ngành, duyệt / từ chối đề xuất của shop (V46)
+    WITHDRAWAL_REQUESTED,                                                                  // shop gửi lệnh rút tiền (V46, UC-ADM-04) — nhóm FINANCE
     REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V33, UC-SOC-05 — plan C7 D14)
 }
 ```
 
-> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED` · **MODERATION** = `REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
+> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED, WITHDRAWAL_REQUESTED` · **MODERATION** = `REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED, CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
 
 ---
 
@@ -8748,3 +8751,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **V43 — 6.11 carrier_claims** (bảng mới). Máy trạng thái đơn (5.2): `READY_FOR_PICKUP`, `DELIVERING`, `DELIVERY_FAILED`, `RETURNING` → `CANCELLED` chỉ qua `cancelLost()` (`cancelled_by = SYSTEM`, `cancel_reason = CARRIER_LOST`). `RefundReasonCode` + `CARRIER_LOST`. `AuditAction` + `PARCEL_LOST_CONFIRMED`, `PARCEL_LOST_DISMISSED`.
 - **V44 — 6.2 payment_refunds**: `refund_request_id` cho phép `NULL`; thêm `purpose`, `source_payment_transaction_id`, `customer_id`, `payout_account_encrypted`, `payout_account_masked`, `auto_execute`. Mã chuyển khoản hoàn `TRDP{id}`. `BankTransferMatchType` + `CUSTOMER_REFUND`.
 - **V45 — 6.12 ledger_settlements, ledger_settlement_items** (bảng mới); 6.7 thêm tài khoản `CARRIER_LOSS_EXPENSE`, `FinancialEventType.SETTLEMENT`; `BankTransferMatchType` + `SETTLEMENT`; mã chuyển khoản trả hãng `TRST{id}`. `AuditAction` + `SETTLEMENT_POSTED`, `SETTLEMENT_CANCELLED`, `CARRIER_CLAIM_WRITTEN_OFF`.
+
+### Bổ sung plan sửa lỗi rà soát — Flyway V46 (2026-12-23 — plan `plan/2026-12-23/ra-soat/plan_sua_loi_ra_soat.md`)
+- **V46 — 12.1 system_logs**: trigger `tg_system_logs_append_only` chặn `UPDATE` / `DELETE` (như `financial_ledger` ở V28). `AuditAction` + `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_ACTIVATED`, `CATEGORY_DEACTIVATED`, `CATEGORY_DELETED`, `CATEGORY_ATTRIBUTE_CHANGED`, `CATEGORY_PROPOSAL_REVIEWED`, `WITHDRAWAL_REQUESTED`.
+- **1.4 VendorProfile.commissionRate**: thỏa thuận riêng trong khoảng 0–0.0800 (policy mục 7); không đổi cột.
