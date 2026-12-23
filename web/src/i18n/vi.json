@@ -3202,7 +3202,7 @@
     "tab": {
       "ALL": "Tất cả ({count})",
       "UNREPLIED": "Chưa phản hồi ({count})",
-      "LOW_RATING": "Cần chú ý ≤3★ ({count})"
+      "LOW_RATING": "Cần chú ý ({count})"
     },
     "empty": "Không có đánh giá nào ở mục này.",
     "variant": "Phân loại: {name}",
@@ -3227,6 +3227,7 @@
       "NEUTRAL": "AI: Trung tính",
       "NEGATIVE": "AI: Tiêu cực"
     },
+    "ai_flagged": "AI nhận thấy tiêu cực",
     "ai_score": "Độ tin cậy {score}%"
   },
   "seller-settings": {

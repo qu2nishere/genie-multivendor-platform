@@ -80,7 +80,8 @@ public class ReviewModerationService {
                        max(rr.resolved_at) AS resolved_at
                 FROM review_reports rr GROUP BY rr.review_id)
             """;
-    private static final String AI_NEGATIVE = """
+    /** AI báo tiêu cực đủ tin cậy; bí danh bảng {@code r}. Dùng chung với tab "Cần chú ý" của shop. */
+    static final String AI_NEGATIVE = """
             COALESCE(r.aspect_sentiment_json ->> 'overall' = 'NEGATIVE'
                      AND (r.aspect_sentiment_json ->> 'score')::numeric >= %s, FALSE)""".formatted(PRIORITY_NEGATIVE_SCORE);
 

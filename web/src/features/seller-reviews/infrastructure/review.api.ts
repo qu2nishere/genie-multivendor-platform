@@ -50,6 +50,7 @@ const rv = (
   content: string,
   imgs: string[],
   reply: string | null,
+  sentiment: ReviewDto['sentiment'] = null,
 ): ReviewDto => ({
   id,
   reviewer: { display_name: name, avatar_url: null },
@@ -61,6 +62,7 @@ const rv = (
   created_at: `${at}T10:00:00+07:00`,
   reply: reply ? { content: reply, replied_at: `${at}T12:00:00+07:00` } : null,
   is_reported_by_me: false,
+  sentiment,
 });
 
 const db = mockState('seller.reviews', () => [
@@ -85,6 +87,18 @@ const db = mockState('seller.reviews', () => [
     'Đồng hồ đẹp, đo SpO2 ổn. Trừ 1 sao vì giao hơi chậm.',
     [],
     null,
+  ),
+  rv(
+    5523,
+    'Phạm Q. Bảo',
+    5,
+    'Sạc nhanh GaN 65W',
+    'Trắng',
+    '2026-06-06',
+    'Bấm nhầm 5 sao. Sạc nóng ran, dùng hai hôm thì hỏng, nhắn shop không trả lời.',
+    [],
+    null,
+    { label: 'NEGATIVE', score: 0.93 },
   ),
   rv(
     5520,

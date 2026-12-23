@@ -37,8 +37,14 @@ public class SellerReviewService {
     public static final int MAX_REPLY = 500;
     public static final int DEFAULT_SIZE = 20;
 
+    /**
+     * "Cần chú ý" (API 10.8, plan 2026-12-23 rà soát F06): từ 3 sao trở xuống <b>hoặc</b> AI báo tiêu cực với độ tin cậy từ
+     * 0,85 — khách chấm 5 sao nhưng viết lời chê. Chưa phân tích thì chỉ xét theo sao. Tên enum giữ nguyên (NFR-12).
+     */
+    private static final String NEEDS_ATTENTION = "(r.rating <= 3 OR " + ReviewModerationService.AI_NEGATIVE + ")";
+
     public enum Filter {
-        ALL("TRUE"), UNREPLIED("r.vendor_reply IS NULL"), LOW_RATING("r.rating <= 3");
+        ALL("TRUE"), UNREPLIED("r.vendor_reply IS NULL"), LOW_RATING(NEEDS_ATTENTION);
 
         final String sql;
 
@@ -138,8 +144,8 @@ public class SellerReviewService {
                        count(*) FILTER (WHERE r.is_visible AND r.rating = 1) AS s1,
                        count(*) AS all_count,
                        count(*) FILTER (WHERE r.vendor_reply IS NULL) AS unreplied,
-                       count(*) FILTER (WHERE r.rating <= 3) AS low
-                FROM product_reviews r WHERE r.vendor_id = ?""", vendorUserId);
+                       count(*) FILTER (WHERE %s) AS low
+                FROM product_reviews r WHERE r.vendor_id = ?""".formatted(NEEDS_ATTENTION), vendorUserId);
         Map<String, Long> dist = new LinkedHashMap<>();
         for (int star = 5; star >= 1; star--) {
             dist.put(String.valueOf(star), ReviewQueryService.num(r.get("s" + star)));

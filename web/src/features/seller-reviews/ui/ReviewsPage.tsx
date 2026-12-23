@@ -1,5 +1,5 @@
 // Đánh giá phía shop (prototype VendorPages.jsx Reviews, ReviewCard) — plan G11.42: điểm trung bình + phân bố
-// sao, tab Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★), thẻ đánh giá (ảnh, phân loại), Phản hồi (≤ 500 ký tự,
+// sao, tab Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★ hoặc AI báo tiêu cực), thẻ đánh giá (ảnh, phân loại), Phản hồi (≤ 500 ký tự,
 // không ghi SĐT), Báo cáo vi phạm (lý do + ghi chú; quyết định ẩn do kiểm duyệt viên).
 import { useState } from 'react';
 import { REPORT_REASONS, reportReview, type ReportReason } from '@/features/reviews';
@@ -21,7 +21,7 @@ import {
   toast,
 } from '@/shared/ui';
 import { useReplyReview, useReportReview, useShopReviews } from '../application/useShopReviews';
-import { distPercent, REPLY_MAX, replyIssue } from '../domain/review.rules';
+import { distPercent, flaggedByAi, REPLY_MAX, replyIssue } from '../domain/review.rules';
 import type { ReviewTab, ShopReview } from '../domain/review.types';
 
 function ReviewCard({ r }: { r: ShopReview }) {
@@ -53,7 +53,11 @@ function ReviewCard({ r }: { r: ShopReview }) {
                 }
                 title={t('seller-reviews.ai_score', { score: Math.round(r.sentiment.score * 100) })}
               >
-                {t(`seller-reviews.ai.${r.sentiment.label}`)}
+                {t(
+                  flaggedByAi(r)
+                    ? 'seller-reviews.ai_flagged'
+                    : `seller-reviews.ai.${r.sentiment.label}`,
+                )}
               </Badge>
             )}
             <time className="text-xs text-subtle ml-auto" dateTime={r.createdAt}>
