@@ -1,7 +1,7 @@
 # CLAUDE.md — Ngữ cảnh làm việc cho repo `genie-multivendor-platform`
 
 > Đọc file này trước khi làm bất cứ việc gì. Mục tiêu: không phải đọc lại toàn bộ codebase / tài liệu.
-> Cập nhật lần cuối: 2026-12-23 (plan sửa sổ cái `plan/2026-12-22/so-cai/`); trước đó 2026-11-18 (cụm tìm kiếm & trang sản phẩm UC-CAT-02/04/05/06/07/16/18 — plan `plan/2026-11-17/`, nhánh `feature/web-catalog-real-api`).
+> Cập nhật lần cuối: 2026-12-23 (plan sửa lỗi rà soát `plan/2026-12-23/ra-soat/`); trước đó 2026-11-18 (cụm tìm kiếm & trang sản phẩm UC-CAT-02/04/05/06/07/16/18 — plan `plan/2026-11-17/`, nhánh `feature/web-catalog-real-api`).
 > Khi thay đổi lớn (xong một plan, đổi quy ước, thêm ADR) → **cập nhật mục 2 và mục 9 của file này**.
 
 ## 0. Dự án là gì
@@ -57,7 +57,9 @@ progress là bảng tick + nhật ký có mã commit).
 
 **Plan 2026-12-22 (policy tiền 2.2, `plan/2026-12-22/{code,docs}/`):** `V37`–`V41`. Shop tự miễn ship (ngưỡng / theo sản phẩm) xét trước voucher; chỉ sàn phát hành mã freeship, bỏ đồng tài trợ; khách chọn hãng, mặc định GHN; mức tối thiểu từng phương thức (`GNE-PAY-4221`); ship trả hàng do bên có lỗi chịu, shop thiếu tiền thì ghi `vendor_debts`. Kịch bản: `docs/kiem-thu/kich-ban-policy-2-2.md`.
 
-**Plan 2026-12-22 sổ cái (policy 2.3, `plan/2026-12-22/so-cai/`, nhánh xếp chồng `docs/ledger-policy-additions` → `bugfix/refund-while-frozen` → `feature/bank-transaction-rematch` → `feature/lost-parcel-claims` → `feature/lost-parcel-screens` → `feature/duplicate-payment-refunds` → `feature/ledger-settlements` → `feature/settlement-screens` → `feature/ledger-reconciliation-checks` → `feature/ledger-acceptance`):** `V42`–`V45`. Hoàn được khi ký quỹ phong tỏa, phong tỏa bị chặn khi đang hoàn (`GNE-PAY-4095`), `escrow_ledgers.vendor_entitled_at` cho giải ngân sớm; giao dịch SePay lỗi tự khớp lại (`BankRematchService`, `/admin/bank-transactions`); hàng thất lạc mở `carrier_claims` (`payment.claim`, `support.lost`, `/admin/carrier-claims`); lệnh hoàn trả trùng / trả trễ `TRDP` (`payment_refunds.purpose`); tất toán `ledger_settlements` (`/admin/settlements`, `TRST`, tài khoản `CARRIER_LOSS_EXPENSE`); đối soát hằng đêm 8 phép kiểm + `POST /admin/ledger-reconciliation`, SQL tay `scripts/sql/ledger-reconciliation.sql`. Bất biến: `LedgerInvariantIT`; kịch bản: `docs/kiem-thu/kich-ban-so-cai.md`. Migration mới tiếp theo từ `V46`.
+**Plan 2026-12-22 sổ cái (policy 2.3, `plan/2026-12-22/so-cai/`, nhánh xếp chồng `docs/ledger-policy-additions` → `bugfix/refund-while-frozen` → `feature/bank-transaction-rematch` → `feature/lost-parcel-claims` → `feature/lost-parcel-screens` → `feature/duplicate-payment-refunds` → `feature/ledger-settlements` → `feature/settlement-screens` → `feature/ledger-reconciliation-checks` → `feature/ledger-acceptance`):** `V42`–`V45`. Hoàn được khi ký quỹ phong tỏa, phong tỏa bị chặn khi đang hoàn (`GNE-PAY-4095`), `escrow_ledgers.vendor_entitled_at` cho giải ngân sớm; giao dịch SePay lỗi tự khớp lại (`BankRematchService`, `/admin/bank-transactions`); hàng thất lạc mở `carrier_claims` (`payment.claim`, `support.lost`, `/admin/carrier-claims`); lệnh hoàn trả trùng / trả trễ `TRDP` (`payment_refunds.purpose`); tất toán `ledger_settlements` (`/admin/settlements`, `TRST`, tài khoản `CARRIER_LOSS_EXPENSE`); đối soát hằng đêm 8 phép kiểm + `POST /admin/ledger-reconciliation`, SQL tay `scripts/sql/ledger-reconciliation.sql`. Bất biến: `LedgerInvariantIT`; kịch bản: `docs/kiem-thu/kich-ban-so-cai.md`. 
+
+**Plan 2026-12-23 rà soát (`plan/2026-12-23/ra-soat/`, nhánh xếp chồng `docs/audit-fixes` → `bugfix/enable-ledger-api-flags` → `bugfix/voucher-category-rules` → `feature/voucher-category-picker` → `feature/category-audit-log` → `feature/shop-commission-override` → `feature/seller-review-attention` → `feature/missing-public-apis` → `feature/audit-fixes-acceptance`):** `V46`. Voucher chọn ngành cả 3 cấp (`CategoryTreePicker`), loại trừ ngành cha của ngành áp dụng bị chặn `422 OVERLAP`; danh mục / thuộc tính / đề xuất / lệnh rút ghi nhật ký (`common/audit/AuditChanges`); hoa hồng riêng của shop 0–8% (`ShopCommissionService`, `/admin/commission`); "Cần chú ý" của shop = ≤ 3 sao hoặc AI tiêu cực ≥ 0,85; `GET /seller/search`, `/public/brands/verified`, `/public/campaigns/{slug}` (nội dung ở `resources/campaigns.yml`). Kịch bản: `docs/kiem-thu/kich-ban-ra-soat.md`. Migration mới tiếp theo từ `V47`.
 
 **Plan đang chạy:** `plan/2026-11-14/auth.md` — phân hệ AUTH (9 UC, task A00–A16, quyết định D2–D22 phải chốt trước — D1 đã đóng; tick task + ghi commit vào mục 10 của file). Tiến độ theo use case toàn hệ thống (87 UC, 5 lớp GD / BE / Test / Nối / Chạy): `docs/document/CHECKLIST_TIEN_DO_UC.md`.
 
@@ -231,6 +233,10 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 
 - Đổi luật tiền: sửa policy trước, rồi code và `PolicyScenariosIT` cùng PR. `Voucher.CO_SPONSOR`, `platform_share_percent` chỉ còn để đọc dữ liệu cũ. "Tiền hàng còn lại ≥ 1.000đ" (không gồm ship) khác với "tổng khách trả ≥ 5.000đ mới dùng VNPay".
 - Mức tối thiểu đọc từ `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`; đừng ghi cứng số ở web, lấy từ `payment_methods` của 6.8.
+
+- Thêm cờ `isMocked('…')` ở web → thêm vào `PUBLIC_REAL_API` của `web/.env.example`, `web/Dockerfile`, `deploy/.env.example`, `deploy/docker-compose.yml`; `scripts/check-api-flags.mjs` (chạy trong `npm run verify`) đỏ khi thiếu. Hàm dùng thẳng `USE_MOCK` thì phép kiểm không thấy — đừng viết kiểu đó.
+- `system_logs` chỉ ghi thêm (trigger `V46`): test muốn dọn bảng phải `TRUNCATE`, không `DELETE`. Mã nhật ký mới → `ck_system_logs_action_type`, `AuditAction.category()`, nhãn `admin-system.audit.actions.*` vi / en (`audit-labels.test.ts` chặn khi thiếu).
+- Tìm theo chữ người dùng gõ: dùng `position(… IN …)` hoặc `LIKE … ESCAPE`, đừng ghép thẳng vào `LIKE '%' || :q || '%'` (`%` và `_` thành ký tự đại diện).
 
 - C4: truyền thời điểm giao thực tế vào `EscrowFacade.scheduleRelease`; facade tự cộng 7 ngày. Kho seed có mã GHN giả nên chỉ dùng với chế độ stub.
 

@@ -631,7 +631,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Tìm **trong shop** (từ trang shop) ↔ "Mở rộng tìm toàn sàn"; sắp xếp Liên quan / Mới nhất / Bán chạy / Giá.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* ✅ Đã triển khai — đủ tiêu chí: giá, sao, nơi bán, thương hiệu, danh mục / con, Chính hãng, Freeship, **Shop có voucher** (module promotion cài cổng `ShopVoucherAvailability`, cache 60 giây; có ở `/search` và `/c/{slug}`), thuộc tính ngành lấy từ `summary.facets.attribute`; chạy thật 2026-11-21 + 2026-11-24 (plan `plan/2026-11-24/server-spring/plan_hoan_thien_b1_b2_b3.md`).
+  - *Hiện trạng:* ✅ Đã triển khai — đủ tiêu chí: giá, sao, nơi bán, thương hiệu, danh mục / con, Chính hãng, Freeship, **Shop có voucher** (module promotion cài cổng `ShopVoucherAvailability`, cache 60 giây; có ở `/search` và `/c/{slug}`), thuộc tính ngành lấy từ `summary.facets.attribute`; chạy thật 2026-11-21 + 2026-11-24 (plan `plan/2026-11-24/server-spring/plan_hoan_thien_b1_b2_b3.md`). 2026-12-23: dấu tích thương hiệu đã xác minh đọc `GET /public/brands/verified` (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu), [ProductVariant](../ClassDiagram/ENTITY.md#23-productvariant--biến-thể-sản-phẩm-sku), [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop), [Brand](../ClassDiagram/ENTITY.md#27-brand--thương-hiệu), [VendorShippingConfig](../ClassDiagram/ENTITY.md#73-vendorshippingconfig--cấu-hình-vận-chuyển-của-shop).
 
@@ -884,7 +884,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   10. Duyệt đề xuất danh mục của người bán ở cùng màn (UC-CAT-17); xem danh sách sản phẩm trong từng danh mục và từ chối sản phẩm vi phạm.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* ✅ Đã triển khai — backend (`/admin/categories`, `/admin/commission-settings`) + test (gồm `CatalogSecurityIT` ma trận vai trò); web quản lý cây 3 cấp, sửa / ẩn / xóa ngành mọi cấp, hoa hồng mặc định + theo ngành lưu hàng loạt; chạy thật 2026-11-24 (plan `plan/2026-11-24/server-spring/plan_hoan_thien_b1_b2_b3.md`). Duyệt đề xuất (UC-CAT-17) và sản phẩm theo danh mục còn mock.
+  - *Hiện trạng:* ✅ Đã triển khai — backend (`/admin/categories`, `/admin/commission-settings`) + test (gồm `CatalogSecurityIT` ma trận vai trò); web quản lý cây 3 cấp, sửa / ẩn / xóa ngành mọi cấp, hoa hồng mặc định + theo ngành lưu hàng loạt; chạy thật 2026-11-24 (plan `plan/2026-11-24/server-spring/plan_hoan_thien_b1_b2_b3.md`). Duyệt đề xuất (UC-CAT-17) và sản phẩm theo danh mục còn mock. 2026-12-23: tạo / sửa / ẩn / xóa danh mục, thuộc tính và đề xuất đều ghi nhật ký; xem, đặt, bỏ hoa hồng riêng của shop (0–8%, bắt buộc lý do) ở `/admin/commission` (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Category](../ClassDiagram/ENTITY.md#21-category--danh-mục-ngành-hàng) (`commissionRate`), `PlatformSetting` (mục 12.2), [CategoryProposal](../ClassDiagram/ENTITY.md#29-categoryproposal--đề-xuất-danh-mục-mới-của-người-bán), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
@@ -1574,7 +1574,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   9. Cam kết xử lý trong **24 giờ làm việc** kể từ khi nộp (thống nhất với thông báo ở màn KYC của người bán).
 - **Quan hệ Use Case:** `<<extend>>` Thẩm định KYC tự động qua AI (QR, MRZ & Face Match) (`UC-VND-03`) tại điểm mở rộng «Kết luận thẩm định» khi {30 ≤ riskScore < 70 hoặc hồ sơ bị lấy mẫu 5%}.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đã triển khai** (chạy thật 2026-11-25 bằng Chromium / Playwright trên hệ thống thật, AI Worker thật + ảnh CCCD thật) — backend (`/admin/kyc-submissions…` 6 endpoint, quyền REVIEW_KYC, hoa hồng riêng cần thêm UPDATE_COMMISSION, nhãn Chính hãng, ảnh xem tạm 5 phút + `KYC_DOCUMENT_VIEWED`, job hết hạn bổ sung 7 ngày) + test xanh; web nối API thật; còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_mo_shop_kyc.md`).
+  - *Hiện trạng:* **Đã triển khai** (chạy thật 2026-11-25 bằng Chromium / Playwright trên hệ thống thật, AI Worker thật + ảnh CCCD thật) — backend (`/admin/kyc-submissions…` 6 endpoint, quyền REVIEW_KYC, hoa hồng riêng cần thêm UPDATE_COMMISSION, nhãn Chính hãng, ảnh xem tạm 5 phút + `KYC_DOCUMENT_VIEWED`, job hết hạn bổ sung 7 ngày) + test xanh; web nối API thật; còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_mo_shop_kyc.md`). 2026-12-23: hoa hồng riêng khi duyệt dùng khoảng 0–8%, sửa lại được ở `/admin/commission` (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [VendorProfile](../ClassDiagram/ENTITY.md#14-vendorprofile--hồ-sơ-người-bán-shop), [KycResult](../ClassDiagram/ENTITY.md#16-kycresult--kết-quả-ocrai-thẩm-định-giấy-tờ).
 
@@ -1939,7 +1939,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Shop gửi loại `FREESHIP`:* từ chối `422 GNE-VAL-4220` (`discount_type`, `NOT_ALLOWED`) và chỉ sang hai cách tự miễn ship: ngưỡng miễn ship ở Cài đặt (UC-VND-21) hoặc "Shop trả phí vận chuyển" theo sản phẩm (UC-CAT-09). Lý do cấm: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 5.2. Voucher freeship cũ của shop đã bị tắt (`V38`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `promotion/voucher`: `/seller/vouchers` (danh sách theo trạng thái + 3 chỉ số, chi tiết kèm `locked_fields`, tạo / sửa / tắt một chiều), tiêu đề tự sinh, giới hạn giá trị, phạm vi ALL / CATEGORY / PRODUCT + loại trừ, luật sửa khi đang chạy (`409 GNE-VCH-4094`), xóa cache bộ lọc "Shop có voucher" sau commit; web nối thật cờ `seller-vouchers`. Test `VoucherTest`, `VoucherInputValidatorTest`, `SellerVoucherIT`; chạy thật `docs/kiem-thu/kich-ban-2026-11-26-voucher.md` (plan `plan/2026-11-26/server-spring/plan_voucher_b5.md`). Áp voucher khi mua thuộc UC-PRO-04 (C6).
+   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `promotion/voucher`: `/seller/vouchers` (danh sách theo trạng thái + 3 chỉ số, chi tiết kèm `locked_fields`, tạo / sửa / tắt một chiều), tiêu đề tự sinh, giới hạn giá trị, phạm vi ALL / CATEGORY / PRODUCT + loại trừ, luật sửa khi đang chạy (`409 GNE-VCH-4094`), xóa cache bộ lọc "Shop có voucher" sau commit; web nối thật cờ `seller-vouchers`. Test `VoucherTest`, `VoucherInputValidatorTest`, `SellerVoucherIT`; chạy thật `docs/kiem-thu/kich-ban-2026-11-26-voucher.md` (plan `plan/2026-11-26/server-spring/plan_voucher_b5.md`). Áp voucher khi mua thuộc UC-PRO-04 (C6). 2026-12-23: chọn ngành cả 3 cấp bằng cây, loại trừ nhiều ngành, chặn loại trừ ngành cha của ngành áp dụng (`422 OVERLAP`) (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
@@ -1964,7 +1964,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   9. Thao tác Nhân bản, Sửa (luật khóa trường như UC-PRO-01 b10, thêm được đổi tên chương trình), Tắt, **Xóa vĩnh viễn** (chỉ khi đã kết thúc / đã tắt **và** chưa có lượt dùng; voucher là quà đổi Điểm không đổi mã, không xóa); mọi thao tác ghi nhật ký `VOUCHER_*`; thẻ thống kê: đang chạy, lượt dùng hệ thống, tổng giảm giá đã dùng, voucher sắp ra mắt, ngân sách còn lại.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn chịu 100%, mã freeship có phạm vi shop và bắt buộc mức giảm tối đa (policy 2.2, 2026-12-22), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca.
+   - *Hiện trạng:* **Đã triển khai (2026-11-28)** — `/admin/vouchers` (`MANAGE_VOUCHER`): 5 chỉ số, voucher `PLATFORM` / `FREESHIP`, sàn chịu 100%, mã freeship có phạm vi shop và bắt buộc mức giảm tối đa (policy 2.2, 2026-12-22), ngân sách (hết → `ENDED`), sửa theo luật khóa trường, huỷ lịch / tắt, xóa vĩnh viễn khi đã kết thúc + chưa dùng, quà đổi Điểm không đổi mã / không xóa, nhật ký `VOUCHER_*`; web nối thật cờ `admin-vouchers`. Test `AdminVoucherIT` (gồm đụng độ khóa dòng), `VoucherSecurityIT`; chạy thật 17 / 17 ca. 2026-12-23: chọn ngành cả 3 cấp bằng cây, loại trừ nhiều ngành, chặn loại trừ ngành cha của ngành áp dụng (`422 OVERLAP`) (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Voucher](../ClassDiagram/ENTITY.md#41-voucher--mã-giảm-giá), `VoucherExcludedCategory`, `VoucherExcludedProduct` (loại trừ ngành hàng / sản phẩm khỏi voucher sàn), [VoucherCategory](../ClassDiagram/ENTITY.md#44-vouchercategory--voucherproduct--voucherexcludedcategory--voucherexcludedproduct--vouchervendor--voucherexcludedvendor).
 
@@ -2269,10 +2269,10 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Hệ thống gọi `ProductReview.reply(text, now)` lưu `vendorReply` và `vendorRepliedAt = now()` vào bản ghi `product_reviews`.
   6. Khách hàng nhận được thông báo: "Người bán [Tên Shop] vừa phản hồi đánh giá của bạn".
   7. Nội dung phản hồi của shop hiển thị công khai ngay dưới phần đánh giá của khách trên trang sản phẩm.
-  8. Lọc Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★); hiển thị phân loại đã mua; báo cáo đánh giá vi phạm (UC-SOC-05).
+  8. Lọc Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★ hoặc AI báo tiêu cực từ 0,85); hiển thị phân loại đã mua; báo cáo đánh giá vi phạm (UC-SOC-05).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7, phụ trách Thien211105) — `GET /api/v1/seller/reviews` (Tất cả / Chưa phản hồi / Cần chú ý ≤ 3★, phân loại đã mua, nhãn cảm xúc AI), `PUT /api/v1/seller/reviews/{id}/reply` (một lần, ≤ 500 ký tự, chặn số điện thoại `GNE-SOC-4221`), thông báo `REVIEW_REPLIED` cho khách sau commit; test xanh; web nối API thật (cờ `seller-reviews`); chạy thật đạt.
+  - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7, phụ trách Thien211105) — `GET /api/v1/seller/reviews` (Tất cả / Chưa phản hồi / Cần chú ý ≤ 3★, phân loại đã mua, nhãn cảm xúc AI), `PUT /api/v1/seller/reviews/{id}/reply` (một lần, ≤ 500 ký tự, chặn số điện thoại `GNE-SOC-4221`), thông báo `REVIEW_REPLIED` cho khách sau commit; test xanh; web nối API thật (cờ `seller-reviews`); chạy thật đạt. 2026-12-23: "Cần chú ý" gồm đánh giá từ 3 sao trở xuống hoặc AI báo tiêu cực từ 0,85 (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [ProductReview](../ClassDiagram/ENTITY.md#91-productreview--đánh-giá-sản-phẩm).
 
@@ -2701,7 +2701,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Ví bị sửa trực tiếp CSDL (hash lệch):* `409 GNE-WAL-4095`, báo nhân viên.
 - **Quan hệ Use Case:** `<<include>>` Kiểm tra số dư khả dụng.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — backend `POST /seller/withdrawals` (`WithdrawalService.request`, `WalletPoster.holdForWithdrawal`, `PaymentPayoutAccountGuard` cài cổng `PayoutAccountGuard` + `StepUpPrecondition(WITHDRAWAL)`), migration `V35__c9_withdrawals.sql` + test `WithdrawalRequestIT`, `WithdrawalConcurrencyIT` (10 lệnh song song → 1 lệnh, không vượt số dư — TS 14); web nối API thật (cờ `seller-wallet`, plan C9 2026-12-06); `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06. Còn: chạy thật trên giao diện.
+  - *Hiện trạng:* **Đang triển khai** — backend `POST /seller/withdrawals` (`WithdrawalService.request`, `WalletPoster.holdForWithdrawal`, `PaymentPayoutAccountGuard` cài cổng `PayoutAccountGuard` + `StepUpPrecondition(WITHDRAWAL)`), migration `V35__c9_withdrawals.sql` + test `WithdrawalRequestIT`, `WithdrawalConcurrencyIT` (10 lệnh song song → 1 lệnh, không vượt số dư — TS 14); web nối API thật (cờ `seller-wallet`, plan C9 2026-12-06); `./mvnw clean verify` + `npm run verify` xanh trên máy dự án 2026-12-06. Còn: chạy thật trên giao diện. 2026-12-23: shop gửi lệnh rút ghi nhật ký `WITHDRAWAL_REQUESTED` (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [WithdrawalRequest](../ClassDiagram/ENTITY.md#66-withdrawalrequest--yêu-cầu-rút-tiền), [VendorWallet](../ClassDiagram/ENTITY.md#64-vendorwallet--ví-tiền-của-người-bán), [WalletTransaction](../ClassDiagram/ENTITY.md#65-wallettransaction--lịch-sử-biến-động-ví), [AdminNotification](../ClassDiagram/ENTITY.md#105-adminnotification--thông-báo-nội-bộ-cho-quản-trị-viên).
 
@@ -2788,7 +2788,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - `system_logs` chỉ ghi thêm — cấm `UPDATE` / `DELETE`; lưu tối thiểu 12 tháng.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đang triển khai — backend (`admin/audit`: tra cứu + xuất CSV, quyền `VIEW_AUDIT_LOG`) + test xanh, web nối API thật (cờ `PUBLIC_REAL_API=audit`); còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_nhat_ky_kiem_toan.md`).
+  - *Hiện trạng:* Đang triển khai — backend (`admin/audit`: tra cứu + xuất CSV, quyền `VIEW_AUDIT_LOG`) + test xanh, web nối API thật (cờ `PUBLIC_REAL_API=audit`); còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_nhat_ky_kiem_toan.md`). 2026-12-23: `V46` chặn sửa / xóa `system_logs` bằng trigger CSDL; đủ nhãn cho mọi hành động (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
@@ -2818,7 +2818,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Liên kết đích chỉ trong miền của sàn (chống chuyển hướng mở); mọi thay đổi ghi `system_logs`.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đang triển khai — backend (`admin/banner`: quản trị `/admin/banners`, công khai `/public/banners` cache 60 giây, bộ đếm `/public/banner-events` + job 5 phút, nhật ký `BANNER_CHANGED`) + test xanh; web nối API thật (cờ `PUBLIC_REAL_API=banner`); còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_banner_trang_chu.md`).
+  - *Hiện trạng:* Đang triển khai — backend (`admin/banner`: quản trị `/admin/banners`, công khai `/public/banners` cache 60 giây, bộ đếm `/public/banner-events` + job 5 phút, nhật ký `BANNER_CHANGED`) + test xanh; web nối API thật (cờ `PUBLIC_REAL_API=banner`); còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_banner_trang_chu.md`). 2026-12-23: trang `/campaign/{slug}` đọc `GET /public/campaigns/{slug}`, nội dung ở `campaigns.yml` của backend (plan `plan/2026-12-23/ra-soat/`).
   - *Kế hoạch:* Sprint 8 (tuần 15–16) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [HomeBanner](../ClassDiagram/ENTITY.md#104-homebanner--banner-trang-chủ--chiến-dịch-tĩnh-cms), [Category](../ClassDiagram/ENTITY.md#21-category--danh-mục-ngành-hàng).
 
