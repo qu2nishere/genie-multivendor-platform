@@ -94,7 +94,7 @@ public class SellerOrderQuery {
                               'refunded', e.refunded_amount, 'gross_amount', e.gross_amount,
                               'commission', e.commission_fee, 'shop_shipping', e.shop_shipping_subsidy,
                               'return_shipping', e.return_shipping_charge, 'net_amount', e.net_amount,
-                              'escrow_status', e.status)
+                              'escrow_status', CASE WHEN e.status = 'REFUNDED' AND e.gateway_funded_amount = 0 AND e.cod_funded_amount = 0 THEN 'CLOSED_UNFUNDED' ELSE e.status END)
                           FROM escrow_ledgers e WHERE e.order_id = o.id),
                 'refund', (SELECT jsonb_build_object('status', r.status, 'amount', r.refund_amount, 'reason', r.reason)
                            FROM refund_requests r WHERE r.order_id = o.id ORDER BY r.id DESC LIMIT 1),

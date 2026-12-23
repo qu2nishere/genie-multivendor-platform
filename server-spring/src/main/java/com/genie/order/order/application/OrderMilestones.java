@@ -39,11 +39,20 @@ public final class OrderMilestones {
         return out;
     }
 
-    /** Trộn sự kiện của hãng với mốc của đơn, mới nhất trước (sự kiện cùng giờ: hãng trước). */
+    /**
+     * Trộn sự kiện của hãng với mốc của đơn, mới nhất trước (sự kiện cùng giờ: hãng trước). Hãng đã báo giao thành công thì
+     * bỏ mốc {@code DELIVERED} của đơn khi hiển thị — cùng một việc, trước đây hiện "Giao hàng thành công" hai lần (plan sửa sổ
+     * cái L08.04); lịch sử không bị xóa.
+     */
     public static List<BuyerOrderViews.Event> merge(List<BuyerOrderViews.Event> carrier, List<BuyerOrderViews.Event> milestones) {
+        boolean carrierDelivered = carrier.stream().anyMatch(e -> "DELIVERED".equalsIgnoreCase(e.status()));
         List<BuyerOrderViews.Event> all = new ArrayList<>(carrier.size() + milestones.size());
         all.addAll(carrier);
-        all.addAll(milestones);
+        for (BuyerOrderViews.Event m : milestones) {
+            if (!(carrierDelivered && "DELIVERED".equals(m.status()))) {
+                all.add(m);
+            }
+        }
         all.sort(NEWEST_FIRST);
         return all;
     }

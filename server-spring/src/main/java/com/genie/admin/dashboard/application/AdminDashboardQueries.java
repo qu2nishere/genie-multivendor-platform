@@ -274,7 +274,9 @@ public class AdminDashboardQueries {
     public void deliveredOrders(OffsetDateTime start, OffsetDateTime end, Consumer<OrderLine> sink) {
         jdbc.query("""
                 SELECT o.order_code, vp.shop_name, o.delivered_at, o.grand_total, coalesce(e.commission_fee, 0) AS commission,
-                       o.platform_discount_amount, e.status AS escrow_status
+                       o.platform_discount_amount,
+                       -- COD đóng trước khi thu tiền: CSDL ghi REFUNDED dù không hoàn gì — nhãn riêng (plan sửa sổ cái L08.03)
+                       CASE WHEN e.status = 'REFUNDED' AND e.gateway_funded_amount = 0 AND e.cod_funded_amount = 0 THEN 'CLOSED_UNFUNDED' ELSE e.status END AS escrow_status
                 FROM orders o LEFT JOIN vendor_profiles vp ON vp.user_id = o.vendor_id
                 LEFT JOIN escrow_ledgers e ON e.order_id = o.id
                 WHERE""" + GMV_ORDER + " ORDER BY o.delivered_at, o.id", period(start, end), rs -> {

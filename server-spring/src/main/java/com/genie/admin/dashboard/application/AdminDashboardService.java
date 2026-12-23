@@ -279,7 +279,8 @@ public class AdminDashboardService {
         q.deliveredOrders(start(m), end(m), o -> {
             try {
                 csv.row(o.code(), o.shop(), o.deliveredAt() == null ? null : o.deliveredAt().atZoneSameInstant(VN).format(t),
-                        o.grandTotal(), o.commission(), o.platformDiscount(), o.escrowStatus());
+                        o.grandTotal(), o.commission(), o.platformDiscount(),
+                        "CLOSED_UNFUNDED".equals(o.escrowStatus()) ? "Đã đóng, chưa thu tiền" : o.escrowStatus());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
