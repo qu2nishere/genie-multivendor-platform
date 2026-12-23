@@ -1235,8 +1235,7 @@
 | `paymentTransactionId` | mã giao dịch thanh toán | số nguyên lớn | Có | FK → payment_transactions.id — hoàn cho giao dịch gốc nào. **Khóa ngoại** → bảng của `PaymentTransaction`. |
 | `refundRequestId` | mã yêu cầu hoàn tiền | số nguyên lớn | Không | FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào. **Khóa ngoại** → bảng của `RefundRequest`. Từ V44 để trống khi lệnh hoàn khoản trả trùng / trả trễ. |
 | `purpose` | mục đích lệnh hoàn | danh sách cố định `PaymentRefundPurpose` | Có | V44. `REFUND_REQUEST` (theo yêu cầu trả hàng, mặc định), `DUPLICATE_PAYMENT` (khách trả trùng), `LATE_PAYMENT` (khách trả sau khi phiên đã hủy). Chỉ `REFUND_REQUEST` có `refundRequestId`. |
-| `bankTransactionId` | giao dịch ngân hàng cần hoàn | số nguyên lớn | Không | V44. Khoản chuyển khoản VietQR trả trùng / trả trễ. Mỗi giao dịch tối đa một lệnh. |
-| `sourcePaymentTransactionId` | giao dịch VNPay cần hoàn | số nguyên lớn | Không | V44. Khoản VNPay trả trùng / trả trễ. Mỗi giao dịch tối đa một lệnh. |
+| `sourcePaymentTransactionId` | giao dịch cần hoàn | số nguyên lớn | Không | V44. Giao dịch VNPay / VietQR khách trả trùng hoặc trả trễ. Mỗi giao dịch tối đa một lệnh. |
 | `customerId` | chủ khoản tiền | số nguyên lớn | Không | V44. Chỉ người này được nhập tài khoản nhận tiền. |
 | `payoutAccountEncrypted`, `payoutAccountMasked` | tài khoản nhận tiền | chuỗi | Không | V44. Bản mã hóa AES-GCM và bản che số để hiển thị. |
 | `autoExecute` | tự chạy | đúng / sai | Có | V44. Lệnh do migration tạo cho dữ liệu cũ là `false`: nhân viên phải bấm, vì có thể đã hoàn tay ngoài hệ thống. |

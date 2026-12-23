@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L04 (trừ email shop, Playwright): mất chiều về tính lỗi hãng, hạn chót không đóng yêu cầu, nhắc 24/48 giờ, trang Admin Hàng thất lạc và đòi hãng + badge, thông báo cho khách / shop trên đơn, script giả lập hành trình |
-| **Trạng thái** | 37 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L05: V44 purpose cho payment_refunds, mở lệnh hoàn ngay khi trả trùng / trả trễ (VNPay tự hoàn, VietQR chờ tài khoản rồi khớp TRDP), lệnh dữ liệu cũ chờ nhân viên bấm, hoàn đơn thật chọn đúng giao dịch đã nạp ký quỹ |
+| **Trạng thái** | 44 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -17,12 +17,12 @@
 | L02 Tự khớp lại | API, UI, test | 7 | 7 | Claude | `feature/bank-transaction-rematch` | Xong |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 11 | Claude | `feature/lost-parcel-claims` | Xong |
 | L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 6 | Claude | `feature/lost-parcel-screens` | Xong một phần |
-| L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 0 | | | Chưa làm |
+| L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 7 | Claude | `feature/duplicate-payment-refunds` | Xong |
 | L06 Tất toán, backend | DB, API, test | 8 | 0 | | | Chưa làm |
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **37** | | | |
+| **Tổng** | | **70** | **44** | | | |
 
 ## Quyết định
 
@@ -102,13 +102,13 @@
 
 ### L05. Hoàn tiền trả trùng và trả trễ
 
-- [ ] L05.01 Migration `V44__payment_refund_purpose.sql`
-- [ ] L05.02 Tạo lệnh
-- [ ] L05.03 Mã chuyển khoản `TRDP{id}`
-- [ ] L05.04 Ghi sổ khi xong
-- [ ] L05.05 Chọn đúng giao dịch gốc
-- [ ] L05.06 Giao diện
-- [ ] L05.07 Test
+- [x] L05.01 Migration `V44__payment_refund_purpose.sql`
+- [x] L05.02 Tạo lệnh
+- [x] L05.03 Mã chuyển khoản `TRDP{id}`
+- [x] L05.04 Ghi sổ khi xong
+- [x] L05.05 Chọn đúng giao dịch gốc
+- [x] L05.06 Giao diện
+- [x] L05.07 Test
 
 ### L06. Tất toán, backend
 
@@ -150,6 +150,7 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L05.01 | Bỏ cột bank_transaction_id trong thiết kế ban đầu: giao dịch VietQR trả trùng cũng là một payment_transactions nên chỉ cần source_payment_transaction_id (ENTITY đã sửa). |
 | 2026-12-23 | L04.08 | Đã có script scripts/webhooks/carrier-journey.mjs, LostReturnIT, test web; chưa viết kịch bản Playwright — làm cùng L09.03 khi thử trên trình duyệt. |
 | 2026-12-23 | L04.07 | Thông báo trong ứng dụng cho khách và shop; khách nhận email hủy đơn có sẵn (lý do CARRIER_LOST). Chưa thêm mẫu email riêng cho shop. |
 | 2026-12-23 | L03.11 | Ba ví dụ mục 3 kiểm bằng LostParcelIT (đơn trả trước, COD, mất khi đang hoàn về); bài K9 / K10 trong PolicyScenariosIT để L09. |
@@ -168,3 +169,4 @@
 | 2026-12-23 | Xong L02: báo động khi ghi nhận tiền lỗi, BankRematchJob 5 phút (đếm lần trong note), khớp lại khi gỡ phong tỏa, VnpayRefundSyncJob 15 phút, API + màn Giao dịch chưa khớp; BankRematchIT 6 ca | nhánh `feature/bank-transaction-rematch` |
 | 2026-12-23 | Xong L03: V43 carrier_claims, hãng báo LOST mở khoản chờ xác minh, nhân viên xác nhận → đơn CANCELLED CARRIER_LOST, hoàn khách / nạp ký quỹ COD bằng khoản đòi, giải ngân shop ngay; bỏ qua → vận đơn trở lại và áp dụng trạng thái mới nhất; LostParcelIT 6 ca | nhánh `feature/lost-parcel-claims` |
 | 2026-12-23 | Xong L04 (trừ email shop, Playwright): mất chiều về tính lỗi hãng, hạn chót không đóng yêu cầu, nhắc 24/48 giờ, trang Admin Hàng thất lạc và đòi hãng + badge, thông báo cho khách / shop trên đơn, script giả lập hành trình; LostReturnIT 3 ca | nhánh `feature/lost-parcel-screens` |
+| 2026-12-23 | Xong L05: V44 purpose cho payment_refunds, mở lệnh hoàn ngay khi trả trùng / trả trễ (VNPay tự hoàn, VietQR chờ tài khoản rồi khớp TRDP), lệnh dữ liệu cũ chờ nhân viên bấm, hoàn đơn thật chọn đúng giao dịch đã nạp ký quỹ; DuplicatePaymentRefundIT 3 ca | nhánh `feature/duplicate-payment-refunds` |

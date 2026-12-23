@@ -4682,8 +4682,7 @@ public class PaymentRefund {
     // ---- V44 — plan sửa sổ cái L05 (lệnh hoàn khoản trả trùng / trả trễ) ----
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 30)
     private PaymentRefundPurpose purpose;     // REFUND_REQUEST (mặc định) | DUPLICATE_PAYMENT | LATE_PAYMENT — CHECK: chỉ REFUND_REQUEST có refund_request_id
-    @Column(unique = true) private Long bankTransactionId;   // NULLABLE — FK → bank_transactions.id: giao dịch VietQR trả trùng / trả trễ (mỗi giao dịch tối đa một lệnh)
-    private Long sourcePaymentTransactionId;  // NULLABLE — giao dịch VNPay trả trùng / trả trễ cần hoàn (mỗi giao dịch tối đa một lệnh)
+    private Long sourcePaymentTransactionId;  // NULLABLE, UNIQUE — giao dịch (VNPay / VietQR) trả trùng / trả trễ cần hoàn; CHECK: bắt buộc khi purpose ≠ REFUND_REQUEST
     private Long customerId;                  // NULLABLE — FK → users.id: chủ khoản tiền (người nhập tài khoản nhận tiền)
     @Column(columnDefinition = "TEXT") private String payoutAccountEncrypted; // NULLABLE — tài khoản nhận tiền VietQR, mã hóa AES-GCM
     @Column(length = 64) private String payoutAccountMasked;  // NULLABLE — bản che số để hiển thị
@@ -8746,5 +8745,5 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ### Bổ sung plan sửa sổ cái — Flyway V42–V45 (2026-12-23 — plan `plan/2026-12-22/so-cai/plan_sua_so_cai.md`)
 - **V42 — 6.3 escrow_ledgers** thêm `vendor_entitled_at`: shop được quyền nhận phần còn lại dù đơn không `COMPLETED`. Job giải ngân nhận ký quỹ `HELD` có đơn `COMPLETED` **hoặc** cột này khác `NULL`. Ký quỹ `FROZEN` vẫn ghi được bút toán hoàn khi tiền đã ra (policy 9.3). `AuditAction` + `ESCROW_REFUNDED_WHILE_FROZEN`.
 - **V43 — 6.11 carrier_claims** (bảng mới). Máy trạng thái đơn (5.2): `READY_FOR_PICKUP`, `DELIVERING`, `DELIVERY_FAILED`, `RETURNING` → `CANCELLED` chỉ qua `cancelLost()` (`cancelled_by = SYSTEM`, `cancel_reason = CARRIER_LOST`). `RefundReasonCode` + `CARRIER_LOST`. `AuditAction` + `PARCEL_LOST_CONFIRMED`, `PARCEL_LOST_DISMISSED`.
-- **V44 — 6.2 payment_refunds**: `refund_request_id` cho phép `NULL`; thêm `purpose`, `bank_transaction_id`, `source_payment_transaction_id`, `customer_id`, `payout_account_encrypted`, `payout_account_masked`, `auto_execute`. Mã chuyển khoản hoàn `TRDP{id}`. `BankTransferMatchType` + `CUSTOMER_REFUND`.
+- **V44 — 6.2 payment_refunds**: `refund_request_id` cho phép `NULL`; thêm `purpose`, `source_payment_transaction_id`, `customer_id`, `payout_account_encrypted`, `payout_account_masked`, `auto_execute`. Mã chuyển khoản hoàn `TRDP{id}`. `BankTransferMatchType` + `CUSTOMER_REFUND`.
 - **V45 — 6.12 ledger_settlements, ledger_settlement_items** (bảng mới); 6.7 thêm tài khoản `CARRIER_LOSS_EXPENSE`, `FinancialEventType.SETTLEMENT`; `BankTransferMatchType` + `SETTLEMENT`; mã chuyển khoản trả hãng `TRST{id}`. `AuditAction` + `SETTLEMENT_POSTED`, `SETTLEMENT_CANCELLED`, `CARRIER_CLAIM_WRITTEN_OFF`.

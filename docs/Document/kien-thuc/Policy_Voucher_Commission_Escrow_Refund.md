@@ -612,7 +612,7 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 17 | ✅ Tự khớp lại giao dịch ngân hàng lỗi và đồng bộ lệnh hoàn VNPay còn chờ | 9.3 |
 | 18 | ✅ Hàng thất lạc chiều đi: nhân viên xác nhận, hủy đơn `CARRIER_LOST`, hoàn khách, Release shop | 10.6 |
 | 19 | ✅ Hàng thất lạc chiều về: tính là lỗi hãng | 10.6 |
-| 20 | [Chưa làm] Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
+| 20 | ✅ Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
 | 21 | [Chưa làm] Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
 | 22 | [Chưa làm] Đối soát hằng đêm bắt các lỗi trên | 9 |
 
