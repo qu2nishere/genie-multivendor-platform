@@ -3,7 +3,7 @@
 **Phiên bản:** 2.3 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.2 (thêm phong tỏa khi đang hoàn 9.3, tất toán 9.4, hàng thất lạc 10.6, bài K9 đến K11)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
-Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md)).
+Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong. Từ 2026-12-23 ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md) xong) tài liệu không còn luật nào chưa làm.
 
 ## Mục lục
 
