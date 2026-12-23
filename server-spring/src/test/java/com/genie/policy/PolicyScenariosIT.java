@@ -50,6 +50,7 @@ class PolicyScenariosIT extends RefundTestSupport {
     @Autowired StringRedisTemplate redis;
 
     private final List<Long> platformVouchers = new ArrayList<>();
+    private List<Long> hiddenVouchers = List.of();
     private long user;
     private long address;
 
@@ -59,10 +60,18 @@ class PolicyScenariosIT extends RefundTestSupport {
         address = data.address(user, SAME_PROVINCE, "26740", true);
     }
 
-    /** Voucher sàn dùng chung CSDL test — tắt để không rơi vào test khác. */
+    /** CSDL test dùng chung: tạm tắt voucher sàn test khác để lại, nếu không bước tự chọn mã tốt nhất sẽ nhặt phải. */
+    @BeforeEach
+    void hideForeignPlatformVouchers() {
+        hiddenVouchers = jdbc.queryForList(
+                "UPDATE vouchers SET is_active = FALSE WHERE vendor_id IS NULL AND is_active RETURNING id", Long.class);
+    }
+
+    /** Tắt voucher sàn của test này để không rơi vào test khác, rồi bật lại voucher đã tạm tắt. */
     @AfterEach
-    void disablePlatformVouchers() {
+    void restorePlatformVouchers() {
         platformVouchers.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = FALSE WHERE id = ?", id));
+        hiddenVouchers.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = TRUE WHERE id = ?", id));
     }
 
     // ===== dựng dữ liệu =====
