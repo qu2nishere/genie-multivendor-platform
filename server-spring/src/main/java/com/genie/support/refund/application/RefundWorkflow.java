@@ -9,6 +9,7 @@ import com.genie.order.order.application.CancellationRefunds;
 import com.genie.order.order.application.OrderRefundFacade;
 import com.genie.order.order.application.OrderReturnService;
 import com.genie.order.order.event.OrderPaidEvent;
+import com.genie.payment.claim.application.CarrierClaimFacade;
 import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.payment.event.PaymentRefundSucceededEvent;
 import com.genie.payment.refund.application.RefundPaymentFacade;
@@ -63,6 +64,7 @@ public class RefundWorkflow {
     private final EscrowFacade escrow;
     private final RefundPaymentFacade payments;
     private final CoinFacade coins;
+    private final CarrierClaimFacade claims;
     private final RefundNotifier notifier;
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
@@ -71,7 +73,8 @@ public class RefundWorkflow {
     public RefundWorkflow(RefundRequestRepository requests, RefundRequestItemRepository items, OrderRefundFacade orders,
                           OrderReturnService orderReturns, EscrowFacade escrow, RefundPaymentFacade payments,
                           CoinFacade coins, RefundNotifier notifier, AuditLogger audit, ApplicationEventPublisher events,
-                          Clock clock) {
+                          Clock clock, CarrierClaimFacade claims) {
+        this.claims = claims;
         this.requests = requests;
         this.items = items;
         this.orders = orders;
@@ -206,8 +209,9 @@ public class RefundWorkflow {
             escrow.refund(posting(r, o.id(), reference, channel));
             orderStatus = orderReturns.recordCancellationRefund(o.id(), amount, ClientInfo.system());
         } else if (fault(r) == AtFaultParty.CARRIER) {
-            escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel,
-                    EscrowFacade.ClaimKind.DELIVERED_DAMAGED, r.getId());
+            // hàng trả bị mất trên đường về shop (policy 10.6) cộng vào khoản đòi đã xác nhận; còn lại là vỡ khi giao
+            escrow.advanceCarrierClaim(o.id(), reference, amount.longValueExact(), channel, claims.hasLostReturn(r.getId())
+                    ? EscrowFacade.ClaimKind.LOST_RETURN : EscrowFacade.ClaimKind.DELIVERED_DAMAGED, r.getId());
             escrow.releaseDisputeHold(o.id());
             orderStatus = orderReturns.recordReturnRefund(o.id(), amount, List.of(), ClientInfo.system());
             if ("REFUNDED".equals(orderStatus)) {

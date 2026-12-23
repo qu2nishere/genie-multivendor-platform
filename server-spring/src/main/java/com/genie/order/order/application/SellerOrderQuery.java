@@ -61,6 +61,10 @@ public class SellerOrderQuery {
                 'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
                 'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', CASE WHEN o.cancel_reason IS NULL THEN NULL
                                       ELSE concat_ws(' — ', o.cancel_reason, o.cancel_note) END,
+                'lost_parcel', (SELECT jsonb_build_object('status', CASE WHEN c.status = 'PENDING_REVIEW' THEN 'VERIFYING'
+                                                                    ELSE 'CONFIRMED' END, 'reported_at', c.created_at)
+                                FROM carrier_claims c WHERE c.order_id = o.id AND c.kind = 'LOST_OUTBOUND'
+                                  AND c.status <> 'DISMISSED' ORDER BY c.id DESC LIMIT 1),
                 'grand_total', o.grand_total, 'payment_method', o.payment_method,
                 'shipping_carrier', o.shipping_carrier,
                 'shipping_address', o.shipping_address_snapshot_json,

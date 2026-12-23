@@ -221,6 +221,18 @@ public class RefundRequest {
         this.status = RefundStatus.APPROVED;
     }
 
+    /**
+     * Hãng làm mất hàng khách trả trên đường về shop, nhân viên đã xác nhận (policy 10.6 — S5): tính là lỗi hãng — hoàn khách
+     * phần món trả, shop giữ tiền hàng và không chịu ship chiều về, không nhập kho ({@code returnReceivedAt} để trống) — UC-SUP-04
+     */
+    public void approveAfterReturnLost(OffsetDateTime now) {
+        requireStatus(RefundStatus.AWAITING_RETURN_SHIPMENT);
+        if (this.returnShippedAt == null) this.returnShippedAt = now;   // hãng đã giữ hàng (lỡ webhook lấy hàng)
+        this.atFaultParty = AtFaultParty.CARRIER;
+        this.status = RefundStatus.APPROVED;
+        this.resolutionNote = "Đơn vị vận chuyển làm mất hàng trên đường trả về — sàn hoàn tiền và đòi hãng";
+    }
+
     /** Cron: quá returnDueAt (7 ngày) khách chưa giao hàng hoàn cho ĐVVC → RETURN_FAILED, đóng tranh chấp, giải ngân bình thường — UC-SUP-02 */
     public boolean failReturnIfOverdue(OffsetDateTime now) {
         if (this.status != RefundStatus.AWAITING_RETURN_SHIPMENT || this.returnShippedAt != null || this.returnDueAt.isAfter(now)) return false;

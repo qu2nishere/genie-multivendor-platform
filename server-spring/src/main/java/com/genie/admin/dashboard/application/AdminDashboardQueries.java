@@ -247,7 +247,7 @@ public class AdminDashboardQueries {
     // ---------- hàng chờ (11.1) ----------
 
     public record Queues(long kycPending, long productsPending, long disputesOpen, long withdrawalsPending,
-                         long withdrawalsBlocked, long codRemittancesWaiting) {
+                         long withdrawalsBlocked, long codRemittancesWaiting, long carrierClaimsPending) {
     }
 
     public Queues queues() {
@@ -261,9 +261,11 @@ public class AdminDashboardQueries {
                        (SELECT count(*) FILTER (WHERE vp.kyc_status IS DISTINCT FROM 'VERIFIED') FROM withdrawal_requests wr
                           JOIN vendor_wallets w ON w.id = wr.wallet_id LEFT JOIN vendor_profiles vp ON vp.user_id = w.vendor_id
                           WHERE wr.status = 'PENDING') AS wd_blocked,
-                       (SELECT count(*) FROM cod_remittances WHERE status = 'WAITING') AS cod""",
+                       (SELECT count(*) FROM cod_remittances WHERE status = 'WAITING') AS cod,
+                       (SELECT count(*) FROM carrier_claims WHERE status = 'PENDING_REVIEW') AS claims""",
                 new MapSqlParameterSource(), (rs, n) -> new Queues(rs.getLong("kyc"), rs.getLong("products"),
-                        rs.getLong("disputes"), rs.getLong("wd"), rs.getLong("wd_blocked"), rs.getLong("cod")));
+                        rs.getLong("disputes"), rs.getLong("wd"), rs.getLong("wd_blocked"), rs.getLong("cod"),
+                        rs.getLong("claims")));
     }
 
     // ---------- CSV chi tiết đơn ----------

@@ -214,6 +214,7 @@ public class AdminDashboardService {
         }
         if (permissions.contains("HANDLE_DISPUTE")) {
             out.put("disputes_open", x.disputesOpen());
+            out.put("carrier_claims_pending", x.carrierClaimsPending());   // hàng thất lạc chờ xác minh (plan sửa sổ cái L04.04)
         }
         if (permissions.contains("PROCESS_PAYOUT")) {
             out.put("withdrawals_pending", x.withdrawalsPending());

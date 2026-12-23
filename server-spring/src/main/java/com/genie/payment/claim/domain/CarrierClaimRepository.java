@@ -41,4 +41,15 @@ public interface CarrierClaimRepository extends JpaRepository<CarrierClaim, Long
                               @Param("carrier") String carrier, Pageable page);
 
     long countByStatus(CarrierClaimStatus status);
+
+    boolean existsByRefundRequestIdAndKindAndStatusIn(Long refundRequestId, CarrierClaimKind kind,
+                                                       Collection<CarrierClaimStatus> statuses);
+
+    /** Khoản chờ xác minh quá {@code hours} giờ chưa nhắc mốc {@code level} — {@code created_at} theo giờ CSDL (L04.03). */
+    @Query(value = """
+            SELECT * FROM carrier_claims
+            WHERE status = 'PENDING_REVIEW' AND reminders_sent < :level
+              AND created_at <= now() - make_interval(hours => :hours)
+            ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED""", nativeQuery = true)
+    List<CarrierClaim> lockDueReminders(@Param("level") int level, @Param("hours") int hours, @Param("limit") int limit);
 }

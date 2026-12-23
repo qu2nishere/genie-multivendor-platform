@@ -150,6 +150,27 @@ public class CarrierClaimFacade {
         claims.save(c);
     }
 
+    /** Yêu cầu trả hàng có khoản đòi mất chiều về (đã xác nhận / còn chờ) — tiền hoàn cộng vào khoản đó (L04.01). */
+    @Transactional(readOnly = true)
+    public boolean hasLostReturn(long refundRequestId) {
+        return claims.existsByRefundRequestIdAndKindAndStatusIn(refundRequestId, CarrierClaimKind.LOST_RETURN,
+                List.of(CarrierClaimStatus.PENDING_REVIEW, CarrierClaimStatus.OPEN));
+    }
+
+    /**
+     * Khoản chờ xác minh quá {@code hours} giờ mà chưa nhắc mốc {@code level} (1 = 24 giờ, 2 = 48 giờ — L04.03): đánh dấu đã
+     * nhắc và trả về để người gọi báo nhân viên. Mỗi mốc một lần (khóa dòng, bỏ qua dòng đang bị giữ).
+     */
+    @Transactional
+    public List<ClaimView> takeDueReminders(int level, int hours, int limit) {
+        List<CarrierClaim> due = claims.lockDueReminders(level, hours, limit);
+        for (CarrierClaim c : due) {
+            c.setRemindersSent(level);
+        }
+        claims.saveAll(due);
+        return due.stream().map(CarrierClaimFacade::view).toList();
+    }
+
     @Transactional(readOnly = true)
     public Optional<ClaimView> find(long id) {
         return claims.findById(id).map(CarrierClaimFacade::view);

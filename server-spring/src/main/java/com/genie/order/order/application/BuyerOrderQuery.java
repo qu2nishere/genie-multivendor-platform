@@ -204,7 +204,16 @@ public class BuyerOrderQuery {
                         r.shippingDiscount(), r.coinDiscount(), r.grandTotal()),
                 address(r.addressJson()), shipment(r.id(), milestones), milestones, releaseAt,
                 OrderActions.returnWindowClosed(r.deliveredAt(), now), refund(r.id()), r.cancelReason(), r.cancelledBy(),
-                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt());
+                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt(), lostParcel(r.id(), r.cod()));
+    }
+
+    /** Khoản đòi thất lạc chiều đi mới nhất của đơn (read-model {@code carrier_claims} — L04.05). */
+    private BuyerOrderViews.LostParcel lostParcel(long orderId, boolean cod) {
+        return jdbc.query("""
+                SELECT status, created_at FROM carrier_claims
+                WHERE order_id = ? AND kind = 'LOST_OUTBOUND' AND status <> 'DISMISSED' ORDER BY id DESC LIMIT 1""",
+                (rs, n) -> new BuyerOrderViews.LostParcel("PENDING_REVIEW".equals(rs.getString(1)) ? "VERIFYING" : "CONFIRMED",
+                        rs.getObject(2, OffsetDateTime.class), cod), orderId).stream().findFirst().orElse(null);
     }
 
     // ===== ghép =====

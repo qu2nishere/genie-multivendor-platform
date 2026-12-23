@@ -21,6 +21,10 @@ import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.shipping.shipment.application.CarrierWebhookService;
 import com.genie.shipping.shipment.event.LostShipmentUpdatedEvent;
 import com.genie.shipping.shipment.event.ShipmentStatusChangedEvent;
+import com.genie.support.refund.application.RefundWorkflow;
+import com.genie.support.refund.domain.RefundRequest;
+import com.genie.support.refund.domain.RefundRequestRepository;
+import com.genie.support.refund.domain.RefundStatus;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -50,11 +54,15 @@ public class LostParcelService {
     private final AdminInboxFacade staff;
     private final AuditLogger audit;
     private final Clock clock;
+    private final RefundRequestRepository requests;
+    private final RefundWorkflow workflow;
 
     public LostParcelService(CarrierClaimFacade claims, OrderLifecycleService orders, OrderReturnService orderLocks,
                              OrderRefundFacade orderViews, OrderPaymentFacade orderMoney, EscrowFacade escrow,
                              CarrierWebhookService shipments, NotificationFacade notifications, AdminInboxFacade staff,
-                             AuditLogger audit, Clock clock) {
+                             AuditLogger audit, Clock clock, RefundRequestRepository requests, RefundWorkflow workflow) {
+        this.requests = requests;
+        this.workflow = workflow;
         this.claims = claims;
         this.orders = orders;
         this.orderLocks = orderLocks;
@@ -68,18 +76,37 @@ public class LostParcelService {
         this.clock = clock;
     }
 
-    /** Hãng báo mất kiện chiều đi (L03.03) — đồng bộ trong transaction webhook; chiều về do L04 xử lý. */
+    /**
+     * Hãng báo mất kiện (L03.03, L04.01) — đồng bộ trong transaction webhook. Chiều về: ghi nhận hãng đã giữ hàng để job hạn
+     * chót không đóng yêu cầu vì "khách không gửi hàng" (L04.02).
+     */
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     public void onShipmentStatus(ShipmentStatusChangedEvent e) {
-        if (!"LOST".equals(e.status()) || !e.outbound()) {
+        if (!"LOST".equals(e.status())) {
             return;
         }
-        ClaimView c = claims.openLost(e.orderId(), e.shipmentId(), true, null, e.previousStatus());
+        boolean outbound = e.outbound();
+        if (!outbound) {
+            if (e.refundRequestId() == null) {
+                return;
+            }
+            requests.lockById(e.refundRequestId())
+                    .filter(r -> r.getStatus() == RefundStatus.AWAITING_RETURN_SHIPMENT && r.getReturnShippedAt() == null)
+                    .ifPresent(r -> {
+                        r.markReturnShipped(e.occurredAt());
+                        requests.save(r);
+                    });
+        }
+        ClaimView c = claims.openLost(e.orderId(), e.shipmentId(), outbound, e.refundRequestId(), e.previousStatus());
         OrderRefundFacade.Snapshot o = orderViews.find(e.orderId()).orElseThrow();
-        String title = "Đơn vị vận chuyển báo thất lạc";
-        notify(o.customerId(), o, title, "Genie đang xác minh với đơn vị vận chuyển. Bạn sẽ được hoàn tiền nếu hàng thất lạc thật.");
-        notify(o.vendorUserId(), o, title, "Genie đang xác minh. Nếu hàng thất lạc thật, shop vẫn nhận đủ tiền hàng.");
+        String title = outbound ? "Đơn vị vận chuyển báo thất lạc" : "Đơn vị vận chuyển báo thất lạc hàng trả về";
+        notify(o.customerId(), o, title, outbound
+                ? "Genie đang xác minh với đơn vị vận chuyển. Bạn sẽ được hoàn tiền nếu hàng thất lạc thật."
+                : "Genie đang xác minh với đơn vị vận chuyển. Nếu hàng thất lạc thật, bạn vẫn được hoàn tiền.");
+        notify(o.vendorUserId(), o, title, outbound
+                ? "Genie đang xác minh. Nếu hàng thất lạc thật, shop vẫn nhận đủ tiền hàng."
+                : "Genie đang xác minh. Nếu hàng thất lạc thật, shop vẫn giữ tiền hàng và không chịu phí ship chiều về.");
         staff.raise(StaffAlertKind.SYSTEM_ALERT, "Hàng thất lạc chờ xác minh — đơn " + o.code(),
                 "Vận đơn " + e.trackingCode() + " bị hãng báo thất lạc. Xác minh với hãng rồi xác nhận hoặc bỏ qua ở màn "
                         + "Hàng thất lạc và đòi hãng (khoản #" + c.id() + ").", "/admin/carrier-claims");
@@ -107,8 +134,8 @@ public class LostParcelService {
         orderLocks.lockOrder(peek.orderId());          // đơn trước ký quỹ
         ClaimView c = claims.lockPendingReview(claimId);
         OffsetDateTime now = OffsetDateTime.now(clock);
-        if (!"LOST_OUTBOUND".equals(c.kind())) {
-            throw new UnsupportedOperationException("Thất lạc chiều về chưa hỗ trợ ở bước này");
+        if ("LOST_RETURN".equals(c.kind())) {
+            return confirmReturnLost(staffId, c, now, client);
         }
         ClaimView confirmed = claims.confirm(claimId, staffId, now);   // OPEN trước: hoàn tiền / nạp ký quỹ cộng vào khoản này
         OrderLifecycleService.LostClosure closure = orders.closeLost(c.orderId(), now);
@@ -124,6 +151,29 @@ public class LostParcelService {
         notify(o.vendorUserId(), o, "Đơn hàng thất lạc đã được xác nhận",
                 "Đơn vị vận chuyển làm thất lạc hàng. Shop vẫn nhận đủ tiền hàng, Genie đòi hãng bồi thường.");
         return claims.find(claimId).orElseThrow();
+    }
+
+    /**
+     * Mất hàng khách trả trên đường về shop (S5 — L04.01): yêu cầu trả hàng tính lỗi hãng → {@code APPROVED}, hoàn khách phần
+     * món trả (sàn ứng, cộng vào khoản đòi khi tiền ra); shop giữ tiền hàng, không chịu ship chiều về, không nhập kho.
+     */
+    private ClaimView confirmReturnLost(long staffId, ClaimView c, OffsetDateTime now, ClientInfo client) {
+        RefundRequest r = requests.lockById(c.refundRequestId()).orElseThrow();
+        if (r.getStatus() != RefundStatus.AWAITING_RETURN_SHIPMENT) {
+            throw new com.genie.common.error.BusinessException(com.genie.common.error.ErrorCode.CARRIER_CLAIM_INVALID_STEP,
+                    "Yêu cầu trả hàng không còn chờ hàng hoàn.");
+        }
+        ClaimView confirmed = claims.confirm(c.id(), staffId, now);
+        r.approveAfterReturnLost(now);
+        requests.save(r);
+        workflow.startRefund(r);
+        record(AuditAction.PARCEL_LOST_CONFIRMED, staffId, confirmed, null, client);
+        OrderRefundFacade.Snapshot o = orderViews.find(c.orderId()).orElseThrow();
+        notify(o.customerId(), o, "Hàng trả về bị thất lạc — bạn vẫn được hoàn tiền",
+                "Đơn vị vận chuyển làm mất hàng trên đường về shop. Genie đang hoàn tiền yêu cầu " + r.displayCode() + ".");
+        notify(o.vendorUserId(), o, "Hàng trả về bị thất lạc đã được xác nhận",
+                "Shop giữ tiền hàng và không chịu phí ship chiều về. Genie đòi hãng bồi thường.");
+        return claims.find(c.id()).orElseThrow();
     }
 
     /** Hãng tìm lại được hàng (L03.10): bỏ qua khoản đòi, vận đơn về trạng thái trước khi {@code LOST}, đơn chạy tiếp. */
