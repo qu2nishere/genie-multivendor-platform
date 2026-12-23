@@ -233,7 +233,7 @@ public abstract class IntegrationTestBase {
             connectionFactory.getConnection().serverCommands().flushAll();
         }
         jdbc.update("DELETE FROM refresh_tokens");
-        jdbc.update("DELETE FROM system_logs");
+        jdbc.execute("TRUNCATE system_logs");   // bảng chỉ ghi thêm: DELETE bị trigger V46 chặn
     }
 
     @TestConfiguration(proxyBeanMethods = false)
