@@ -45,14 +45,20 @@ abstract class AuditLogTestSupport extends IntegrationTestBase {
     /** Chèn thẳng một dòng nhật ký với thời điểm cho trước (AuditLogger luôn lấy giờ hiện tại). */
     protected String insertLog(Instant at, Long userId, String email, String role, String action, String referenceId,
                                String details, String ip, String status) {
+        return insertLog(at, userId, email, role, action, referenceId, details, ip, status, null);
+    }
+
+    protected String insertLog(Instant at, Long userId, String email, String role, String action, String referenceId,
+                               String details, String ip, String status, String userAgent) {
         String id = UUID.randomUUID().toString();
         jdbc.update("INSERT INTO system_logs (id, created_at, user_id, user_email, user_role, action_type, reference_id, "
-                        + "details, ip_address, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                id, Timestamp.from(at), userId, email, role, action, referenceId, details, ip, status);
+                        + "details, ip_address, status, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                id, Timestamp.from(at), userId, email, role, action, referenceId, details, ip, status,
+                userAgent);
         return id;
     }
 
     protected void clearLogs() {
-        jdbc.update("DELETE FROM system_logs");
+        jdbc.execute("TRUNCATE system_logs");   // DELETE bị trigger V46 chặn
     }
 }

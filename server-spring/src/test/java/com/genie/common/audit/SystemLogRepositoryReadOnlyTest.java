@@ -19,6 +19,11 @@ class SystemLogRepositoryReadOnlyTest {
     }
 
     @Test
+    void entityHasNoPublicSetters() {
+        assertThat(Arrays.stream(SystemLog.class.getMethods()).map(Method::getName)).noneMatch(n -> n.startsWith("set"));
+    }
+
+    @Test
     void escapesLikeWildcards() {
         assertThat(SystemLogSpecs.escapeLike("50%_a\\b")).isEqualTo("50\\%\\_a\\\\b");
     }

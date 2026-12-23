@@ -62,8 +62,9 @@ public class AdminCategoryProposalController {
     @Operation(summary = "UC-CAT-17 — Từ chối đề xuất kèm lý do")
     @PostMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<Map<String, Object>>> reject(@CurrentUser AuthUser me, @PathVariable long id,
-                                                                  @RequestBody(required = false) RejectRequest body) {
-        proposals.reject(me.id(), id, body == null ? null : body.reason());
+                                                                  @RequestBody(required = false) RejectRequest body,
+                                                                  ClientInfo client) {
+        proposals.reject(me.id(), id, body == null ? null : body.reason(), client);
         return responses.ok(Map.of("id", id, "status", "REJECTED"));
     }
 }

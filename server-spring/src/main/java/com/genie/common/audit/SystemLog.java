@@ -15,7 +15,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "system_logs")
-@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+@Getter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class SystemLog {
 
     @Id
@@ -69,5 +69,11 @@ public class SystemLog {
         l.actionType = action; l.referenceId = referenceId; l.details = details; l.ipAddress = ip;
         l.status = success ? "SUCCESS" : "FAILED";
         return l;   // id & createdAt gán ở prePersist() — không vi phạm NOT NULL dù factory không truyền thời gian
+    }
+
+    /** Gắn thiết bị thực hiện trước khi lưu; sau khi lưu CSDL chặn mọi sửa đổi (trigger V46). */
+    SystemLog fromDevice(String userAgent) {
+        this.userAgent = userAgent;
+        return this;
     }
 }

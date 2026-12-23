@@ -11,6 +11,8 @@ import com.genie.catalog.category.application.CategoryRow;
 import com.genie.catalog.proposal.domain.CategoryProposal;
 import com.genie.catalog.proposal.domain.CategoryProposalRepository;
 import com.genie.catalog.proposal.domain.CategoryProposalStatus;
+import com.genie.common.audit.AuditAction;
+import com.genie.common.audit.AuditLogger;
 import com.genie.common.domain.NameNormalizer;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
@@ -25,6 +27,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -76,16 +79,18 @@ public class CategoryProposalService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final AuditLogger audit;
 
     public CategoryProposalService(CategoryProposalRepository proposals, CategoryCatalog catalog,
                                    CategoryAdminService categoryAdmin, JdbcTemplate jdbc, ObjectMapper json,
-                                   Clock clock) {
+                                   Clock clock, AuditLogger audit) {
         this.proposals = proposals;
         this.catalog = catalog;
         this.categoryAdmin = categoryAdmin;
         this.jdbc = jdbc;
         this.json = json;
         this.clock = clock;
+        this.audit = audit;
     }
 
     // ===== Người bán =====
@@ -172,11 +177,12 @@ public class CategoryProposalService {
         AdminCategoryView created = categoryAdmin.create(body, canChangeCommission, staffId, client);
         p.approve(created.id(), staffId, OffsetDateTime.now(clock));
         proposals.save(p);
+        recordReview(p, "APPROVED", Map.of("category_id", created.id()), staffId, client);
         return new Approved(new IdName(created.id(), created.name()));
     }
 
     @Transactional
-    public void reject(long staffId, long proposalId, String reason) {
+    public void reject(long staffId, long proposalId, String reason, ClientInfo client) {
         String clean = reason == null ? null : reason.trim();
         if (clean == null || clean.isEmpty()) {
             throw InvalidRequestException.of("reason", "REQUIRED", null, "Nhập lý do từ chối.");
@@ -187,6 +193,16 @@ public class CategoryProposalService {
         CategoryProposal p = pendingForUpdate(proposalId);
         p.reject(clean, staffId, OffsetDateTime.now(clock));
         proposals.save(p);
+        recordReview(p, "REJECTED", Map.of("reason", clean), staffId, client);
+    }
+
+    private void recordReview(CategoryProposal p, String decision, Map<String, Object> extra, long staffId,
+                              ClientInfo client) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("target_label", code(p.getId()) + " · " + p.getProposedName());
+        details.put("decision", decision);
+        details.putAll(extra);
+        audit.record(AuditAction.CATEGORY_PROPOSAL_REVIEWED, staffId, String.valueOf(p.getId()), details, client, true);
     }
 
     private CategoryProposal pendingForUpdate(long id) {

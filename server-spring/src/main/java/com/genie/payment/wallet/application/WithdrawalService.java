@@ -43,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Mọi thay đổi ví đi qua {@link WalletPoster} (N1) trong <b>một</b> transaction cùng lệnh rút:
  * <ul>
  *   <li><b>Tạo lệnh</b> (D2–D5): khóa ví → một lệnh mở / ví (D4) → giữ tiền ({@code pending += amount}) → lệnh {@code PENDING}
- *       chụp tài khoản nhận đã xác minh (N2);</li>
+ *       chụp tài khoản nhận đã xác minh (N2), nhật ký {@code WITHDRAWAL_REQUESTED};</li>
  *   <li><b>Duyệt chi</b> (D9): shop phải {@code VERIFIED}, {@code PENDING → APPROVED}, trả khối chuyển khoản {@code TRWD…};</li>
  *   <li><b>Hoàn tất</b> (D11 — SePay báo tiền ra hoặc xác nhận tay): {@code settleWithdrawal(paid)} + {@code DEBIT_WITHDRAWAL}
  *       + sổ cái {@code PAYOUT_SETTLE} (Nợ {@code VENDOR_PAYABLE} / Có {@code BANK}) + nhật ký {@code PAYOUT_APPROVED};</li>
@@ -99,7 +99,7 @@ public class WithdrawalService {
     }
 
     @Transactional
-    public WithdrawalCreated request(long vendorUserId, long amount) {
+    public WithdrawalCreated request(long vendorUserId, long amount, ClientInfo client) {
         if (amount < minWithdrawal) {
             throw new BusinessException(ErrorCode.WITHDRAWAL_BELOW_MINIMUM, Map.of("min_withdrawal", minWithdrawal));
         }
@@ -129,6 +129,8 @@ public class WithdrawalService {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(ErrorCode.WITHDRAWAL_ALREADY_OPEN);        // uk_withdrawal_requests_open_wallet
         }
+        audit.record(AuditAction.WITHDRAWAL_REQUESTED, vendorUserId, String.valueOf(r.getId()), details(r, vendorUserId),
+                client, true);
         notifier.requested(r, vendorUserId, shopName(vendorUserId));
         return created(r);
     }

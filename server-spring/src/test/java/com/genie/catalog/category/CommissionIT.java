@@ -72,7 +72,7 @@ class CommissionIT extends CategoryITSupport {
         long b = createCategory(admin, "Lô B " + w, null);
         long c = createCategory(admin, "Lô C " + w, null);
         send("PATCH", PATH, admin, "{\"categories\":[{\"category_id\":" + c + ",\"rate\":4,\"is_enabled\":true}]}");
-        jdbc.update("DELETE FROM system_logs WHERE action_type = 'COMMISSION_UPDATED'");
+        jdbc.execute("TRUNCATE system_logs");
 
         MvcResult r = send("PATCH", PATH, admin, "{\"default_rate\":5.5,\"categories\":["
                 + "{\"category_id\":" + a + ",\"rate\":6,\"is_enabled\":true},"
