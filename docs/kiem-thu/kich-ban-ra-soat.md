@@ -31,7 +31,7 @@ Cột **Lỗi** là số thứ tự ở mục 1 của plan. Cột **Kết quả*
 | TC-RS-11 | 10 | Shop, Admin | Shop gửi lệnh rút tiền. Admin mở Nhật ký hệ thống | Có dòng gửi yêu cầu rút tiền, đúng số tiền, không lộ số tài khoản đầy đủ | Chưa chạy |
 | TC-RS-12 | 11 | Shop | Gõ vào ô tìm trên đầu trang Seller Center: mã đơn, tên khách không dấu, tên sản phẩm, SKU, ký tự `%` | Tối đa 5 đơn và 5 sản phẩm, chỉ của shop mình; `%` không ra cả danh sách; bấm vào mở đúng đơn / sản phẩm | Chưa chạy |
 | TC-RS-13 | 11 | Khách | Mở `/c/dien-tu`, xem bộ lọc Thương hiệu | Thương hiệu đã xác minh có dấu tích, thương hiệu shop tự thêm thì không | Chưa chạy |
-| TC-RS-14 | 11 | Khách, Admin | Mở `/campaign/sieu-sale-12-12`. Admin tạo voucher sàn mã `SALE1212`, tải lại; tắt mã, đợi 1 phút, tải lại | Lúc đầu không có vé; tạo mã thì vé hiện đúng mức giảm; tắt mã thì vé mất. Slug lạ trả trang "không tồn tại", mã 404 | Chưa chạy |
+| TC-RS-14 | 11 | Khách, Admin | Mở `/campaign/sieu-sale-12-12`. Admin tạo voucher sàn mã `SALE1212`, tải lại; tắt mã, đợi 1 phút, tải lại | Lúc đầu không có vé; tạo mã thì vé hiện đúng mức giảm; tắt mã thì vé mất. Slug lạ trả trang "không tồn tại", mã 404. Dữ liệu mẫu không có hàng giảm từ 45% nên lưới ghi "0 sản phẩm" cho đến khi có | Chưa chạy |
 | TC-RS-15 | | Shop | Có đơn mới chưa xác nhận, nhìn menu Đơn hàng; xác nhận đơn, đợi 1 phút | Số trên menu bằng ô "chờ xác nhận" ở Tổng quan, giảm sau khi xác nhận | Chưa chạy |
 | TC-RS-16 | | Mọi vai | Dùng phím Tab trong cây ngành dài của form voucher, khổ 360 px | Danh sách tự cuộn theo ô đang chọn, form không tràn ngang | Chưa chạy |
 
