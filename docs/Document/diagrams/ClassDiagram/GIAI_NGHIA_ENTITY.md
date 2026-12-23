@@ -1879,7 +1879,7 @@
 ## 12.1 `SystemLog` — Nhật ký kiểm toán
 
 - **Đọc là:** nhật ký hệ thống
-- **Bảng trong CSDL:** `system_logs`
+- **Bảng trong CSDL:** `system_logs` (chỉ ghi thêm: CSDL từ chối sửa và xóa)
 - **Nằm ở sơ đồ lớp:** Sơ đồ 10 — Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12)
 
 | Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
@@ -2551,6 +2551,14 @@ Dùng ở: SystemLog.actionType (mở rộng: MFA_ENABLED, MFA_DISABLED, MFA_CHA
 | `SESSION_REVOKED` | đăng xuất một thiết bị từ xa *(V14)* |
 | `ACCOUNT_DELETION_REQUESTED` | khách yêu cầu xóa tài khoản *(V14)* |
 | `ACCOUNT_DELETION_CANCELLED` | khách hủy yêu cầu xóa *(V14)* |
+| `CATEGORY_CREATED` | tạo danh mục *(V46)* |
+| `CATEGORY_UPDATED` | sửa hoặc chuyển danh mục *(V46)* |
+| `CATEGORY_ACTIVATED` | hiện danh mục *(V46)* |
+| `CATEGORY_DEACTIVATED` | ẩn danh mục *(V46)* |
+| `CATEGORY_DELETED` | xóa danh mục *(V46)* |
+| `CATEGORY_ATTRIBUTE_CHANGED` | đổi thuộc tính của danh mục *(V46)* |
+| `CATEGORY_PROPOSAL_REVIEWED` | duyệt / từ chối đề xuất danh mục *(V46)* |
+| `WITHDRAWAL_REQUESTED` | shop gửi lệnh rút tiền *(V46)* |
 
 ---
 

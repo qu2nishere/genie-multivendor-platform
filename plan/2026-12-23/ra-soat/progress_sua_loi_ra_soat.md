@@ -1,0 +1,126 @@
+# PROGRESS SỬA LỖI RÀ SOÁT
+
+| | |
+|---|---|
+| **Plan** | [plan_sua_loi_ra_soat.md](./plan_sua_loi_ra_soat.md) |
+| **Cập nhật gần nhất** | 2026-12-23: chốt Q1 đến Q7, sửa policy, ENTITY, API_SPEC |
+| **Trạng thái** | 4 / 49 task |
+
+**Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc PR.
+
+## Tổng quan
+
+| Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
+|---|---:|---:|---|---|---|
+| F00 Chốt và sửa tài liệu | 4 | 0 | | `docs/audit-fixes` | Chưa làm |
+| F01 Bật cờ và phép kiểm cờ | 6 | 0 | | `bugfix/enable-ledger-api-flags` | Chưa làm |
+| F02 Luật voucher theo ngành | 6 | 0 | | `bugfix/voucher-category-rules` | Chưa làm |
+| F03 Ô chọn ngành dạng cây | 7 | 0 | | `feature/voucher-category-picker` | Chưa làm |
+| F04 Nhật ký danh mục và khóa nhật ký | 8 | 0 | | `feature/category-audit-log` | Chưa làm |
+| F05 Hoa hồng riêng của shop | 5 | 0 | | `feature/shop-commission-override` | Chưa làm |
+| F06 "Cần chú ý" dùng nhãn AI | 4 | 0 | | `feature/seller-review-attention` | Chưa làm |
+| F07 Ba API còn thiếu | 5 | 0 | | `feature/missing-public-apis` | Chưa làm |
+| F08 Nghiệm thu | 4 | 0 | | `feature/audit-fixes-acceptance` | Chưa làm |
+| **Tổng** | **49** | **4** | | | |
+
+## Quyết định
+
+| # | Câu hỏi | Đề xuất | Kết quả chốt / ngày |
+|---|---|---|---|
+| Q1 | Loại trừ ngành cha của ngành đang áp dụng? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q2 | Shop được chọn ngành cấp mấy? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q3 | Khoảng hoa hồng riêng của shop? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q4 | Shop đang có mức riêng trên 8%? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q5 | "Cần chú ý" tính thế nào? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q6 | Nội dung trang chiến dịch để ở đâu? | A | Theo đề xuất (A) — 2026-12-23 |
+| Q7 | Ghi `WITHDRAWAL_REQUESTED`? | A | Theo đề xuất (A) — 2026-12-23 |
+
+## Công việc
+
+### F00. Chốt và sửa tài liệu
+
+- [x] F00.01 Chốt Q1 đến Q7, ghi vào progress
+- [x] F00.02 Policy: phạm vi ngành của voucher, khoảng hoa hồng riêng
+- [x] F00.03 `ENTITY.md`, `GIAI_NGHIA_ENTITY.md`
+- [x] F00.04 `API_SPEC.md`
+
+### F01. Bật cờ và phép kiểm cờ
+
+- [ ] F01.01 Viết `scripts/check-api-flags.mjs`, chạy thử cho thấy thiếu đúng 4 cờ, `seller-search` nằm trong danh sách chờ
+- [ ] F01.02 Thêm 4 cờ vào `web/.env.example`, `web/Dockerfile`, `deploy/.env.example`, `deploy/docker-compose.yml`
+- [ ] F01.03 Gắn script vào `npm run verify`
+- [ ] F01.04 Sửa `docs/kiem-thu/kich-ban-so-cai.md` (thiếu `payment-refunds`) và `docs/huong-dan-chay-local.md`
+- [ ] F01.05 Chạy web với backend thật, kiểm 4 màn vừa bật cờ
+- [ ] F01.06 E2E không phụ thuộc `web/.env`, chạy lại Playwright
+
+### F02. Luật voucher theo ngành
+
+- [ ] F02.01 Test đơn vị đủ 7 dòng của bảng 3.2
+- [ ] F02.02 IT với cây 3 cấp thật
+- [ ] F02.03 Chặn loại trừ ngành cha của ngành đang áp dụng
+- [ ] F02.04 Không chọn mới ngành có cha đã ẩn
+- [ ] F02.05 `SellerCatalogService.tree()` trả đủ 3 cấp
+- [ ] F02.06 Viết câu SQL chỉ đọc liệt kê voucher đang chạy bị lỗi 5, để vận hành sửa tay
+
+### F03. Ô chọn ngành dạng cây
+
+- [ ] F03.01 Hàm thuần ở `domain`
+- [ ] F03.02 `CategoryTreePicker` ở `seller-promotions/ui`, nơi có `VoucherEditor` dùng chung cho cả hai màn
+- [ ] F03.03 Form Admin dùng cây công khai đủ cấp thay cho `listRootCategories`
+- [ ] F03.04 Form shop dùng cây từ F02.05
+- [ ] F03.05 Loại trừ nhiều ngành
+- [ ] F03.06 Câu xác nhận phạm vi, trạng thái "Đã ẩn", giới hạn 20 ngành áp dụng và 50 ngành loại trừ
+- [ ] F03.07 Dùng được bằng bàn phím và trình đọc màn hình
+
+### F04. Nhật ký danh mục và khóa nhật ký
+
+- [ ] F04.01 Sửa 4 chỗ test ở mục 2.4 trước
+- [ ] F04.02 Migration V46 và IT chặn sửa, xóa
+- [ ] F04.03 `AuditAction` thêm 8 mã và nhóm của chúng
+- [ ] F04.04 Ghi nhật ký tạo, sửa, ẩn, hiện, xóa danh mục
+- [ ] F04.05 Ghi nhật ký thuộc tính và đề xuất danh mục
+- [ ] F04.06 `WithdrawalService` ghi `WITHDRAWAL_REQUESTED` (Q7)
+- [ ] F04.07 Web: nhãn, bộ lọc, hộp chi tiết cho 8 mã
+- [ ] F04.08 IT: mỗi thao tác đúng một dòng nhật ký
+
+### F05. Hoa hồng riêng của shop
+
+- [ ] F05.01 Gom khoảng cho phép vào một chỗ, dùng cho cả duyệt KYC và API mới (Q3)
+- [ ] F05.02 Hai API ở mục 3.5, bắt buộc có lý do
+- [ ] F05.03 Nhật ký và thông báo cho shop
+- [ ] F05.04 Khối "Shop có mức riêng" trên `/admin/commission`
+- [ ] F05.05 IT: đơn mới, đơn cũ, bỏ mức riêng, thiếu quyền
+
+### F06. "Cần chú ý" dùng nhãn AI
+
+- [ ] F06.01 Đổi điều kiện `LOW_RATING` theo Q5 ở **cả hai** chỗ
+- [ ] F06.02 Ngưỡng 0,85 dùng chung một hằng số với hàng chờ kiểm duyệt của Admin
+- [ ] F06.03 Web: nhãn "AI nhận thấy tiêu cực"
+- [ ] F06.04 IT: ngưỡng AI và số đếm trên tab
+
+### F07. Ba API còn thiếu
+
+- [ ] F07.01 `GET /seller/search`
+- [ ] F07.02 `GET /public/brands/verified`, có cache
+- [ ] F07.03 `GET /public/campaigns/{slug}` và `/slugs` theo Q6. Hết hạn trả `404 GNE-CMP-4041`
+- [ ] F07.04 Web: cờ `campaigns`, thống nhất DTO chiến dịch
+- [ ] F07.05 Bật 3 cờ ở 4 file, xóa `seller-search` khỏi danh sách chờ
+
+### F08. Nghiệm thu
+
+- [ ] F08.01 `./mvnw clean verify`, `npm run verify`, Playwright
+- [ ] F08.02 Viết `docs/kiem-thu/kich-ban-ra-soat.md`
+- [ ] F08.03 Bạn bấm tay các phần đã có code nhưng chưa chạy thật
+- [ ] F08.04 Cập nhật `CLAUDE.md` (migration tiếp theo), `CHECKLIST_TIEN_DO_UC.md`, `Usecase.md`, file Excel theo dõi
+
+## Ghi chú
+
+- 2026-12-23: chủ dự án quyết định **bỏ** chức năng phân cụm khách hàng. Không thêm use case, bảng, màn hình hay mục menu nào cho phần này.
+
+## Nhật ký
+
+| Ngày | Việc | Commit / PR |
+|---|---|---|
+| 2026-12-23 | Lập plan từ kết quả rà soát code, chưa sửa code | |
+| 2026-12-23 | Bỏ phân cụm khách hàng khỏi phạm vi, gỡ plan riêng của phần này | |
+| 2026-12-23 | chốt Q1 đến Q7, sửa policy, ENTITY, API_SPEC | |

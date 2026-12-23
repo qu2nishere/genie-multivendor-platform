@@ -1,6 +1,6 @@
 # POLICY VOUCHER, FREESHIP, COMMISSION, ESCROW & REFUND
 
-**Phiên bản:** 2.3 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.2 (thêm phong tỏa khi đang hoàn 9.3, tất toán 9.4, hàng thất lạc 10.6, bài K9 đến K11)
+**Phiên bản:** 2.4 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.3 (thêm loại trừ vô nghĩa ở 4.2, khoảng thỏa thuận Commission riêng ở mục 7)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
 Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong. Từ 2026-12-23 ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md) xong) tài liệu không còn luật nào chưa làm.
@@ -111,13 +111,15 @@ Không có voucher Co-sponsor. Sàn luôn chịu trọn voucher của sàn.
 - Chọn danh mục cha thì gồm mọi danh mục con. Chọn danh mục con thì không lan lên cha.
 - Loại trừ danh mục cha thì loại luôn mọi danh mục con. Loại trừ danh mục con không ảnh hưởng cha và các nhánh khác.
 - **Loại trừ luôn thắng.** Món vừa được chọn vừa bị loại thì bị loại.
+- Không được loại trừ một danh mục đang được chọn, hoặc danh mục cha của nó. Phần được chọn khi đó không còn món nào. Hệ thống từ chối lúc lưu.
 
-| Voucher | iPhone (Điện tử > Điện thoại) | Laptop (Điện tử > Vi tính) | Áo (Thời trang) |
-|---|---|---|---|
-| Chọn Điện tử | ✅ | ✅ | ❌ |
-| Chọn Vi tính | ❌ | ✅ | ❌ |
-| Chỉ loại trừ Điện thoại | ❌ | ✅ | ✅ |
-| Chọn Điện tử, loại trừ Điện thoại | ❌ | ✅ | ❌ |
+| Voucher | iPhone (Điện tử > Điện thoại) | Laptop (Điện tử > Vi tính) | Món nằm thẳng ở Điện tử | Áo (Thời trang) |
+|---|---|---|---|---|
+| Chọn Điện tử | ✅ | ✅ | ✅ | ❌ |
+| Chọn Vi tính | ❌ | ✅ | ❌ | ❌ |
+| Chỉ loại trừ Điện thoại | ❌ | ✅ | ✅ | ✅ |
+| Chọn Điện tử, loại trừ Điện thoại | ❌ | ✅ | ✅ | ❌ |
+| Chọn Điện thoại, loại trừ Điện tử | Không lưu được | | | |
 
 ### 4.3. Min Order Value (đơn tối thiểu)
 
@@ -214,6 +216,8 @@ Net Amount   = Gross Amount − Commission − ship shop chịu
 Platform Voucher, Freeship Voucher và Điểm **không** làm giảm Commission hay Net Amount.
 
 Tỷ lệ lấy theo thứ tự: thỏa thuận riêng của shop → danh mục (không có thì lấy cha gần nhất) → mặc định 5%. Không có tỷ lệ riêng cho từng sản phẩm.
+
+Thỏa thuận riêng của shop nằm trong khoảng **0% đến 8%**: dùng để giảm phí, không để thu cao hơn trần của danh mục (3,5% đến 8%). Người có quyền `UPDATE_COMMISSION` đặt, sửa, bỏ được bất cứ lúc nào và phải ghi lý do. Thay đổi chỉ áp dụng cho đơn đặt sau đó. Thỏa thuận cũ trên 8% giữ nguyên, lần sửa sau phải theo khoảng này.
 
 ```
 Sàn lãi / lỗ trên đơn = Commission − Platform Voucher − Freeship Voucher − Điểm − phí ship sàn chịu thêm
