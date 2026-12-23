@@ -51,10 +51,14 @@ public class SellerCatalogService {
         Map<Long, CategoryCatalog.BranchCount> counts = catalog.publishedCounts();
         BigDecimal def = commissions.defaultRate();
         return idx.roots().stream().filter(CategoryRow::active)
-                .map(root -> node(idx, counts, def, root,
-                        idx.children(root.id()).stream().filter(CategoryRow::active)
-                                .map(c -> node(idx, counts, def, c, List.of())).toList()))
-                .toList();
+                .map(root -> branch(idx, counts, def, root)).toList();
+    }
+
+    /** Một ngành và mọi ngành con đang bật (đủ {@link CategoryIndex#MAX_LEVEL} cấp — form voucher chọn được cấp 3). */
+    private CatalogNode branch(CategoryIndex idx, Map<Long, CategoryCatalog.BranchCount> counts, BigDecimal def,
+                               CategoryRow row) {
+        return node(idx, counts, def, row, idx.children(row.id()).stream().filter(CategoryRow::active)
+                .map(c -> branch(idx, counts, def, c)).toList());
     }
 
     public ListingRules rules(long categoryId) {
