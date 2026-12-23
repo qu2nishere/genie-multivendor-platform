@@ -79,10 +79,11 @@ public class SellerProductQueryService {
         MapSqlParameterSource params = new MapSqlParameterSource().addValue("vid", vendorUserId)
                 .addValue("q", needle).addValue("limit", s).addValue("offset", (p - 1) * s);
         // Khối văn bản """ cắt khoảng trắng đầu dòng → tự thêm dấu cách khi ghép vào câu SQL
+        // position() thay vì LIKE: ký tự % và _ người bán gõ là chữ thường, không phải ký tự đại diện
         String search = needle == null ? "" : " " + """
-                AND (immutable_unaccent(lower(p.name)) LIKE '%' || immutable_unaccent(lower(:q)) || '%'
+                AND (position(immutable_unaccent(lower(:q)) IN immutable_unaccent(lower(p.name))) > 0
                       OR EXISTS (SELECT 1 FROM product_variants sv WHERE sv.product_id = p.id AND sv.deleted_at IS NULL
-                                 AND lower(sv.sku) LIKE '%' || lower(:q) || '%'))""";
+                                 AND position(lower(:q) IN lower(sv.sku)) > 0))""";
 
         Map<String, Long> counts = new LinkedHashMap<>();
         TABS.forEach(t -> counts.put(t, 0L));
