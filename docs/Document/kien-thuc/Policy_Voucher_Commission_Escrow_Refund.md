@@ -524,13 +524,13 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 | 4 | ✅ Đã cấm voucher freeship của shop; mã cũ bị tắt | 5.2 |
 | 5 | ✅ Đã bắt buộc Max Discount cho Freeship Voucher | 5.3 |
 | 6 | ✅ Không cộng hàng của shop đã tự miễn ship vào Min Order Value freeship | 5.3 |
-| 7 | Hủy trước khi giao: xóa khoản Shipping Payable. Hiện sổ vẫn ghi như đã giao, sàn bị ghi lỗ phí ship | 10.3 |
-| 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. Ghi sổ phần ship vượt mức shop chịu | 5.2, 11.4 |
+| 7 | ✅ Hủy trước khi giao: xóa khoản Shipping Payable | 10.3 |
+| 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. (✅ Đã ghi sổ phần ship vượt mức shop chịu) | 5.2, 11.4 |
 | 9 | ✅ Tự chọn bộ mã tốt nhất tính gộp cả ship | 4.6 |
 | 10 | ✅ Freeship Voucher chọn hoặc loại trừ shop | 5.3 |
 | 11 | ✅ Đã khôi phục Freeship Threshold và Seller-paid Shipping (PR #154 từng tạm tắt) | 5.2 |
 | 12 | ✅ Nhãn và bộ lọc Freeship tính cả shop tự miễn ship | 5.2 |
-| 13 | Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
+| 13 | ✅ Đơn trả trước giao thất bại: ghi Ledger cho Return Fee sàn chịu | 10.3 |
 | 14 | Refund chỉ gồm Điểm (tiền mặt 0đ): hiện báo lỗi, phải hoàn Điểm rồi đóng yêu cầu | 11.2 |
 | 15 | Lỗi hãng mà shop tự đồng ý hoặc để quá 48 giờ: hiện vẫn trừ tiền shop | 11.4 |
 

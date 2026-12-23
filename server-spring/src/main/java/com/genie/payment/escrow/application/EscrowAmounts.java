@@ -8,7 +8,8 @@ import com.genie.order.checkout.application.OrderMoney;
  * <ul>
  *   <li>{@code gross} = Σ {@code gross_amount} (tiền hàng sau voucher shop);</li>
  *   <li>{@code commission} = Σ {@code commission_amount} (mỗi dòng theo ngành của sản phẩm đó);</li>
- *   <li>{@code shopShippingSubsidy} = phí ship shop tự chịu (freeship của shop), không vượt {@code gross − commission};</li>
+ *   <li>{@code shopShippingSubsidy} = phí ship shop tự chịu (freeship của shop), không vượt {@code gross − commission};
+ *       phần vượt sàn chịu, ghi sổ lúc đóng ký quỹ ({@link ShippingCostLedger});</li>
  *   <li>{@code net} = {@code gross − commission − shopShippingSubsidy} — tiền shop nhận khi giải ngân.</li>
  * </ul>
  * Voucher sàn / freeship / Điểm do sàn chịu → không trừ vào {@code net}; sàn bù vào ký quỹ lúc tiền vào

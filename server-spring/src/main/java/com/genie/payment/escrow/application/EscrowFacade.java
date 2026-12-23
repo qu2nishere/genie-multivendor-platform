@@ -51,13 +51,16 @@ public class EscrowFacade {
     private final EscrowLedgerRepository escrows;
     private final LedgerPoster ledger;
     private final EscrowReleaser releaser;
+    private final ShippingCostLedger shippingCosts;
     private final BigDecimal vnpayFeePercent;
 
     public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger, EscrowReleaser releaser,
+                        ShippingCostLedger shippingCosts,
                         @Value("${genie.payment.vnpay.fee-percent:0}") BigDecimal vnpayFeePercent) {
         this.escrows = escrows;
         this.ledger = ledger;
         this.releaser = releaser;
+        this.shippingCosts = shippingCosts;
         this.vnpayFeePercent = vnpayFeePercent;
     }
 
@@ -145,19 +148,14 @@ public class EscrowFacade {
     }
 
     /**
-     * Hàng COD hoàn về shop (plan C4 D12): đóng ký quỹ chưa thu + bút toán phí ship 2 chiều sàn chịu
-     * ({@code FREESHIP_COST}). Ký quỹ không phải COD chờ nạp → bỏ qua (đơn online do C8 hoàn).
+     * Hàng COD hoàn về shop (plan C4 D12): đóng ký quỹ chưa thu + bút toán phí thật của mọi lượt vận chuyển, sàn chịu
+     * ({@code FREESHIP_COST} — kể cả đơn shop tự miễn ship, vì shop chưa nhận đồng nào; policy 10.3). Ký quỹ không phải COD chờ nạp → bỏ qua (đơn online do C8 hoàn).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void closeUncollected(long orderId) {
         escrows.lockByOrderId(orderId).filter(EscrowFacade::uncollectedCod).ifPresent(e -> {
             e.closeUnfunded();
-            long fee = e.getPlatformShippingFee().longValueExact() * 2;
-            if (fee > 0) {
-                ledger.post(LedgerGroup.of(escrows.orderCodeOf(orderId).orElseThrow()).order(orderId)
-                        .debit(FinancialEventType.FREESHIP_COST, LedgerAccount.MARKETING_EXPENSE, fee)
-                        .credit(FinancialEventType.FREESHIP_COST, LedgerAccount.SHIPPING_PAYABLE, fee).build());
-            }
+            shippingCosts.settle(e, escrows.orderCodeOf(orderId).orElseThrow(), true);
         });
     }
 
@@ -256,9 +254,20 @@ public class EscrowFacade {
         });
     }
 
+    /** Vì sao hoàn — quyết định cách ghi phí ship (policy 10.3, 11.4; plan 2026-12-22 P06.02). */
+    public enum RefundKind {
+        /** Hủy khi chưa bàn giao cho hãng: không phát sinh ship, xóa khoản nợ hãng đã ghi lúc tiền vào. */
+        CANCELLED_BEFORE_SHIP,
+        /** Giao thất bại, hàng về shop, không giao lại: sàn chịu mọi lượt vận chuyển. */
+        DELIVERY_FAILED,
+        /** Khách trả hàng sau khi nhận. */
+        RETURN
+    }
+
     /**
      * Số liệu một lần hoàn (plan C8 D3, D12) — đơn vị VND nguyên.
      *
+     * @param kind             lý do hoàn, xem {@link RefundKind}
      * @param refundGross      phần tiền hàng ({@code gross}) rút khỏi ký quỹ
      * @param refundCommission hoa hồng của các dòng bị trả (bỏ khỏi ký quỹ — hoa hồng chỉ ghi nhận khi giải ngân)
      * @param platformShare    voucher sàn đã phân bổ cho phần trả (đảo chi phí marketing)
@@ -268,7 +277,7 @@ public class EscrowFacade {
      * @param channel          kênh tiền ra: {@code VNPAY} ({@code GATEWAY_CLEARING}) hoặc {@code VIETQR} = chuyển khoản từ
      *                         tài khoản ngân hàng của sàn ({@code BANK} — cả đơn COD)
      */
-    public record RefundPosting(long orderId, String reference, long refundGross, long refundCommission,
+    public record RefundPosting(long orderId, String reference, RefundKind kind, long refundGross, long refundCommission,
                                 long platformShare, long coinShare, long shippingCash, long cash, OnlineChannel channel) {
 
         public RefundPosting {
@@ -281,6 +290,7 @@ public class EscrowFacade {
                         + platformShare + " − Điểm " + coinShare + " + ship " + shippingCash);
             }
             java.util.Objects.requireNonNull(channel, "channel");
+            java.util.Objects.requireNonNull(kind, "kind");
         }
     }
 
@@ -288,7 +298,8 @@ public class EscrowFacade {
      * Ghi nhận một lần hoàn xong (D12; ENTITY 8.1 dòng {@code APPROVED → REFUNDED}): rút hết tiền hàng → ký quỹ
      * {@code REFUNDED}; còn lại → {@code applyPartialRefund} + {@code releaseDisputeHold} ({@code HELD}, giải ngân
      * {@code netAmount} mới). Bút toán {@code REFUND}: Nợ {@code ESCROW_LIABILITY} (tiền hàng) + Nợ {@code MARKETING_EXPENSE}
-     * (ship hoàn) / Có {@code MARKETING_EXPENSE} (đảo voucher sàn + Điểm) + Có kênh tiền ra (tiền khách nhận). Trả trạng thái
+     * (ship hoàn) / Có {@code MARKETING_EXPENSE} (đảo voucher sàn + Điểm) + Có kênh tiền ra (tiền khách nhận). Hủy trước khi
+     * giao: Nợ {@code SHIPPING_PAYABLE} cả phí ship thay cho phần ship hoàn, đảo luôn Freeship Voucher. Trả trạng thái
      * ký quỹ sau khi ghi. Ký quỹ đã đóng / phong tỏa → {@code IllegalStateException} (người gọi chặn trước).
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -313,12 +324,24 @@ public class EscrowFacade {
             e.releaseDisputeHold();   // chỉ hoàn phí ship (không xảy ra với D3) — vẫn đóng tranh chấp
         }
         escrows.save(e);
+        boolean neverShipped = p.kind() == RefundKind.CANCELLED_BEFORE_SHIP;
+        long shippingFee = e.getPlatformShippingFee().longValueExact();
+        if (neverShipped && (cmp != 0 || p.shippingCash() > shippingFee)) {
+            throw new IllegalStateException("Hủy đơn " + p.orderId() + " phải hoàn cả đơn, ship hoàn " + p.shippingCash()
+                    + " không vượt phí ship " + shippingFee);
+        }
         ledger.post(LedgerGroup.of(p.reference()).order(p.orderId()).vendor(e.getVendorId())
                 .debit(FinancialEventType.REFUND, LedgerAccount.ESCROW_LIABILITY, p.refundGross())
-                .debit(FinancialEventType.REFUND, LedgerAccount.MARKETING_EXPENSE, p.shippingCash())
-                .credit(FinancialEventType.REFUND, LedgerAccount.MARKETING_EXPENSE, p.platformShare() + p.coinShare())
+                .debit(FinancialEventType.REFUND, LedgerAccount.MARKETING_EXPENSE, neverShipped ? 0 : p.shippingCash())
+                .debit(FinancialEventType.REFUND, LedgerAccount.SHIPPING_PAYABLE, neverShipped ? shippingFee : 0)
+                .credit(FinancialEventType.REFUND, LedgerAccount.MARKETING_EXPENSE, p.platformShare() + p.coinShare()
+                        + (neverShipped ? shippingFee - p.shippingCash() : 0))
                 .credit(FinancialEventType.REFUND, p.channel().account(), p.cash())
                 .build());
+        if (cmp == 0 && !neverShipped) {
+            shippingCosts.settle(e, escrows.orderCodeOf(p.orderId()).orElse(p.reference()),
+                    p.kind() == RefundKind.DELIVERY_FAILED);
+        }
         return e.getStatus().name();
     }
 

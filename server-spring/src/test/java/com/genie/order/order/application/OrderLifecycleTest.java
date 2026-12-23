@@ -98,7 +98,7 @@ class OrderLifecycleTest {
         assertEquals("OUT_OF_STOCK", order.getCancelReason());
         assertThrows(BusinessException.class,
                 () -> lifecycle.reject(2, 1, OrderLifecycleService.Reason.WRONG_PRICE, null, client));
-        verify(refunds).refund(1, "TR-test", "ORDER_CANCELLED");
+        verify(refunds).refund(1, "TR-test", CancellationRefunds.Cause.ORDER_CANCELLED);
         verify(reservations).returnAll(1, now);
         verify(compensation).onOrderCancelled(5L, 3, 1);
         verify(escrow, never()).closeUnfunded(anyLong());
@@ -110,7 +110,7 @@ class OrderLifecycleTest {
         lifecycle.reject(2, 1, OrderLifecycleService.Reason.OTHER, "Hết màu", client);
         assertEquals("Hết màu", order.getCancelNote());
         verify(escrow).closeUnfunded(1);
-        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(refunds, never()).refund(anyLong(), anyString(), any());
         var event = ArgumentCaptor.forClass(Object.class);
         verify(events).publishEvent(event.capture());
         var changed = (OrderStatusChangedEvent) event.getValue();
@@ -183,7 +183,7 @@ class OrderLifecycleTest {
         lifecycle.applyShipmentStatus(shipment("RETURNED"));   // hãng nhảy thẳng tới "đã hoàn"
         assertEquals(OrderStatus.RETURNED_AWAITING_ACTION, order.getStatus());   // plan 2026-12-18: chưa hoàn tiền
         assertEquals(now.plusHours(48), order.getReturnDecisionDueAt());
-        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(refunds, never()).refund(anyLong(), anyString(), any());
         verify(reservations, never()).returnAll(anyLong(), any());
     }
 
@@ -195,7 +195,7 @@ class OrderLifecycleTest {
         assertEquals(OrderStatus.PREPARING, order.getStatus());
         assertNull(order.getReturnDecisionDueAt());
         assertThrows(BusinessException.class, () -> lifecycle.redeliver(2, 1, client));
-        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(refunds, never()).refund(anyLong(), anyString(), any());
     }
 
     @Test
@@ -203,7 +203,7 @@ class OrderLifecycleTest {
         var order = order(PaymentMethod.VNPAY, OrderStatus.RETURNED_AWAITING_ACTION);
         lifecycle.confirmReturnRefund(2, 1, client);
         assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
-        verify(refunds).refund(1, "TR-test", "DELIVERY_FAILED_RETURNED");
+        verify(refunds).refund(1, "TR-test", CancellationRefunds.Cause.DELIVERY_FAILED_RETURNED);
         verify(reservations).returnAll(1, now);
         assertThrows(BusinessException.class, () -> lifecycle.confirmReturnRefund(2, 1, client));
     }
@@ -213,7 +213,7 @@ class OrderLifecycleTest {
         var order = order(PaymentMethod.COD, OrderStatus.RETURNED_AWAITING_ACTION);
         lifecycle.refundReturnedByCustomer(3, 1, client);
         assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
-        verify(refunds, never()).refund(anyLong(), anyString(), anyString());
+        verify(refunds, never()).refund(anyLong(), anyString(), any());
         verify(reservations).returnAll(1, now);
         assertThrows(BusinessException.class, () -> lifecycle.refundReturnedByCustomer(99, 1, client));
     }
@@ -226,7 +226,7 @@ class OrderLifecycleTest {
         assertFalse(lifecycle.expireReturnDecision(1, now));
         assertTrue(lifecycle.expireReturnDecision(1, now.plusMinutes(1)));
         assertEquals(OrderStatus.RETURNED_TO_VENDOR, order.getStatus());
-        verify(refunds).refund(1, "TR-test", "DELIVERY_FAILED_RETURNED");
+        verify(refunds).refund(1, "TR-test", CancellationRefunds.Cause.DELIVERY_FAILED_RETURNED);
     }
 
     @Test

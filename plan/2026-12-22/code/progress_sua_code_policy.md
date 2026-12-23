@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P05: voucher freeship sàn chọn / loại trừ shop (V39), form Admin có ô tìm shop; kiểm trên trình duyệt làm ở P10 |
-| **Trạng thái** | 38 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 |
+| **Trạng thái** | 45 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -17,12 +17,12 @@
 | P03 Bộ máy tính giảm giá | API, UI, test | 7 | 7 | | | ✅ Xong |
 | P04 Mức tối thiểu VNPay | API, UI, test | 7 | 7 | | | ✅ Xong |
 | P05 Freeship Voucher theo shop | DB, API, UI, test | 8 | 8 | | | ✅ Xong |
-| P06 Ghi sổ phí ship | API, test | 7 | 0 | | | Chưa bắt đầu |
+| P06 Ghi sổ phí ship | API, test | 7 | 7 | | | ✅ Xong |
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 0 | | | Chưa bắt đầu |
 | P08 Giao diện, nội dung | UI | 5 | 0 | | | Chưa bắt đầu |
 | P09 Seed | Seed | 5 | 1 | | | Đang làm |
 | P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **38** | | | |
+| **Tổng** | | **69** | **45** | | | |
 
 ## Quyết định
 
@@ -97,13 +97,13 @@
 
 ## P06. Ghi sổ phí ship
 
-- [ ] P06.01 Hủy trước khi giao xóa Shipping Payable
-- [ ] P06.02 Truyền rõ loại hoàn
-- [ ] P06.03 Giao thất bại, đơn trả trước
-- [ ] P06.04 COD giao thất bại dùng phí thật
-- [ ] P06.05 Ghi phần ship vượt mức shop chịu
-- [ ] P06.06 Câu SQL liệt kê đơn cũ ghi thiếu
-- [ ] P06.07 Test
+- [x] P06.01 Hủy trước khi giao xóa Shipping Payable
+- [x] P06.02 Truyền rõ loại hoàn
+- [x] P06.03 Giao thất bại, đơn trả trước
+- [x] P06.04 COD giao thất bại dùng phí thật
+- [x] P06.05 Ghi phần ship vượt mức shop chịu
+- [x] P06.06 Câu SQL liệt kê đơn cũ ghi thiếu
+- [x] P06.07 Test
 
 ## P07. Trả hàng và nợ shop
 
@@ -184,3 +184,4 @@
 | 2026-12-22 | P03 xong: trần 85% cho mọi voucher, tiền hàng còn ít nhất 1.000đ, freeship bỏ qua shop tự miễn ship, chọn bộ mã tốt nhất tính cả ship; bài D3, D4, K1, K2, K3 khớp | nhánh `feature/stacking-caps-and-best-combo` |
 | 2026-12-22 | P04 xong: VNPay từ 5.000đ, VietQR từ 1.000đ, lỗi GNE-PAY-4221, nút dùng bớt Điểm; bài D4 khớp. Bỏ nhánh đơn 0đ riêng vì tổng luôn lớn hơn 0 | nhánh `feature/payment-min-amount` |
 | 2026-12-22 | P05: voucher freeship sàn chọn / loại trừ shop (V39), form Admin có ô tìm shop; kiểm trên trình duyệt làm ở P10 | feature/freeship-vendor-scope |
+| 2026-12-22 | P06: sổ phí ship khớp phí vận đơn (hủy, giao thất bại, giao lại 1-2 lần, K4c, K6, K7); không cần thêm cột nên V40 vẫn để cho P07 | bugfix/shipping-ledger-entries |

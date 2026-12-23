@@ -148,7 +148,8 @@ public class EscrowLedger {
         this.refundedAmount = this.refundedAmount.add(refundGross);
         this.grossAmount = this.grossAmount.subtract(refundGross);                 // doanh thu còn lại của shop
         this.commissionFee = this.commissionFee.subtract(refundCommission);        // bỏ đúng hoa hồng của các dòng bị trả (mỗi dòng giữ tỷ lệ ngành hàng riêng)
-        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy).max(BigDecimal.ZERO);
+        this.shopShippingSubsidy = this.shopShippingSubsidy.min(this.grossAmount.subtract(this.commissionFee)); // shop chịu ship tối đa bằng tiền còn lại sau hoa hồng (policy 5.2)
+        this.netAmount = this.grossAmount.subtract(this.commissionFee).subtract(this.shopShippingSubsidy);
     }
 
     /**

@@ -149,7 +149,7 @@ public class OrderLifecycleService {
         if (cod) {
             escrow.closeUnfunded(o.getId());
         } else if (paidOnline) {
-            refunds.refund(o.getId(), o.getOrderCode(), "ORDER_CANCELLED");
+            refunds.refund(o.getId(), o.getOrderCode(), CancellationRefunds.Cause.ORDER_CANCELLED);
         }
         compensation.onOrderCancelled(o.getCheckoutSessionId(), userId, o.getId());
         recordTransition(o, from, CancelledBy.CUSTOMER, userId, reason, now, client);
@@ -378,7 +378,7 @@ public class OrderLifecycleService {
         if (cod) {
             escrow.closeUnfunded(order.getId());
         } else if (paidOnline) {
-            refunds.refund(order.getId(), order.getOrderCode(), "ORDER_CANCELLED");
+            refunds.refund(order.getId(), order.getOrderCode(), CancellationRefunds.Cause.ORDER_CANCELLED);
         }
         compensation.onOrderCancelled(order.getCheckoutSessionId(), order.getCustomerId(), order.getId());
         recordTransition(order, previous, CancelledBy.VENDOR, vendorId, reason.name(), now, client);
@@ -555,7 +555,7 @@ public class OrderLifecycleService {
         order.markReturnedToVendor();
         reservationService.returnAll(order.getId(), now);
         if (!isCod(order)) {
-            refunds.refund(order.getId(), order.getOrderCode(), "DELIVERY_FAILED_RETURNED");
+            refunds.refund(order.getId(), order.getOrderCode(), CancellationRefunds.Cause.DELIVERY_FAILED_RETURNED);
         }
         recordTransition(order, OrderStatus.RETURNED_AWAITING_ACTION, actor, actorId, reason, now, client);
         String detail = isCod(order) ? "Đơn đã kết thúc, bạn không bị thu tiền"

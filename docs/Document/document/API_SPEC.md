@@ -1820,7 +1820,7 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 UC-LOG-03 (v1.19 — plan 2026-12-18) · `200`. `RETURNED_AWAITING_ACTION` → `PREPARING`; shop tạo vận đơn mới như bình thường (`shipping-quotes` → `shipments`). Mã gửi hãng thêm hậu tố `-G<lần giao>`; **phí vận đơn mới shop chịu** (cộng vào `shop_shipping_subsidy` của ký quỹ, trừ khi giải ngân, không vượt tiền hàng − hoa hồng). Khách nhận thông báo "Shop sẽ giao lại đơn hàng". Sai trạng thái → `409 GNE-ORD-4092`.
 
 #### `POST /seller/orders/{id}/confirm-return-refund` — Kết thúc đơn hàng hoàn về và hoàn tiền
-UC-LOG-03 (v1.19) · `200`. `RETURNED_AWAITING_ACTION` → `RETURNED_TO_VENDOR`; trả hàng về kho; đơn online → hoàn tiền hệ thống (như 7.4a); COD → đóng ký quỹ chưa thu + bút toán phí ship 2 chiều sàn chịu. Sai trạng thái → `409 GNE-ORD-4092`.
+UC-LOG-03 (v1.19) · `200`. `RETURNED_AWAITING_ACTION` → `RETURNED_TO_VENDOR`; trả hàng về kho; đơn online → hoàn tiền hệ thống (như 7.4a); COD → đóng ký quỹ chưa thu + bút toán phí thật của mọi lượt vận chuyển, sàn chịu (kể cả đơn shop tự miễn ship). Sai trạng thái → `409 GNE-ORD-4092`.
 
 #### `GET /seller/orders/{id}/shipping-quotes` — Báo giá hãng vận chuyển
 **Màn hình:** modal "Yêu cầu lấy hàng (3PL)" (các hãng shop đã bật, phí, thời gian, hãng được chọn)
