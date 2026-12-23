@@ -8,6 +8,13 @@ export interface CategoryDto {
   parent_id: number | null;
 }
 
+/** 5.18 `GET /public/brands/verified`. */
+export interface VerifiedBrandDto {
+  id: number;
+  name: string;
+  logo_url: string | null;
+}
+
 /** Nút cây 5.1 `GET /public/categories` — backend trả cây 3 cấp, web dàn phẳng (plan B2 C08.01). */
 export interface CategoryNodeDto {
   id: number;

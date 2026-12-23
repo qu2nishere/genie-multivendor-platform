@@ -1,5 +1,5 @@
 // Khung Seller Center: GET /seller/me (10.1), GET /seller/search (10.1b), tài khoản nhận tiền (10.11).
-// API thật khi PUBLIC_REAL_API có `vendor` (K11.03); tìm nhanh /seller/search thuộc cụm đơn hàng — cờ `seller-search`.
+// API thật khi PUBLIC_REAL_API có `vendor` (K11.03); tìm nhanh có cờ riêng `seller-search`.
 import { api } from '@/shared/api/http';
 import { mockDelay } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';

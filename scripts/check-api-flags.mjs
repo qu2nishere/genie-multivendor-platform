@@ -18,9 +18,7 @@ const CONFIGS = [
 const LOCAL = 'web/.env';
 
 /** Cờ chưa có backend → chưa được bật. Ghi lý do; làm xong API thì xóa dòng. */
-export const PENDING = {
-  'seller-search': 'chưa có GET /seller/search',
-};
+export const PENDING = {};
 
 /** Mọi tên cờ trong mã nguồn (bỏ file test). */
 export function flagsInSource(text) {

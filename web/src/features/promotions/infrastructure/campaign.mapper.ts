@@ -7,12 +7,13 @@ export const toCampaign = (d: CampaignDto): Campaign => ({
   colour: d.colour,
   pictures: d.pictures,
   intro: d.intro,
-  voucher: {
+  voucher: d.voucher && {
     code: d.voucher.code,
     kind: d.voucher.kind,
     amount: d.voucher.amount_label,
     label: d.voucher.label,
   },
   minDiscount: d.min_discount,
+  startsAt: d.starts_at,
   endsAt: d.ends_at,
 });

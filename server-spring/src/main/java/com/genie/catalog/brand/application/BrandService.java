@@ -3,9 +3,12 @@ package com.genie.catalog.brand.application;
 
 import com.genie.catalog.brand.domain.Brand;
 import com.genie.catalog.brand.domain.BrandRepository;
+import com.genie.catalog.product.application.MediaUrls;
+import com.genie.common.cache.JsonCache;
 import com.genie.common.domain.Slugs;
 import com.genie.common.error.InvalidRequestException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +17,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Tìm theo tiền tố của khóa chuẩn hóa {@code brands.slug} (gõ "log" ra "Logitech", không phân biệt dấu / hoa thường), thương
@@ -25,8 +30,14 @@ public class BrandService {
 
     static final int MAX_NAME = 100;
     static final int MAX_SLUG = 120;
+    static final String VERIFIED_CACHE = "catalog:verified_brands";
+    private static final Duration VERIFIED_TTL = Duration.ofMinutes(10);
 
     public record BrandView(long id, String name) {
+    }
+
+    /** Dòng của {@code GET /public/brands/verified} (API_SPEC 5.18). */
+    public record VerifiedBrand(long id, String name, String logoUrl) {
     }
 
     /** {@code created = false} khi tên đã có (API trả {@code 200} thay vì {@code 201}). */
@@ -35,11 +46,16 @@ public class BrandService {
 
     private final BrandRepository brands;
     private final NamedParameterJdbcTemplate jdbc;
+    private final MediaUrls media;
+    private final JsonCache cache;
     private final Clock clock;
 
-    public BrandService(BrandRepository brands, NamedParameterJdbcTemplate jdbc, Clock clock) {
+    public BrandService(BrandRepository brands, NamedParameterJdbcTemplate jdbc, MediaUrls media, JsonCache cache,
+                        Clock clock) {
         this.brands = brands;
         this.jdbc = jdbc;
+        this.media = media;
+        this.cache = cache;
         this.clock = clock;
     }
 
@@ -80,10 +96,25 @@ public class BrandService {
         return brands.findById(id).map(BrandService::view);
     }
 
+    /** Thương hiệu đã xác minh, theo tên — cache 10 phút, xóa khi có thương hiệu mới được xác minh. */
+    public List<VerifiedBrand> verified() {
+        return cache.getOrLoad(VERIFIED_CACHE, cache.listOf(VerifiedBrand.class), VERIFIED_TTL, () -> jdbc.query(
+                "SELECT id, name, logo_url FROM brands WHERE is_verified ORDER BY lower(name), id",
+                (rs, i) -> new VerifiedBrand(rs.getLong("id"), rs.getString("name"), media.product(rs.getString("logo_url")))));
+    }
+
     /** Thương hiệu shop tự thêm chưa xác minh → xác minh (Staff duyệt sản phẩm dùng nó — UC-CAT-13 bước 6). */
     @Transactional
     public void verifyIfProposed(long id) {
-        brands.findById(id).filter(b -> !Boolean.TRUE.equals(b.getIsVerified())).ifPresent(Brand::verify);
+        brands.findById(id).filter(b -> !Boolean.TRUE.equals(b.getIsVerified())).ifPresent(b -> {
+            b.verify();
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cache.evict(VERIFIED_CACHE);
+                }
+            });
+        });
     }
 
     private static BrandView view(Brand b) {

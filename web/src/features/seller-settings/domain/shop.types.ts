@@ -32,7 +32,7 @@ export type SellerSection =
 
 export interface SearchHit {
   orders: { id: number; code: string; customerName: string; status: string }[];
-  products: { id: number; name: string; imageUrl: string; status: string }[];
+  products: { id: number; name: string; imageUrl: string | null; status: string }[];
 }
 
 /** Tài khoản nhận tiền (Cài đặt ↔ Rút tiền). */

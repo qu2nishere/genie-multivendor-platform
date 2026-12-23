@@ -158,6 +158,9 @@ public enum ErrorCode {
     /** Thao tác chỉ làm được ở trạng thái khác ({@code details.status}). */
     FLASH_SALE_STATE("GNE-PRO-4095", HttpStatus.CONFLICT, "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này."),
 
+    // ===== Trang chiến dịch (API_SPEC 5.18, 15 — UC-ADM-12) =====
+    CAMPAIGN_NOT_FOUND("GNE-CMP-4041", HttpStatus.NOT_FOUND, "Chiến dịch không tồn tại hoặc đã kết thúc."),
+
     // ===== Voucher (API_SPEC 3.14, 5.13, 10.7, 11.14, 15 — UC-PRO-01/02/03; plan 2026-11-26 voucher V02.01) =====
     VOUCHER_NOT_FOUND("GNE-VCH-4041", HttpStatus.NOT_FOUND, "Mã voucher không tồn tại hoặc đã hết hạn."),
     VOUCHER_ALREADY_SAVED("GNE-VCH-4091", HttpStatus.CONFLICT, "Voucher đã được lưu trước đó."),

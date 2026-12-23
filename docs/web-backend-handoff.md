@@ -277,7 +277,7 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `listCategories` | catalog.api.ts | `GET /public/categories`  — **đã nối** (`PUBLIC_REAL_API=catalog`, plan B2) |
 | `getCategoryBySlug` | catalog.api.ts | `GET /public/categories/{slug}`  — **đã nối** (`PUBLIC_REAL_API=catalog`, plan B2) |
 | ~~`listAttributeFilters`~~ | catalog.api.ts | **Đã bỏ** 2026-11-24 — thuộc tính lọc lấy từ `summary.facets.attribute` (API 5.3, D9) |
-| `listVerifiedBrands` | catalog.api.ts | `GET /public/brands/verified` |
+| `listVerifiedBrands` | catalog.api.ts | `GET /public/brands/verified` — **đã nối** (`PUBLIC_REAL_API=brands`) |
 
 ### `chat`
 
@@ -358,8 +358,8 @@ Cờ `orders` trong `PUBLIC_REAL_API` (plan `plan/2026-11-30/c5.md`). Nút trên
 |---|---|---|
 | `listLiveBanners` | banner.api.ts | `GET /public/banners?positions=&category_id=` — **đã nối** (`PUBLIC_REAL_API=banner`) |
 | `trackBanner` | banner.api.ts | `POST /public/banner-events` (gom lô 5 giây + `sendBeacon`) — **đã nối** |
-| `getCampaign` | campaign.api.ts | `GET /public/campaigns/{slug}` |
-| `listCampaignSlugs` | campaign.api.ts | `GET /public/campaigns/slugs` |
+| `getCampaign` | campaign.api.ts | `GET /public/campaigns/{slug}` — **đã nối** (`PUBLIC_REAL_API=campaigns`) |
+| `listCampaignSlugs` | campaign.api.ts | `GET /public/campaigns/slugs` — **đã nối** (`PUBLIC_REAL_API=campaigns`) |
 | `listMyVouchers` | voucher.api.ts | `GET /me/vouchers?state=` — **đã nối** (`PUBLIC_REAL_API=vouchers`, plan 2026-11-26 voucher) |
 | `getVouchersByCodes` | voucher.api.ts | `GET /public/vouchers?codes=` — **đã nối** |
 | `listFeaturedVouchers` | voucher.api.ts | `GET /public/vouchers?featured=true` — **đã nối** (trang chủ, SSR) |
@@ -490,7 +490,7 @@ Cờ `reviews` trong `PUBLIC_REAL_API` (plan C7 `plan/2026-11-28/server-spring/p
 | `startVacation` | settings.api.ts | `PUT /seller/vacation` — **đã nối** (`PUBLIC_REAL_API=vacation`, plan C10); `409 GNE-VND-4092 details.pending_order_codes` (mảng), `422 GNE-VND-4224` |
 | `endVacation` | settings.api.ts | `DELETE /seller/vacation` — **đã nối** (`PUBLIC_REAL_API=vacation`, plan C10) |
 | `getSellerMe` | shop.api.ts | `GET /seller/me`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
-| `searchSeller` | shop.api.ts | `GET /seller/search` — giữ mock (cờ `seller-search`, cụm đơn hàng) |
+| `searchSeller` | shop.api.ts | `GET /seller/search` — **đã nối** (`PUBLIC_REAL_API=seller-search`) |
 | `getPayoutAccount` | shop.api.ts | `GET /seller/payout-account`  — **đã nối** (`PUBLIC_REAL_API=vendor`) |
 
 ### `seller-wallet`

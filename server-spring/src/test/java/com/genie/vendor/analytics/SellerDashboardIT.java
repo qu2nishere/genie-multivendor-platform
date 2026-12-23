@@ -52,6 +52,9 @@ class SellerDashboardIT extends CartTestSupport {
         fx.views(s.productId(), shop, LocalDate.parse("2026-06-01"), "SEARCH", 40, 20);
         fx.views(s.productId(), shop, LocalDate.parse("2026-05-02"), "SEARCH", 15, 5);
 
+        // badge trên menu phải bằng "Việc cần làm"
+        call(shop, "me").andExpect(status().isOk()).andExpect(jsonPath("$.data.badges.orders_to_confirm").value(2))
+                .andExpect(jsonPath("$.data.badges.unread_chats").value(3));
         call(shop, "dashboard").andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.as_of").value("2026-06-08"))
                 .andExpect(jsonPath("$.data.work_queue.orders_to_confirm").value(2))
