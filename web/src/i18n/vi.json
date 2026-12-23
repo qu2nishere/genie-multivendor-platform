@@ -3025,7 +3025,7 @@
       "gen": "Tự tạo",
       "code_hint": "6–12 ký tự, chỉ chữ HOA và số.",
       "kind": "Loại giảm giá",
-      "freeship_note": "Miễn phí vận chuyển cho đơn đủ điều kiện.",
+      "freeship_note": "Genie chịu chi phí. Khách được giảm phí ship tới mức này.",
       "value": "Giá trị",
       "cap": "Giảm tối đa (₫)",
       "min": "Đơn tối thiểu (₫)",
@@ -3058,19 +3058,19 @@
         "title": "Vui lòng nhập tên chương trình",
         "title_long": "Tối đa 100 ký tự",
         "scope_platform": "Voucher sàn chỉ áp dụng toàn sàn hoặc theo danh mục",
-        "share": "Nhập tỷ lệ sàn tài trợ từ 1 đến 100%",
-        "past": "Ngày bắt đầu không được ở quá khứ"
+        "past": "Ngày bắt đầu không được ở quá khứ",
+        "shop_freeship": "Shop không tạo voucher freeship. Hãy chọn loại giảm khác.",
+        "ship_cap": "Nhập mức giảm phí ship tối đa, từ 1.000₫"
       },
       "title_new_platform": "Tạo Voucher Sàn",
       "title": "Tên chương trình voucher",
       "title_placeholder": "VD: Siêu Sale Giữa Tháng",
-      "sponsor": "Nhà tài trợ",
-      "sponsor_platform": "Genie",
-      "sponsor_co": "Đồng tài trợ với Shop",
-      "share": "Tỷ lệ sàn tài trợ (%)",
       "scope_platform": "Toàn sàn",
       "locked_note": "Voucher đang chạy hoặc đã có khách lưu: chỉ được đổi tên, kéo dài ngày kết thúc, tăng số lượng hoặc ngân sách.",
-      "locked_error": "Không sửa được: {fields}. Hãy Nhân bản để tạo voucher mới."
+      "locked_error": "Không sửa được: {fields}. Hãy Nhân bản để tạo voucher mới.",
+      "ship_cap": "Giảm phí ship tối đa (₫)",
+      "shop_ship_hint": "Muốn miễn phí ship cho khách? Đặt mức đơn được miễn ship trong Cài đặt.",
+      "shop_ship_link": "Mở Cài đặt"
     },
     "flash": {
       "banner": "{name} — Đăng ký gian hàng",
@@ -3111,8 +3111,6 @@
       "product_ids": "Sản phẩm",
       "excluded_category_ids": "Ngành loại trừ",
       "excluded_product_ids": "Sản phẩm loại trừ",
-      "funded_by": "Nhà tài trợ",
-      "platform_share_percent": "Tỷ lệ sàn tài trợ",
       "notification_body": "Nội dung thông báo",
       "status": "Trạng thái"
     }
@@ -4277,7 +4275,6 @@
         "cap": "Giảm tối đa",
         "usage": "Sử dụng",
         "period": "Thời gian",
-        "sponsor": "Nhà tài trợ",
         "status": "Trạng thái",
         "action": "Thao tác"
       },

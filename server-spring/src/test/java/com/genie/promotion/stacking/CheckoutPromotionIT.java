@@ -106,6 +106,18 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
         assertThat(good).isPositive();
     }
 
+    /** Mã freeship của shop phát hành trước V38 vẫn nằm trong Kho nhưng không còn giảm được gì (policy 5.2). */
+    @Test
+    void legacyShopFreeshipVoucherIsReportedAsDisabled() throws Exception {
+        Cart c = cart();
+        long legacy = voucher("SHOP", c.vendorA(), "FREESHIP", 25_000, 25_000L, 0, 100, 1, "VENDOR");
+        previewBody(c.user(), body(c, vouchers(null, null, c.shopA(), legacy), false, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.warnings[0].voucher_id").value((int) legacy))
+                .andExpect(jsonPath("$.data.warnings[0].reason").value("DISABLED"))
+                .andExpect(jsonPath("$.data.summary.shop_discount").value(0));
+    }
+
     @Test
     void placingConsumesVouchersWritesAllocationsAndSpendsCoins() throws Exception {
         Cart c = cart();

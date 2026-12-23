@@ -3,7 +3,6 @@ package com.genie.promotion.voucher.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.genie.common.domain.FundingParty;
 import com.genie.common.error.InvalidRequestException.Violation;
 import com.genie.promotion.voucher.application.VoucherInputValidator.Kind;
 import com.genie.promotion.voucher.application.VoucherInputValidator.Result;
@@ -62,7 +61,6 @@ class VoucherInputValidatorTest {
         assertThat(r.violations()).isEmpty();
         assertThat(r.draft().terms().code()).isEqualTo("SUMMER26");
         assertThat(r.draft().terms().title()).isEqualTo("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫");
-        assertThat(r.draft().sponsor()).isEqualTo(FundingParty.VENDOR);
     }
 
     @Test
@@ -109,14 +107,16 @@ class VoucherInputValidatorTest {
     }
 
     @Test
-    void freeshipIgnoresValueAndCapIsOptional() {
+    void freeshipIsPlatformOnlyAndNeedsACap() {
         VoucherInput ship = with(with(percent(), "discount_type", "FREESHIP"), "max_discount", BigDecimal.valueOf(30_000));
-        Result r = VoucherInputValidator.validate(with(ship, "min_order_value", BigDecimal.valueOf(99_000)), Kind.SHOP, NOW, true);
+        ship = with(ship, "title", "Freeship toàn sàn");
+        Result r = VoucherInputValidator.validate(with(ship, "min_order_value", BigDecimal.valueOf(99_000)), Kind.PLATFORM, NOW, true);
         assertThat(r.violations()).isEmpty();
         assertThat(r.draft().terms().discountType()).isEqualTo(DiscountType.FREESHIP);
         assertThat(r.draft().terms().discountValue()).isNull();
-        assertThat(r.draft().terms().title()).isEqualTo("Freeship tối đa 30.000₫ đơn từ 99.000₫");
-        assertThat(VoucherInputValidator.validate(with(ship, "max_discount", null), Kind.SHOP, NOW, true).violations()).isEmpty();
+        assertThat(fields(VoucherInputValidator.validate(with(ship, "max_discount", null), Kind.PLATFORM, NOW, true)))
+                .containsExactly("max_discount");
+        assertThat(fields(VoucherInputValidator.validate(ship, Kind.SHOP, NOW, true))).containsExactly("discount_type");
     }
 
     @Test
@@ -174,15 +174,11 @@ class VoucherInputValidatorTest {
         VoucherInput p = with(percent(), "title", "Siêu Sale Giữa Tháng");
         Result ok = VoucherInputValidator.validate(p, Kind.PLATFORM, NOW, true);
         assertThat(ok.violations()).isEmpty();
-        assertThat(ok.draft().sponsor()).isEqualTo(FundingParty.PLATFORM);
         assertThat(ok.draft().terms().title()).isEqualTo("Siêu Sale Giữa Tháng");
         assertThat(fields(VoucherInputValidator.validate(with(p, "title", "Sale"), Kind.PLATFORM, NOW, true)))
                 .containsExactly("title");
         assertThat(fields(VoucherInputValidator.validate(with(p, "funded_by", "CO_SPONSOR"), Kind.PLATFORM, NOW, true)))
-                .containsExactly("platform_share_percent");
-        Result co = VoucherInputValidator.validate(with(with(p, "funded_by", "CO_SPONSOR"), "platform_share_percent",
-                BigDecimal.valueOf(50)), Kind.PLATFORM, NOW, true);
-        assertThat(co.draft().platformSharePercent()).isEqualByComparingTo("50");
+                .containsExactly("funded_by");
         assertThat(fields(VoucherInputValidator.validate(with(p, "funded_by", "VENDOR"), Kind.PLATFORM, NOW, true)))
                 .containsExactly("funded_by");
     }

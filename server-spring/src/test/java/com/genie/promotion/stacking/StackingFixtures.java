@@ -35,10 +35,6 @@ final class StackingFixtures {
         return candidate(id, Tier.SHOP, vendor, DiscountType.PERCENTAGE, pct, cap, minOrder, FundingParty.VENDOR);
     }
 
-    static Candidate shopFreeship(long id, long vendor, Long cap, long minOrder) {
-        return candidate(id, Tier.SHOP, vendor, DiscountType.FREESHIP, 0, cap, minOrder, FundingParty.VENDOR);
-    }
-
     static Candidate platformFixed(long id, long value, long minOrder) {
         return candidate(id, Tier.PLATFORM, null, DiscountType.FIXED_AMOUNT, value, null, minOrder, FundingParty.PLATFORM);
     }

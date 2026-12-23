@@ -49,8 +49,6 @@ const FIELD_MAP = {
   category_ids: 'categoryIds',
   product_ids: 'productIds',
   excluded_category_ids: 'excludedCategoryIds',
-  funded_by: 'fundedBy',
-  platform_share_percent: 'platformSharePercent',
 } as const;
 export type VoucherField = (typeof FIELD_MAP)[keyof typeof FIELD_MAP];
 

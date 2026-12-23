@@ -53,8 +53,6 @@ public final class StackingEngine {
         Map<Long, Long> shopAlloc = new HashMap<>();
         Map<Long, Long> platformAlloc = new HashMap<>();
         Map<Long, Long> coinAlloc = new HashMap<>();
-        Map<Long, Long> shopTotals = new LinkedHashMap<>();      // vendor → giảm voucher shop (cả FREESHIP shop)
-        Map<Long, Long> shopFreeship = new HashMap<>();          // vendor → phần FREESHIP shop (đã trừ vào phí)
         Map<Long, Applied> shopApplied = new HashMap<>();
         Map<Long, Long> freeshipAlloc = new HashMap<>();
         boolean capped = false;
@@ -80,20 +78,9 @@ public final class StackingEngine {
                 dropped.add(new Dropped(c.id(), c.code(), chk.reason(), chk.missing()));
                 continue;
             }
-            long amount;
-            if (c.isFreeship()) {
-                amount = Math.min(VoucherEligibility.shippingDiscount(c, shop.shippingFee()), chk.base());
-                if (amount <= 0) {
-                    dropped.add(new Dropped(c.id(), c.code(), IneligibleReason.NO_SHIPPING_FEE, 0));
-                    continue;
-                }
-                shopFreeship.put(shop.vendorUserId(), amount);
-            } else {
-                amount = VoucherEligibility.merchandiseDiscount(c, chk.base());
-            }
+            long amount = VoucherEligibility.merchandiseDiscount(c, chk.base());
             long[] shares = DiscountAllocator.allocate(amount, weights(chk.matching(), null));
             long given = put(chk.matching(), shares, shopAlloc);
-            shopTotals.merge(shop.vendorUserId(), given, Long::sum);
             shopApplied.put(shop.vendorUserId(), new Applied(c, given));
         }
 
@@ -151,8 +138,7 @@ public final class StackingEngine {
                 } else {
                     List<ShopIn> eligibleShops = in.shops().stream().filter(s -> chk.matching().stream()
                             .anyMatch(l -> l.vendorUserId() == s.vendorUserId())).toList();
-                    long[] fees = eligibleShops.stream().mapToLong(s -> Math.max(0, s.shippingFee()
-                            - shopFreeship.getOrDefault(s.vendorUserId(), 0L))).toArray();
+                    long[] fees = eligibleShops.stream().mapToLong(s -> Math.max(0, s.shippingFee())).toArray();
                     long totalFee = 0;
                     for (long f : fees) {
                         totalFee += f;

@@ -3,7 +3,6 @@ package com.genie.promotion.stacking;
 import static com.genie.promotion.stacking.StackingFixtures.A;
 import static com.genie.promotion.stacking.StackingFixtures.B;
 import static com.genie.promotion.stacking.StackingFixtures.blocked;
-import static com.genie.promotion.stacking.StackingFixtures.candidate;
 import static com.genie.promotion.stacking.StackingFixtures.freeship;
 import static com.genie.promotion.stacking.StackingFixtures.line;
 import static com.genie.promotion.stacking.StackingFixtures.platformFixed;
@@ -11,11 +10,9 @@ import static com.genie.promotion.stacking.StackingFixtures.platformPercent;
 import static com.genie.promotion.stacking.StackingFixtures.scoped;
 import static com.genie.promotion.stacking.StackingFixtures.shop;
 import static com.genie.promotion.stacking.StackingFixtures.shopFixed;
-import static com.genie.promotion.stacking.StackingFixtures.shopFreeship;
 import static com.genie.promotion.stacking.StackingFixtures.shopPercent;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.genie.common.domain.FundingParty;
 import com.genie.promotion.stacking.application.IneligibleReason;
 import com.genie.promotion.stacking.application.StackingEngine;
 import com.genie.promotion.stacking.application.StackingModel.Candidate;
@@ -26,8 +23,6 @@ import com.genie.promotion.stacking.application.StackingModel.LineShare;
 import com.genie.promotion.stacking.application.StackingModel.Result;
 import com.genie.promotion.stacking.application.StackingModel.ShopIn;
 import com.genie.promotion.stacking.application.StackingModel.ShopShare;
-import com.genie.promotion.stacking.application.Tier;
-import com.genie.promotion.voucher.domain.DiscountType;
 import com.genie.promotion.voucher.domain.VoucherScope;
 import java.util.ArrayList;
 import java.util.List;
@@ -191,25 +186,6 @@ class StackingEngineTest {
     }
 
     @Test
-    void shopFreeshipIsShopFundedAndPlatformFreeshipCoversTheRest() {
-        List<Line> lines = List.of(line(1, A, 101, 200_000L), line(2, B, 201, 300_000L));
-        List<ShopIn> shops = List.of(shop(A, 15_000), shop(B, 30_000));
-        List<Candidate> c = List.of(shopFreeship(1, A, null, 0), freeship(7, null, 0));
-        Result r = StackingEngine.evaluate(input(lines, shops, c, 0, false), new Choice(Map.of(A, 1L), null, 7L));
-        assertThat(shopOf(r, A).shop()).isEqualTo(15_000);        // shop A tự chịu phí ship
-        assertThat(shopOf(r, A).freeship()).isZero();
-        assertThat(shopOf(r, B).freeship()).isEqualTo(30_000);
-    }
-
-    @Test
-    void shopFreeshipNeverExceedsMerchandise() {
-        List<Line> lines = List.of(line(1, A, 101, 10_000L));
-        Result r = StackingEngine.evaluate(input(lines, List.of(shop(A, 30_000)), List.of(shopFreeship(1, A, null, 0)),
-                0, false), shopOnly(A, 1));
-        assertThat(shopOf(r, A).shop()).isEqualTo(10_000);
-    }
-
-    @Test
     void coinsCappedAtHalfOfMerchandiseAfterVouchers() {
         List<Line> lines = List.of(line(1, A, 101, 1_000L));
         Result r = StackingEngine.evaluate(input(lines, SA, List.of(), 900, true), Choice.NONE);
@@ -308,15 +284,6 @@ class StackingEngineTest {
         Choice best = StackingEngine.best(input(lines, shops, c, 0, false));
         assertThat(best.platformVoucherId()).isEqualTo(6L);   // 10% = 50k → trần 40k > 20k; 100k chưa đủ tối thiểu
         assertThat(best.freeshipVoucherId()).isEqualTo(9L);   // toàn bộ 45k > 30k
-    }
-
-    @Test
-    void bestPrefersFewerPlatformFundedOnTie() {
-        Candidate platform = platformFixed(5, 20_000, 0);
-        Candidate co = candidate(6, Tier.PLATFORM, null, DiscountType.FIXED_AMOUNT, 20_000, null, 0,
-                FundingParty.CO_SPONSOR);
-        Choice best = StackingEngine.best(input(A2, SA, List.of(platform, co), 0, false));
-        assertThat(best.platformVoucherId()).isEqualTo(6L);
     }
 
     @Test

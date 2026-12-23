@@ -90,7 +90,7 @@ Tên riêng giữ tiếng Anh, trùng với tên trong code. Tiếng Việt tron
 | Điểm (1 Điểm = 1đ) | Sàn 100% | Không |
 | Ship phát sinh khi trả hàng | Bên có lỗi (mục 11.4) | Có, nếu shop có lỗi |
 
-Không có voucher Co-sponsor. Sàn luôn chịu trọn voucher của sàn. **[Chưa làm]**
+Không có voucher Co-sponsor. Sàn luôn chịu trọn voucher của sàn.
 
 ## 4. Voucher (mã giảm giá)
 
@@ -149,7 +149,7 @@ Có hai cách, không cần mã, shop chịu tiền.
 
 Đủ cả hai điều kiện vẫn chỉ miễn một lần. Miễn ship áp dụng cho mọi hãng khách chọn; shop không muốn chịu hãng đắt thì tắt hãng đó. Shop chịu tối đa bằng số tiền còn lại sau Commission, nên Net Amount không âm. Phần ship còn thiếu do sàn chịu.
 
-**Shop không được tạo voucher freeship. [Chưa làm]** Lý do: trùng chức năng với hai cách trên, chiếm suất voucher duy nhất của shop, và bị tính như giảm tiền hàng nên làm lệch Commission.
+**Shop không được tạo voucher freeship.** Lý do: trùng chức năng với hai cách trên, chiếm suất voucher duy nhất của shop, và bị tính như giảm tiền hàng nên làm lệch Commission.
 
 ### 5.3. Freeship Voucher (mã freeship của sàn)
 
@@ -157,7 +157,7 @@ Có hai cách, không cần mã, shop chịu tiền.
 |---|---|
 | Phạm vi shop | Toàn sàn (mặc định), chỉ một số shop, hoặc trừ một số shop. **[Chưa làm hai loại sau]** |
 | Phạm vi danh mục | Tùy chọn, có loại trừ danh mục và sản phẩm. Không có kiểu "chỉ một số sản phẩm" |
-| Max Discount | **Bắt buộc [Chưa làm]**, hiện cho phép bỏ trống |
+| Max Discount | **Bắt buộc**, từ 1.000đ |
 | Min Order Value, số lượt, lượt mỗi khách, ngân sách, thời gian | Như Platform Voucher |
 
 Thứ tự kiểm tra:
@@ -520,9 +520,9 @@ a) Yêu cầu có kịp hạn không? b) Chuyện gì xảy ra, vào lúc nào? 
 |---|---|---|
 | 1 | Khóa VNPay dưới 5.000đ | 6 |
 | 2 | Trần 85% cho cả Shop Voucher; tiền hàng còn lại ít nhất 1.000đ | 4.5 |
-| 3 | Bỏ voucher Co-sponsor (hiện lưu tỷ lệ chia nhưng sàn vẫn chịu hết) | 3 |
-| 4 | Cấm voucher freeship của shop (hiện vẫn tạo được, có mã mẫu `TECHSHIP25`) | 5.2 |
-| 5 | Bắt buộc Max Discount cho Freeship Voucher | 5.3 |
+| 3 | ✅ Đã bỏ voucher Co-sponsor | 3 |
+| 4 | ✅ Đã cấm voucher freeship của shop; mã cũ bị tắt | 5.2 |
+| 5 | ✅ Đã bắt buộc Max Discount cho Freeship Voucher | 5.3 |
 | 6 | Không cộng hàng của shop đã tự miễn ship vào Min Order Value freeship | 5.3 |
 | 7 | Hủy trước khi giao: xóa khoản Shipping Payable. Hiện sổ vẫn ghi như đã giao, sàn bị ghi lỗ phí ship | 10.3 |
 | 8 | Thu ship của bên có lỗi khi trả hàng: ghi sổ hai chiều, trừ Escrow → Vendor Wallet → Vendor Receivable. Ghi sổ phần ship vượt mức shop chịu | 5.2, 11.4 |

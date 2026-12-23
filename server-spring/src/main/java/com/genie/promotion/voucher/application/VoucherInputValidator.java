@@ -70,6 +70,9 @@ public final class VoucherInputValidator {
         DiscountType type = parse(DiscountType.class, in.discountType());
         if (type == null) {
             v.add(err("discount_type", "INVALID", in.discountType(), "Loại giảm giá không hợp lệ."));
+        } else if (type == DiscountType.FREESHIP && kind == Kind.SHOP) {
+            v.add(err("discount_type", "NOT_ALLOWED", in.discountType(), "Shop không tạo voucher freeship. Hãy đặt ngưỡng "
+                    + "miễn phí vận chuyển ở Cài đặt, hoặc chọn \"Shop trả phí vận chuyển\" cho từng sản phẩm."));
         }
         BigDecimal value = in.discountValue();
         BigDecimal max = in.maxDiscount();
@@ -97,8 +100,8 @@ public final class VoucherInputValidator {
             maxPerUse = value;
         } else if (type == DiscountType.FREESHIP) {
             value = null;
-            if (max != null && (max.compareTo(MIN_MONEY) < 0 || !whole(max))) {
-                v.add(err("max_discount", "OUT_OF_RANGE", max, "Trần hỗ trợ phí ship từ 1.000₫ (bỏ trống = hỗ trợ toàn bộ)."));
+            if (max == null || max.compareTo(MIN_MONEY) < 0 || !whole(max)) {
+                v.add(err("max_discount", "REQUIRED", max, "Voucher freeship phải có mức giảm tối đa từ 1.000₫."));
             }
             maxPerUse = max;
         }
@@ -160,18 +163,10 @@ public final class VoucherInputValidator {
             v.add(err("excluded_category_ids", "OVERLAP", in.excludedCategoryIds(), "Ngành vừa áp dụng vừa loại trừ."));
         }
 
-        FundingParty sponsor = FundingParty.VENDOR;
-        BigDecimal share = null;
-        if (kind == Kind.PLATFORM) {
-            sponsor = parse(FundingParty.class, in.fundedBy() == null ? "PLATFORM" : in.fundedBy());
-            if (sponsor == null || sponsor == FundingParty.VENDOR) {
-                v.add(err("funded_by", "INVALID", in.fundedBy(), "Nhà tài trợ: PLATFORM hoặc CO_SPONSOR."));
-            } else if (sponsor == FundingParty.CO_SPONSOR) {
-                share = in.platformSharePercent();
-                if (share == null || share.compareTo(BigDecimal.ONE) < 0 || share.compareTo(BigDecimal.valueOf(99)) > 0) {
-                    v.add(err("platform_share_percent", "OUT_OF_RANGE", share, "Phần sàn chịu từ 1 đến 99%."));
-                }
-            }
+        // Voucher sàn do sàn chịu 100% (policy mục 3) — CO_SPONSOR chỉ còn để đọc dữ liệu cũ
+        if (kind == Kind.PLATFORM && in.fundedBy() != null
+                && parse(FundingParty.class, in.fundedBy()) != FundingParty.PLATFORM) {
+            v.add(err("funded_by", "INVALID", in.fundedBy(), "Voucher sàn do Genie chịu toàn bộ chi phí."));
         }
 
         if (!v.isEmpty()) {
@@ -183,7 +178,7 @@ public final class VoucherInputValidator {
         String body = in.notificationBody() == null || in.notificationBody().isBlank() ? null : in.notificationBody().strip();
         VoucherTerms terms = new VoucherTerms(code, title, type, value, max, minOrder, limit, perUser, budget, from, to,
                 scope, kind == Kind.PLATFORM ? body : null);
-        return new Result(new VoucherDraft(terms, cats, prods, exCats, exProds, sponsor, share), v);
+        return new Result(new VoucherDraft(terms, cats, prods, exCats, exProds), v);
     }
 
     public static void throwIfAny(List<Violation> violations) {

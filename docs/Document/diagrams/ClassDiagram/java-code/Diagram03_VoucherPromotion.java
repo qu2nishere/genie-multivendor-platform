@@ -36,7 +36,7 @@ public enum VoucherType { SHOP, PLATFORM, FREESHIP }   // ← Voucher.type, Orde
 
 public enum DiscountType { PERCENTAGE, FIXED_AMOUNT, FREESHIP }   // ← Voucher.discountType
 
-public enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }   // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+public enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }   // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa)
 
 // ============================== ENTITIES (7) ==============================
 
@@ -120,7 +120,7 @@ public class Voucher {
     private FundingParty sponsorType;         // Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop)
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal platformSharePercent;  // NULLABLE — Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu
+    private BigDecimal platformSharePercent;  // KHÔNG DÙNG NỮA (policy mục 3: sàn chịu 100%) — chỉ còn ở dữ liệu cũ, cột giữ theo NFR-12
 
     // ===== Phạm vi áp dụng (scope = CATEGORY / PRODUCT) và danh sách loại trừ =====
     @OneToMany

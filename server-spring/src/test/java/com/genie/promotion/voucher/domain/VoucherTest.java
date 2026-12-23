@@ -135,36 +135,32 @@ class VoucherTest {
         assertThat(s.getPriority()).isEqualTo(1);
         assertThat(s.getVendorId()).isEqualTo(9);
 
-        Voucher p = Voucher.createPlatform(terms("GENIE50", NOW, NOW.plusDays(1)), FundingParty.PLATFORM, null);
+        Voucher p = Voucher.createPlatform(terms("GENIE50", NOW, NOW.plusDays(1)));
         assertThat(p.getType()).isEqualTo(VoucherType.PLATFORM);
         assertThat(p.getPriority()).isEqualTo(2);
         assertThat(p.getVendorId()).isNull();
 
         VoucherTerms ship = new VoucherTerms("SHIP30", "Freeship", DiscountType.FREESHIP, null, BigDecimal.valueOf(30_000),
                 BigDecimal.valueOf(99_000), 100, 1, null, NOW, NOW.plusDays(1), VoucherScope.ALL, null);
-        Voucher f = Voucher.createPlatform(ship, FundingParty.CO_SPONSOR, BigDecimal.valueOf(60));
+        Voucher f = Voucher.createPlatform(ship);
         assertThat(f.getType()).isEqualTo(VoucherType.FREESHIP);
         assertThat(f.getPriority()).isEqualTo(3);
         assertThat(f.getDiscountValue()).isEqualByComparingTo("30000");               // FREESHIP lưu trần vào discount_value
-        assertThat(f.getPlatformSharePercent()).isEqualByComparingTo("60");
+        assertThat(f.getSponsorType()).isEqualTo(FundingParty.PLATFORM);
+        assertThat(f.getPlatformSharePercent()).isNull();
+        assertThatThrownBy(() -> Voucher.createShop(9, ship)).isInstanceOf(IllegalArgumentException.class);
 
         VoucherTerms shipAll = new VoucherTerms("SHIPALL", "Freeship", DiscountType.FREESHIP, null, null,
                 BigDecimal.ZERO, 100, 1, null, NOW, NOW.plusDays(1), VoucherScope.ALL, null);
-        assertThat(Voucher.createShop(9, shipAll).getDiscountValue()).isEqualByComparingTo("0");
+        assertThatThrownBy(() -> Voucher.createPlatform(shipAll)).isInstanceOf(IllegalArgumentException.class);   // thiếu trần
     }
 
     @Test
     void validateConfigSponsorCombinations() {
-        VoucherTerms t = terms("GENIE50", NOW, NOW.plusDays(1));
-        assertThat(Voucher.createPlatform(t, FundingParty.CO_SPONSOR, BigDecimal.ONE).getSponsorType())
-                .isEqualTo(FundingParty.CO_SPONSOR);
-        assertThatThrownBy(() -> Voucher.createPlatform(t, FundingParty.CO_SPONSOR, null))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Voucher.createPlatform(t, FundingParty.CO_SPONSOR, BigDecimal.valueOf(100)))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Voucher.createPlatform(t, FundingParty.VENDOR, null))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThat(Voucher.createPlatform(t, FundingParty.PLATFORM, BigDecimal.TEN).getPlatformSharePercent()).isNull();
+        Voucher p = Voucher.createPlatform(terms("GENIE50", NOW, NOW.plusDays(1)));
+        assertThat(p.getSponsorType()).isEqualTo(FundingParty.PLATFORM);
+        p.setSponsorType(FundingParty.CO_SPONSOR);
+        assertThatThrownBy(p::validateConfig).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Voucher.createShop(9, terms("SHOP15", NOW, NOW)))   // kết thúc = bắt đầu
                 .isInstanceOf(IllegalArgumentException.class);
         Voucher s = shop(NOW, NOW.plusDays(1));

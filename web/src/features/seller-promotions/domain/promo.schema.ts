@@ -1,7 +1,7 @@
 // Form "Tạo / Chỉnh sửa voucher" (zod) — mã 6–12 chữ HOA + số, giá trị > 0 (% ≤ 100), số lượng > 0,
 // ngày kết thúc sau ngày bắt đầu, phạm vi danh mục / sản phẩm phải chọn ít nhất 1.
 // Cùng form dùng cho voucher sàn ở Admin (plan G12.33, API 11.14) với chế độ `platform`: thêm tên
-// chương trình (bắt buộc), nhà tài trợ (PLATFORM / CO_SPONSOR + tỷ lệ sàn tài trợ), phạm vi chỉ
+// chương trình (bắt buộc), loại FREESHIP (trần bắt buộc; shop không có loại này — policy 5.2), phạm vi chỉ
 // Toàn sàn / Danh mục, ngày bắt đầu không ở quá khứ khi tạo mới.
 import { z } from 'zod';
 import { CODE_RE } from './promo.rules';
@@ -27,15 +27,13 @@ const fields = z.object({
   categoryIds: z.array(z.number()),
   productIds: z.array(z.number()),
   excludedCategoryIds: z.array(z.number()),
-  // Chỉ voucher sàn dùng (form shop điền sẵn '', PLATFORM, null và bỏ qua khi gửi)
+  // Chỉ voucher sàn dùng (form shop điền sẵn '' và bỏ qua khi gửi)
   title: z.string().trim().max(100, 'seller-promotions.form.err.title_long'),
-  fundedBy: z.enum(['PLATFORM', 'CO_SPONSOR']),
-  platformSharePercent: n,
 });
 
 type Core = z.infer<typeof fields>;
 
-function shopChecks(v: Core, ctx: z.RefinementCtx): void {
+function baseChecks(v: Core, ctx: z.RefinementCtx): void {
   const add = (path: keyof Core, message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
   if (v.discountType !== 'FREESHIP' && !((v.discountValue ?? 0) > 0))
@@ -51,7 +49,15 @@ function shopChecks(v: Core, ctx: z.RefinementCtx): void {
     add('productIds', 'seller-promotions.form.err.product');
 }
 
-export const voucherSchema = fields.superRefine(shopChecks);
+export const voucherSchema = fields.superRefine((v, ctx) => {
+  baseChecks(v, ctx);
+  if (v.discountType === 'FREESHIP')
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['discountType'],
+      message: 'seller-promotions.form.err.shop_freeship',
+    });
+});
 export type VoucherValues = z.infer<typeof voucherSchema>;
 
 export type VoucherFormMode = 'shop' | 'platform';
@@ -63,16 +69,13 @@ export type VoucherFormMode = 'shop' | 'platform';
 export function voucherSchemaFor(mode: VoucherFormMode, opts: { isNew: boolean; today: string }) {
   if (mode === 'shop') return voucherSchema;
   return fields.superRefine((v, ctx) => {
-    shopChecks(v, ctx);
+    baseChecks(v, ctx);
     const add = (path: keyof Core, message: string) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
     if (!v.title) add('title', 'seller-promotions.form.err.title');
     if (v.scope === 'PRODUCT') add('scope', 'seller-promotions.form.err.scope_platform');
-    if (v.fundedBy === 'CO_SPONSOR') {
-      const s = v.platformSharePercent;
-      if (s === null || s < 1 || s > 100)
-        add('platformSharePercent', 'seller-promotions.form.err.share');
-    }
+    if (v.discountType === 'FREESHIP' && (v.maxDiscount ?? 0) < 1000)
+      add('maxDiscount', 'seller-promotions.form.err.ship_cap');
     if (opts.isNew && v.validFrom && v.validFrom < opts.today)
       add('validFrom', 'seller-promotions.form.err.past');
   });

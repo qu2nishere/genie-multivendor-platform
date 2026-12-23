@@ -12,6 +12,7 @@ import com.genie.promotion.voucher.application.VoucherReadModel;
 import com.genie.promotion.voucher.application.VoucherScopes;
 import com.genie.promotion.voucher.domain.Voucher;
 import com.genie.promotion.voucher.domain.VoucherRepository;
+import com.genie.promotion.voucher.domain.DiscountType;
 import com.genie.promotion.voucher.domain.VoucherStatus;
 import com.genie.promotion.voucher.domain.VoucherStatusSql;
 import java.sql.Timestamp;
@@ -124,8 +125,8 @@ public class CandidateLoader {
     /** Lý do không dùng được biết trước khi nhìn giỏ (thứ tự ưu tiên như khách thấy). */
     static IneligibleReason blockedReason(Voucher v, OffsetDateTime now, int usedByUser, boolean saved,
                                           boolean coinReward, boolean shopVisible) {
-        if (!shopVisible) {
-            return IneligibleReason.DISABLED;
+        if (!shopVisible || (v.getType() == VoucherType.SHOP && v.getDiscountType() == DiscountType.FREESHIP)) {
+            return IneligibleReason.DISABLED;   // shop không còn voucher freeship (policy 5.2) — mã cũ chỉ để đọc
         }
         VoucherStatus st = v.status(now);
         switch (st) {

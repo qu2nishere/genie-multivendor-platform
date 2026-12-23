@@ -99,7 +99,7 @@ class VoucherWalletIT extends VoucherTestSupport {
             assertThat(post_("/api/v1/me/vouchers", me0, "{\"voucher_id\":" + id + "}").status()).isEqualTo(201);
         }
         long shop = post_("/api/v1/seller/vouchers", auth(data.shop().create().userId(), UserRole.VENDOR),
-                "{\"code\":\"" + code() + "\",\"discount_type\":\"FREESHIP\",\"max_discount\":30000,\"min_order_value\":0,"
+                "{\"code\":\"" + code() + "\",\"discount_type\":\"FIXED_AMOUNT\",\"discount_value\":30000,\"min_order_value\":30000,"
                         + "\"usage_limit\":10,\"usage_per_user\":1,\"valid_from\":\"" + now() + "\",\"valid_to\":\""
                         + now().plusDays(3) + "\"}").data().get("id").asLong();
         post_("/api/v1/me/vouchers", me0, "{\"voucher_id\":" + shop + "}");

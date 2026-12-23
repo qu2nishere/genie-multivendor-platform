@@ -106,7 +106,7 @@ public class VoucherManagementService {
         return write(() -> {
             OffsetDateTime now = now();
             VoucherDraft d = validated(in, Kind.PLATFORM, now, true, null);
-            Voucher v = save(Voucher.createPlatform(d.terms(), d.sponsor(), d.platformSharePercent()), null);
+            Voucher v = save(Voucher.createPlatform(d.terms()), null);
             scopes.replace(v.getId(), VoucherScopes.Sets.of(d));
             Map<String, Object> details = target(v);
             details.put("type", v.getType().name());
@@ -123,7 +123,7 @@ public class VoucherManagementService {
             OffsetDateTime now = now();
             Voucher v = platformVoucher(id);
             VoucherDraft d = validated(in, Kind.PLATFORM, now, false, null);
-            Voucher draft = Voucher.createPlatform(d.terms(), d.sponsor(), d.platformSharePercent());
+            Voucher draft = Voucher.createPlatform(d.terms());
             if (isCoinReward(v) && !v.getCode().equals(draft.getCode())) {
                 throw locked(List.of("code"));   // cấu hình genie.coin.rewards trỏ theo mã (D12)
             }
