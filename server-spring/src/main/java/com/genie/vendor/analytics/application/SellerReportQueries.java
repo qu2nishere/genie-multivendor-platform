@@ -176,12 +176,21 @@ public class SellerReportQueries {
 
     // ---------- Tổng quan Seller Center (10.2) ----------
 
+    private static final String TO_CONFIRM = """
+            SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND ((o.status = 'PENDING_PAYMENT' AND o.payment_method = 'COD')
+                       OR (o.status = 'PAID' AND o.delivered_at IS NULL))""";
+
+    /** Đơn chờ shop xác nhận — cùng con số với "Việc cần làm" (badge mục Đơn hàng). */
+    public long ordersToConfirm(long v) {
+        return jdbc.queryForObject(TO_CONFIRM, new MapSqlParameterSource("v", v), Long.class);
+    }
+
     public WorkQueue workQueue(long v) {
         MapSqlParameterSource p = new MapSqlParameterSource("v", v);
         return jdbc.queryForObject("""
                 SELECT
-                  (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND ((o.status = 'PENDING_PAYMENT' AND o.payment_method = 'COD')
-                       OR (o.status = 'PAID' AND o.delivered_at IS NULL))) AS to_confirm,
+                  (""" + TO_CONFIRM + """
+                  ) AS to_confirm,
                   (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND o.status IN ('CONFIRMED', 'PREPARING')) AS to_prepare,
                   (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND o.status = 'DELIVERY_FAILED') AS delivery_failed,
                   (SELECT count(*) FROM refund_requests r JOIN orders o ON o.id = r.order_id
