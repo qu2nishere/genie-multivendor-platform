@@ -140,6 +140,9 @@ export async function freezeEscrow(
     patch(disputeId, (d) => {
       if (d.escrow.status === 'RELEASED' || d.escrow.status === 'REFUNDED')
         mockFail('GNE-PAY-4093');
+      // cùng luật server (policy 9.3): lệnh hoàn đang chạy thì không phong tỏa
+      if (d.escrow.refund_in_progress === true || d.refund?.status === 'PENDING')
+        mockFail('GNE-PAY-4095');
       return { ...d, escrow: { ...d.escrow, status: 'FROZEN' } };
     });
     return;

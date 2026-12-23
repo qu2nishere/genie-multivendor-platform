@@ -122,6 +122,7 @@
     "GNE-PAY-4092": "This transaction was already processed.",
     "GNE-PAY-4093": "The escrow was already released or refunded.",
     "GNE-PAY-4094": "This session is no longer awaiting payment — please check your order.",
+    "GNE-PAY-4095": "A refund for this order is in progress, so the escrow cannot be frozen.",
     "GNE-PAY-4221": "The amount is below the minimum for this payment method. Please choose another method.",
     "GNE-VCH-4041": "This voucher code doesn't exist or has expired.",
     "GNE-VCH-4091": "You've already saved this voucher.",
@@ -3734,6 +3735,7 @@
     },
     "freeze": {
       "action": "Freeze escrow",
+      "blocked": "A refund is in progress, so the escrow cannot be frozen. It is already locked by the dispute.",
       "remove": "Unfreeze",
       "removed": "Escrow unfrozen.",
       "title": "Freeze escrow for order {order}",
@@ -4837,7 +4839,8 @@
         "BANNER_ACTIVATED": "Banner activated",
         "BANNER_DEACTIVATED": "Banner deactivated",
         "BANNER_DELETED": "Banner deleted",
-        "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer"
+        "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer",
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow"
       },
       "fields": {
         "title": "Title",

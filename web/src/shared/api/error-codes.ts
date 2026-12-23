@@ -64,6 +64,7 @@ export const ERROR_CODES = [
   'GNE-PAY-4092',
   'GNE-PAY-4093',
   'GNE-PAY-4094',
+  'GNE-PAY-4095',
   'GNE-PAY-4221',
   'GNE-PRO-4091',
   'GNE-PRO-4092',

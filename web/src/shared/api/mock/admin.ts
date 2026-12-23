@@ -96,7 +96,12 @@ export interface MockAdminDispute {
   shop_evidence: MockMedia[];
   /** Tài khoản nhận hoàn của khách (đã che) — dùng khi đơn VietQR / COD hoàn bằng chuyển khoản. */
   refund_account: string | null;
-  escrow: { id: number; status: 'HELD' | 'DISPUTED' | 'FROZEN' | 'RELEASED' | 'REFUNDED' };
+  escrow: {
+    id: number;
+    status: 'HELD' | 'DISPUTED' | 'FROZEN' | 'RELEASED' | 'REFUNDED';
+    /** Đơn có lệnh hoàn đang chạy (policy 9.3). */
+    refund_in_progress?: boolean;
+  };
   refund: MockAdminRefund | null;
   verdict: string | null;
   /** Phán quyết gần nhất (API 11.4 — backend trả; mock điền khi phân xử). */

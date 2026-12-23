@@ -25,7 +25,13 @@ import {
 } from '@/shared/ui';
 import { refundBankSchema, useBanks, type RefundBankValues } from '@/features/refunds';
 import { useDisputeCommand, useDisputes, type DisputeCommand } from '../application/useDisputes';
-import { COUNTED, disputeActions, OUTCOMES, refundActions } from '../domain/dispute.rules';
+import {
+  COUNTED,
+  disputeActions,
+  freezeBlocked,
+  OUTCOMES,
+  refundActions,
+} from '../domain/dispute.rules';
 import {
   freezeSchema,
   resolveSchema,
@@ -354,9 +360,21 @@ function DisputeCard({
           {t('admin-disputes.opened', { at: formatDateTime(d.openedAt, { locale }) })}
         </span>
         {acts.includes('freeze') && (
-          <Button variant="ghost" size="sm" iconLeft="lock" onClick={onFreeze}>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft="lock"
+            onClick={onFreeze}
+            disabled={freezeBlocked(d)}
+            title={freezeBlocked(d) ? t('admin-disputes.freeze.blocked') : undefined}
+          >
             {t('admin-disputes.freeze.action')}
           </Button>
+        )}
+        {acts.includes('freeze') && freezeBlocked(d) && (
+          <span className="basis-full text-xs text-muted text-right">
+            {t('admin-disputes.freeze.blocked')}
+          </span>
         )}
         {acts.includes('unfreeze') && (
           <Button

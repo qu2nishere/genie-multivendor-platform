@@ -39,6 +39,13 @@ export function disputeActions(
   }
 }
 
+/**
+ * Không phong tỏa được khi đơn có lệnh hoàn đang chạy (policy 9.3 — server trả 409 GNE-PAY-4095): ký quỹ đã khóa vì
+ * tranh chấp nên phong tỏa không bảo vệ thêm gì, chỉ làm tiền ra mà không ghi được sổ.
+ */
+export const freezeBlocked = (d: Pick<Dispute, 'escrow'>): boolean =>
+  d.escrow.status !== 'FROZEN' && d.escrow.refundInProgress === true;
+
 /** Hoàn qua cổng (VNPay) hay chuyển khoản tay (VietQR / COD). */
 export const isManualRefund = (r: GatewayRefund): boolean => r.manualTransfer !== null;
 
