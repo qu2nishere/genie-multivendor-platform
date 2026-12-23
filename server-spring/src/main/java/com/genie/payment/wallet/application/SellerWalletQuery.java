@@ -101,8 +101,7 @@ public class SellerWalletQuery {
         CommissionExample example = jdbc.query("""
                 SELECT gross_amount, commission_fee, net_amount, shop_shipping_subsidy + return_shipping_charge AS shipping
                 FROM escrow_ledgers
-                WHERE vendor_id = :v AND gross_amount > 0
-                  AND NOT (status = 'REFUNDED' AND gateway_funded_amount + cod_funded_amount = 0)
+                WHERE vendor_id = :v AND gross_amount > 0 AND status <> 'REFUNDED'
                 ORDER BY created_at DESC, id DESC LIMIT 1""", p, rs -> {
             if (!rs.next()) {
                 return new CommissionExample(0, defaultRatePercent(), 0, 0, 0);
@@ -234,7 +233,8 @@ public class SellerWalletQuery {
                 SELECT e.id * 3 AS id, e.created_at, o.order_code AS reference_code, 'SALE' AS type,
                        CASE WHEN e.status = 'PENDING_FUNDING' THEN 'Bán hàng COD — chờ đối soát'
                             ELSE 'Bán hàng — vào escrow' END AS description,
-                       e.gross_amount, e.commission_fee AS commission_amount, e.net_amount,
+                       e.gross_amount, e.commission_fee AS commission_amount,
+                       CASE WHEN e.status = 'REFUNDED' THEN 0 ELSE e.net_amount END AS net_amount,
                        CASE e.status WHEN 'RELEASED' THEN 'AVAILABLE' WHEN 'REFUNDED' THEN 'REFUNDED' ELSE 'HELD' END AS state
                 FROM escrow_ledgers e JOIN orders o ON o.id = e.order_id
                 WHERE e.vendor_id = :v

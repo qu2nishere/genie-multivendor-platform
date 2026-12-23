@@ -104,9 +104,12 @@ function CheckoutScreen() {
   );
   const { price, paymentMethods } = pricing;
   // Tổng tiền tụt dưới mức của phương thức đang chọn → bỏ chọn, không tự chuyển sang COD
+  // Chỉ xét khi đã có tiền hàng + phí ship theo địa chỉ; trước đó tổng tạm là 0đ sẽ bỏ chọn nhầm.
+  const totalSettled =
+    pricing.ready && live.length > 0 && (!!address || addresses.data?.length === 0);
   useEffect(() => {
-    if (pricing.ready) setMethod((m) => keepMethod(m, paymentMethods));
-  }, [pricing.ready, paymentMethods]);
+    if (totalSettled) setMethod((m) => keepMethod(m, paymentMethods));
+  }, [totalSettled, paymentMethods]);
   const saving = useMemo(
     () =>
       pricing.best

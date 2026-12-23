@@ -40,8 +40,8 @@ import {
 import type { PlatformVoucher, PlatformVoucherInput } from '../domain/marketing.types';
 
 const th =
-  'px-3.5 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
-const td = 'px-3.5 py-3 whitespace-nowrap align-middle';
+  'px-2.5 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
+const td = 'px-2.5 py-3 whitespace-nowrap align-middle';
 const STATUS: Record<PlatformVoucher['status'], BadgeVariant> = {
   ACTIVE: 'success',
   SCHEDULED: 'primary',
@@ -284,7 +284,7 @@ export default function PlatformVouchersPage() {
                     <td className={td}>
                       <div className="flex items-center gap-2">
                         <div
-                          className="w-20 h-1.5 rounded-[3px] bg-gray-200 overflow-hidden"
+                          className="w-14 h-1.5 rounded-[3px] bg-gray-200 overflow-hidden"
                           role="progressbar"
                           aria-valuenow={pct}
                           aria-valuemin={0}

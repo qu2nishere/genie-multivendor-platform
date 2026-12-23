@@ -2193,7 +2193,7 @@ UC-VND-20, UC-ADM-04 · **Màn hình:** Ví & Escrow (Số dư khả dụng, Đa
   "outstanding_debt": 0
 }
 ```
-`commission_example.shipping` = phí ship shop chịu (miễn ship, giao lại, trả hàng do lỗi shop); `net = gross − commission − shipping`. `commission_example` lấy từ đơn bán gần nhất (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
+`commission_example.shipping` = phí ship shop chịu (miễn ship, giao lại, trả hàng do lỗi shop); `net = gross − commission − shipping`. `commission_example` lấy từ đơn bán gần nhất chưa bị hoàn hết (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
 Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `outstanding_debt` = Σ `vendor_debts.remaining` còn mở: phí ship trả hàng chưa thu đủ, trừ dần vào các lần giải ngân sau. `Cache-Control: no-store`.
 
 #### `GET /seller/wallet/transactions?month=2026-06&type=SALE&q=TR-2026&page&size`

@@ -152,6 +152,26 @@ class SellerWalletIT extends WalletTestSupport {
         statement(other, "?month=" + month() + "&q=" + releasedCode).andExpect(jsonPath("$.data.length()").value(0));
     }
 
+    /** Đơn hoàn hết: shop không nhận đồng nào — không cộng vào tiền vào, không làm ví dụ cách tính. */
+    @Test
+    void refundedOrderAddsNoIncomeAndIsNotTheExample() throws Exception {
+        Scene s = scene();
+        for (long order : new long[] {s.held(), s.cod(), s.released()}) {
+            jdbc.update("UPDATE escrow_ledgers SET status = 'REFUNDED', gateway_funded_amount = gross_amount, "
+                    + "return_shipping_charge = 60000 WHERE order_id = ?", order);
+        }
+
+        String body = statement(s.vendor(), "?month=" + month() + "&type=SALE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.summary.total_in").value(0))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        List<Integer> nets = com.jayway.jsonpath.JsonPath.read(body, "$.data[*].net_amount");
+        assertThat(nets).containsOnly(0);
+        mvc.perform(get("/api/v1/seller/wallet").header(HttpHeaders.AUTHORIZATION, vendorToken(s.vendor())))
+                .andExpect(jsonPath("$.data.commission_example.gross").value(0))
+                .andExpect(jsonPath("$.data.commission_example.shipping").value(0));
+    }
+
     @Test
     void monthFilterUsesVietnamTimeBoundary() throws Exception {
         Scene s = scene();

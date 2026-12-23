@@ -3679,6 +3679,7 @@
     "state": {
       "OPEN": "IN DISPUTE",
       "AWAITING_RETURN": "Awaiting return",
+      "REFUND_PENDING": "Refund pending",
       "REFUNDED": "Refunded",
       "DENIED": "Denied"
     },

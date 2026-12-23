@@ -3679,6 +3679,7 @@
     "state": {
       "OPEN": "ĐANG TRANH CHẤP",
       "AWAITING_RETURN": "Chờ hàng hoàn về",
+      "REFUND_PENDING": "Chờ hoàn tiền",
       "REFUNDED": "Đã hoàn tiền",
       "DENIED": "Đã từ chối"
     },

@@ -83,7 +83,7 @@ function Evidence({ items, empty }: { items: Media[]; empty: string }) {
             className="inline-flex gap-1 items-center text-xs text-muted no-underline hover:underline"
           >
             <Icon name="file-text" size={14} />
-            {m.url.split('/').pop()}
+            {m.url.split('?')[0]?.split('/').pop()}
           </a>
         ),
       )}
@@ -299,11 +299,16 @@ function StatusChips({ d }: { d: Dispute }) {
           {t('admin-disputes.state.AWAITING_RETURN')}
         </Badge>
       )}
-      {d.status === 'REFUNDED' && (
-        <Badge variant="success" icon="circle-check">
-          {t('admin-disputes.state.REFUNDED')}
-        </Badge>
-      )}
+      {d.status === 'REFUNDED' &&
+        (d.refund && d.refund.status !== 'SUCCESS' ? (
+          <Badge variant="warning" icon="clock">
+            {t('admin-disputes.state.REFUND_PENDING')}
+          </Badge>
+        ) : (
+          <Badge variant="success" icon="circle-check">
+            {t('admin-disputes.state.REFUNDED')}
+          </Badge>
+        ))}
       {d.status === 'DENIED' && (
         <Badge variant="danger" icon="ban">
           {t('admin-disputes.state.DENIED')}

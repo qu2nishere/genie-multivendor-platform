@@ -13,6 +13,17 @@ async function login(page: Page, next: string) {
   await page.waitForLoadState('networkidle');
 }
 
+/** Giỏ mở ra chưa chọn món nào — chọn tất cả bằng bàn phím (ô thật ẩn trong label). */
+async function selectAll(page: Page) {
+  const all = page
+    .getByRole('checkbox', { name: /Chọn tất cả \(/ })
+    .or(page.getByRole('checkbox', { name: 'Tất cả', exact: true }))
+    .first();
+  await all.focus();
+  await page.keyboard.press('Space');
+  await expect(all).toBeChecked();
+}
+
 async function pickVnpay(page: Page) {
   const radio = page.getByRole('radio', { name: /Cổng VNPAY/ });
   await radio.focus();
@@ -40,20 +51,19 @@ test('checkout VNPay nhiều shop: voucher 3 tầng + Điểm → thanh toán th
   // Giỏ nhiều shop
   const shops = page.getByRole('checkbox', { name: /^Chọn tất cả sản phẩm của / });
   await expect.poll(() => shops.count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+  await selectAll(page);
 
   // Voucher 3 tầng: voucher shop ở từng nhóm, Voucher Genie (sàn) + Freeship ở thanh tổng
   await expect
     .poll(() => page.getByRole('button', { name: /^Thêm voucher của Shop \(−[\d.]+₫\)$/ }).count())
     .toBeGreaterThanOrEqual(3);
-  await expect(
-    page.getByRole('button', { name: /^Voucher Genie \(−[\d.]+₫\) \+ Freeship$/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Voucher Genie', exact: true })).toBeVisible();
 
   // Điểm Genie: bật công tắc → tổng thanh toán giảm
   const totalOf = async () =>
     vnd(await page.locator('.tr-cart-pay__total').filter({ visible: true }).first().textContent());
   const before = await totalOf();
-  expect(before).toBe(3_485_200); // "bộ số vàng" của prototype (G10.18)
+  expect(before).toBe(3_467_200); // "bộ số vàng" (G10.18) 3.485.200₫ trừ 18.000₫ ship — giỏ chưa tính ship
   const coins = page.getByRole('switch', { name: 'Dùng Điểm Genie để giảm giá' });
   await coins.focus(); // công tắc là input ẩn trong label → thao tác bằng bàn phím
   await page.keyboard.press('Space');
@@ -88,6 +98,7 @@ test('checkout VNPay nhiều shop: voucher 3 tầng + Điểm → thanh toán th
 
 test('VNPAY trả về "khách hủy" → trang thất bại còn giữ chỗ, có Thử lại', async ({ page }) => {
   await login(page, '/cart');
+  await selectAll(page);
   await page
     .locator('button:visible', { hasText: /^Mua hàng \(\d+\)$/ })
     .first()

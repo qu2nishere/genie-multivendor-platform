@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_code_policy.md](./plan_sua_code_policy.md) |
-| **Cập nhật gần nhất** | 2026-12-22: P09 xong: 2 mã freeship có phạm vi shop, 2 món giá nhỏ, SeedDataIT thêm ca kiểm dữ liệu demo và nạp hai lần không trùng |
-| **Trạng thái** | 64 / 69 task |
+| **Cập nhật gần nhất** | 2026-12-22: Chạy tay 16 ca trên trình duyệt với backend thật, ghi ở `docs/kiem-thu/kich-ban-policy-2-2.md`; sổ khớp (Nợ = Có, Escrow về 0, ví = Vendor Payable, script phí ship 0 dòng). P10.03 chưa tick: còn VNPay sandbox thật (TC-POL-17) |
+| **Trạng thái** | 67 / 69 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -21,8 +21,8 @@
 | P07 Trả hàng và nợ shop | DB, API, UI, test | 10 | 10 | | | ✅ Xong |
 | P08 Giao diện, nội dung | UI | 5 | 5 | | | ✅ Xong |
 | P09 Seed | Seed | 5 | 5 | | | ✅ Xong |
-| P10 Nghiệm thu | Test | 5 | 0 | | | Chưa bắt đầu |
-| **Tổng** | | **69** | **64** | | | |
+| P10 Nghiệm thu | Test | 5 | 3 | | | Đang làm |
+| **Tổng** | | **69** | **67** | | | |
 
 ## Quyết định
 
@@ -136,10 +136,10 @@
 
 ## P10. Nghiệm thu
 
-- [ ] P10.01 `PolicyScenariosIT` D1 đến K8
-- [ ] P10.02 Playwright
+- [x] P10.01 `PolicyScenariosIT` D1 đến K8
+- [x] P10.02 Playwright
 - [ ] P10.03 Chạy tay với VNPay sandbox
-- [ ] P10.04 Đối chiếu sổ
+- [x] P10.04 Đối chiếu sổ
 - [ ] P10.05 Cập nhật policy, tài liệu, checklist
 
 ## Kết quả bài mẫu
@@ -188,3 +188,5 @@
 | 2026-12-22 | P07: ai có lỗi người đó chịu ship (V40), nợ shop trừ dần, lỗi hãng chờ sàn xác nhận, hoàn chỉ gồm Điểm, VNPay từ chối thì chuyển khoản tay (V41); K1b, K2b có voucher, K4a, K4b, K4d kiểm bằng số ở P10 | feature/return-shipping-at-fault |
 | 2026-12-22 | P08 xong: tách dòng tiền ở trang thanh toán, đơn khách, đơn shop, ví; sửa báo cáo lãi lỗ admin (đảo khi hoàn tiền, không trừ hoàn hai lần); viết lại 7 trang chính sách. Tương phản và trình đọc màn hình kiểm trên trình duyệt ở P10 | feature/policy-copy-alignment |
 | 2026-12-22 | P09 xong: 2 mã freeship có phạm vi shop, 2 món giá nhỏ, SeedDataIT thêm ca kiểm dữ liệu demo và nạp hai lần không trùng | feature/policy-demo-seed |
+| 2026-12-22 | PolicyScenariosIT 16/16 (`17c6d15a`); Playwright thật policy-real 3 ca × 2 khổ xanh (`3167a5bc`); mở trình duyệt thấy và sửa: trang thanh toán tự bỏ chọn VNPay khi chưa tải xong (`3df27b57`), câu bộ mã tốt nhất hiện khi chưa có mã (`424885ff`), cột trạng thái voucher sàn bị che (`8620a92c`), ví cộng nhầm đơn đã hoàn; e2e mock cập nhật theo giỏ mới | feature/policy-acceptance |
+| 2026-12-22 | Chạy tay 16 ca trên trình duyệt với backend thật, ghi ở `docs/kiem-thu/kich-ban-policy-2-2.md`; sổ khớp (Nợ = Có, Escrow về 0, ví = Vendor Payable, script phí ship 0 dòng). P10.03 chưa tick: còn VNPay sandbox thật (TC-POL-17) | feature/policy-acceptance |
