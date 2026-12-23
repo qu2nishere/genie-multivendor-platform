@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: Xong L00 (chốt S1–S9, policy 2.3, ENTITY, API_SPEC, Usecase) |
-| **Trạng thái** | 5 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-23: Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web |
+| **Trạng thái** | 13 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -13,7 +13,7 @@
 | Giai đoạn | Lớp | Task | Xong | Phụ trách | PR | Trạng thái |
 |---|---|---:|---:|---|---|---|
 | L00 Bổ sung luật | Tài liệu | 5 | 5 | Claude | `docs/ledger-policy-additions` | Xong |
-| L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 0 | | | Chưa làm |
+| L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 8 | Claude | `bugfix/refund-while-frozen` | Xong |
 | L02 Tự khớp lại | API, UI, test | 7 | 0 | | | Chưa làm |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 0 | | | Chưa làm |
 | L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 0 | | | Chưa làm |
@@ -22,7 +22,7 @@
 | L07 Tất toán, giao diện | UI, test | 5 | 0 | | | Chưa làm |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 0 | | | Chưa làm |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 0 | | | Chưa làm |
-| **Tổng** | | **70** | **5** | | | |
+| **Tổng** | | **70** | **13** | | | |
 
 ## Quyết định
 
@@ -56,14 +56,14 @@
 
 ### L01. Hoàn tiền không hỏng khi phong tỏa
 
-- [ ] L01.01 Migration `V42__escrow_vendor_entitled.sql`
-- [ ] L01.02 Tìm Escrow được Release
-- [ ] L01.03 Ghi quyền nhận tiền
-- [ ] L01.04 Chặn phong tỏa (S1)
-- [ ] L01.05 Lưới an toàn
-- [ ] L01.06 Phí giao lại bị bỏ qua
-- [ ] L01.07 Giao diện
-- [ ] L01.08 Test
+- [x] L01.01 Migration `V42__escrow_vendor_entitled.sql`
+- [x] L01.02 Tìm Escrow được Release
+- [x] L01.03 Ghi quyền nhận tiền
+- [x] L01.04 Chặn phong tỏa (S1)
+- [x] L01.05 Lưới an toàn
+- [x] L01.06 Phí giao lại bị bỏ qua
+- [x] L01.07 Giao diện
+- [x] L01.08 Test
 
 ### L02. Tự khớp lại
 
@@ -150,6 +150,7 @@
 
 | Ngày | Task | Nội dung |
 |---|---|---|
+| 2026-12-23 | L01.08 | Ca cứu dữ liệu cũ chạy nguyên văn câu UPDATE của V42 trên dữ liệu dựng lại; đếm dữ liệu kẹt trên AWS vẫn chờ (mục Kiểm tra ban đầu). |
 
 ## Nhật ký
 
@@ -157,3 +158,4 @@
 |---|---|---|
 | 2026-12-22 | Lập plan và progress | |
 | 2026-12-23 | L00: chốt S1–S9 theo đề xuất; policy 2.3 (9.3, 9.4, 10.6, K9–K11); ENTITY V42–V45; API_SPEC 11.19–11.22; Usecase | nhánh `docs/ledger-policy-additions` |
+| 2026-12-23 | Xong L01: V42 vendor_entitled_at, chặn phong tỏa khi đang hoàn (GNE-PAY-4095), ghi sổ hoàn khi FROZEN, phí giao lại mọi trạng thái mở, nút phong tỏa khóa trên web; RefundWhileFrozenIT 7 ca | nhánh `bugfix/refund-while-frozen` |

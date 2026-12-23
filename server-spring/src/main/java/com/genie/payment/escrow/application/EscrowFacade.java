@@ -1,8 +1,14 @@
 // Cửa ký quỹ duy nhất cho mọi chuỗi (UC-PAY-05, 07; ENTITY 6.3; plan C3 D11, D12, D15, E04.02) — C4 / C5 / C8 chỉ gọi facade
 package com.genie.payment.escrow.application;
 
+import com.genie.common.audit.AuditAction;
+import com.genie.common.audit.AuditActor;
+import com.genie.common.audit.AuditLogger;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.security.ClientInfo;
+import com.genie.notification.admin.application.AdminInboxFacade;
+import com.genie.notification.admin.application.StaffAlertKind;
 import com.genie.order.checkout.application.OrderMoney;
 import com.genie.payment.escrow.domain.EscrowLedger;
 import com.genie.payment.escrow.domain.EscrowLedgerRepository;
@@ -16,8 +22,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,19 +57,26 @@ public class EscrowFacade {
         }
     }
 
+    /** Lý do giải ngân mà shop được quyền nhận tiền dù đơn không bao giờ {@code COMPLETED} (V42; policy 9.3, 10.6). */
+    static final Set<String> ENTITLING_TRIGGERS = Set.of("CARRIER_FAULT", "RETURN_CLOSED", "CARRIER_LOST");
+
     private final EscrowLedgerRepository escrows;
     private final LedgerPoster ledger;
     private final EscrowReleaser releaser;
     private final ShippingCostLedger shippingCosts;
+    private final AuditLogger audit;
+    private final AdminInboxFacade staff;
     private final BigDecimal vnpayFeePercent;
 
     public EscrowFacade(EscrowLedgerRepository escrows, LedgerPoster ledger, EscrowReleaser releaser,
-                        ShippingCostLedger shippingCosts,
+                        ShippingCostLedger shippingCosts, AuditLogger audit, AdminInboxFacade staff,
                         @Value("${genie.payment.vnpay.fee-percent:0}") BigDecimal vnpayFeePercent) {
         this.escrows = escrows;
         this.ledger = ledger;
         this.releaser = releaser;
         this.shippingCosts = shippingCosts;
+        this.audit = audit;
+        this.staff = staff;
         this.vnpayFeePercent = vnpayFeePercent;
     }
 
@@ -159,13 +175,21 @@ public class EscrowFacade {
         });
     }
 
-    /** Phí vận đơn giao lại do shop chịu (plan 2026-12-18) — trừ vào tiền shop nhận khi giải ngân. */
+    /**
+     * Phí vận đơn giao lại do shop chịu (plan 2026-12-18) — trừ vào tiền shop nhận khi giải ngân. Ghi ở mọi trạng thái còn
+     * mở, kể cả {@code DISPUTED / FROZEN} (plan sửa sổ cái L01.06); ký quỹ đã đóng → báo nhân viên thu tay.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void chargeShopShipping(long orderId, long fee) {
         escrows.lockByOrderId(orderId).ifPresent(e -> {
-            if (e.getStatus() == EscrowStatus.PENDING_FUNDING || e.getStatus() == EscrowStatus.HELD) {
+            if (!e.isClosed()) {
                 e.addShopShippingCharge(BigDecimal.valueOf(fee));
                 escrows.save(e);
+            } else if (fee > 0) {
+                String code = escrows.orderCodeOf(orderId).orElse("#" + orderId);
+                staff.raise(StaffAlertKind.SYSTEM_ALERT, "Phí giao lại chưa thu được " + code,
+                        "Ký quỹ đơn " + code + " đã " + e.getStatus() + " nên không trừ được " + fee
+                                + "đ phí giao lại shop phải chịu. Kiểm tra và thu tay nếu cần.", "/admin/ledger");
             }
         });
     }
@@ -196,10 +220,18 @@ public class EscrowFacade {
         return releaseNow(orderId, now, "BUYER_CONFIRMED");
     }
 
-    /** Như {@link #releaseNow(long, OffsetDateTime)} với lý do ghi nhật ký riêng (C8: {@code CARRIER_FAULT}, {@code PARTIAL_REFUND_DUE}). */
+    /**
+     * Như {@link #releaseNow(long, OffsetDateTime)} với lý do ghi nhật ký riêng (C8: {@code CARRIER_FAULT}, {@code PARTIAL_REFUND_DUE}).
+     * Lý do thuộc {@link #ENTITLING_TRIGGERS} (đơn không bao giờ {@code COMPLETED}): ghi quyền nhận tiền của shop
+     * ({@code vendor_entitled_at}) <b>trước</b> khi thử — ký quỹ đang {@code FROZEN} thì job giải ngân làm sau khi gỡ (V42).
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean releaseNow(long orderId, OffsetDateTime now, String trigger) {
         EscrowLedger e = escrows.lockByOrderId(orderId).orElse(null);
+        if (e != null && ENTITLING_TRIGGERS.contains(trigger)) {
+            e.entitleVendor(now);
+            escrows.save(e);
+        }
         if (e == null || e.getStatus() != EscrowStatus.HELD || !e.isFullyFunded()) {
             return false;
         }
@@ -217,9 +249,30 @@ public class EscrowFacade {
                                  long commissionFee) {
     }
 
+    /** Đơn của một ký quỹ (để người gọi khóa đơn trước — thứ tự khóa đơn → ký quỹ). */
+    @Transactional(readOnly = true)
+    public Optional<Long> orderIdOf(long escrowId) {
+        return escrows.findById(escrowId).map(EscrowLedger::getOrderId);
+    }
+
+    /** Đơn có lệnh hoàn đang chạy — giao diện khóa nút phong tỏa (policy 9.3). */
+    @Transactional(readOnly = true)
+    public boolean refundInFlight(long orderId) {
+        return escrows.hasRefundInFlight(orderId);
+    }
+
     @Transactional(readOnly = true)
     public Optional<EscrowSnapshot> snapshot(long orderId) {
         return escrows.findByOrderId(orderId).map(EscrowFacade::snapshotOf);
+    }
+
+    /**
+     * Ảnh chụp sau khi <b>khóa</b> dòng ký quỹ tới hết transaction của người gọi (mở lệnh hoàn — plan sửa sổ cái L01.04):
+     * phong tỏa và mở lệnh hoàn cùng khóa một dòng nên không lọt qua nhau.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<EscrowSnapshot> lockSnapshot(long orderId) {
+        return escrows.lockByOrderId(orderId).map(EscrowFacade::snapshotOf);
     }
 
     /**
@@ -302,13 +355,18 @@ public class EscrowFacade {
      * {@code netAmount} mới). Bút toán {@code REFUND}: Nợ {@code ESCROW_LIABILITY} (tiền hàng) + Nợ {@code MARKETING_EXPENSE}
      * (ship hoàn) / Có {@code MARKETING_EXPENSE} (đảo voucher sàn + Điểm) + Có kênh tiền ra (tiền khách nhận). Hủy trước khi
      * giao: Nợ {@code SHIPPING_PAYABLE} cả phí ship thay cho phần ship hoàn, đảo luôn Freeship Voucher. Trả trạng thái
-     * ký quỹ sau khi ghi. Ký quỹ đã đóng / phong tỏa → {@code IllegalStateException} (người gọi chặn trước).
+     * ký quỹ sau khi ghi. Ký quỹ đã đóng → {@code IllegalStateException}.
+     *
+     * <p><b>Tiền đã ra thì sổ phải ghi được</b> (policy 9.3; plan sửa sổ cái L01.05): ký quỹ đang {@code FROZEN} vẫn ghi —
+     * hoàn hết thì đóng {@code REFUNDED}; một phần thì giảm số tiền, giữ {@code FROZEN} và nhớ {@code HELD} để gỡ phong tỏa
+     * là giải ngân được; ghi nhật ký {@code ESCROW_REFUNDED_WHILE_FROZEN} + báo nhân viên.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public String refund(RefundPosting p) {
         EscrowLedger e = escrows.lockByOrderId(p.orderId())
                 .orElseThrow(() -> new IllegalStateException("Đơn " + p.orderId() + " chưa có ký quỹ"));
-        if (e.getStatus() != EscrowStatus.DISPUTED && e.getStatus() != EscrowStatus.HELD) {
+        boolean frozen = e.getStatus() == EscrowStatus.FROZEN;
+        if (e.getStatus() != EscrowStatus.DISPUTED && e.getStatus() != EscrowStatus.HELD && !frozen) {
             throw new IllegalStateException("Ký quỹ đơn " + p.orderId() + " đang " + e.getStatus() + " — không hoàn được");
         }
         BigDecimal gross = BigDecimal.valueOf(p.refundGross());
@@ -322,11 +380,14 @@ public class EscrowFacade {
         } else if (gross.signum() > 0) {
             e.applyPartialRefund(gross, BigDecimal.valueOf(Math.min(p.refundCommission(),
                     e.getCommissionFee().longValueExact())));
-            e.releaseDisputeHold();
+            closeDispute(e);
         } else {
-            e.releaseDisputeHold();   // chỉ hoàn phí ship (không xảy ra với D3) — vẫn đóng tranh chấp
+            closeDispute(e);   // chỉ hoàn phí ship (không xảy ra với D3) — vẫn đóng tranh chấp
         }
         escrows.save(e);
+        if (frozen) {
+            reportFrozenRefund(e, p);
+        }
         boolean neverShipped = p.kind() == RefundKind.CANCELLED_BEFORE_SHIP;
         long shippingFee = e.getPlatformShippingFee().longValueExact();
         if (neverShipped && (cmp != 0 || p.shippingCash() > shippingFee)) {
@@ -347,6 +408,32 @@ public class EscrowFacade {
             shippingCosts.settle(e, orderCode, p.kind() == RefundKind.DELIVERY_FAILED);
         }
         return e.getStatus().name();
+    }
+
+    /** Đóng tranh chấp sau lần hoàn: đang phong tỏa thì chỉ đổi trạng thái sẽ về khi gỡ. */
+    private static void closeDispute(EscrowLedger e) {
+        if (e.getStatus() == EscrowStatus.FROZEN) {
+            e.closeDisputeWhileFrozen();
+        } else {
+            e.releaseDisputeHold();
+        }
+    }
+
+    private void reportFrozenRefund(EscrowLedger e, RefundPosting p) {
+        String code = escrows.orderCodeOf(p.orderId()).orElse(p.reference());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("order_code", code);
+        details.put("refund_code", p.reference());
+        details.put("cash", p.cash());
+        details.put("refund_gross", p.refundGross());
+        details.put("escrow_status", e.getStatus().name());
+        details.put("status_after_unfreeze", e.getStatusBeforeFreeze() == null ? null : e.getStatusBeforeFreeze().name());
+        audit.record(AuditAction.ESCROW_REFUNDED_WHILE_FROZEN, AuditActor.SYSTEM, String.valueOf(e.getId()), details,
+                ClientInfo.system(), true);
+        staff.raise(StaffAlertKind.SYSTEM_ALERT, "Đã ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
+                "Tiền hoàn " + p.reference() + " (" + p.cash() + "đ) của đơn " + code + " đã ra trong lúc ký quỹ bị phong tỏa. "
+                        + "Hệ thống đã ghi sổ; " + (e.getStatus() == EscrowStatus.REFUNDED ? "ký quỹ đã đóng."
+                        : "phần còn lại vẫn phong tỏa, gỡ phong tỏa thì shop được giải ngân."), "/admin/disputes");
     }
 
     /** Tiền ship shop phải chịu cho một lần trả hàng do lỗi của shop (policy 11.4). */
@@ -392,15 +479,23 @@ public class EscrowFacade {
                 .credit(FinancialEventType.REFUND, channel.account(), cash).build());
     }
 
-    /** Admin phong tỏa (D13): đã {@code RELEASED / REFUNDED} → {@code false}. Trả ảnh chụp sau khi khóa. */
+    /**
+     * Admin phong tỏa (D13): đã {@code RELEASED / REFUNDED} → {@code 409 GNE-PAY-4093}. Đơn có lệnh hoàn đang chạy →
+     * {@code 409 GNE-PAY-4095} (policy 9.3 — S1): lúc đó ký quỹ đã {@code DISPUTED}, phong tỏa không bảo vệ thêm gì mà chỉ
+     * làm tiền ra không ghi được. Khóa dòng ký quỹ trước khi kiểm, cùng khóa với lúc mở lệnh hoàn ({@link #lockSnapshot}).
+     * Trả ảnh chụp sau khi khóa.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<EscrowSnapshot> freeze(long escrowId) {
         EscrowLedger e = escrows.lockById(escrowId).orElse(null);
         if (e == null) {
             return Optional.empty();
         }
-        if (e.getStatus() == EscrowStatus.RELEASED || e.getStatus() == EscrowStatus.REFUNDED) {
+        if (e.isClosed()) {
             throw new BusinessException(ErrorCode.ESCROW_CLOSED);
+        }
+        if (e.getStatus() != EscrowStatus.FROZEN && escrows.hasRefundInFlight(e.getOrderId())) {
+            throw new BusinessException(ErrorCode.ESCROW_REFUND_IN_PROGRESS);
         }
         e.freeze();
         escrows.save(e);

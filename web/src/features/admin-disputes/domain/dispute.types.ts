@@ -42,7 +42,8 @@ export interface Dispute {
   openedAt: string;
   customerEvidence: Media[];
   shopEvidence: Media[];
-  escrow: { id: number; status: EscrowStatus };
+  /** refundInProgress: đơn có lệnh hoàn đang chạy → không phong tỏa được (policy 9.3, GNE-PAY-4095). */
+  escrow: { id: number; status: EscrowStatus; refundInProgress?: boolean };
   refund: GatewayRefund | null;
   /** Phán quyết gần nhất (null khi chưa lên sàn / đã mở lại) — quyết định nút "Mở lại" (plan C8 D14). */
   outcome?: DisputeOutcome | null;

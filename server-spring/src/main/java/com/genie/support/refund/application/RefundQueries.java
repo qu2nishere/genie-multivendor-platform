@@ -231,7 +231,8 @@ public class RefundQueries {
                 r.paymentMethod()), new RefundViews.Party(r.customerId(), r.customerName()),
                 new RefundViews.Party(r.shopId() == null ? 0 : r.shopId(), r.shopName()), r.reason(), r.refundAmount(),
                 adminStatus(r.status()), r.status(), r.disputedAt() == null ? r.requestedAt() : r.disputedAt(),
-                customer, shop, toAccount, escrow.map(e -> new RefundViews.EscrowRef(e.id(), e.status())).orElse(null),
+                customer, shop, toAccount, escrow.map(e -> new RefundViews.EscrowRef(e.id(), e.status(),
+                        escrows.refundInFlight(r.orderId()))).orElse(null),
                 refund, r.resolutionNote(), r.disputeOutcome(), r.systemGenerated(), r.resolvedAt(), suggested,
                 r.atFaultParty(), shippingCharge(r));
     }

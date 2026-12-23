@@ -31,7 +31,11 @@ export const toDispute = (d: DisputeDto): Dispute => ({
   openedAt: d.opened_at,
   customerEvidence: d.customer_evidence,
   shopEvidence: d.shop_evidence,
-  escrow: d.escrow,
+  escrow: {
+    id: d.escrow.id,
+    status: d.escrow.status,
+    refundInProgress: d.escrow.refund_in_progress === true,
+  },
   refund: d.refund ? toRefund(d.refund) : null,
   outcome: d.outcome ?? null,
   atFault: d.at_fault_party ?? null,

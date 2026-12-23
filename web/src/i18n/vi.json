@@ -122,6 +122,7 @@
     "GNE-PAY-4092": "Giao dịch đã được xử lý trước đó.",
     "GNE-PAY-4093": "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được.",
     "GNE-PAY-4094": "Phiên này không còn chờ thanh toán — vui lòng xem lại đơn hàng.",
+    "GNE-PAY-4095": "Đơn đang có lệnh hoàn tiền chạy, chưa phong tỏa được ký quỹ.",
     "GNE-PAY-4221": "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này. Vui lòng chọn phương thức khác.",
     "GNE-VCH-4041": "Mã voucher không tồn tại hoặc đã hết hạn.",
     "GNE-VCH-4091": "Bạn đã lưu voucher này.",
@@ -3734,6 +3735,7 @@
     },
     "freeze": {
       "action": "Phong tỏa ký quỹ",
+      "blocked": "Đang có lệnh hoàn tiền chạy nên chưa phong tỏa được. Ký quỹ đã bị khóa vì tranh chấp.",
       "remove": "Gỡ phong tỏa",
       "removed": "Đã gỡ phong tỏa ký quỹ.",
       "title": "Phong tỏa ký quỹ đơn {order}",
@@ -4837,7 +4839,8 @@
         "BANNER_ACTIVATED": "Bật banner",
         "BANNER_DEACTIVATED": "Tắt banner",
         "BANNER_DELETED": "Xóa banner",
-        "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản"
+        "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản",
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa"
       },
       "fields": {
         "title": "Tiêu đề",
