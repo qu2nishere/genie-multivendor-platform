@@ -435,7 +435,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng thay thế / Ngoại lệ:**
   - *4a. Ảnh vượt 1 MB hoặc không phải JPG / PNG:* từ chối ngay khi xin URL (`422 GNE-VAL-4220`) và kiểm lại khi nhận `avatar_object_key`; URL quá 15 phút → `GNE-MINIO-5003`, xin URL mới.
   - *4b. `avatar_object_key` không thuộc người dùng / chưa tải lên:* từ chối.
-  - *Đổi email đăng nhập:* `POST /me/email-change-requests` (`new_email`) → OTP `EMAIL_CHANGE` gửi tới **email mới** → `POST /me/email-change-requests/{id}/confirm` → đổi email, `emailVerifiedAt = now`, ghi `EMAIL_CHANGED`, gửi thông báo tới **email cũ**. Trùng email hiện tại → `422 GNE-AUTH-4224`; email đã thuộc người khác → `409 GNE-AUTH-4094`; tài khoản chưa có mật khẩu (chỉ Google) → `409 GNE-AUTH-4095` — phải "Thiết lập mật khẩu" trước. Liên kết Google giữ nguyên.
+  - *Đổi email đăng nhập:* `POST /me/email-change-requests` (`new_email`) → OTP `EMAIL_CHANGE` gửi tới **email mới** → `POST /me/email-change-requests/{id}/confirm` → đổi email, `emailVerifiedAt = now`, ghi `EMAIL_CHANGED`, thu hồi các phiên khác (giữ phiên đang dùng), gửi thông báo tới **email cũ**. Trùng email hiện tại → `422 GNE-AUTH-4224`; email đã thuộc người khác → `409 GNE-AUTH-4094`; tài khoản chưa có mật khẩu (chỉ Google) → `409 GNE-AUTH-4095` — phải "Thiết lập mật khẩu" trước. Liên kết Google giữ nguyên.
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai** — xem / sửa hồ sơ + ảnh đại diện qua Silo xong backend + web + test `ProfileAvatarIT`. Còn: `GET /me` (bối cảnh tài khoản: vai trò, shop, bộ đếm), đổi email.
@@ -1780,11 +1780,11 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Người bán nhận thông báo có đơn hàng mới trên Vendor Portal (`Notification.type = NEW_ORDER_FOR_VENDOR`; người mua nhận `PAYMENT_SUCCESS` cho cùng sự kiện `order.paid`).
   2. Vào mục Quản lý đơn hàng > Chờ xử lý.
-  3. Bấm xem chi tiết đơn: Danh sách sản phẩm, số lượng, phân loại SKU, địa chỉ khách nhận.
+  3. Bấm xem chi tiết đơn: Danh sách sản phẩm, số lượng, tên biến thể (kèm SKU để tìm trong kho), địa chỉ khách nhận.
   4. Người bán bấm "Chuẩn bị hàng".
   5. Hệ thống chuyển trạng thái đơn hàng: `orders.status = 'PREPARING'`.
   6. Người bán đóng gói sản phẩm và dán nhãn thông tin đơn hàng.
-  7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
+  7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, lọc theo ngày đặt, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
@@ -2224,7 +2224,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-CUS` Customer (khách hàng)
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Xây dựng niềm tin mua sắm dựa trên bằng chứng xã hội (Social Proof); chỉ cho phép những người thực sự đã mua và nhận hàng thành công được chấm điểm sao và nhận xét thực tế về chất lượng sản phẩm.
-- **Tiền điều kiện:** Khách hàng đã mua sản phẩm này trong một đơn hàng có trạng thái `COMPLETED`; chưa từng đánh giá sản phẩm của đơn hàng đó.
+- **Tiền điều kiện:** Khách hàng đã mua sản phẩm này và đơn đã `COMPLETED`, hoặc đơn đã giao, khách đã bấm "Đã nhận hàng" và không có yêu cầu trả hàng đang mở (đơn COD không phải chờ đối soát); chưa từng đánh giá sản phẩm của đơn hàng đó.
 - **Hậu điều kiện:** Tạo bản ghi trong `product_reviews`; cập nhật điểm đánh giá trung bình `rating` trong bảng `products`.
 - **Luồng sự kiện chính:**
   1. Khách hàng vào mục Đơn mua > Đơn đã hoàn tất, bấm "Đánh giá sản phẩm".
@@ -2234,7 +2234,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Chọn chế độ: "Hiển thị tên công khai" hoặc "Đánh giá ẩn tên" (che tên người mua khi hiển thị).
   6. Bấm "Gửi đánh giá".
   7. Backend kiểm tra tính hợp lệ:
-     - Xác thực quyền: Kiểm tra `order_items` để đảm bảo user này đã mua sản phẩm trong đơn đã `COMPLETED`.
+     - Xác thực quyền: Kiểm tra `order_items` để đảm bảo user này đã mua sản phẩm và đơn thỏa tiền điều kiện; chưa thỏa → `409 GNE-SOC-4092`.
   8. Mở transaction CSDL:
      - Tạo bản ghi `product_reviews`: `orderItemId` (UNIQUE — chỉ dòng hàng đã mua và đã giao mới đánh giá được), `productId`, `customerId`, `vendorId`, `rating`, `comment`, `imageUrlsJson`, `videoUrl`.
      - Tính toán lại điểm trung bình: `UPDATE products SET rating = (SELECT AVG(rating) FROM product_reviews WHERE product_id = ?), review_count = review_count + 1 WHERE id = ?`.
@@ -2245,7 +2245,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Quy tắc Chống đánh giá ảo (Anti-Fake Reviews): Nghiêm cấm tuyệt đối tài khoản chưa từng mua hàng gửi đánh giá — mỗi đánh giá bắt buộc gắn `orderItemId` của một đơn đã giao thuộc chính người đánh giá (cột UNIQUE nên mỗi dòng hàng chỉ đánh giá 1 lần).
-  - Đánh giá được **bất cứ lúc nào** sau khi đơn `COMPLETED` (không có hạn), **không sửa / xóa** sau khi gửi (plan C7 D3).
+  - Đánh giá được **bất cứ lúc nào** kể từ khi khách xác nhận đã nhận hàng (không có hạn). Đánh giá không đụng tới tiền của đơn: ký quỹ, đối soát COD và quyền trả hàng 7 ngày giữ nguyên, **không sửa / xóa** sau khi gửi (plan C7 D3).
   - **+50 Điểm** khi có ≥ 1 ảnh hoặc video (`REVIEW_BONUS`), cộng trong cùng transaction với đánh giá; đánh giá bị ẩn sau đó **không thu hồi** Điểm (plan C7 D7). Điểm sản phẩm / shop chỉ tính đánh giá đang hiển thị; `orders.is_reviewed` bật khi mọi dòng của đơn đã đánh giá.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đã triển khai (2026-12-03, plan C7 `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`, phụ trách Thien211105) — `POST /api/v1/me/reviews` (dòng hàng đơn `COMPLETED` của chính mình qua cổng `ReviewEligibility` do `order` cài; ≤ 5 ảnh + 1 video bucket `review-media`; ẩn tên; +50 Điểm `REVIEW_BONUS` khi có ảnh / video; tính lại `products.rating` + điểm shop; bật `orders.is_reviewed`), `GET /api/v1/public/products/{id}/reviews` (lọc sao / có ảnh, sắp Hữu ích / mới nhất, `summary`), Hữu ích `PUT / DELETE /api/v1/reviews/{id}/helpful-vote`; test xanh; web nối API thật (cờ `PUBLIC_REAL_API=reviews`); chạy thật trên giao diện đạt (Playwright, `docs/kiem-thu/kich-ban-2026-11-28-c7.md`).
@@ -2661,7 +2661,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Backend gọi `User.suspend(reason, until)`: `users.status = 'SUSPENDED'`, lưu `suspensionReason` và `suspendedUntil` (NULL = vô thời hạn).
   5. Thu hồi ngay lập tức toàn bộ phiên làm việc của tài khoản này trong bảng `refresh_tokens`, đẩy Access Token vào Redis Blacklist để ngắt kết nối ngay tức thì.
   6. Ghi nhật ký kiểm toán `ACCOUNT_LOCKED` hoặc `ACCOUNT_SUSPENDED` vào `system_logs`.
-  7. Mục **"Người dùng"** của Admin Console: tìm khách / shop theo email, SĐT, tên shop; xem trạng thái, số đơn, cảnh báo; thao tác Khóa (nhập lý do, thời hạn) / Mở khóa.
+  7. Mục **"Người dùng"** của Admin Console: tìm khách / shop theo email, SĐT, tên shop; xem trạng thái, số đơn (không tính đơn đã hủy), cảnh báo (đánh giá bị ẩn + khiếu nại shop thua); thao tác Khóa (nhập lý do, thời hạn) / Mở khóa.
 - **Luồng thay thế / Mở khóa:**
   - *Hết thời hạn đình chỉ:* Cron `SuspensionExpiryJob` (5 phút/lần) quét `status = 'SUSPENDED' AND suspended_until <= now()` và gọi `User.reactivateIfSuspensionExpired(now)` → `ACTIVE`, xóa lý do/hạn đình chỉ, ghi `system_logs` `ACCOUNT_REACTIVATED` (`details.reason = SUSPENSION_EXPIRED`, `source = CRON`) và thông báo cho người dùng qua email `account-reactivated` (thông báo trong app làm cùng module Notification). Người dùng đăng nhập khi đã hết hạn cũng được mở ngay, không phải chờ cron. Đình chỉ vô thời hạn (`suspended_until IS NULL`) không bao giờ tự mở.
   - *Admin mở khóa thủ công:* bấm "Mở khóa" → `User.reactivate()` (từ `SUSPENDED` hoặc `LOCKED`), bắt buộc nhập lý do, ghi log kiểm toán.

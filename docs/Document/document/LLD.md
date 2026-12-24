@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-LLD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.3 (đồng bộ policy tiền 2.2, 2026-12-22) |
+| Phiên bản | 1.4 (quyết định sau quét toàn diện, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -18,6 +18,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.4 | 2026-12-24 | Thêm luồng đổi email (7.1); `GNE-SOC-4092` theo luật đánh giá mới của đơn COD |
 | 1.1 | 2026-11-08 | Đồng bộ `API_SPEC.md`: danh mục API mục 8.5 viết lại theo tài nguyên REST, đường dẫn trong sơ đồ tuần tự, upload không cần bước confirm, 65 mã lỗi mới, bảng `cod_remittances` (65 bảng) và 9 cột mới (TLCN v1.3) |
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.2 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
@@ -374,6 +375,8 @@ else hợp lệ
 end
 @enduml
 ```
+
+**Đổi email đăng nhập (UC-AUTH-08):** `POST /me/email-change-requests` kiểm email mới (trùng email đang dùng `4224`, đã có người dùng `4094`, chưa có mật khẩu `4095`) rồi gửi mã `EMAIL_CHANGE` tới **email mới**. Khi xác nhận, một transaction khóa dòng `users`, kiểm trùng lần nữa, ghi `email` và `email_verified`, ghi `EMAIL_CHANGED`, thu hồi các phiên khác và giữ phiên đang dùng. Sau commit mới gửi thư báo tới email cũ. Hai người cùng giành một email: chỉ mục `uk_users_email_lower` chặn người sau, trả `4094`.
 
 ### 7.2 SD-02: Checkout nhiều shop & giữ chỗ tồn kho
 
@@ -1015,7 +1018,7 @@ boolean allow(String key, int limit, Duration window) {
 | `GNE-SUP-4221` | 422 Unprocessable | Thiếu ảnh hoặc video bằng chứng | Hiển thị lỗi ngay tại ô / bước tương ứng |
 | `GNE-SOC-4031` | 403 Forbidden | Thẻ đơn / sản phẩm không thuộc hội thoại | Hiển thị lý do, chặn thao tác |
 | `GNE-SOC-4091` | 409 Conflict | Đã đánh giá dòng hàng này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
-| `GNE-SOC-4092` | 409 Conflict | Đơn chưa hoàn thành, chưa đánh giá được | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-SOC-4092` | 409 Conflict | Khách chưa xác nhận đã nhận hàng, hoặc đơn đang trả hàng / đã hủy: chưa đánh giá được | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4093` | 409 Conflict | Đã báo cáo đánh giá này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4094` | 409 Conflict | Shop đã phản hồi đánh giá | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4221` | 422 Unprocessable | Phản hồi chứa số điện thoại | Hiển thị lỗi ngay tại ô / bước tương ứng |

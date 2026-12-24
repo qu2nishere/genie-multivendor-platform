@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N07 (tìm kiếm, tên thuộc tính, ngày banner) |
-| **Trạng thái** | 5 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N00 (ghi quyết định vào tài liệu) |
+| **Trạng thái** | 9 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
-| N00 Sửa tài liệu cho các quyết định | 4 | 0 | | `docs/full-scan-decisions` | Chưa làm |
+| N00 Sửa tài liệu cho các quyết định | 4 | 4 | | `docs/full-scan-decisions` | Xong |
 | N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 0 | | `bugfix/ssr-client-address` | Chưa làm |
 | N02 Đổi email đăng nhập | 7 | 0 | | `feature/email-change` | Chưa làm |
 | N03 Chỉ mục khóa ngoại | 5 | 0 | | `feature/foreign-key-indexes` | Chưa làm |
@@ -23,7 +23,7 @@
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **5** | | | |
+| **Tổng** | **54** | **9** | | | |
 
 ## Quyết định
 
@@ -42,10 +42,10 @@
 
 ### N00. Sửa tài liệu cho các quyết định
 
-- [ ] N00.01 API_SPEC: 0.11 ghi hạn mức tính theo địa chỉ khách, kể cả khi web gọi thay; 3.2 thêm việc thu hồi phiên; `GNE-SOC-4092` theo mục 3.6; 10.3 thêm `from`, `to`, `sku`; 11.13 định nghĩa hai cột đếm; 11.16 luật ngày của banner.
-- [ ] N00.02 ENTITY: cột `variant_name_snapshot`, danh sách chỉ mục V47, câu "sau khi đơn `COMPLETED`" ở phần đánh giá.
-- [ ] N00.03 Usecase: UC-AUTH-08, UC-SOC-03, UC-ADM-03, UC-ADM-12, UC-LOG-01.
-- [ ] N00.04 LLD và Document_Vi: dòng `GNE-SOC-4092`, luồng đổi email.
+- [x] N00.01 API_SPEC: 0.11 ghi hạn mức tính theo địa chỉ khách, kể cả khi web gọi thay; 3.2 thêm việc thu hồi phiên; `GNE-SOC-4092` theo mục 3.6; 10.3 thêm `from`, `to`, `sku`; 11.13 định nghĩa hai cột đếm; 11.16 luật ngày của banner.
+- [x] N00.02 ENTITY: cột `variant_name_snapshot`, danh sách chỉ mục V47, câu "sau khi đơn `COMPLETED`" ở phần đánh giá.
+- [x] N00.03 Usecase: UC-AUTH-08, UC-SOC-03, UC-ADM-03, UC-ADM-12, UC-LOG-01.
+- [x] N00.04 LLD và Document_Vi: dòng `GNE-SOC-4092`, luồng đổi email.
 
 ### N01. Hạn mức theo từng khách, trang lỗi đúng nghĩa
 
@@ -131,6 +131,7 @@
 
 - N07.02: nguyên nhân test lúc xanh lúc đỏ là id trùng với số trong tên sản phẩm khác. Sản phẩm trùng mã giờ luôn đứng đầu và có ca kiểm riêng, nên không chạy lặp 20 lần.
 - N07 làm trước N00 vì lỗi N07.02 đang làm CI của `develop` đỏ.
+- N00.02: danh sách chỉ mục V47 ghi vào ENTITY ở nhánh N03, cùng lúc với migration, vì N03.01 đo xong mới chốt danh sách.
 
 ## Nhật ký
 
@@ -138,3 +139,4 @@
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong N07 (tìm kiếm, tên thuộc tính, ngày banner) | |
+| 2026-12-24 | xong N00 (ghi quyết định vào tài liệu) | |
