@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Button, Input, Modal, toast } from '@/shared/ui';
+import { Button, Input, Modal, ModalCancel, toast } from '@/shared/ui';
 import { useConfirmEmailChange, useRequestEmailChange } from '../application/useAccount';
 import { emailChangeSchema } from '../domain/account.schema';
 import type { StepUpChallenge } from '../domain/account.types';
@@ -95,9 +95,7 @@ export function EmailChangeModal({ open, current, onClose }: EmailChangeModalPro
           </>
         ) : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button iconLeft="mail" loading={request.isPending} onClick={() => void send()}>
               {t('account.email.send')}
             </Button>

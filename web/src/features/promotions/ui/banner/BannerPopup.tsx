@@ -2,6 +2,7 @@
 // Các banner xếp thành chồng thẻ: thẻ trước là banner, tối đa 3 thẻ sau ló góc trái. Mũi tên trái
 // chia thẻ kế tiếp lên trên, mũi tên phải lấy lại thẻ vừa chia. Esc / nền / nút đóng để tắt.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEscapeLayer } from '@/shared/hooks/useEscapeLayer';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useT } from '@/shared/hooks/useT';
 import { store } from '@/shared/lib/storage';
@@ -37,10 +38,10 @@ export default function BannerPopup({ items }: { items: Banner[] }) {
   const next = () => bring((order[0] + 1) % items.length);
   const back = () => bring((order[0] - 1 + items.length) % items.length);
 
+  useEscapeLayer(open, deck, close);
   useEffect(() => {
     if (!open) return undefined;
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
       if (e.key === 'ArrowLeft' && items.length > 1) next();
       if (e.key === 'ArrowRight' && items.length > 1) back();
     };

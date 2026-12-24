@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { useEscapeLayer } from '@/shared/hooks/useEscapeLayer';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { MQ, useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useScrollLock } from '@/shared/hooks/useScrollLock';
@@ -134,12 +135,7 @@ export default function FilterPanel({
   useEffect(() => setJs(true), []);
   useFocusTrap(aside, drawer);
   useScrollLock(drawer);
-  useEffect(() => {
-    if (!drawer) return undefined;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeFilters();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [drawer]);
+  useEscapeLayer(drawer, aside, closeFilters);
 
   /** Màn rộng: gửi ngay. Màn hẹp: chờ nút "Xem N sản phẩm". */
   const changed = () => {

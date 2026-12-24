@@ -7,7 +7,17 @@ import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Button, Checkbox, Field, Icon, Input, Textarea, toast } from '@/shared/ui';
+import {
+  Button,
+  Checkbox,
+  Field,
+  Icon,
+  Input,
+  ModalCancel,
+  Textarea,
+  toast,
+  useModalDirty,
+} from '@/shared/ui';
 import { useReverseGeocode, useSaveAddress } from '../../application/useAddresses';
 import { addressSchema, type AddressFormValues } from '../../domain/address.schema';
 import { ADDRESS_LABELS, type Address, type Region, type Ward } from '../../domain/address.types';
@@ -37,7 +47,7 @@ export function AddressForm({ initial, onCancel, onSaved, onDuplicate }: Address
     handleSubmit,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
@@ -51,6 +61,7 @@ export function AddressForm({ initial, onCancel, onSaved, onDuplicate }: Address
       isDefault: initial?.isDefault ?? false,
     },
   });
+  useModalDirty(isDirty);
   const label = watch('label');
   const isDefault = watch('isDefault');
   const err = (m?: string) => (m ? t(m) : undefined);
@@ -70,13 +81,13 @@ export function AddressForm({ initial, onCancel, onSaved, onDuplicate }: Address
           onSuccess: (g) => {
             if (!g.province) {
               // không khớp được tỉnh nào (ngoài danh mục, giữa biển…) → giữ nguyên, để chọn thủ công
-              if (g.line && !watch('line')) setValue('line', g.line);
+              if (g.line && !watch('line')) setValue('line', g.line, { shouldDirty: true });
               setGps('idle');
               toast.error(t('account.address.gps.not_found'));
               return;
             }
             setRegion({ province: g.province, ward: g.ward });
-            if (g.line && !watch('line')) setValue('line', g.line);
+            if (g.line && !watch('line')) setValue('line', g.line, { shouldDirty: true });
             setPartial(!g.ward);
             setGps('done');
           },
@@ -217,7 +228,7 @@ export function AddressForm({ initial, onCancel, onSaved, onDuplicate }: Address
               key={l}
               type="button"
               aria-pressed={label === l}
-              onClick={() => setValue('label', l)}
+              onClick={() => setValue('label', l, { shouldDirty: true })}
               className={cn(
                 'h-[38px] px-4 rounded-md text-sm cursor-pointer border-[1.5px] border-solid',
                 label === l
@@ -240,9 +251,9 @@ export function AddressForm({ initial, onCancel, onSaved, onDuplicate }: Address
       </Checkbox>
 
       <div className="flex justify-end gap-2.5 mt-1">
-        <Button type="button" variant="ghost" iconLeft="arrow-left" onClick={onCancel}>
+        <ModalCancel iconLeft="arrow-left" onLeave={onCancel}>
           {t('common.action.back')}
-        </Button>
+        </ModalCancel>
         <Button type="submit" iconLeft="check" loading={save.isPending}>
           {t('account.address.save')}
         </Button>

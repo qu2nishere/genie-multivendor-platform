@@ -15,7 +15,17 @@ import { cn } from '@/shared/lib/cn';
 import { formatVND } from '@/shared/lib/format';
 import { maxMb } from '@/shared/lib/upload.rules';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Button, Icon, Input, Modal, Select, Spinner, Switch, toast } from '@/shared/ui';
+import {
+  Button,
+  Icon,
+  Input,
+  Modal,
+  ModalCancel,
+  Select,
+  Spinner,
+  Switch,
+  toast,
+} from '@/shared/ui';
 import { useSaveBanner } from '../application/useMarketing';
 import {
   BANNER_POSITIONS,
@@ -494,15 +504,13 @@ export function BannerModal({
       open={open}
       onClose={onClose}
       width={560}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={
         editing ? t('admin-marketing.banner.edit_title') : t('admin-marketing.banner.add_title')
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             iconLeft="check"
             loading={save.isPending}

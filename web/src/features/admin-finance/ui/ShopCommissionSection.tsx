@@ -5,7 +5,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useT } from '@/shared/hooks/useT';
 import { formatNumber } from '@/shared/lib/format';
-import { Badge, Button, Input, Modal, Skeleton, Textarea, toast } from '@/shared/ui';
+import { Badge, Button, Input, Modal, ModalCancel, Skeleton, Textarea, toast } from '@/shared/ui';
 import { useChangeShopCommission, useShopCommissions } from '../application/useShopCommissions';
 import {
   MAX_REASON,
@@ -162,9 +162,7 @@ function ShopCommissionModal({ target, onClose }: { target: Target; onClose: () 
       title={t(`admin-finance.shop_commission.${mode}_title`, { name: shop.shopName })}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel variant="secondary" />
           <Button disabled={!ready} loading={change.isPending} onClick={submit}>
             {t(`admin-finance.shop_commission.${mode === 'clear' ? 'clear' : 'save'}`)}
           </Button>

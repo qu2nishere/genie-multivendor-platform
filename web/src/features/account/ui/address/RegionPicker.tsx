@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useFloating } from '@/shared/hooks/useFloating';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Icon } from '@/shared/ui';
+import { Icon, useModalField } from '@/shared/ui';
 import { useProvinces, useWards } from '../../application/useAddresses';
 import type { Region, Ward } from '../../domain/address.types';
 
@@ -56,6 +56,7 @@ export function RegionPicker({ value, onChange, invalid, id, describedBy }: Regi
     matchWidth: true,
   });
 
+  const track = useModalField();
   const provinces = useProvinces(open);
   const wards = useWards(value.province?.id ?? null);
 
@@ -78,6 +79,7 @@ export function RegionPicker({ value, onChange, invalid, id, describedBy }: Regi
           name: p.name,
           on: p.id === value.province?.id,
           pick: () => {
+            track(value.ward?.code, null);
             onChange({ province: p, ward: null });
             goTo('ward');
           },
@@ -87,6 +89,7 @@ export function RegionPicker({ value, onChange, invalid, id, describedBy }: Regi
           name: w.name,
           on: w.code === value.ward?.code,
           pick: () => {
+            track(value.ward?.code, w.code);
             onChange({ ...value, ward: w });
             setOpen(false);
             button.current?.focus();

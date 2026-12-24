@@ -14,6 +14,7 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { Field, inputClass } from './Field';
 import { Icon } from './icon/Icon';
+import { useModalField } from './modalContext';
 
 export interface SelectOption<V extends string | number = string> {
   value: V;
@@ -99,6 +100,7 @@ export function Select<V extends string | number = string>({
     const o = options[i];
     if (!o || o.disabled) return;
     if (value === undefined) setInner(o.value);
+    track(current, o.value);
     onChange?.(o.value);
     setOpen(false);
     button.current?.focus();
@@ -112,6 +114,7 @@ export function Select<V extends string | number = string>({
     return from;
   };
 
+  const track = useModalField();
   const typeahead = useRef({ q: '', at: 0 });
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;

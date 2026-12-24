@@ -135,7 +135,6 @@ export function AddressPanel() {
       <Modal
         open={editing !== null}
         onClose={() => setEditing(null)}
-        dismissible={false}
         width={560}
         title={t(editing === 'new' ? 'account.address.add_title' : 'account.address.edit_title')}
       >

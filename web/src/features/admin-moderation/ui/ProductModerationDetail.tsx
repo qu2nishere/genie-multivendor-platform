@@ -16,6 +16,7 @@ import {
   EmptyState,
   Icon,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   toast,
@@ -451,9 +452,7 @@ function Body({ p }: { p: ModerationDetail }) {
         title={t(`admin-moderation.product.confirm.${confirm ?? 'approve'}.title`)}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant={confirm === 'reject' ? 'danger' : 'primary'}
               loading={decide.isPending}

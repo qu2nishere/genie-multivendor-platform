@@ -6,7 +6,7 @@ import { UploadError, uploadFile } from '@/shared/api/upload';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Badge, Button, Icon, Modal, Spinner } from '@/shared/ui';
+import { Badge, Button, Icon, Modal, ModalCancel, Spinner } from '@/shared/ui';
 import { MAX_DOCS, MAX_IMAGES } from '../../domain/product.rules';
 import type { MediaRef } from '../../domain/product.types';
 import { errCls, hintCls, SectionCard, type SectionProps } from './editorKit';
@@ -347,9 +347,7 @@ export function ImageUpload({ form, readOnly, issues }: SectionProps) {
         title={t('seller-products.images.remove_title')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setPendingRemove(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button variant="danger" onClick={confirmRemoveImage}>
               {t('seller-products.images.remove_confirm')}
             </Button>

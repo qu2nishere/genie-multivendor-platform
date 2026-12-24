@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { isInLayerAbove } from '@/shared/lib/layers';
 
 const FOCUSABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
@@ -32,7 +33,8 @@ export function useFocusTrap(
     first.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      // Con trỏ đang ở hộp thoại hay danh sách mở sau hộp này: lớp đó tự lo
+      if (e.key !== 'Tab' || isInLayerAbove(root, document.activeElement)) return;
       const items = focusableIn(root);
       if (items.length === 0) {
         e.preventDefault();

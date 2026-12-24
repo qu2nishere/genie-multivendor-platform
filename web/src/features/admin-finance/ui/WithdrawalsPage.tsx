@@ -15,6 +15,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   QrPlaceholder,
   Select,
   Skeleton,
@@ -73,9 +74,7 @@ function TransferModal({ w, onClose }: { w: Withdrawal | null; onClose: () => vo
       title={w ? t('admin-finance.withdrawals.transfer_title', { code: w.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={close}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
           {manual ? (
             <Button
               iconLeft="check"
@@ -168,9 +167,7 @@ function RejectModal({ w, onClose }: { w: Withdrawal | null; onClose: () => void
       title={w ? t('admin-finance.withdrawals.reject_title', { code: w.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             disabled={needNote}
@@ -362,9 +359,7 @@ export default function WithdrawalsPage() {
         title={asking ? t('admin-finance.withdrawals.approve_title', { code: asking.code }) : ''}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setAsking(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               iconLeft="check"
               loading={approve.isPending}

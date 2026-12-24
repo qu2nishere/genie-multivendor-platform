@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U01 (danh sách thả xuống vẽ ra ngoài khung); còn đánh dấu từng dòng của danh sách nơi dùng, làm cùng lượt mở hộp thoại ở U02 |
-| **Trạng thái** | 9 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U02 (hộp thoại không làm mất chữ đang gõ); đánh dấu xong danh sách nơi dùng |
+| **Trạng thái** | 16 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -13,15 +13,15 @@
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
 | U00 Hiện trạng và ADR | 3 | 3 | | `docs/floating-layer-adr` | Xong |
-| U01 Danh sách thả xuống | 7 | 6 | | `bugfix/floating-select` | Đang làm |
-| U02 Hộp thoại không làm mất dữ liệu | 6 | 0 | | `bugfix/modal-unsaved-changes` | Chưa làm |
+| U01 Danh sách thả xuống | 7 | 7 | | `bugfix/floating-select` | Xong |
+| U02 Hộp thoại không làm mất dữ liệu | 6 | 6 | | `bugfix/modal-unsaved-changes` | Xong |
 | U03 Ô ngày dùng chung | 5 | 0 | | `feature/date-fields` | Chưa làm |
 | U04 Phân trang | 8 | 0 | | `feature/admin-list-paging` | Chưa làm |
 | U05 Bộ lọc | 6 | 0 | | `feature/missing-filters` | Chưa làm |
 | U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
 | U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **9** | | | |
+| **Tổng** | **52** | **16** | | | |
 
 ## Quyết định
 
@@ -50,16 +50,16 @@
 - [x] U01.04 Bàn phím và trình đọc màn hình: `aria-controls`, mục đang chọn được cuộn tới, đóng thì trả con trỏ về nút.
 - [x] U01.05 `Popover` và 5 nơi dùng: chọn địa giới, sản phẩm của shop, đầu trang, chọn theme.
 - [x] U01.06 Bốn ô `<select>` theo QU3.
-- [~] U01.07 Kiểm từng dòng trong danh sách U00.02 ở 360 và 1280 px.
+- [x] U01.07 Kiểm từng dòng trong danh sách U00.02 ở 360 và 1280 px.
 
 ### U02. Hộp thoại không làm mất dữ liệu
 
-- [ ] U02.01 Test cho từng dòng ở bảng 3.2, chạy đỏ trước.
-- [ ] U02.02 Danh sách hộp thoại đang mở; chỉ hộp trên cùng nhận Esc và không nhận khi lớp nổi đã xử lý.
-- [ ] U02.03 Thuộc tính `dirty`, `busy` và câu hỏi lại, đủ vi, en.
-- [ ] U02.04 Gắn `dirty`, `busy` cho mọi hộp thoại có form trong khoảng 50 file.
-- [ ] U02.05 Bỏ `dismissible={!isDirty}`; `dismissible={false}` chỉ còn dùng cho bước không được thoát.
-- [ ] U02.06 Soát tay banner, danh mục, nhân viên, tất toán, voucher, Flash Sale.
+- [x] U02.01 Test cho từng dòng ở bảng 3.2, chạy đỏ trước.
+- [x] U02.02 Danh sách hộp thoại đang mở; chỉ hộp trên cùng nhận Esc và không nhận khi lớp nổi đã xử lý.
+- [x] U02.03 Thuộc tính `dirty`, `busy` và câu hỏi lại, đủ vi, en.
+- [x] U02.04 Gắn `dirty`, `busy` cho mọi hộp thoại có form trong khoảng 50 file.
+- [x] U02.05 Bỏ `dismissible={!isDirty}`; `dismissible={false}` chỉ còn dùng cho bước không được thoát.
+- [x] U02.06 Soát tay banner, danh mục, nhân viên, tất toán, voucher, Flash Sale.
 
 ### U03. Ô ngày dùng chung
 
@@ -119,6 +119,8 @@
 
 - U00.01: có ảnh 360 và 1280 px từ lần quét; khổ 768 không có ảnh trước khi sửa, sẽ kiểm trực tiếp sau khi sửa.
 - U01.05: ngoài 5 nơi trong plan còn đổi chuông Admin, thương hiệu và tên nhóm phân loại (gõ tự do kèm gợi ý, component `Combobox` mới)
+- U02.03: hộp thoại tự so các ô nhập với lúc mở nên màn mới không cần khai gì; `dirty` chỉ để báo thêm, `guard={false}` cho hộp chỉ để chọn
+- U02.06: mở tự động mọi hộp thoại ở khoảng 60 trang; 26 file chưa mở được bằng dữ liệu giả sẽ mở khi chạy thật (plan K)
 
 ## Nhật ký
 
@@ -127,3 +129,4 @@
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) | |
 | 2026-12-24 | xong U01 (danh sách thả xuống vẽ ra ngoài khung); còn đánh dấu từng dòng của danh sách nơi dùng, làm cùng lượt mở hộp thoại ở U02 | |
+| 2026-12-24 | xong U02 (hộp thoại không làm mất chữ đang gõ); đánh dấu xong danh sách nơi dùng | |

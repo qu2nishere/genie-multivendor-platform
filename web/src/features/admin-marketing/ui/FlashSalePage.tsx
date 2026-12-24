@@ -17,6 +17,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Skeleton,
   toast,
   type BadgeVariant,
@@ -90,13 +91,11 @@ function CreateModal({
       open={open}
       onClose={onClose}
       width={520}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={t('admin-marketing.flash.create_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={create.isPending} onClick={() => void submit()}>
             {t('admin-marketing.flash.create')}
           </Button>

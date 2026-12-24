@@ -16,6 +16,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Switch,
   toast,
@@ -123,7 +124,7 @@ export function CatModal({
       open={open}
       onClose={onClose}
       width={520}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={
         <span className="inline-flex items-center gap-2">
           <Icon name="boxes" size={18} className="text-blue-600" />
@@ -146,9 +147,7 @@ export function CatModal({
               {t('admin-catalog.cat.delete')}
             </Button>
           )}
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={pending} onClick={() => void submit()}>
             {t('admin-catalog.cat.save')}
           </Button>

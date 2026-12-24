@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Button, Icon, Modal, Radio, Skeleton, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, Radio, Skeleton, toast } from '@/shared/ui';
 import { useAddresses, useSetDefaultAddress } from '../../application/useAddresses';
 import { formatPhone, fullAddress } from '../../domain/address.rules';
 import type { Address } from '../../domain/address.types';
@@ -51,13 +51,11 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
       onClose={onClose}
       title={title}
       width={560}
-      dismissible={mode === 'list'}
+      guard={mode === 'form'} // chọn trong danh sách mà đóng thì không mất gì
       footer={
         mode === 'list' ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button iconLeft="check" onClick={confirm} disabled={list.length === 0}>
               {t('common.action.confirm')}
             </Button>

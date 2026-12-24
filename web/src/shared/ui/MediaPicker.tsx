@@ -6,6 +6,7 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { maxMb, type UploadPurpose } from '@/shared/lib/upload.rules';
 import { Icon } from './icon/Icon';
+import { useModalField } from './modalContext';
 import { Spinner } from './Spinner';
 import { toast } from './Toast';
 
@@ -23,7 +24,7 @@ export interface MediaPickerProps {
 
 export function MediaPicker({
   value,
-  onChange,
+  onChange: setFiles,
   purposeOf,
   accept,
   max,
@@ -32,6 +33,12 @@ export function MediaPicker({
   id,
 }: MediaPickerProps) {
   const { t } = useT();
+  const track = useModalField();
+  const onChange = (next: UploadedFile[]) => {
+    const keys = (l: UploadedFile[]) => l.map((f) => f.objectKey).join();
+    track(keys(value), keys(next));
+    setFiles(next);
+  };
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const full = value.length + busy >= max;

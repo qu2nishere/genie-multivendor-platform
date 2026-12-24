@@ -12,6 +12,7 @@ import {
   Button,
   Icon,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   Tabs,
@@ -60,9 +61,7 @@ function ReasonModal({
       title={t(`admin-catalog.products.${kind}_title`)}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft={kind === 'lock' ? 'lock' : undefined}

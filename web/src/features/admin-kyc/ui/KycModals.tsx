@@ -5,7 +5,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Button, Checkbox, Icon, Modal, Select, Textarea, toast } from '@/shared/ui';
+import { Button, Checkbox, Icon, Modal, ModalCancel, Select, Textarea, toast } from '@/shared/ui';
 import { useKycDecision } from '../application/useKyc';
 import { REJECT_REASONS, SUPPLEMENT_DAYS, SUPPLEMENT_DOCS } from '../domain/kyc.rules';
 import {
@@ -62,9 +62,7 @@ export function RejectKycModal({
       title={item ? t('admin-kyc.reject.title', { code: item.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button variant="danger" loading={decide.isPending} onClick={() => void submit()}>
             {t('admin-kyc.reject.submit')}
           </Button>
@@ -145,9 +143,7 @@ export function SupplementModal({
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="send" loading={decide.isPending} onClick={() => void submit()}>
             {t('admin-kyc.supplement.submit')}
           </Button>

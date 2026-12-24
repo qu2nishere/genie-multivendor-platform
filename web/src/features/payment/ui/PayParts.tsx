@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatMmSs, formatVND } from '@/shared/lib/format';
-import { Button, Icon, Modal, QrPlaceholder, Radio, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, QrPlaceholder, Radio, toast } from '@/shared/ui';
 import { moneyChip, type PayMethod, type VietQrView } from '../domain/payment.types';
 import MoneyRail from './MoneyRail';
 import { PaymentLogo } from './PaymentLogos';
@@ -197,9 +197,7 @@ export function PayModal({
       footer={
         qr ? undefined : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button loading={busy} disabled={!!locked(method)} onClick={() => onPick(method)}>
               {method === 'COD'
                 ? t('payment.modal.cod', { amount: vnd })
@@ -276,7 +274,7 @@ export function PayGateway({
     <Modal
       open
       onClose={paying ? () => undefined : onCancel}
-      dismissible={!paying}
+      busy={paying}
       width={520}
       title={t('payment.gateway.title')}
       footer={

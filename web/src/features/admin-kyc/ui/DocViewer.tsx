@@ -1,8 +1,9 @@
 // Trình xem tài liệu KYC (prototype KYCReview.jsx DocViewer) — plan G12.11: phóng to / thu nhỏ, xoay,
 // lật; Esc / nút Đóng để thoát, giữ focus trong lớp phủ. URL tài liệu là Presigned GET 5 phút (11.3)
 // nên không cho tải xuống / mở tab mới; số CCCD chỉ hiện dạng đã che ở "Dữ liệu kê khai".
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeLayer } from '@/shared/hooks/useEscapeLayer';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useScrollLock } from '@/shared/hooks/useScrollLock';
 import { useT } from '@/shared/hooks/useT';
@@ -25,11 +26,7 @@ export function DocViewer({
   const [flip, setFlip] = useState(false);
   useFocusTrap(box, true);
   useScrollLock(true);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeLayer(true, box, onClose);
 
   const tool = (icon: IconName, title: string, fn: () => void) => (
     <button

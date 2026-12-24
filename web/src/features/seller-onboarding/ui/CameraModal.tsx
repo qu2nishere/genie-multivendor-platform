@@ -3,7 +3,7 @@
 // JPEG; trình duyệt chặn / không có camera → báo lỗi và gợi ý tải ảnh lên.
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
-import { Button, Icon, Modal } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel } from '@/shared/ui';
 import { LIVENESS } from '../domain/kyc.rules';
 
 export function CameraModal({
@@ -66,9 +66,7 @@ export function CameraModal({
       title={t('seller-onboarding.kyc.camera.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           {done ? (
             <Button iconLeft="camera" disabled={!!err || !ready} onClick={capture}>
               {t('seller-onboarding.kyc.camera.shoot')}

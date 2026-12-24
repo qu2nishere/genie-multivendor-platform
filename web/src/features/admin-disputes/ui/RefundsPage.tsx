@@ -17,6 +17,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   StatusBadge,
@@ -257,9 +258,7 @@ function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }
       title={t('admin-disputes.transfer.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button loading={pending} onClick={() => void submit()}>
             {t('admin-disputes.transfer.submit')}
           </Button>
@@ -500,13 +499,10 @@ function ResolveModal({ d, onClose }: { d: Dispute | null; onClose: () => void }
       open={!!d}
       onClose={onClose}
       width={540}
-      dismissible={!verdict}
       title={d ? t('admin-disputes.resolve.title', { code: d.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant={outcome === 'DENY' ? 'danger' : 'primary'}
             disabled={!verdict.trim()}
@@ -597,9 +593,7 @@ function FreezeModal({ d, onClose }: { d: Dispute | null; onClose: () => void })
       title={d ? t('admin-disputes.freeze.title', { order: d.order.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"

@@ -8,7 +8,7 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatHhMmSs, formatNumber, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
-import { Button, Icon, Modal, PanelHead, Skeleton, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, PanelHead, Skeleton, toast } from '@/shared/ui';
 import {
   useCheckIn,
   useCoinRewards,
@@ -184,11 +184,7 @@ function Panel() {
         onClose={() => setOpen(false)}
         width={440}
         title={t('coins.redeem_title')}
-        footer={
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            {t('common.action.close')}
-          </Button>
-        }
+        footer={<ModalCancel>{t('common.action.close')}</ModalCancel>}
       >
         <p className="m-0 mb-2.5 text-sm text-muted">
           {t('coins.balance_short')}{' '}
