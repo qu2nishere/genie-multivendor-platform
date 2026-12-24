@@ -341,7 +341,10 @@ export default function OverviewPage() {
       id: 'prep',
       count: d.work.toPrepare,
       label: t('seller-dashboard.work.prep'),
-      hint: t('seller-dashboard.work.prep_hint'),
+      hint:
+        d.work.overdue > 0
+          ? t('seller-dashboard.work.prep_overdue', { count: d.work.overdue })
+          : t('seller-dashboard.work.prep_hint'),
       onClick: () => navigate('/orders?tab=TO_PREPARE'),
     },
     {

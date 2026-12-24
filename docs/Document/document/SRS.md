@@ -271,7 +271,7 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 - **FR-VND-09** Thông tin & cài đặt gian hàng: tên, logo, ảnh bìa, mô tả, giờ hỗ trợ, bật hàng đặt trước, hãng vận chuyển & freeship — UC-VND-21.
 
 ### 4.6 FR-LOG: Vận chuyển qua 3PL
-- **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop — UC-LOG-16.
+- **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop; đơn đã xác nhận mà trễ hạn bàn giao 7 ngày thì tự hủy, khách nhận lại 100% (policy 10.7) — UC-LOG-16.
 - **FR-LOG-02** Shop đóng gói, tạo vận đơn và in phiếu A6 (hạn bàn giao 2 ngày làm việc) — UC-LOG-01, UC-LOG-02.
 - **FR-LOG-03** Đa hãng: gọi tính phí các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng); **khách chọn hãng** cho từng shop ở checkout, không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất; shop bàn giao đúng hãng khách chọn; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
 - **FR-LOG-04** Webhook hãng vận chuyển (xác thực token, idempotent theo `trackingCode + status + time`) cập nhật `ShipmentEvent` và trạng thái đơn — UC-LOG-03.

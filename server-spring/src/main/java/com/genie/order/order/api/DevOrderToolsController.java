@@ -3,6 +3,7 @@ package com.genie.order.order.api;
 import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
 import com.genie.order.order.application.AutoCompleteOrdersJob;
+import com.genie.order.order.application.OverdueHandoverJob;
 import com.genie.order.order.application.ReturnDecisionTimeoutJob;
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
@@ -27,12 +28,15 @@ public class DevOrderToolsController {
 
     private final AutoCompleteOrdersJob job;
     private final ReturnDecisionTimeoutJob returnTimeout;
+    private final OverdueHandoverJob handover;
     private final ApiResponseFactory responses;
 
     public DevOrderToolsController(AutoCompleteOrdersJob job, ReturnDecisionTimeoutJob returnTimeout,
+                                   OverdueHandoverJob handover,
                                    ApiResponseFactory responses) {
         this.job = job;
         this.returnTimeout = returnTimeout;
+        this.handover = handover;
         this.responses = responses;
         log.warn("Profile local — bật công cụ dev /api/v1/dev/orders (không dùng cho production)");
     }
@@ -47,5 +51,11 @@ public class DevOrderToolsController {
     @PostMapping("/return-timeout")
     public ResponseEntity<ApiResponse<Map<String, Integer>>> returnTimeout() {
         return responses.ok(Map.of("refunded", returnTimeout.run()));
+    }
+
+    @Operation(summary = "DEV — Chạy ngay một lượt nhắc / tự hủy đơn shop trễ bàn giao (policy 10.7)")
+    @PostMapping("/handover")
+    public ResponseEntity<ApiResponse<OverdueHandoverJob.Result>> handover() {
+        return responses.ok(handover.run());
     }
 }

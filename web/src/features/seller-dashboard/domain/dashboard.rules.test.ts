@@ -14,6 +14,7 @@ describe('dashboard.rules', () => {
       backlog({
         toConfirm: 2,
         toPrepare: 2,
+        overdue: 1, // nằm trong "cần chuẩn bị", không cộng hai lần
         deliveryFailed: 1,
         returns: { count: 2, nearestDeadlineAt: null },
         unreadChats: 5,

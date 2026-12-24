@@ -52,7 +52,7 @@
 | — | [Phụ lục D: Đối chiếu TLCN ↔ DATN](#phụ-lục-d--đối-chiếu-tlcn--datn-bản-hoàn-chỉnh--lộ-trình-mở-rộng-mô-hình) | Ánh xạ mục TLCN ↔ DATN và thứ tự mở rộng |
 | — | [Phụ lục E: Phương thức nghiệp vụ (Operations)](#phụ-lục-e--danh-mục-phương-thức-nghiệp-vụ-ngăn-operations-của-class-diagram) | 202 phương thức nghiệp vụ của 64 class |
 
-> **TỔNG CỘNG (2026-12-24, `V48`):** **74 Entity / Bảng vật lý** ↔ **74 Class Java `@Entity`** (+ 7 class khóa gộp `@IdClass`), **72 Enum**, **129 quan hệ**, **10 sơ đồ lớp**. Số mới nhất: khối sinh tự động ở [README bộ tài liệu](../../README.md).
+> **TỔNG CỘNG (2026-12-25, `V49`):** **74 Entity / Bảng vật lý** ↔ **74 Class Java `@Entity`** (+ 7 class khóa gộp `@IdClass`), **72 Enum**, **129 quan hệ**, **10 sơ đồ lớp**. Số mới nhất: khối sinh tự động ở [README bộ tài liệu](../../README.md).
 
 ---
 
@@ -3943,7 +3943,11 @@ public class Order {
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi để tra cứu hành trình (tên cột giữ từ bản GHN; từ C4 chứa mã của mọi hãng — hãng thật ở shipment_trackings.carrier_type)
 
-    private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
+    private OffsetDateTime shippingExpectedAt; // NULLABLE — Hạn shop bàn giao kiện cho ĐVVC (policy 10.7)
+
+    private OffsetDateTime handoverRemindedAt; // NULLABLE — Lúc đã nhắc shop trễ bàn giao (V49)
+
+    private OffsetDateTime handoverFinalNoticeAt; // NULLABLE — Lúc đã cảnh báo sắp tự hủy; hủy sau mốc này ít nhất 24 giờ (V49)
 
     @Version
     @Column(nullable = false)
@@ -4125,6 +4129,13 @@ public class Order {
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
         this.returnDecisionDueAt = null;
+    }
+
+    /** Đặt hạn bàn giao mới; dời hạn thì các lượt nhắc tính lại từ đầu — UC-LOG-01 (policy 10.7) */
+    public void scheduleHandover(OffsetDateTime dueAt) {
+        this.shippingExpectedAt = dueAt;
+        this.handoverRemindedAt = null;
+        this.handoverFinalNoticeAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */
@@ -8410,7 +8421,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ## C.4. Hướng dẫn vẽ lại
 
 - **Enterprise Architect:** *Import Package from XMI* → chọn `Genie_ClassDiagram_UML25.xmi` (đã có sẵn 10 sơ đồ và vị trí phần tử); hoặc *Code Import* thư mục `java-code/`.
-- **Phiên bản hai nguồn:** `java-code/` đồng bộ với code tới `V48` (2026-12-24, đủ 74 entity). Tệp XMI dừng ở `V45`: thiếu 4 lớp `PlatformSetting`, `FlashSalePurchase`, `VoucherVendor`, `VoucherExcludedVendor` và các trường nằm dưới dòng *Thêm khi hiện thực* của `java-code/`. Cần bản vẽ mới thì import `java-code/` vào EA rồi xuất lại XMI, không sửa tay tệp XMI.
+- **Phiên bản hai nguồn:** `java-code/` đồng bộ với code tới `V49` (2026-12-25, đủ 74 entity). Tệp XMI dừng ở `V45`: thiếu 4 lớp `PlatformSetting`, `FlashSalePurchase`, `VoucherVendor`, `VoucherExcludedVendor` và các trường nằm dưới dòng *Thêm khi hiện thực* của `java-code/`. Cần bản vẽ mới thì import `java-code/` vào EA rồi xuất lại XMI, không sửa tay tệp XMI.
 - **Draw.io / StarUML:** vẽ theo C.2; class ở sơ đồ khác vẽ ô xám `«→ Sơ đồ N»`, không kéo dây xuyên sơ đồ.
 - **Enum:** ô vàng nhạt `«enum»`, nối nét đứt từ entity, ghi tên trường.
 
@@ -8919,3 +8930,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **V47** — 39 chỉ mục cho khóa ngoại (mục 13.1). Không đổi bảng, cột.
 - **V48 — 5.3 order_items** thêm `variant_name_snapshot VARCHAR(255)` (tên phân loại chụp lúc mua), đơn cũ điền từ biến thể hiện tại.
 - Đồng bộ tài liệu (T03): 14 trường, 4 enum, 62 chỉ mục, 28 quan hệ thêm khi hiện thực mà trước đó chưa ghi; `java-code/` đủ 74 entity.
+
+### Bổ sung plan đồng bộ toàn diện — Flyway V49 (2026-12-25 — plan `plan/2026-12-24/dong-bo-toan-dien/plan_logic.md` SL07)
+- **V49 — 5.2 orders** thêm `handover_reminded_at`, `handover_final_notice_at` (đã nhắc / đã cảnh báo shop trễ bàn giao). `shipping_expected_at` giữ tên cũ, nghĩa là **hạn shop bàn giao kiện** (policy 10.7).
+- `cancel_reason` thêm giá trị `HANDOVER_TIMEOUT` (hệ thống tự hủy đơn shop trễ bàn giao 7 ngày; `status = CANCELLED_BY_VENDOR`, `cancelled_by = SYSTEM`).
+- `RefundReasonCode` thêm `CARRIER_LOST` cho khớp giá trị đã lưu từ V43; cột `reason` không có ràng buộc nên không cần migration.

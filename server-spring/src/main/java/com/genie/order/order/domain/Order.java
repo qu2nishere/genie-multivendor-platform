@@ -104,7 +104,11 @@ public class Order {
     @Column(name = "shipping_carrier", length = 30)
     private String shippingCarrier;           // NULLABLE — Hãng vận chuyển khách đã chọn ở bước thanh toán (GHN / GHTK / VIETTEL_POST / JNT_EXPRESS)
 
-    private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
+    private OffsetDateTime shippingExpectedAt; // NULLABLE — Hạn shop bàn giao kiện cho ĐVVC (policy 10.7)
+
+    private OffsetDateTime handoverRemindedAt; // NULLABLE — Lúc đã nhắc shop trễ bàn giao (V49)
+
+    private OffsetDateTime handoverFinalNoticeAt; // NULLABLE — Lúc đã cảnh báo sắp tự hủy; hủy sau mốc này ít nhất 24 giờ (V49)
 
     @Version
     @Column(nullable = false)
@@ -283,6 +287,13 @@ public class Order {
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
         this.returnDecisionDueAt = null;
+    }
+
+    /** Đặt hạn bàn giao mới; dời hạn thì các lượt nhắc tính lại từ đầu — UC-LOG-01 (policy 10.7) */
+    public void scheduleHandover(OffsetDateTime dueAt) {
+        this.shippingExpectedAt = dueAt;
+        this.handoverRemindedAt = null;
+        this.handoverFinalNoticeAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */

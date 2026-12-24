@@ -264,3 +264,17 @@ export const sumOrders = (
   orders: OrderSummary[],
   k: 'subtotal' | 'shippingFee' | 'discountTotal' | 'grandTotal',
 ) => orders.reduce((n, o) => n + o[k], 0);
+
+/** Câu giải thích đơn đã hủy; mất hàng có khối riêng (`lostParcel`) nên không nằm ở đây. */
+export function cancelNoteKey(o: {
+  status: OrderStatus;
+  cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancelReason: string | null;
+}): string | null {
+  if (!isCancelled(o.status)) return null;
+  if (o.cancelReason === 'HANDOVER_TIMEOUT') return 'orders.cancelled_note.HANDOVER_TIMEOUT';
+  if (o.status === 'AUTO_CANCELLED') return 'orders.cancelled_note.PAYMENT_TIMEOUT';
+  return o.cancelledBy === 'CUSTOMER' || o.cancelledBy === 'VENDOR'
+    ? `orders.cancelled_note.${o.cancelledBy}`
+    : null;
+}

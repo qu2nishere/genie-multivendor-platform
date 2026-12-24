@@ -44,7 +44,11 @@ export interface MockSellerOrder {
   }[];
   grand_total: number;
   buyer_note: string | null;
-  reject_reason: string | null;
+  confirmed_at?: string | null;
+  cancelled_by?: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancel_reason?: string | null;
+  cancel_note?: string | null;
+  handover?: { due_at: string; overdue: boolean; auto_cancel_at: string } | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
     tracking_code: string | null;
@@ -88,7 +92,6 @@ const order = (
   })),
   grand_total: total,
   buyer_note: null,
-  reject_reason: null,
   shipment: null,
   created_at: `${at}+07:00`,
   ...extra,

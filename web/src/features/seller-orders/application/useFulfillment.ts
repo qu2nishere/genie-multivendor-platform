@@ -39,7 +39,7 @@ export const usePrepareOrder = () => useSellerMutation(prepareOrder);
 export const useRedeliverOrder = () => useSellerMutation(redeliverOrder);
 export const useConfirmReturnRefund = () => useSellerMutation(confirmReturnRefund);
 export const useRejectOrder = () =>
-  useSellerMutation((v: { id: number; reason: RejectReason; note: string | null; label: string }) =>
+  useSellerMutation((v: { id: number; reason: RejectReason; note: string | null }) =>
     rejectOrder(v.id, v),
   );
 

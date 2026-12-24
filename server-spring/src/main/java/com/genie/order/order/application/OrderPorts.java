@@ -50,6 +50,11 @@ public class OrderPorts {
             }
 
             @Override
+            public void closeReturned(long orderId) {
+                throw new IllegalStateException("Chưa có module payment cài OrderEscrowGateway — không đóng ký quỹ được");
+            }
+
+            @Override
             public void chargeShopShipping(long orderId, long fee) {
                 throw new IllegalStateException("Chưa có module payment cài OrderEscrowGateway — không ghi phí ship được");
             }

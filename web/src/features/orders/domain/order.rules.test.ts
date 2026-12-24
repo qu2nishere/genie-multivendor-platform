@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allowedActions,
+  cancelNoteKey,
   countByGroup,
   groupOrders,
   statusGroupOf,
@@ -10,7 +11,7 @@ import {
   sumOrders,
   timelineOf,
 } from './order.rules';
-import type { OrderSummary } from './order.types';
+import type { OrderStatus, OrderSummary } from './order.types';
 
 const o = (over: Partial<OrderSummary> = {}): OrderSummary => ({
   id: 1,
@@ -212,5 +213,21 @@ describe('order.rules', () => {
     const g = rows[1];
     expect(g.kind === 'group' && g.orders.map((x) => x.id)).toEqual([2, 3]);
     expect(sumOrders([o(), o()], 'grandTotal')).toBe(210);
+  });
+
+  it('câu báo đơn đã hủy theo đúng nguyên nhân', () => {
+    const note = (status: OrderStatus, cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM', r: string) =>
+      cancelNoteKey({ status, cancelledBy, cancelReason: r });
+    expect(note('CANCELLED_BY_VENDOR', 'SYSTEM', 'HANDOVER_TIMEOUT')).toBe(
+      'orders.cancelled_note.HANDOVER_TIMEOUT',
+    );
+    expect(note('CANCELLED_BY_VENDOR', 'VENDOR', 'OUT_OF_STOCK')).toBe(
+      'orders.cancelled_note.VENDOR',
+    );
+    expect(note('CANCELLED', 'CUSTOMER', 'OTHER')).toBe('orders.cancelled_note.CUSTOMER');
+    expect(note('AUTO_CANCELLED', 'SYSTEM', 'PAYMENT_TIMEOUT')).toBe(
+      'orders.cancelled_note.PAYMENT_TIMEOUT',
+    );
+    expect(note('PREPARING', 'SYSTEM', '')).toBeNull();
   });
 });

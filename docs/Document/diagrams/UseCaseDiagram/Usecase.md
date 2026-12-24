@@ -1181,6 +1181,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Với đơn Online: `PENDING_PAYMENT` ➔ `PAID` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `COMPLETED`.
      - Với đơn COD: `PENDING_PAYMENT` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `PAID` ➔ `COMPLETED`.
   4. Server trả về mã vận đơn (`ghnOrderCode` hoặc `trackingCode` của `ShipmentTracking` / `DeliveryOrder`), đơn vị vận chuyển, lịch sử các sự kiện lấy từ bảng `shipment_events` trộn với các mốc của đơn trên sàn (`milestones`: đặt hàng, đã thanh toán, shop xác nhận, đã giao cho ĐVVC, giao thành công, khách xác nhận, hoàn tất, đã hủy) và danh sách nút được phép (`allowed_actions`) do server tính.
+  5. Shop trễ hạn bàn giao thì trang báo trễ kèm ngày đơn tự hủy (`handover`); đơn đã hủy ghi rõ ai hủy hoặc vì sao tự hủy.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai** (plan C5, 2026-11-30) — `GET /me/orders` (tab, tìm, cursor, bộ đếm), `GET /me/orders/{id}` (hành trình, `allowed_actions`), web nối API thật (cờ `orders`); test tự động xanh; chạy thật một phần 2026-12-18 (đơn VNPay sandbox, hành trình GHN / GHTK qua webhook giả lập). Còn: đơn COD, màn 360 px trên hệ thống thật.
@@ -1208,6 +1209,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Hoàn lại lượt dùng Voucher cho khách hàng.
   6. Gửi thông báo cho Người bán biết đơn hàng đã bị hủy.
 - **Luồng thay thế / Ngoại lệ:**
+  - *Đơn shop đang giao lại hàng hoàn về:* hủy được tới khi shop tạo vận đơn mới; vận đơn cũ đã về shop không chặn. Hai lượt ship đã đi do sàn chịu (policy 10.5).
+  - *Shop trễ bàn giao:* khách không phải chờ, đơn tự hủy sau 7 ngày trễ (`UC-LOG-01`).
   - *Hủy cả nhóm đơn (phiên checkout chưa thanh toán):* nút "Huỷ nhóm đơn" (`POST /api/v1/me/checkout-sessions/{id}/cancel`) hủy mọi đơn con `PENDING_PAYMENT` của phiên trong một transaction — phiên `CANCELLED`, hoàn Điểm và voucher, nhả giữ chỗ tồn kho, hủy giao dịch cổng đang chờ. Đơn online chưa thanh toán **chỉ hủy theo phiên** (hủy một đơn con làm lệch số tiền phiên): phiên một đơn → server tự chuyển sang hủy phiên; phiên nhiều đơn → `409 GNE-ORD-4092` `details.hint = CANCEL_SESSION`. Tiền tới muộn sau khi hủy đi nhánh thanh toán muộn của `UC-PAY-03` (sàn ghi nợ hoàn khách).
   - *Đơn chờ thanh toán:* nút "Thanh toán ngay" chuyển sang UC-PAY-01 (thanh toán lại cho phiên còn hiệu lực).
 - **Quan hệ Use Case:** Không có.
@@ -1680,7 +1683,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Top 5 SKU bán chạy nhất kèm tỷ lệ đóng góp doanh thu.
   5. Trả dữ liệu JSON; giao diện render biểu đồ cột/đường trực quan.
   6. Chỉ số lưu lượng: **Lượt truy cập**, **Tỉ lệ chuyển đổi** (đơn đã thanh toán / khách truy cập), **Nguồn truy cập** (Tìm kiếm trong sàn / Trang chủ – Gợi ý / Khuyến mãi – Flash Sale / Link ngoài – Chia sẻ) tổng hợp từ `product_view_stats`.
-  7. Khối **Kết quả đơn** (30 ngày): hoàn tất / khách hủy / shop từ chối / trả hàng – hoàn tiền; **Tiền thực về shop** = doanh thu gộp − hoa hồng − voucher shop (voucher sàn và Điểm do sàn chịu, không trừ vào shop); chỉ số vận hành: tỉ lệ shop tự hủy hoặc từ chối đơn, số **khiếu nại shop thua** (UC-SUP-03) và số **đơn quá 24 giờ sàn tự xác nhận** (UC-LOG-16) trong 30 ngày.
+  7. Khối **Kết quả đơn** (30 ngày): hoàn tất / khách hủy / shop từ chối / trả hàng – hoàn tiền; **Tiền thực về shop** = doanh thu gộp − hoa hồng − voucher shop (voucher sàn và Điểm do sàn chịu, không trừ vào shop); chỉ số vận hành: tỉ lệ shop tự hủy hoặc từ chối đơn (gồm đơn tự hủy vì trễ bàn giao), số **khiếu nại shop thua** (UC-SUP-03) và số **đơn quá 24 giờ sàn tự xác nhận** (UC-LOG-16) trong 30 ngày.
   8. Khối **Cảm xúc đánh giá** (`UC-AI-07`): tỉ lệ Tích cực / Trung tính / Tiêu cực theo kỳ, xu hướng theo tuần, 5 sản phẩm bị đánh giá tiêu cực nhiều nhất (chỉ kết quả có độ tin cậy ≥ 0,6).
   9. Trang **Tổng quan** của Seller Center: doanh thu tháng, số dư khả dụng, chờ đối soát (escrow), đơn chờ xác nhận / chờ đóng gói / đang giao, hoàn trả / hủy; biểu đồ 7 ngày / 30 ngày / cả năm; đơn gần đây; lối tắt Thêm sản phẩm, Xử lý đơn, Quản lý ví, Chat.
   10. Định nghĩa chỉ số (đơn tính vào kỳ theo lúc thanh toán thành công / lúc shop xác nhận đơn COD; doanh thu gộp = tiền hàng trước giảm giá) ghi một lần ở API_SPEC 10.9 và dùng chung cho Tổng quan và Phân tích; số liệu cache 5 phút nên có thể trễ tối đa 5 phút.
@@ -1779,7 +1782,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Người bán tiếp nhận đơn hàng đã thanh toán thành công, kiểm tra tồn kho vật lý và tiến hành đóng gói kiện hàng theo đúng quy chuẩn bảo vệ hàng hóa.
 - **Tiền điều kiện:** Đơn hàng con đã được shop xác nhận ở UC-LOG-16 (`orders.status == 'CONFIRMED'`; Online đi từ `PAID` → `CONFIRMED`, COD đi từ `PENDING_PAYMENT` → `CONFIRMED`).
-- **Hậu điều kiện:** `orders.status` chuyển thành `PREPARING`; kích hoạt thời hạn chuẩn bị hàng SLA (tối đa 24h).
+- **Hậu điều kiện:** `orders.status` chuyển thành `PREPARING`; hạn bàn giao (`shippingExpectedAt`) là mốc muộn hơn giữa hạn cũ và 24 giờ sau khi bấm.
 - **Luồng sự kiện chính:**
   1. Người bán nhận thông báo có đơn hàng mới trên Vendor Portal (`Notification.type = NEW_ORDER_FOR_VENDOR`; người mua nhận `PAYMENT_SUCCESS` cho cùng sự kiện `order.paid`).
   2. Vào mục Quản lý đơn hàng > Chờ xử lý.
@@ -1788,6 +1791,9 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Hệ thống chuyển trạng thái đơn hàng: `orders.status = 'PREPARING'`.
   6. Người bán đóng gói sản phẩm và dán nhãn thông tin đơn hàng.
   7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, lọc theo ngày đặt, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
+- **Luồng thay thế / Ngoại lệ:**
+  - *Trễ hạn bàn giao (chưa tạo vận đơn):* hạn là 48 giờ sau khi xác nhận, hàng đặt trước thì không sớm hơn số ngày chuẩn bị. Tới hạn: đơn có nhãn "Trễ bàn giao", lên đầu danh sách; shop được nhắc, khách được báo và chọn chờ hoặc hủy. Trễ 6 ngày: cảnh báo cả hai bên. **Trễ 7 ngày: đơn tự hủy** (`CANCELLED_BY_VENDOR`, `cancelledBy = SYSTEM`, `HANDOVER_TIMEOUT`), khách nhận lại 100%, tính vào tỷ lệ hủy của shop (policy 10.7).
+  - *Shop vừa tạo vận đơn lúc tự hủy:* chỉ một bên thắng; đã có vận đơn thì không tự hủy.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. Lọc theo ngày đặt (API và màn Đơn hàng) có từ 2026-12-24. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
@@ -1899,7 +1905,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Đơn hiển thị ở tab "Chờ chuẩn bị" để tiếp tục UC-LOG-01.
 - **Luồng thay thế / Ngoại lệ:**
   - *3a. Shop từ chối (hết hàng, sai giá):* chọn lý do → `CANCELLED_BY_VENDOR`; hoàn kho; đơn đã thanh toán online chuyển hoàn tiền theo UC-SUP-04 (`REFUND_ONLY` tự động); Điểm / voucher của khách được hoàn.
-  - *3b. Quá 24 giờ shop không xác nhận:* Cron tự xác nhận đơn và ghi điểm "chậm xác nhận" vào chỉ số shop (không hủy để tránh thiệt hại cho khách).
+  - *3b. Quá 24 giờ shop không xác nhận:* Cron tự xác nhận đơn và ghi điểm "chậm xác nhận" vào chỉ số shop. Hạn bàn giao tính từ lúc này; shop vẫn không giao thì đơn tự hủy theo UC-LOG-01.
 - **Quan hệ Use Case:** Không có.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Từ chối đơn ảnh hưởng tỷ lệ hủy của shop (hiển thị ở UC-VND-08).

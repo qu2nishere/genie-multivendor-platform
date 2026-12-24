@@ -1855,6 +1855,16 @@
       "verifying": "The carrier reported this parcel as lost. Genie is checking and will let you know.",
       "confirmed": "The order was cancelled because the carrier lost the parcel. Genie refunds {amount} and {coins} points to you.",
       "confirmed_cod": "The order was cancelled because the carrier lost the parcel. You will not be charged."
+    },
+    "late_note": {
+      "text": "The shop is running late. You can keep waiting, or cancel and get a refund. If the shop still has not shipped, the order is cancelled automatically at {date} and you are refunded in full.",
+      "text_cod": "The shop is running late. You can keep waiting or cancel the order. If the shop still has not shipped, the order is cancelled automatically at {date}."
+    },
+    "cancelled_note": {
+      "CUSTOMER": "You cancelled this order.",
+      "VENDOR": "The shop declined this order.",
+      "HANDOVER_TIMEOUT": "This order was cancelled automatically because the shop did not ship it in time.",
+      "PAYMENT_TIMEOUT": "This order was cancelled automatically because payment was not received in time."
     }
   },
   "refunds": {
@@ -2364,7 +2374,6 @@
     "empty": "No orders here yet.",
     "card": {
       "note": "Customer note",
-      "rejected": "Rejected by shop: {reason}",
       "detail": "Details",
       "waybill": "Waybill: {code}",
       "reprint": "Reprint waybill",
@@ -2543,6 +2552,18 @@
     "lost": {
       "verifying": "The carrier reported this parcel as lost. Genie is checking.",
       "confirmed": "Lost parcel confirmed: the order is cancelled, the shop still gets the full goods amount and Genie claims it from the carrier."
+    },
+    "handover": {
+      "badge": "Late",
+      "due": "Hand over by",
+      "overdue": "The handover deadline was {due}. Hand the parcel to the carrier before {cancel}, or the order is cancelled automatically and counts towards your cancellation rate."
+    },
+    "cancelled": {
+      "CUSTOMER": "Cancelled by the customer: {reason}",
+      "VENDOR": "Rejected by shop: {reason}",
+      "SYSTEM": "Cancelled automatically: {reason}",
+      "HANDOVER_TIMEOUT": "Cancelled automatically because it was not handed over in time",
+      "PAYMENT_TIMEOUT": "Cancelled automatically because the customer did not pay"
     }
   },
   "seller-dashboard": {
@@ -2571,7 +2592,8 @@
       "return": "Return requests",
       "return_hint": "Nearest due in {hours} h",
       "chat": "Unread messages",
-      "chat_hint": "Reply to customers"
+      "chat_hint": "Reply to customers",
+      "prep_overdue": "{count} past the handover deadline"
     },
     "revenue": {
       "title": {

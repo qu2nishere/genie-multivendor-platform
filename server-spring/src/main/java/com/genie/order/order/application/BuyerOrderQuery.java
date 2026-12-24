@@ -74,10 +74,11 @@ public class BuyerOrderQuery {
                    o.coin_discount_amount, o.grand_total, o.created_at, o.payment_confirmed_at, o.confirmed_at,
                    o.ready_for_pickup_at, o.delivered_at, o.customer_confirmed_at, o.completed_at, o.cancelled_at,
                    o.cancelled_by, o.cancel_reason, o.buyer_note, o.is_reviewed, o.shipping_address_snapshot_json,
-                   o.return_decision_due_at,
+                   o.return_decision_due_at, o.shipping_expected_at, o.handover_final_notice_at,
                    s.expires_at AS session_expires_at,
                    vp.id AS shop_id, vp.shop_name, COALESCE(vp.is_mall, FALSE) AS is_mall,
-                   EXISTS (SELECT 1 FROM shipment_trackings t WHERE t.order_id = o.id AND t.direction = 'OUTBOUND')
+                   EXISTS (SELECT 1 FROM shipment_trackings t WHERE t.order_id = o.id AND t.direction = 'OUTBOUND'
+                             AND t.status <> 'RETURNED')
                        AS has_shipment,
                    EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id AND r.status IN
                        """ + OrderReadFacts.OPEN_REFUND_STATUSES + """
@@ -91,11 +92,14 @@ public class BuyerOrderQuery {
     private final JdbcTemplate jdbc;
     private final VariantFacade variants;
     private final OrderEscrowGateway escrow;
+    private final HandoverPolicy handover;
     private final ObjectMapper json;
     private final Clock clock;
 
     public BuyerOrderQuery(JdbcTemplate jdbc, VariantFacade variants, OrderEscrowGateway escrow, ObjectMapper json,
-                           Clock clock) {
+                           Clock clock,
+                           HandoverPolicy handover) {
+        this.handover = handover;
         this.jdbc = jdbc;
         this.variants = variants;
         this.escrow = escrow;
@@ -111,7 +115,8 @@ public class BuyerOrderQuery {
                OffsetDateTime customerConfirmedAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt,
                String cancelledBy, String cancelReason, String buyerNote, boolean reviewed, String addressJson,
                OffsetDateTime sessionExpiresAt, Long shopId, String shopName, boolean mall, boolean hasShipment,
-               boolean openRefund, boolean anyRefund, OffsetDateTime returnDecisionDueAt) {
+               boolean openRefund, boolean anyRefund, OffsetDateTime returnDecisionDueAt,
+               OffsetDateTime shippingExpectedAt, OffsetDateTime handoverFinalNoticeAt) {
 
         long discountTotal() {
             return discount + platformDiscount + shippingDiscount + coinDiscount;
@@ -205,7 +210,8 @@ public class BuyerOrderQuery {
                         r.shippingDiscount(), r.coinDiscount(), r.grandTotal()),
                 address(r.addressJson()), shipment(r.id(), milestones), milestones, releaseAt,
                 OrderActions.returnWindowClosed(r.deliveredAt(), now), refund(r.id()), r.cancelReason(), r.cancelledBy(),
-                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt(), lostParcel(r.id(), r.cod()));
+                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt(), lostParcel(r.id(), r.cod()),
+                handover.view(r.status(), r.shippingExpectedAt(), r.confirmedAt(), r.handoverFinalNoticeAt(), now));
     }
 
     /** Khoản đòi thất lạc chiều đi mới nhất của đơn (read-model {@code carrier_claims} — L04.05). */
@@ -361,7 +367,9 @@ public class BuyerOrderQuery {
                 rs.getObject("session_expires_at", OffsetDateTime.class), rs.getObject("shop_id", Long.class),
                 rs.getString("shop_name"), rs.getBoolean("is_mall"), rs.getBoolean("has_shipment"),
                 rs.getBoolean("open_refund"), rs.getBoolean("any_refund"),
-                rs.getObject("return_decision_due_at", OffsetDateTime.class));
+                rs.getObject("return_decision_due_at", OffsetDateTime.class),
+                rs.getObject("shipping_expected_at", OffsetDateTime.class),
+                rs.getObject("handover_final_notice_at", OffsetDateTime.class));
     }
 
     private static long money(ResultSet rs, String column) throws SQLException {

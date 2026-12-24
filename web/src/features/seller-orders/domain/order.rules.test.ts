@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inTab, itemCount, orderBadge, whenLabel, workCounts } from './order.rules';
+import { cancelLine, inTab, itemCount, orderBadge, whenLabel, workCounts } from './order.rules';
 import type { SellerOrder } from './order.types';
 
 const ship = (status: NonNullable<SellerOrder['shipment']>['status']): SellerOrder['shipment'] => ({
@@ -59,5 +59,24 @@ describe('order.rules', () => {
     expect(whenLabel('2026-06-07T23:59:00+07:00', now)).toEqual({ kind: 'yesterday' });
     expect(whenLabel('2026-06-06T10:00:00+07:00', now)).toEqual({ kind: 'days', days: 2 });
     expect(whenLabel('2026-05-20T10:00:00+07:00', now)).toEqual({ kind: 'date' });
+  });
+
+  it('đơn đã hủy nói đúng ai hủy và không lộ mã', () => {
+    expect(cancelLine({ by: 'CUSTOMER', reason: 'CHANGE_OF_MIND', note: null })).toEqual({
+      key: 'seller-orders.cancelled.CUSTOMER',
+      reasonKey: 'orders.cancel.reasons.CHANGE_OF_MIND',
+      note: null,
+    });
+    expect(cancelLine({ by: 'SYSTEM', reason: 'HANDOVER_TIMEOUT', note: null }).key).toBe(
+      'seller-orders.cancelled.HANDOVER_TIMEOUT',
+    );
+    expect(cancelLine({ by: 'VENDOR', reason: 'OTHER', note: 'Hết màu' })).toEqual({
+      key: 'seller-orders.cancelled.VENDOR',
+      reasonKey: null,
+      note: 'Hết màu',
+    });
+    expect(cancelLine({ by: 'VENDOR', reason: 'MÃ_LẠ', note: null }).reasonKey).toBe(
+      'seller-orders.reject.reasons.OTHER',
+    );
   });
 });

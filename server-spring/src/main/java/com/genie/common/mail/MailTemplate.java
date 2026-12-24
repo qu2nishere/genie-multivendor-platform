@@ -49,9 +49,12 @@ public enum MailTemplate {
     /** Thanh toán online thất bại. Biến: {@code name, code (mã giao dịch), amount, method, holdUntil, retryUrl}. */
     PAYMENT_FAILED("payment-failed", "Thanh toán chưa thành công", "Your payment did not go through", "PAYMENT_FAILED",
             false),
-    /** Đơn bị hủy / shop từ chối / tự hủy quá hạn. Biến: {@code name, code, cancelledBy (SHOP|CUSTOMER|SYSTEM), reason, refundAmount, refundCoins, voucherRestored, forShop, orderUrl}. */
+    /** Đơn bị hủy / shop từ chối / tự hủy quá hạn. Biến: {@code name, code, cancelledBy (SHOP|SHOP_LATE|CUSTOMER|SYSTEM), reason, refundAmount, refundCoins, voucherRestored, forShop, orderUrl}. */
     ORDER_CANCELLED("order-cancelled", "Đơn hàng {code} đã bị hủy", "Order {code} has been cancelled",
             "ORDER_STATUS_CHANGED", true),
+    /** Shop trễ hạn bàn giao kiện hàng (policy 10.7). Biến: {@code name, code, shopName, finalNotice, cancelAt, paidOnline, forShop, orderUrl}. */
+    ORDER_HANDOVER_LATE("order-handover-late", "Đơn hàng {code} giao trễ", "Order {code} is running late",
+            "ORDER_STATUS_CHANGED", false),   // hai lượt: nhắc và cảnh báo cuối
     /** Shop có đơn mới cần xác nhận. Biến: {@code name, storeName, code, total, paymentMethod, confirmBy, items[…], orderUrl}. */
     NEW_ORDER_FOR_VENDOR("new-order-vendor", "Đơn hàng mới {code} cần xác nhận", "New order {code} awaiting confirmation",
             "NEW_ORDER_FOR_VENDOR", true),

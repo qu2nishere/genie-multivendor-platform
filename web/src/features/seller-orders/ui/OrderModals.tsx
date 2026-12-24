@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import logomark from '@/assets/brand/logomark.svg';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
-import { formatVND } from '@/shared/lib/format';
+import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Badge,
@@ -31,7 +31,7 @@ import { CARRIER_NAME, PAYMENT_NAME, REJECT_REASONS, pickQuote } from '../domain
 import { rejectSchema, type RejectValues } from '../domain/fulfillment.schema';
 import { orderBadge } from '../domain/order.rules';
 import type { PaymentMethod, SellerOrder } from '../domain/order.types';
-import { Row, SkuLine, When } from './OrderParts';
+import { CancelText, Row, SkuLine, When } from './OrderParts';
 
 export function RejectModal({
   order,
@@ -59,7 +59,6 @@ export function RejectModal({
         id: order.id,
         reason: v.reason,
         note: v.note || null,
-        label: t(`seller-orders.reject.reasons.${v.reason}`),
       },
       {
         onSuccess: () => {
@@ -428,6 +427,12 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
               {o.confirmedAt && (
                 <Row k={t('seller-orders.status.CONFIRMED')} v={<When iso={o.confirmedAt} />} />
               )}
+              {o.handover && (
+                <Row
+                  k={t('seller-orders.handover.due')}
+                  v={formatDateTime(o.handover.dueAt, { locale })}
+                />
+              )}
               {o.readyForPickupAt && (
                 <Row
                   k={t('seller-orders.shipment.AWAITING_PICKUP')}
@@ -441,10 +446,12 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
           )}
 
           {/* Lý do từ chối / hủy */}
-          {o.rejectReason && (
+          {o.cancel && (
             <div className="rounded-lg border border-solid border-red-200 bg-red-50 px-3.5 py-2.5 flex items-start gap-2 text-xs text-red-700">
               <Icon name="triangle-alert" size={15} className="mt-0.5 flex-none text-red-600" />
-              <span>{t('seller-orders.card.rejected', { reason: o.rejectReason })}</span>
+              <span>
+                <CancelText cancel={o.cancel} />
+              </span>
             </div>
           )}
         </div>

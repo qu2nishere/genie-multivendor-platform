@@ -8,6 +8,8 @@ export interface Dashboard {
   work: {
     toConfirm: number;
     toPrepare: number;
+    /** Trong số đơn cần chuẩn bị, bao nhiêu đơn đã trễ hạn bàn giao. */
+    overdue: number;
     deliveryFailed: number;
     returns: { count: number; nearestDeadlineAt: string | null };
     unreadChats: number;

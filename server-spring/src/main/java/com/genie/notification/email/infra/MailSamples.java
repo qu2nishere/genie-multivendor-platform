@@ -123,6 +123,15 @@ public final class MailSamples {
                 v.put("forShop", false);
                 v.put("orderUrl", WEB + "/account/orders/101");
             }
+            case ORDER_HANDOVER_LATE -> {
+                v.put("code", "TR-20261206-000101");
+                v.put("shopName", "TechZone");
+                v.put("finalNotice", false);
+                v.put("cancelAt", "09:30 15/12/2026");
+                v.put("paidOnline", true);
+                v.put("forShop", false);
+                v.put("orderUrl", WEB + "/orders/101");
+            }
             case NEW_ORDER_FOR_VENDOR -> {
                 v.put("storeName", "TechZone");
                 v.put("code", "TR-20261206-000101");

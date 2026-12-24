@@ -1855,6 +1855,16 @@
       "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh và sẽ báo bạn kết quả.",
       "confirmed": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Genie hoàn {amount} và {coins} Điểm cho bạn.",
       "confirmed_cod": "Đơn đã hủy do đơn vị vận chuyển làm thất lạc hàng. Bạn không bị thu tiền."
+    },
+    "late_note": {
+      "text": "Shop giao hàng trễ. Bạn có thể chờ thêm hoặc hủy đơn để nhận lại tiền. Nếu shop vẫn chưa giao, đơn tự hủy vào {date} và bạn được hoàn đủ tiền.",
+      "text_cod": "Shop giao hàng trễ. Bạn có thể chờ thêm hoặc hủy đơn. Nếu shop vẫn chưa giao, đơn tự hủy vào {date}."
+    },
+    "cancelled_note": {
+      "CUSTOMER": "Bạn đã hủy đơn này.",
+      "VENDOR": "Shop đã từ chối đơn này.",
+      "HANDOVER_TIMEOUT": "Đơn tự hủy vì shop không giao hàng đúng hạn.",
+      "PAYMENT_TIMEOUT": "Đơn tự hủy vì quá hạn thanh toán."
     }
   },
   "refunds": {
@@ -2364,7 +2374,6 @@
     "empty": "Chưa có đơn hàng nào ở mục này.",
     "card": {
       "note": "Lời nhắn của khách",
-      "rejected": "Shop đã từ chối: {reason}",
       "detail": "Chi tiết",
       "waybill": "Mã VĐ: {code}",
       "reprint": "In lại vận đơn",
@@ -2543,6 +2552,18 @@
     "lost": {
       "verifying": "Đơn vị vận chuyển báo thất lạc kiện hàng. Genie đang xác minh.",
       "confirmed": "Hàng thất lạc đã được xác nhận: đơn hủy, shop vẫn nhận đủ tiền hàng, Genie đòi hãng bồi thường."
+    },
+    "handover": {
+      "badge": "Trễ bàn giao",
+      "due": "Hạn bàn giao",
+      "overdue": "Đã quá hạn bàn giao {due}. Hãy giao cho đơn vị vận chuyển trước {cancel}, quá mốc này đơn tự hủy và tính vào tỷ lệ hủy của shop."
+    },
+    "cancelled": {
+      "CUSTOMER": "Khách đã hủy đơn: {reason}",
+      "VENDOR": "Shop đã từ chối: {reason}",
+      "SYSTEM": "Đơn đã tự hủy: {reason}",
+      "HANDOVER_TIMEOUT": "Đơn tự hủy vì quá hạn bàn giao",
+      "PAYMENT_TIMEOUT": "Đơn tự hủy vì khách chưa thanh toán"
     }
   },
   "seller-dashboard": {
@@ -2571,7 +2592,8 @@
       "return": "Yêu cầu trả hàng",
       "return_hint": "Gần nhất còn {hours} giờ",
       "chat": "Tin nhắn chưa đọc",
-      "chat_hint": "Trả lời khách hàng"
+      "chat_hint": "Trả lời khách hàng",
+      "prep_overdue": "{count} đơn đã trễ hạn bàn giao"
     },
     "revenue": {
       "title": {

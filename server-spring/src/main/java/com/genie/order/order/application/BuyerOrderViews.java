@@ -59,7 +59,8 @@ public final class BuyerOrderViews {
                          Address shippingAddress, Shipment shipment, List<Event> milestones,
                          OffsetDateTime escrowReleaseAt, boolean returnWindowClosed, RefundSummary refundRequest,
                          String cancelReason, String cancelledBy, OffsetDateTime cancelledAt, String note,
-                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt, LostParcel lostParcel) {
+                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt, LostParcel lostParcel,
+                         HandoverPolicy.Handover handover) {
     }
 
     /**

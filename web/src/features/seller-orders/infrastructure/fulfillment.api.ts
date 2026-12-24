@@ -141,7 +141,7 @@ export async function confirmOrder(id: number): Promise<void> {
 
 export async function rejectOrder(
   id: number,
-  body: { reason: RejectReason; note: string | null; label: string },
+  body: { reason: RejectReason; note: string | null },
 ): Promise<void> {
   if (isMocked('seller-orders')) {
     await mockDelay(300);
@@ -151,7 +151,10 @@ export async function rejectOrder(
     patch(id, (o) => ({
       ...o,
       status: 'CANCELLED',
-      reject_reason: body.reason === 'OTHER' ? (body.note ?? '') : body.label,
+      cancelled_by: 'VENDOR',
+      cancel_reason: body.reason,
+      cancel_note: body.note,
+      handover: null,
       shipment: null,
     }));
     return;
