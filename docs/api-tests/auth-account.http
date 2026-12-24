@@ -1,0 +1,131 @@
+### UC-AUTH-01, 02, 03, 04, 06, 08, 09, 10, 11 — Đăng ký, đăng nhập, mật khẩu, hồ sơ, địa chỉ, phiên (API_SPEC 2, 3)
+# REST Client (VS Code): chạy TỪ TRÊN XUỐNG. Khối có "# @name" lưu phản hồi cho khối sau, không phải chép token.
+# Backend profile local + dữ liệu mẫu (mật khẩu Genie@123). Mã OTP đọc ở Mailpit http://localhost:8025.
+# Đổi email đăng nhập: auth-email-change.http.
+@base = http://localhost:8080/api/v1
+@email = thu.{{$timestamp}}@example.com
+
+### 1. Đăng ký → 202, mã xác minh gửi tới email (chưa tạo tài khoản cho tới khi mã đúng)
+# @name reg
+POST {{base}}/auth/registrations
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "Genie@123", "full_name": "Nguyễn Thử", "phone_number": "09{{$randomInt 10000000 99999999}}", "accept_terms": true }
+
+### 2. SAI — mật khẩu yếu, thiếu đồng ý điều khoản → 422
+POST {{base}}/auth/registrations
+Content-Type: application/json
+
+{ "email": "yeu@example.com", "password": "123", "full_name": "A", "phone_number": "1", "accept_terms": false }
+
+### 3. SAI — gửi lại mã khi chưa đủ 60 giây → 429
+POST {{base}}/auth/otp-challenges/{{reg.response.body.data.challenge_id}}/resend
+
+### 4. SAI — mã sai → 422, details.remaining_attempts giảm dần
+POST {{base}}/auth/otp-challenges/{{reg.response.body.data.challenge_id}}/verify
+Content-Type: application/json
+
+{ "otp": "000000" }
+
+@otp = <mã 6 số trong Mailpit>
+
+### 5. Mã đúng → 201, trả access_token (cookie genie_rt)
+# @name me
+POST {{base}}/auth/otp-challenges/{{reg.response.body.data.challenge_id}}/verify
+Content-Type: application/json
+
+{ "otp": "{{otp}}" }
+
+### 6. SAI — đăng nhập sai mật khẩu → 401
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "SaiMatKhau@1" }
+
+### 7. Ngữ cảnh phiên: vai trò, shop, bộ đếm → 200
+GET {{base}}/me
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 8. Hồ sơ → 200
+GET {{base}}/me/profile
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 9. Sửa hồ sơ (chỉ gửi trường cần đổi) → 200
+PATCH {{base}}/me/profile
+Authorization: Bearer {{me.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "full_name": "Nguyễn Thử Hai", "gender": "FEMALE", "date_of_birth": "2000-02-29", "preferred_language": "vi" }
+
+### 10. Kiểm mật khẩu hiện tại khi đang gõ → 200
+POST {{base}}/me/password/verify
+Authorization: Bearer {{me.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "password": "Genie@123" }
+
+### 11. SAI — đổi mật khẩu mà không kèm mã bước 2 (X-OTP-Challenge-Id, X-OTP-Code) → 422 GNE-AUTH-4222
+PUT {{base}}/me/password
+Authorization: Bearer {{me.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "current_password": "Genie@123", "new_password": "Genie@1234" }
+
+### 12. Cách đăng nhập: mật khẩu, Google, Zalo → 200
+GET {{base}}/me/login-methods
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 13. Thêm địa chỉ (địa chỉ đầu tiên tự thành mặc định) → 201
+# @name addr
+POST {{base}}/me/addresses
+Authorization: Bearer {{me.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "recipient_name": "Nguyễn Thử", "phone_number": "0912345678", "province_id": 79, "ward_code": "26740", "address_line": "1 Lê Lợi", "label": "HOME", "is_default": true }
+
+### 14. Danh sách địa chỉ → 200
+GET {{base}}/me/addresses
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 15. Sửa toàn bộ địa chỉ → 200
+PUT {{base}}/me/addresses/{{addr.response.body.data.id}}
+Authorization: Bearer {{me.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "recipient_name": "Nguyễn Thử", "phone_number": "0912345678", "province_id": 79, "ward_code": "26740", "address_line": "2 Lê Lợi", "label": "OFFICE", "is_default": true }
+
+### 16. SAI — xóa địa chỉ mặc định → 409
+DELETE {{base}}/me/addresses/{{addr.response.body.data.id}}
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 17. Thiết bị đang đăng nhập → 200
+GET {{base}}/me/sessions
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 18. Đăng xuất mọi thiết bị khác → 204
+DELETE {{base}}/me/sessions?scope=others
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 19. SAI — xin xóa tài khoản mà không kèm mã bước 2 (purpose ACCOUNT_DELETION) → 422 GNE-AUTH-4222
+PUT {{base}}/me/deletion-request
+Authorization: Bearer {{me.response.body.data.access_token}}
+
+### 20. Quên mật khẩu: xin mã → 202 (email lạ cũng trả y hệt, tránh dò tài khoản)
+POST {{base}}/auth/otp-challenges
+Content-Type: application/json
+
+{ "purpose": "PASSWORD_RESET", "email": "khong.ton.tai@example.com" }
+
+### 21. SAI — đặt mật khẩu mới bằng mã giả → 410
+POST {{base}}/auth/password-resets
+Content-Type: application/json
+
+{ "reset_token": "khong-co-that", "new_password": "Genie@1234" }
+
+### 22. Đăng nhập Google: 302 sang Google khi đã có khóa; máy dev chưa có khóa thì quay về trang đăng nhập → 302
+# @no-redirect
+GET {{base}}/auth/oauth/google/authorize?next=/account
+
+### 23. Đăng xuất phiên hiện tại → 204
+DELETE {{base}}/auth/sessions/current
+Authorization: Bearer {{me.response.body.data.access_token}}

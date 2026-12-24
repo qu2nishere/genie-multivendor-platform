@@ -24,8 +24,8 @@ POST {{base}}/admin/flash-sales
 Authorization: Bearer {{admin}}
 Content-Type: application/json
 
-{ "name": "FLASH SALE 12.12", "starts_at": "2026-12-12T20:00:00+07:00", "ends_at": "2026-12-12T22:00:00+07:00",
-  "max_items_per_shop": 5, "registration_deadline": "2026-12-11" }
+{ "name": "FLASH SALE 12.12", "starts_at": "{{$datetime iso8601 200 h}}", "ends_at": "{{$datetime iso8601 202 h}}",
+  "max_items_per_shop": 5, "registration_deadline": "{{$datetime 'YYYY-MM-DD' 2 d}}" }
 
 @fs = <id chiến dịch bước 3>
 
@@ -34,8 +34,8 @@ POST {{base}}/admin/flash-sales
 Authorization: Bearer {{admin}}
 Content-Type: application/json
 
-{ "name": "Trùng giờ", "starts_at": "2026-12-12T21:00:00+07:00", "ends_at": "2026-12-12T23:00:00+07:00",
-  "max_items_per_shop": 5, "registration_deadline": "2026-12-11" }
+{ "name": "Trùng giờ", "starts_at": "{{$datetime iso8601 201 h}}", "ends_at": "{{$datetime iso8601 203 h}}",
+  "max_items_per_shop": 5, "registration_deadline": "{{$datetime 'YYYY-MM-DD' 2 d}}" }
 
 ### 5. SAI — lên lịch khi chưa có sản phẩm duyệt → 422 GNE-PRO-4224
 POST {{base}}/admin/flash-sales/{{fs}}/schedule

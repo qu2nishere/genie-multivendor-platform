@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: Xong T07: CLAUDE.md, README, hướng dẫn chạy, .env mẫu, mục lục kịch bản; đã chạy thử theo README trên bản clone sạch |
-| **Trạng thái** | 40 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: Xong T08: ADR 0013, CHANGELOG, mẫu cho 27 nhóm API còn thiếu; chạy cả 32 file với backend thật |
+| **Trạng thái** | 43 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -20,9 +20,9 @@
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 5 | | `docs/core-documents-sync` | Xong |
 | T06 Thư mục `kien-thuc` | 5 | 5 | | `docs/knowledge-base-sync` | Xong |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 6 | | `docs/operations-sync` | Xong |
-| T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
+| T08 ADR, nhật ký thay đổi, API mẫu | 3 | 3 | | `docs/adr-and-changelog` | Xong |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **40** | | | |
+| **Tổng** | **46** | **43** | | | |
 
 ## Quyết định
 
@@ -102,9 +102,9 @@
 
 ### T08. ADR, nhật ký thay đổi, API mẫu
 
-- [ ] T08.01 ADR 0013: web gửi tiếp địa chỉ khách, backend quyết định tin hay không. ADR 0012 làm ở U00.
-- [ ] T08.02 Ghi `CHANGELOG.md` từ lịch sử các plan.
-- [ ] T08.03 `docs/api-tests`: thêm ngân hàng, đòi hãng, tất toán, hoa hồng shop, tìm nhanh; chạy lại từng file.
+- [x] T08.01 ADR 0013: web gửi tiếp địa chỉ khách, backend quyết định tin hay không. ADR 0012 làm ở U00.
+- [x] T08.02 Ghi `CHANGELOG.md` từ lịch sử các plan.
+- [x] T08.03 `docs/api-tests`: thêm ngân hàng, đòi hãng, tất toán, hoa hồng shop, tìm nhanh; chạy lại từng file.
 
 ### T09. Kiểm lần cuối
 
@@ -123,6 +123,10 @@
 - Bảng mã lỗi và bảng CSDL trong LLD, Document_Vi giữ lại để đọc rời; CI chặn khi hai bảng này lệch code
 - Đối chiếu policy với code: mọi tham số khớp, không phải sửa code. LUU_TRU từng ghi phí ship giữ 30 phút, code là 10 phút: sửa tài liệu theo code vì policy không quy định
 - T07: khi làm theo hướng dẫn trên bản clone sạch phát hiện backend đọc cả ghi chú cuối dòng của .env vào giá trị; đã sửa ở DotEnvEnvironmentPostProcessor kèm test
+- T08.03: 45 trong 317 API chưa có dòng mẫu riêng, nhưng nhóm nào cũng có ít nhất một file chạy được
+- T08.03: file cần id đơn đã giao, ảnh đã tải lên (refunds, reviews, shipping, buyer-orders, payments) chỉ chạy tự động được phần không cần nhập tay; mọi yêu cầu đã đối chiếu với openapi.json, luồng đầy đủ chạy ở K05 đến K07
+- T08.03: khi viết mẫu phát hiện openapi.json lẫn thân yêu cầu giữa các API trùng tên lớp lồng và ghi camelCase; sửa ở OpenApiConfig, có test chặn
+- T08.03: 6 file mẫu cũ ghi cứng ngày nên trả 422; đổi sang ngày tính lúc chạy
 
 ## Nhật ký
 
@@ -137,3 +141,4 @@
 | 2026-12-24 | T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi | |
 | 2026-12-24 | T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ | |
 | 2026-12-24 | Xong T07: CLAUDE.md, README, hướng dẫn chạy, .env mẫu, mục lục kịch bản; đã chạy thử theo README trên bản clone sạch | |
+| 2026-12-24 | Xong T08: ADR 0013, CHANGELOG, mẫu cho 27 nhóm API còn thiếu; chạy cả 32 file với backend thật | |

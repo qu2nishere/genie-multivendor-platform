@@ -99,7 +99,7 @@ genie-platform/
 │   └── dependabot.yml
 ├── .husky/{commit-msg, pre-commit}
 ├── commitlint.config.cjs                  # luật commit (mục 13.3)
-├── cliff.toml                             # git-cliff sinh CHANGELOG từ commit (mục 13.6)
+├── cliff.toml                             # git-cliff: ghi chú GitHub Release, nháp CHANGELOG (mục 13.6)
 ├── package.json                           # chỉ chứa công cụ gốc: husky, commitlint, lint-staged
 ├── CHANGELOG.md
 ├── .editorconfig · .gitattributes (eol=lf) · .gitignore · .env.example
@@ -927,9 +927,9 @@ Mức nghiêm trọng và thời hạn xử lý: Document_Vi.md mục 4.2.2 (P0 
 
 1. Cuối sprint mốc: `git switch -c release/v0.2.0 develop`.
 2. Chỉ sửa lỗi trên nhánh release; chạy toàn bộ E2E + 5 kịch bản tiền trên môi trường demo.
-3. Sinh CHANGELOG từ commit: `npx git-cliff --tag v0.2.0 -o CHANGELOG.md` → commit `chore(release): v0.2.0`.
+3. Đổi mục `[Unreleased]` của `CHANGELOG.md` thành `[0.2.0] - <ngày>`, viết theo việc người dùng thấy được; lấy nháp bằng `npm run changelog` (git-cliff in danh sách commit). Commit `chore(release): v0.2.0`.
 4. PR `release/v0.2.0` → `main` (merge commit) → `git tag -s v0.2.0` → `git push origin v0.2.0`.
-5. Workflow `release.yml` (kích hoạt bởi tag) build + đẩy 3 image, tạo GitHub Release với ghi chú từ CHANGELOG.
+5. Workflow `release.yml` (kích hoạt bởi tag) build + đẩy 3 image, tạo GitHub Release với danh sách commit do git-cliff sinh.
 6. Workflow `deploy.yml` chờ người duyệt (Environment `production`) → triển khai VPS → kiểm `/actuator/health`.
 7. Gộp `main` ngược vào `develop`; xóa nhánh release.
 

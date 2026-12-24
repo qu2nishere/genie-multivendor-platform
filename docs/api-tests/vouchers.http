@@ -44,7 +44,7 @@ Authorization: Bearer {{shop}}
 Content-Type: application/json
 
 { "code": "summer26", "discount_type": "PERCENTAGE", "discount_value": 15, "max_discount": 50000, "min_order_value": 200000,
-  "usage_limit": 500, "usage_per_user": 1, "valid_from": "2026-12-01T00:00:00+07:00", "valid_to": "2026-12-31T23:59:59+07:00",
+  "usage_limit": 500, "usage_per_user": 1, "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 30 d}}",
   "scope": "ALL", "excluded_category_ids": [] }
 
 @sv = <data.id bước 6>
@@ -55,7 +55,7 @@ Authorization: Bearer {{other}}
 Content-Type: application/json
 
 { "code": "SUMMER26", "discount_type": "FIXED_AMOUNT", "discount_value": 20000, "min_order_value": 100000, "usage_limit": 10,
-  "usage_per_user": 1, "valid_from": "2026-12-01T00:00:00+07:00", "valid_to": "2026-12-10T23:59:59+07:00" }
+  "usage_per_user": 1, "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 10 d}}" }
 
 ### 8. SAI — gom lỗi một lần → 422 GNE-VAL-4220, errors[] (code, discount_value, max_discount, usage_limit, valid_to…)
 POST {{base}}/seller/vouchers
@@ -63,7 +63,7 @@ Authorization: Bearer {{shop}}
 Content-Type: application/json
 
 { "code": "ab", "discount_type": "PERCENTAGE", "discount_value": 150, "min_order_value": 0, "usage_limit": 0, "usage_per_user": 1,
-  "valid_from": "2026-12-01T00:00:00+07:00", "valid_to": "2026-11-30T00:00:00+07:00" }
+  "valid_from": "{{$datetime iso8601 10 d}}", "valid_to": "{{$datetime iso8601 1 d}}" }
 
 ### 9. ĐÚNG — chi tiết (form sửa / nhân bản): 4 tập phạm vi + locked_fields
 GET {{base}}/seller/vouchers/{{sv}}
@@ -79,7 +79,7 @@ Authorization: Bearer {{shop}}
 Content-Type: application/json
 
 { "code": "SUMMER26", "discount_type": "FIXED_AMOUNT", "discount_value": 30000, "min_order_value": 399000, "usage_limit": 500,
-  "usage_per_user": 1, "valid_from": "2026-12-01T00:00:00+07:00", "valid_to": "2026-12-31T23:59:59+07:00" }
+  "usage_per_user": 1, "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 30 d}}" }
 
 ### 12. SAI — voucher ĐANG CHẠY (TECHZONE5 — lấy id bằng bước 5) đổi mức giảm → 409 GNE-VCH-4094 details.locked_fields
 # Kéo dài valid_to / tăng usage_limit / tăng budget thì 200.
@@ -114,7 +114,7 @@ Content-Type: application/json
 
 { "title": "Siêu Sale Giữa Tháng", "code": "GENIE15DEC", "discount_type": "PERCENTAGE", "discount_value": 15, "max_discount": 100000,
   "min_order_value": 500000, "usage_limit": 10000, "usage_per_user": 1, "budget": 500000000,
-  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL" }
+  "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 6 d}}", "scope": "ALL" }
 
 @pv = <data.id bước 16>
 
@@ -124,7 +124,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Đồng tài trợ", "code": "GENIENOSH", "discount_type": "FIXED_AMOUNT", "discount_value": 20000, "min_order_value": 100000,
-  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00",
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 6 d}}",
   "funded_by": "CO_SPONSOR" }
 
 ### 17b. SAI — voucher freeship của sàn thiếu trần → 422 (errors[0].field = max_discount)
@@ -133,7 +133,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Freeship không trần", "code": "GENIESHIPX", "discount_type": "FREESHIP", "min_order_value": 100000,
-  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00" }
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "{{$datetime iso8601 10 d}}", "valid_to": "{{$datetime iso8601 15 d}}" }
 
 ### 17c. ĐÚNG — freeship sàn chỉ cho một số shop (vendor_ids = shop_id; tìm shop: GET /admin/shops?q=) → 201, vendor_refs có tên shop
 POST {{base}}/admin/vouchers
@@ -141,7 +141,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Freeship chọn shop", "code": "SHIPTECH", "discount_type": "FREESHIP", "max_discount": 30000, "min_order_value": 100000,
-  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00",
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "{{$datetime iso8601 10 d}}", "valid_to": "{{$datetime iso8601 15 d}}",
   "vendor_scope": "SELECTED", "vendor_ids": [1] }
 
 ### 17d. SAI — chọn "một số shop" nhưng không chọn shop nào → 422 (errors[0].field = vendor_ids)
@@ -150,7 +150,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Freeship thiếu shop", "code": "SHIPNONE", "discount_type": "FREESHIP", "max_discount": 30000, "min_order_value": 0,
-  "usage_limit": 100, "usage_per_user": 1, "valid_from": "2026-12-25T00:00:00+07:00", "valid_to": "2026-12-30T23:59:59+07:00",
+  "usage_limit": 100, "usage_per_user": 1, "valid_from": "{{$datetime iso8601 10 d}}", "valid_to": "{{$datetime iso8601 15 d}}",
   "vendor_scope": "SELECTED", "vendor_ids": [] }
 
 ### 18. ĐÚNG — sửa (đổi tên) → 200, nhật ký VOUCHER_UPDATED kèm details.changes
@@ -160,7 +160,7 @@ Content-Type: application/json
 
 { "title": "Siêu Sale 15.12", "code": "GENIE15DEC", "discount_type": "PERCENTAGE", "discount_value": 15, "max_discount": 100000,
   "min_order_value": 500000, "usage_limit": 10000, "usage_per_user": 1, "budget": 500000000,
-  "valid_from": "2026-12-15T00:00:00+07:00", "valid_to": "2026-12-20T23:59:59+07:00", "scope": "ALL" }
+  "valid_from": "{{$datetime iso8601 1 d}}", "valid_to": "{{$datetime iso8601 6 d}}", "scope": "ALL" }
 
 ### 19. SAI — xóa khi còn sắp diễn ra → 409 GNE-VCH-4094 (tắt trước)
 DELETE {{base}}/admin/vouchers/{{pv}}
