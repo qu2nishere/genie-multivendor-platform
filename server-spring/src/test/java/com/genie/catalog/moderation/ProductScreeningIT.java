@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -231,6 +232,18 @@ class ProductScreeningIT extends IntegrationTestBase {
         await(() -> mails.last(email, MailTemplate.PRODUCT_REJECTED).isPresent());
         var sent = mails.last(email, MailTemplate.PRODUCT_REJECTED).orElseThrow();
         assertThat(String.valueOf(sent.variables().get("reason"))).contains("Không đạt kiểm duyệt tự động");
+    }
+
+    /** PostgreSQL làm tròn tới micro giây còn Java cắt bỏ: phần lẻ từ 500 ns trở lên từng làm kết quả AI bị coi là của lần gửi cũ. */
+    @Test
+    void case4b_rejectAppliesWhenSubmitTimeHasSubMicrosecondDigits() throws Exception {
+        aiScreening.willReturn(new ScreeningVerdict(
+                ModerationDecision.REJECT, 95, List.of("PROHIBITED_ITEM"), "Hàng cấm.", null, "stub"));
+        clock.set(clock.instant().truncatedTo(ChronoUnit.SECONDS).plusNanos(123_456_900));
+
+        long id = submitViaApi("Hàng cấm " + TestDataBuilder.uniqueWord());
+
+        await(() -> "REJECTED".equals(statusOf(id)));
     }
 
     @Test

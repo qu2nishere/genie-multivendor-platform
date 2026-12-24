@@ -3,6 +3,7 @@ package com.genie.catalog.product.domain;
 import jakarta.persistence.*;
 import java.math.*;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -269,7 +270,7 @@ public class Product {
         this.isRequeued = isLive();
         this.status = ProductStatus.PENDING_APPROVAL;
         this.isPublished = false;            // đang chờ duyệt thì không còn trên sàn
-        this.submittedAt = now;
+        this.submittedAt = toStoredPrecision(now);
         this.moderatorId = null;
         this.moderationReason = null;
     }
@@ -288,7 +289,15 @@ public class Product {
         this.status = ProductStatus.PENDING_APPROVAL;
         this.isPublished = false;
         this.isRequeued = true;
-        this.submittedAt = now;
+        this.submittedAt = toStoredPrecision(now);
         this.moderatorId = null;
+    }
+
+    /**
+     * PostgreSQL giữ tới micro giây và <b>làm tròn</b> phần lẻ. Cắt sẵn ở đây để mốc trong CSDL đúng bằng mốc trong
+     * {@code ProductSubmittedEvent}; lệch 1 micro giây là kết quả AI bị coi là của lần gửi cũ và bị bỏ (UC-CAT-12).
+     */
+    private static OffsetDateTime toStoredPrecision(OffsetDateTime at) {
+        return at.truncatedTo(ChronoUnit.MICROS);
     }
 }
