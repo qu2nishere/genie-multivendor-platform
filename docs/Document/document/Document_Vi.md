@@ -5,7 +5,7 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| **Phiên bản tài liệu** | TLCN v1.6 (2026-12-24, đồng bộ mã nguồn; luật tiền theo policy 2.4 — [Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md)) — 87 use case / 11 phân hệ / 16 tác nhân; số bảng, enum, API: [README](../README.md). Đặc tả API: `document/API_SPEC.md`. Bản hoàn chỉnh cho đồ án tốt nghiệp: `DATN/document/Document_Vi.md` (206 use case) |
+| **Phiên bản tài liệu** | TLCN v1.6 (2026-12-24, đồng bộ mã nguồn; luật tiền theo policy 2.5 — [Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md)) — 87 use case / 11 phân hệ / 16 tác nhân; số bảng, enum, API: [README](../README.md). Đặc tả API: `document/API_SPEC.md`. Bản hoàn chỉnh cho đồ án tốt nghiệp: `DATN/document/Document_Vi.md` (206 use case) |
 | **Thời điểm ban hành** | Tháng 10/2026 |
 | **Nhóm tác giả** | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | **Backend** | Java 21 LTS, Spring Boot 3.3.x (Web, Security 6, Data JPA, Validation, WebSocket, Mail, Scheduling), Flyway — **một ứng dụng modular monolith** |

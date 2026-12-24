@@ -1,7 +1,7 @@
 # BẢN ĐỒ KIẾN THỨC CẦN NẮM — GENIE BẢN TLCN
 ## Kiến thức kỹ thuật tối thiểu để xây, kiểm thử, triển khai và bảo vệ đồ án
 
-> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case / 71 bảng. Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
+> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case (số bảng, enum, API: khối số liệu ở [docs/Document/README.md](../README.md)). Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
 > **Cách dùng:** mỗi phần có **Cần biết** (bắt buộc để code), **Áp dụng trong dự án** (chỗ dùng cụ thể), **Câu hỏi bảo vệ** (hội đồng hay hỏi).
 
 ---
@@ -88,7 +88,7 @@
 - Index B-Tree ghép theo thứ tự truy vấn, partial index (`WHERE status = 'HELD'`), GIN cho tsvector / JSONB.
 - `EXPLAIN ANALYZE` để kiểm tra truy vấn chậm.
 
-**Áp dụng:** 71 bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
+**Áp dụng:** các bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
 
 **Câu hỏi bảo vệ:** *Tại sao tiền dùng `DECIMAL(19,2)`?* → `double` sai số nhị phân, cộng dồn lệch sổ. *Snapshot là gì?* → chép tên / giá / địa chỉ vào đơn để đơn cũ không đổi khi shop sửa sản phẩm.
 
@@ -319,7 +319,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 | Câu hỏi | Ý trả lời |
 |---|---|
-| Phạm vi đồ án có quá lớn không? | TLCN 87 use case / 71 bảng phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
+| Phạm vi đồ án có quá lớn không? | TLCN 87 use case phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
 | Vì sao dùng Gemini mà không tự huấn luyện mô hình kiểm duyệt? | Không có dữ liệu gán nhãn; Gemini hiểu chữ + ảnh, trả JSON theo schema; chỉ sàng lọc — Moderator luôn duyệt cuối; ~40đ / lượt |
 | Gửi dữ liệu sang Gemini có lộ thông tin không? | Chỉ gửi nội dung sản phẩm công khai; không gửi CCCD, số tài khoản, nội dung giấy tờ |
 | Nhân viên sàn phân quyền thế nào? | Vai trò + 13 mã quyền; 3 chức danh chỉ là mẫu quyền mặc định; Admin chỉnh từng quyền; API kiểm `@PreAuthorize`, giao diện chỉ ẩn mục; không có Super Admin |
@@ -342,6 +342,12 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | Tài khoản tạo bằng Google muốn dùng mật khẩu thì sao? | "Thiết lập mật khẩu" qua OTP email (đang đăng nhập: UC-AUTH-06; chưa đăng nhập: Quên mật khẩu). Đăng nhập mật khẩu khi chưa có → `GNE-AUTH-4012`, không bị tính là sai |
 | Sao liên kết Google phải trùng email? | Một người = một tài khoản = một email; tránh gắn Gmail của người khác hoặc Gmail đang là tài khoản Genie khác; đồng nhất với tự liên kết theo email khi đăng nhập Google |
 | Xóa tài khoản có xóa đơn hàng không? | Không — chờ 30 ngày rồi ẩn danh dữ liệu cá nhân; đơn / thanh toán / sổ cái giữ để đúng Luật Kế toán; cron 02:30 xử lý theo lô `FOR UPDATE SKIP LOCKED` |
+| Hàng bị hãng làm mất thì ai chịu? | Khách được hoàn đủ, shop vẫn nhận đủ, sàn ứng trước rồi đòi hãng. Hệ thống không tự hoàn khi hãng báo mất: nhân viên xác nhận xong mới chạy tiền, vì hãng có thể tìm lại được |
+| Khách lỡ trả tiền hai lần thì sao? | Lần trả thứ hai không cộng vào đơn; hệ thống tạo lệnh hoàn riêng `TRDP…`, không đụng ký quỹ của shop |
+| Làm sao biết sổ cái đúng? | Mỗi bút toán có tổng nợ = tổng có; mỗi đêm chạy 8 phép đối soát, lệch thì báo nhân viên; có câu SQL chạy tay `scripts/sql/ledger-reconciliation.sql`, 0 dòng là khớp |
+| Shop còn tiền mà xóa tài khoản thì tiền đi đâu? | Không cho xóa khi ví còn số dư hoặc còn tiền ký quỹ; ngày thứ 30 kiểm lại lần nữa trước khi ẩn danh |
+| Nhiều khách vào web cùng lúc có bị chặn oan do giới hạn lượt gọi? | Không. Web gửi tiếp địa chỉ từng khách, backend đếm theo từng khách. Backend chỉ tin địa chỉ này khi kết nối đến từ Nginx hoặc web của sàn; người ngoài tự ghi địa chỉ giả thì phần đó bị bỏ qua |
+| Phần nào đang là giả lập? | ViettelPost, J&T, tra tên chủ tài khoản ngân hàng; đăng nhập Apple chưa làm. GHN, GHTK, VNPay, SePay, Gemini, Google chạy thật khi có khóa |
 | Phát hiện refresh token bị đánh cắp thế nào? | Mỗi lần làm mới token cũ bị thu hồi; ai dùng lại token cũ (quá 10 giây ân hạn) → thu hồi mọi phiên + chặn access token cũ bằng `revoked_before` |
 
 ---
@@ -499,7 +505,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 **Cần biết:**
 - Mock đặt ở tầng `infrastructure`, **dạng DTO** giống hệt JSON sau này của API, rồi vẫn đi qua mapper. Giao diện không bao giờ import mock trực tiếp.
-- Hàm trong `*.api.ts` có **chữ ký cuối cùng** ngay từ đầu (tham số, kiểu trả về, phân trang cursor); một cờ môi trường quyết định trả mock hay gọi thật. Nối backend = thay thân hàm.
+- Hàm trong `*.api.ts` có **chữ ký cuối cùng** ngay từ đầu (tham số, kiểu trả về, phân trang cursor); cờ môi trường `PUBLIC_REAL_API` quyết định từng nhóm trả mock hay gọi thật. Hiện mọi nhóm đã nối thật, mock chỉ còn để xem giao diện và chạy Playwright không cần backend.
 - Biến môi trường của Astro: tiền tố `PUBLIC_` thì trình duyệt đọc được, không có tiền tố thì chỉ máy chủ đọc; kiểm bằng zod ngay lúc khởi động để thiếu biến là báo lỗi sớm.
 - Mock nên có độ trễ giả và trường hợp lỗi (ví dụ hết hàng) để giao diện có đủ trạng thái đang tải / lỗi / rỗng.
 
@@ -573,7 +579,8 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 ---
 
 ## LỊCH SỬ PHIÊN BẢN
-- **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: Phần 07 viết lại cho **Silo** (vì sao rời MinIO, giữ API S3, giấy phép AGPL, luồng ảnh đại diện thật); Phần 06 khóa Redis của AUTH; Phần 08 tham số Argon2id, OTP bước 2, `family_id` + ân hạn 10 giây, `revoked_before`; Phần 09 nội dung chuyển khoản `TR` / `TRWD` / `TRRF`, endpoint webhook SePay trong repo; Phần 16 quyền xóa dữ liệu (Luật BVDLCN 2025) + giấy phép phần mềm; Phần 17 thêm 5 lỗi thường gặp; Phần 18 thêm 6 câu hỏi bảo vệ; Phần 20 theo hiện thực (`GNE-AUTH-4012`, liên kết phải trùng email `GNE-AUTH-4098`, gỡ liên kết nhập lại mật khẩu, callback cố định, Apple sau cờ).
+
+- **TLCN v1.5 (2026-12-24):** bỏ số bảng chép tay; thêm câu hỏi bảo vệ về hàng thất lạc, trả trùng, đối soát sổ cái, xóa tài khoản shop, giới hạn lượt gọi, phần còn giả lập; Phần 24.6 theo trạng thái đã nối thật.- **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: Phần 07 viết lại cho **Silo** (vì sao rời MinIO, giữ API S3, giấy phép AGPL, luồng ảnh đại diện thật); Phần 06 khóa Redis của AUTH; Phần 08 tham số Argon2id, OTP bước 2, `family_id` + ân hạn 10 giây, `revoked_before`; Phần 09 nội dung chuyển khoản `TR` / `TRWD` / `TRRF`, endpoint webhook SePay trong repo; Phần 16 quyền xóa dữ liệu (Luật BVDLCN 2025) + giấy phép phần mềm; Phần 17 thêm 5 lỗi thường gặp; Phần 18 thêm 6 câu hỏi bảo vệ; Phần 20 theo hiện thực (`GNE-AUTH-4012`, liên kết phải trùng email `GNE-AUTH-4098`, gỡ liên kết nhập lại mật khẩu, callback cố định, Apple sau cờ).
 - **TLCN v1.3 (2026-11-11):** thêm Phần 24 (dựng frontend từ prototype: 3 kiểu trang & chỉ thị hydrate, 4 tầng trong feature, nanostores / TanStack Query / react-hook-form + zod, token → theme Tailwind, nhiều theme chống nháy, lớp mock, SEO kỹ thuật, i18n, trợ năng, kiểm thử frontend, commit có máy kiểm) — mỗi mục ghi rõ nằm trong `plan_chuyen_giao_dien.md` ở mục / task nào; Phần 17 thêm 9 lỗi frontend thường gặp; Phần 13 thêm dòng dẫn sang Phần 24.
 - **MVP v1.0 (2026-10-28):** viết lại từ bản đầy đủ (30 phần, 1.800 dòng) theo ngăn xếp MVP; bỏ Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý, Flash Sale Lua, Genie Express, PWA offline; thêm phần tích hợp VNPay / GHN, KYC ONNX, full-text PostgreSQL, câu hỏi bảo vệ.
 - **TLCN v1.2 (2026-11-06):** thêm Phần 23 (PhoBERT phân tích cảm xúc đánh giá, UC-AI-07 — 87 use case). Phần 20 bổ sung đầy đủ liên kết tài khoản Google (luồng 3 bước, nhận diện bằng `sub`, UNIQUE `uk_users_oauth`, thiết lập / đổi mật khẩu, gỡ liên kết, tình huống đặc biệt, ca kiểm thử) theo `account-linking-google-login.md`; đổi thương hiệu Genie / Điểm.

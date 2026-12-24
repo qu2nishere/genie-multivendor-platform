@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi |
-| **Trạng thái** | 29 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ |
+| **Trạng thái** | 34 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -18,11 +18,11 @@
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 5 | | `docs/entity-sync` | Xong |
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 5 | | `docs/use-case-status-sync` | Xong |
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 5 | | `docs/core-documents-sync` | Xong |
-| T06 Thư mục `kien-thuc` | 5 | 0 | | `docs/knowledge-base-sync` | Chưa làm |
+| T06 Thư mục `kien-thuc` | 5 | 5 | | `docs/knowledge-base-sync` | Xong |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **29** | | | |
+| **Tổng** | **46** | **34** | | | |
 
 ## Quyết định
 
@@ -85,11 +85,11 @@
 
 ### T06. Thư mục `kien-thuc`
 
-- [ ] T06.01 TECH_STACK: cây thư mục, migration, quy ước giao diện mới (lớp nổi, ô ngày, phân trang), cách merge.
-- [ ] T06.02 LUU_TRU_DU_LIEU: so khóa Redis, thời gian sống, tên bucket với code.
-- [ ] T06.03 Policy: đối chiếu từng tham số với cấu hình và `PolicyScenariosIT`; thêm câu đánh giá đơn COD không ảnh hưởng tiền.
-- [ ] T06.04 `implement.md`, `Kien_Thuc_Can_Nam.md`: sửa số liệu và câu trả lời bảo vệ đã cũ.
-- [ ] T06.05 Ba báo cáo kinh doanh, chi phí, pháp lý: ghi ngày của số liệu; chỉ sửa khi trái với policy.
+- [x] T06.01 TECH_STACK: cây thư mục, migration, quy ước giao diện mới (lớp nổi, ô ngày, phân trang), cách merge.
+- [x] T06.02 LUU_TRU_DU_LIEU: so khóa Redis, thời gian sống, tên bucket với code.
+- [x] T06.03 Policy: đối chiếu từng tham số với cấu hình và `PolicyScenariosIT`; thêm câu đánh giá đơn COD không ảnh hưởng tiền.
+- [x] T06.04 `implement.md`, `Kien_Thuc_Can_Nam.md`: sửa số liệu và câu trả lời bảo vệ đã cũ.
+- [x] T06.05 Ba báo cáo kinh doanh, chi phí, pháp lý: ghi ngày của số liệu; chỉ sửa khi trái với policy.
 
 ### T07. Tài liệu vận hành, `CLAUDE.md`, README
 
@@ -121,6 +121,7 @@
 - Phát hiện hai chỗ thiếu so với đặc tả, chưa làm: thông báo khi sàn khóa sản phẩm (UC-CAT-11), khi duyệt / từ chối đề xuất danh mục (UC-CAT-17).
 - Phát hiện và đã sửa ở nhánh bugfix/deletion-with-wallet-balance: shop còn tiền vẫn xóa được tài khoản (UC-AUTH-10).
 - Bảng mã lỗi và bảng CSDL trong LLD, Document_Vi giữ lại để đọc rời; CI chặn khi hai bảng này lệch code
+- Đối chiếu policy với code: mọi tham số khớp, không phải sửa code. LUU_TRU từng ghi phí ship giữ 30 phút, code là 10 phút: sửa tài liệu theo code vì policy không quy định
 
 ## Nhật ký
 
@@ -133,3 +134,4 @@
 | 2026-12-24 | T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 | |
 | 2026-12-24 | T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py | |
 | 2026-12-24 | T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi | |
+| 2026-12-24 | T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ | |

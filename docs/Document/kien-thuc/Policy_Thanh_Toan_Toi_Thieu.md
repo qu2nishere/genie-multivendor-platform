@@ -1,7 +1,7 @@
 # POLICY THANH TOÁN TỐI THIỂU & ĐƠN GIÁ TRỊ NHỎ
 
-**Phiên bản:** 1.0 (đã làm mục 4, 5, 7; mục 6 còn chờ phần hoàn tiền)
-**Ngày:** 2026-12-22
+**Phiên bản:** 1.1 (đã làm cả; mục 6 làm cùng phần hoàn tiền: hệ thống tự gọi `querydr`, chỉ cho chuyển khoản tay khi VNPay xác nhận chưa hoàn)
+**Ngày:** 2026-12-24
 **Liên quan:** UC-PAY-01, UC-ORD-04, UC-ORD-07, UC-PRO-04, UC-PRO-10, UC-SUP-04 · API_SPEC 6.8, 6.10, 6.12 · `Policy_Voucher_Commission_Escrow_Refund.md`
 
 ## 1. Vấn đề

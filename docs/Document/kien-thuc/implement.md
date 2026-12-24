@@ -1,8 +1,9 @@
 # 🎯 BẢN ĐẶC TẢ KỸ THUẬT & LỘ TRÌNH TRIỂN KHAI — BẢN TLCN (IMPLEMENTATION BLUEPRINT)
 ## Dự án Sàn TMĐT Đa Người Bán Genie — Phạm vi Đồ án
 
-> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 71 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
+> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
 > **Nguồn đồng bộ:** [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](../document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
+> **Đọc file này thế nào:** đây là bản thiết kế viết trước khi code. Đoạn mã trong file là mẫu để hiểu ý, tên lớp và con số có thể khác code hiện tại. Cần số liệu hiện tại thì xem [docs/Document/README.md](../README.md); luật tiền xem [policy](./Policy_Voucher_Commission_Escrow_Refund.md); thiết kế theo code xem [LLD.md](../document/LLD.md).
 > **Nguyên tắc:** làm **đúng và đủ** vòng nghiệp vụ trước, tối ưu sau. Không thêm hạ tầng (Kafka, Elasticsearch, Kubernetes…) khi chưa có số liệu chứng minh cần.
 
 ---
@@ -89,19 +90,19 @@ genie/
 │       ├── auth/                   # UC-AUTH-* (+ oauth: GoogleIdTokenVerifier, Apple JWKS)
 │       ├── catalog/                # UC-CAT-* (+ moderation/GeminiModerationClient, stats/ViewCounterFlusher)
 │       ├── order/                  # UC-ORD-* (cart, checkout, order, reservation)
-│       ├── payment/                # UC-PAY-* (vnpay, sepay, escrow, ledger, vendor wallet)
+│       ├── payment/                # UC-PAY-* (vnpay, sepay, cod, escrow, ledger, vendor wallet, refund, claim, settlement)
 │       ├── vendor/                 # UC-VND-* (shop, kyc)
 │       ├── shipping/               # UC-LOG-* (CarrierAdapter: ghn / ghtk / vtp / jt, webhook, cod reconciliation)
 │       ├── promotion/              # UC-PRO-* (voucher stacking, flashsale, coin)
 │       ├── social/                 # UC-SOC-* (chat, review)
-│       ├── support/                # UC-SUP-* (refund, dispute)
+│       ├── support/                # UC-SUP-* (refund, dispute, lost)
 │       ├── notification/           # UC-NOT-*
 │       └── admin/                  # UC-ADM-* (staff, rbac, payout, dashboard, audit, banner)
-│   └── src/main/resources/db/migration/   # Flyway V1__…V12__, R__seed_demo.sql
-├── server-python/                  # AI Worker KYC — FastAPI
-│   └── app/{main.py, kyc/{qr.py, mrz.py, face.py, scoring.py}, models/*.onnx}
+│   └── src/main/resources/db/migration/   # Flyway V1__… , R__seed_demo.sql; db/seed/ là dữ liệu mẫu
+├── server-python/                  # AI Worker KYC + cảm xúc đánh giá — FastAPI
+│   └── app/{main.py, core/, kyc/, sentiment/}, models/*.onnx
 ├── web/                            # Astro + React + Tailwind
-│   └── src/{pages/, components/, islands/, seller/, admin/, i18n/{vi,en}.json, lib/api.ts}
+│   └── src/{app/, pages/, layouts/, features/, shared/, i18n/{vi,en}.json, styles/}
 ├── deploy/{docker-compose.yml, docker-compose.local.yml, nginx/, backup.sh}
 └── .github/workflows/{ci.yml, release.yml}
 ```
@@ -138,7 +139,7 @@ class NotifyVendorOnOrderPaid {
 <a id="phan-3"></a>
 ## 🗃️ PHẦN 3: CƠ SỞ DỮ LIỆU, MIGRATION & DỮ LIỆU MẪU
 
-### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng gốc; `V23`–`V40` thêm 6 bảng)
+### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md; từ `V14` là các lần bổ sung)
 
 | File | Bảng |
 |---|---|
@@ -157,6 +158,8 @@ class NotifyVendorOnOrderPaid {
 | `V13__bootstrap_admin.sql` | Admin đầu tiên từ placeholder Flyway `bootstrap_admin_email` / `bootstrap_admin_password_hash` (bỏ qua khi rỗng / đã có) |
 | `V14__auth_additions.sql` | Bổ sung của AUTH (2026-11-14, ADR 0007): `refresh_tokens.family_id` (+ sequence) + `last_used_at`, `users.deletion_requested_at`, `uk_users_email_lower`, 5 index, `CHECK` `system_logs.action_type` +8 giá trị |
 
+> Từ `V15` trở đi mỗi file một thay đổi, tên file nói rõ nội dung; bảng thêm sau gồm `platform_settings`, `bank_transactions`, `product_option_images`, `vendor_debts`, `carrier_claims`, `ledger_settlements`, `ledger_settlement_items`… Danh sách đầy đủ kèm cột: ENTITY.md.
+>
 > Các cột / bảng của TLCN v1.3 (`cod_remittances`, `addresses.label`, `vendor_profiles.is_favorite`, `categories.description`, `flash_sale_items.status`, `product_reviews.is_anonymous`, `platform_notifications.send_at` + `recipient_user_ids_json`, `messages.order_id`) **đã nằm sẵn trong `V1…V12`** vì migration được viết tay 1-1 từ ENTITY.md v1.3 — kế hoạch `V14__api_sync_v13.sql` cũ không còn. Thay đổi schema từ nay chỉ bằng `V15+` (ENTITY.md sửa trước).
 | `R__seed_demo.sql` | *(chỉ chạy khi `GENIE_SEED_DEMO=true` — profile `local`)* `mai.tran@gmail.com` / `Genie@123` + địa chỉ, 1 Admin, 3 nhân viên (MODERATOR, CS_SPECIALIST, FINANCE_OFFICER kèm `staff_permissions` mặc định) |
 | `db/seed/R__seed_demo_10…90_*.sql` | *(cùng công tắc, Flyway location `db/seed` — plan `2026-11-16/db`)* 23 danh mục + thuộc tính, 10 thương hiệu, 6 shop VERIFIED (ví, `vendor_shipping_config`, kho GHN; TechZone thuộc `mai.tran`), 20 sản phẩm mock + ~180 sản phẩm sinh tự động, 8 voucher (sàn / shop / freeship + 3 quà đổi Điểm), 19 banner đủ vị trí / trạng thái, Điểm + điểm danh + yêu thích + theo dõi của `mai.tran`, 5 hồ sơ hàng chờ KYC. Chưa có: Flash Sale, đơn hàng, đánh giá (seed cùng plan của phân hệ đó) |
@@ -318,7 +321,7 @@ void on(ProductSubmittedEvent e) {
     ProductModerationResult r;
     try {
         String json = gemini.generateContent(GeminiRequest.builder()
-            .model(props.model())                                   // ví dụ gemini-2.5-flash
+            .model(props.model())                                   // GEMINI_MODEL trong .env
             .systemInstruction(policyPrompt)                        // chính sách cấm bán của sàn
             .userParts(textOf(p), imagesOf(p, 4))                   // tên, mô tả bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh
             .responseMimeType("application/json").responseSchema(MODERATION_SCHEMA)
@@ -593,6 +596,8 @@ def run_pipeline(req):
         s.check(not duplicate_face(score_db, embed(face(selfie)), req.declared.idNumber), "FACE_DUPLICATE", 50)
     post_result(req.vendorProfileId, s.result(sample_rate=0.05))
 ```
+> Điểm trong mẫu trên là bản đầu. Bảng điểm đang dùng nằm ở `genie.kyc.risk.points` (`application.yml`), chấm ở backend, AI Worker chỉ gửi tín hiệu (ADR 0011).
+
 Kết luận ở backend (`KycResult.applyRiskScore`): `< 30` PASS → `approveKyc(OCR_AUTO)` (trừ 5% bị lấy mẫu), `30–69` → `MANUAL_REVIEW`, `≥ 70` FAIL. Hết 30 giây không có callback → `MANUAL_REVIEW`.
 
 ### 8.3 Tài khoản nhận tiền chính chủ (UC-VND-07)
@@ -616,7 +621,7 @@ Nhóm đã có mô hình **PhoBERT** fine-tune phân loại 3 nhãn (`POSITIVE` 
 | Backend | `ReviewCreatedEvent` → `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` gọi AI Worker; nhận `PATCH /internal/reviews/{id}/sentiment` → `ProductReview.attachSentiment(json)` lưu `{"overall", "score", "model", "analyzedAt"}` vào `aspect_sentiment_json` |
 | Lỗi / chạy lại | Thử lại 3 lần (2 / 8 / 30 s); Cron 15 phút quét đánh giá có chữ mà `aspect_sentiment_json IS NULL` trong 24 giờ; đổi mô hình → job chạy lại theo lô |
 | Dùng kết quả | Phân tích bán hàng (UC-VND-08): tỉ lệ 3 nhãn theo kỳ, top sản phẩm bị tiêu cực (chỉ `score ≥ 0,6`); Kiểm duyệt đánh giá (UC-SOC-05): `NEGATIVE` với `score ≥ 0,85` lên đầu hàng chờ, nhãn "AI: Tiêu cực" |
-| Truy vấn | Index biểu thức `((aspect_sentiment_json ->> 'overall'))` + `(vendor_id, created_at)`; cache Redis `sentiment:vendor:{id}` 10 phút |
+| Truy vấn | Index biểu thức `((aspect_sentiment_json ->> 'overall'))` + `(vendor_id, created_at)`; cache Redis `cache:sentiment:vendor:{id}:…` 10 phút |
 | Kiểm thử | Tập kiểm thử cố định của nhóm: báo cáo accuracy / macro-F1 và ma trận nhầm lẫn; so sánh đầu ra ONNX với mô hình gốc trên cùng tập (lệch nhãn ≈ 0); đo thời gian suy luận / đánh giá trên VPS |
 
 Kết quả chỉ tham khảo — không tự ẩn đánh giá, không đổi số sao; nội dung gửi sang AI Worker không kèm tên, email, số điện thoại khách.
@@ -776,7 +781,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 | Kênh Người bán | `/seller/onboarding`, `/seller/kyc`, `/seller/dashboard`, `/seller/products`, `/seller/categories` (đề xuất), `/seller/orders`, `/seller/shipping`, `/seller/promotions` (voucher, Flash Sale), `/seller/reviews`, `/seller/returns`, `/seller/chat`, `/seller/analytics`, `/seller/wallet`, `/seller/settings` | React SPA (React Router), TanStack Query |
 | Admin Portal | `/admin/dashboard`, `/admin/kyc`, `/admin/products`, `/admin/categories` (+ thuộc tính, đề xuất), `/admin/reviews`, `/admin/vouchers`, `/admin/flash-sales`, `/admin/disputes`, `/admin/cod`, `/admin/withdrawals`, `/admin/ledger`, `/admin/users`, `/admin/staffs`, `/admin/system-logs`, `/admin/banners`, `/admin/notifications` — nav lọc theo `GET /admin/me/permissions` | React SPA |
 
-- **Gọi API:** `shared/api/http.ts` bọc `fetch` tự gắn access token, gặp `401 GNE-SEC-4010` thì gọi `/auth/sessions/refresh` một lần rồi thử lại. Giao diện đã dựng xong toàn bộ trên lớp mock (`PUBLIC_USE_MOCK=true`); nối thật từng nhóm bằng cờ `PUBLIC_REAL_API=auth,upload,profile,security` — danh sách hàm cần nối và 21 endpoint lệch spec: `docs/web-backend-handoff.md`.
+- **Gọi API:** `shared/api/http.ts` bọc `fetch` tự gắn access token, gặp `401 GNE-SEC-4010` thì gọi `/auth/sessions/refresh` một lần rồi thử lại. Mọi nhóm API đã nối thật (`PUBLIC_REAL_API` liệt kê đủ cờ); lớp dữ liệu giả (`PUBLIC_USE_MOCK=true`) giữ lại để xem giao diện khi không có backend — danh sách hàm cần nối và 21 endpoint lệch spec: `docs/web-backend-handoff.md`.
 - **SEO:** `<title>`, `meta description`, Open Graph, JSON-LD `Product` + `BreadcrumbList`, `sitemap.xml` sinh khi build + cập nhật mỗi ngày.
 - **Ảnh:** nén WebP phía client (`browser-image-compression`) trước khi PUT lên Silo.
 - **Đa ngôn ngữ:** `i18n/vi.json`, `i18n/en.json`; hàm `t(key)` dùng chung cho Astro và React; ngôn ngữ chọn ở header lưu cookie `lang`; CI chạy script so khóa giữa hai file.
@@ -787,13 +792,13 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 <a id="phan-15"></a>
 ## 🔍 PHẦN 15: ĐIỂM XUẤT PHÁT & RỦI RO KHI XÂY MỚI
 
-> **Điểm xuất phát: chưa có mã nguồn — 0/87 use case.** Mọi phân hệ xây mới theo tài liệu này; `DATN/` là kế hoạch đồ án tốt nghiệp để mở rộng sau TLCN.
+> **Lúc viết (10/2026): chưa có mã nguồn — 0/87 use case.** Tiến độ hiện tại: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md). `DATN/` là kế hoạch đồ án tốt nghiệp để mở rộng sau TLCN.
 
 ### 15.1 Việc phải xong trong tuần 1 (nền móng)
 - [ ] Repo + nhánh `main` / `develop`, quy ước commit, template PR (Document_Vi 4.1).
 - [ ] `docker-compose.local.yml`: PostgreSQL, Redis, Silo, Mailpit chạy được trên máy cả nhóm.
 - [ ] Spring Boot khung 11 package module + ArchUnit + `ApiResponse` / `ErrorCode` chung.
-- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng gốc + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
+- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (+ Admin đầu tiên), `ddl-auto=validate` chạy xanh.
 - [ ] GitHub Actions CI: build + test (Testcontainers).
 - [ ] Astro + React khung 3 khu vực (storefront, seller, admin) + `api.ts` có refresh token.
 - [ ] Đăng ký tài khoản sandbox: VNPay, GHN dev, SePay; Cloudflare Tunnel cho IPN / webhook.
@@ -904,6 +909,7 @@ Dùng [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md) (tick theo từng l�
 
 ## LỊCH SỬ PHIÊN BẢN
 
+- **TLCN v1.5 (2026-12-24):** ghi rõ đây là bản thiết kế viết trước khi code; bỏ số bảng chép tay; cây thư mục, danh sách migration và trạng thái nối API theo mã nguồn.
 - **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: kho tệp MinIO → Silo; Phần 3.1 tên migration thật (`V6__payment.sql` chứa `cod_remittances`, `V14__auth_additions.sql` thay kế hoạch `V14__api_sync_v13.sql`); Phần 4 theo hiện thực AUTH (cổng `AuthorityProvider`, `family_id`, ân hạn 10 giây, Retry-After, Google); thêm 4.7 hiện trạng AUTH; 15.3 dùng checklist tiến độ UC.
 
 - **TLCN v1.3 (2026-11-08):** Phần 17 viết lại theo `document/API_SPEC.md` (API REST theo màn hình); thêm migration `V14__api_sync_v13.sql` (65 bảng).

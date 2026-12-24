@@ -21,7 +21,7 @@
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
 | 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
-| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: quy tắc hàng thất lạc, trả trùng, tất toán theo policy 2.4; hoa hồng riêng 0–8%; bỏ số bảng |
+| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: quy tắc hàng thất lạc, trả trùng, tất toán theo policy 2.5; hoa hồng riêng 0–8%; bỏ số bảng |
 ## Mục lục
 
 1. Tóm tắt điều hành
