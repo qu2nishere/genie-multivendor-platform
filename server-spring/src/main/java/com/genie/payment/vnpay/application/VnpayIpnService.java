@@ -107,6 +107,16 @@ public class VnpayIpnService {
             if (!paid || t.isReceived()) {
                 return IpnResponse.ALREADY;
             }
+            if (stillWantsVnpay(t)) {
+                // Khách trả xong ở trang trước rồi bấm trả lại vì tin báo tới chậm: tính luôn cho đơn, không bắt trả lần nữa
+                transactions.findFirstByCheckoutSessionIdOrderByIdDesc(t.getCheckoutSessionId()).ifPresent(newer -> {
+                    newer.cancel("PAID_BY_" + t.paymentCode());
+                    transactions.save(newer);
+                });
+                success.onPaid(t, "VNPAY:" + params.get("vnp_TransactionNo"), payload(params), OnlineChannel.VNPAY,
+                        OffsetDateTime.now(clock));
+                return IpnResponse.OK;
+            }
             log.warn("VNPay báo trả tiền cho giao dịch {} đang {} — mở lệnh hoàn", t.paymentCode(), t.getStatus());
             success.onSuperseded(t, "VNPAY:" + params.get("vnp_TransactionNo"), payload(params));
             return IpnResponse.OK;
@@ -124,6 +134,15 @@ public class VnpayIpnService {
                     t.paymentCode(), params.get("vnp_ResponseCode")));
         }
         return IpnResponse.OK;
+    }
+
+    /** Đơn vẫn đang chờ trả bằng VNPay đúng số tiền này, chỉ là khách đã xin mã mới hơn. */
+    private boolean stillWantsVnpay(PaymentTransaction t) {
+        return transactions.findFirstByCheckoutSessionIdOrderByIdDesc(t.getCheckoutSessionId())
+                .flatMap(x -> transactions.lockById(x.getId()))
+                .filter(x -> !x.getId().equals(t.getId()) && x.isPending() && x.getPaymentMethod() == PaymentMethod.VNPAY
+                        && x.getAmount().compareTo(t.getAmount()) == 0)
+                .isPresent();
     }
 
     /** Return URL: kiểm chữ ký rồi chuyển hướng về trang kết quả của giao dịch (`?session=…&session_id=…&result=…`). */

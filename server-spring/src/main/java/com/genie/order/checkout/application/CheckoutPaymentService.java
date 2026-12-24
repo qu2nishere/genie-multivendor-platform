@@ -104,6 +104,11 @@ public class CheckoutPaymentService {
             o.setPaymentStatus(PaymentStatus.PENDING);
             orders.save(o);
         }
+        if (method == PaymentMethod.VNPAY) {
+            // VNPay không cho mở lại một mã đã dùng ("Giao dịch đang được xử lý") → mỗi lần trả lại là một mã TR mới.
+            // VietQR thì giữ mã cũ: khách có thể đã lưu ảnh QR.
+            payments.cancelPending(sessionId, "RETRIED");
+        }
         if (method == PaymentMethod.COD) {
             payments.cancelPending(sessionId, "SWITCHED_TO_COD");
             List<Long> ids = list.stream().map(Order::getId).toList();
