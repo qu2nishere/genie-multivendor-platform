@@ -14,6 +14,7 @@ import {
   missingColumns,
   normPath,
   persistedEnumTypes,
+  quotedPaths,
   schemaOf,
 } from './check-docs.mjs';
 
@@ -71,6 +72,11 @@ test('reads enums with bodies, arguments and comments', () => {
 test('keeps only links to files in the repo', () => {
   const md = '[a](b/c.md#x) [w](https://x.y) [k](#neo) `[m](bỏ.md)` [d](<Quản Lý.xlsx>) [e](Qu%E1%BA%A3n.md)';
   assert.deepEqual(localLinks(md), ['b/c.md', 'Quản Lý.xlsx', 'Quản.md']);
+});
+
+test('finds file paths written in backticks and skips patterns', () => {
+  const md = '`docs/a/B.md` · `web/src/x.test.ts` · `src/features/<x>/` · `**/*.ts` · `npm run test` · `c1.md`';
+  assert.deepEqual(quotedPaths(md), ['docs/a/B.md', 'web/src/x.test.ts']);
 });
 
 test('links must point at files or folders in git, not at the author’s disk', () => {

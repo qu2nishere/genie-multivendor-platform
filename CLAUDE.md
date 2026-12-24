@@ -59,6 +59,7 @@ Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chi
 | 12-22 | `code/`, `docs/`, `so-cai/` | Policy tiền 2.2 và 2.3: ship shop chịu, nợ shop, hàng thất lạc, trả trùng, tất toán, đối soát sổ cái |
 | 12-23 | `ra-soat/` | Voucher 3 cấp ngành, nhật ký danh mục, hoa hồng riêng của shop, API công khai còn thiếu |
 | 12-23 | `quet-toan-dien/` | Lớp nổi, ô ngày, phân trang, đổi email, địa chỉ khách sau SSR, chỉ mục khóa ngoại, đồng bộ tài liệu, chạy thật |
+| 12-24 | `dong-bo-toan-dien/` | Shop bị khóa, tự hủy đơn trễ bàn giao, chữ trên giao diện, trang chính sách, đồng bộ tài liệu, bộ kịch bản 87 use case |
 
 Plan mới đặt ở `plan/<yyyy-mm-dd>/<chủ đề>/`: `plan_*.md` có mã task, `progress_*.md` là bảng tick + nhật ký.
 
@@ -226,7 +227,7 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
 | Dữ liệu lưu ở đâu (PG / Redis / Silo / trình duyệt), 9 bucket | `kien-thuc/LUU_TRU_DU_LIEU.md` |
 | **Luật tiền: voucher, ship, hoa hồng, ký quỹ, hoàn tiền** (nguồn chuẩn, tài liệu khác chỉ tóm tắt) | `kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md`; mức tối thiểu của cổng: `kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md` |
 | Bảng, cột, enum, phương thức entity (SSOT CSDL) | `diagrams/ClassDiagram/ENTITY.md` (rất lớn — grep theo `## <nhóm>.<số>`); giải nghĩa tiếng Việt: `GIAI_NGHIA_ENTITY.md`; Java mẫu: `ClassDiagram/java-code/Diagram01…10*.java` |
-| Đặc tả 87 use case (UC-AUTH/CAT/ORD/PAY/VND/LOG/PRO/SOC/SUP/NOT/ADM/AI) | `diagrams/UseCaseDiagram/Document/Usecase.md`; theo dõi tiến độ UC: `Quản Lý UseCase.xlsx` |
+| Đặc tả 87 use case (UC-AUTH/CAT/ORD/PAY/VND/LOG/PRO/SOC/SUP/NOT/ADM/AI) | `diagrams/UseCaseDiagram/Usecase.md`; theo dõi tiến độ UC: `Quản Lý UseCase.xlsx` |
 | Endpoint, request/response, mã lỗi, enum, bản đồ màn → API | `document/API_SPEC.md` (mục 0 quy ước, 14 màn→API, 15 mã lỗi, 16 enum) |
 | Tài liệu gộp SRS + HLD + LLD (FR, NFR-01…15, ADR-01…14, sequence, state machine) | `document/Document_Vi.md` |
 | Tách riêng | `document/BRD.md` · `PRD.md` · `SRS.md` · `HLD.md` · `LLD.md` (máy trạng thái LLD 6, thuật toán LLD 9, cron LLD 10) |
@@ -236,7 +237,8 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
 | Vì sao chọn / bỏ UC so với DATN; đối chiếu giao diện ↔ tài liệu | `BAO_CAO_PHAM_VI_MVP.md` · `BAO_CAO_DOI_CHIEU_GIAO_DIEN.md` |
 
 Ngoài `docs/Document/`: `README.md` và `docs/huong-dan-chay-local.md` (chạy local), `docs/cau-hinh-moi-truong.md` (mọi biến môi trường),
-`docs/adr/` (quyết định kiến trúc), `docs/kiem-thu/README.md` (kịch bản theo use case).
+`docs/adr/` (quyết định kiến trúc), `docs/tu-dien-giao-dien.md` (từ dùng trên giao diện), `docs/kiem-thu/README.md` (mục lục kịch bản),
+`docs/kiem-thu/toan-dien/README.md` (bộ ca nghiệm thu đủ 87 use case).
 
 ## 9. Bẫy đã biết
 
