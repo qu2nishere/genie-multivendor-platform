@@ -32,7 +32,7 @@ export function VendorChip({
   const box = size === 'lg' ? 'w-10 h-10' : 'w-8 h-8';
   const NameTag = href ? 'a' : 'span';
   return (
-    <span className={cn('lz-vendor inline-flex items-center gap-2', className)}>
+    <span className={cn('inline-flex items-center gap-2', className)}>
       <span
         className={cn(
           box,

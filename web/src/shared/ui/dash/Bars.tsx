@@ -56,7 +56,7 @@ export function StackBar({
   const total = parts.reduce((n, p) => n + p.value, 0);
   const pct = (v: number) => formatPercent(shareOf(v, total) / 100, { locale, digits: 1 });
   return (
-    <div className="dash-stack">
+    <div>
       <div
         className="dash-stack__bar"
         role="img"
@@ -118,7 +118,7 @@ export function SegBar({
   const total = parts.reduce((n, p) => n + p.value, 0);
   const share = (v: number) => formatPercent(shareOf(v, total) / 100, { locale, digits: 1 });
   return (
-    <div className="dash-seg-bar">
+    <div>
       <div
         className="dash-seg-bar__bar"
         role="img"

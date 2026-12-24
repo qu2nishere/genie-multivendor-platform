@@ -312,7 +312,7 @@ function ComposeModal({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="mt-2 w-full py-[22px] text-center border-[1.5px] border-dashed border-line-strong rounded-md bg-gray-25 cursor-pointer text-muted focus-visible:outline-none focus-visible:shadow-focus"
+                className="mt-2 w-full py-[22px] grid justify-items-center text-center border-[1.5px] border-dashed border-line-strong rounded-md bg-gray-25 cursor-pointer text-muted focus-visible:outline-none focus-visible:shadow-focus"
               >
                 {uploading ? (
                   <Spinner size={22} />

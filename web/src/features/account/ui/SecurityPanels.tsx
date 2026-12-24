@@ -325,7 +325,6 @@ export function LoginsPanel() {
       <PanelHead
         id="logins-title"
         icon="user-check"
-        iconTile
         title={t('account.menu.logins')}
         sub={t('account.logins.sub')}
       />
@@ -338,7 +337,7 @@ export function LoginsPanel() {
             <span className={ico}>
               <Icon name="mail" size={19} />
             </span>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[190px] break-words">
               <div className="font-semibold text-sm text-strong">
                 {t('account.logins.password')}
               </div>
@@ -350,7 +349,12 @@ export function LoginsPanel() {
                 )}
               </div>
             </div>
-            <Button size="sm" variant={d.password ? 'ghost' : 'primary'} href="/account/password">
+            <Button
+              size="sm"
+              className="ml-auto"
+              variant={d.password ? 'ghost' : 'primary'}
+              href="/account/password"
+            >
               {t(d.password ? 'account.menu.password' : 'account.menu.password_set')}
             </Button>
           </div>
@@ -363,7 +367,7 @@ export function LoginsPanel() {
                 <span className={ico}>
                   <SocialLogo provider={s.slug} size={20} />
                 </span>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-[190px] break-words">
                   <div className="font-semibold text-sm text-strong">{s.label}</div>
                   <div className="flex gap-2.5 flex-wrap mt-[3px] text-xs text-muted">
                     {id && (id.email ?? id.displayName)}
@@ -383,6 +387,7 @@ export function LoginsPanel() {
                 {id ? (
                   <Button
                     size="sm"
+                    className="ml-auto"
                     variant="ghost"
                     disabled={!d.password}
                     onClick={() => open('unlink', s.provider)}
@@ -392,6 +397,7 @@ export function LoginsPanel() {
                 ) : (
                   <Button
                     size="sm"
+                    className="ml-auto"
                     variant="ghost"
                     disabled={!!other}
                     onClick={() => open('link', s.provider)}

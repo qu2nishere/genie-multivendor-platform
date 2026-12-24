@@ -85,7 +85,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
 ) {
   const Tag = children ? 'label' : 'span';
   return (
-    <Tag className={cn('lz-radio', WRAP, className)}>
+    <Tag className={cn(WRAP, className)}>
       <input ref={ref} type="radio" className="peer sr-only" {...rest} />
       <span
         aria-hidden="true"

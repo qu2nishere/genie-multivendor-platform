@@ -1,6 +1,7 @@
 // E2E người bán (plan G13.15): mở shop + KYC (become-seller → OTP → /seller/kyc → nộp hồ sơ),
 // rồi với shop đã xác minh: tạo sản phẩm (lưu nháp) và xử lý đơn mới (xác nhận → chuẩn bị hàng).
 import { expect, test } from '@playwright/test';
+import { openSideNav } from './support/nav';
 
 // PNG 1×1 hợp lệ, thêm byte đệm cho đủ ngưỡng ảnh KYC ≥ 20 KB (KYC_MIN_IMAGE)
 const PNG = Buffer.concat([
@@ -59,6 +60,7 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
 
   await expect(page.getByText('Hồ sơ đang chờ duyệt').first()).toBeVisible({ timeout: 15_000 });
   // Chưa VERIFIED → các mục khác của Seller Center bị khóa (API 0.9)
+  await openSideNav(page);
   await expect(
     page.getByRole('navigation').getByRole('button', { name: 'Sản phẩm' }),
   ).toBeDisabled();

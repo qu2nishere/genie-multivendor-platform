@@ -99,7 +99,7 @@ export function Ticket({
       >
         {amount}
       </span>
-      <span className="tr-ticket__body flex-1 min-w-0 flex flex-col justify-center gap-0.5 py-1.5 px-2.5 border-l border-dashed border-line-strong">
+      <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 py-1.5 px-2.5 border-l border-dashed border-line-strong">
         <small className="font-semibold text-xs leading-[1.3] text-muted">
           {kindLabel ?? t(`ui.voucher.ticket.${kind}`)}
         </small>

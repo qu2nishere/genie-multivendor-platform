@@ -18,6 +18,8 @@ export interface ProductCardData {
   rating?: number;
   shopId: string | number;
   shopName: string;
+  /** Có thì tên shop bấm được (trang tìm kiếm). */
+  shopHref?: string;
   freeship?: boolean;
   /** Nhãn góc dưới trái: "Đặt trước", "Shop đang tạm nghỉ", "Chính hãng"… */
   flag?: string;
@@ -40,7 +42,8 @@ export interface ProductCardProps {
 /**
  * Thẻ sản phẩm storefront (prototype Shared.jsx CardX, lớp .tr-card*) — G06.23.
  * Giữ tên lớp tr-card* để 9 theme (styles/themes.css) đè được; phần nhìn mặc định viết bằng utility,
- * khớp mức "Marketplace density" của storefront.css (thân 13px, giá 15px, tim 32px).
+ * khớp mức "Marketplace density" của storefront.css (thân 13px, giá 15px, tim 32px). Cả thẻ bấm được nhờ liên kết ở tên
+ * sản phẩm phủ kín thẻ; tên shop là liên kết riêng nằm trên lớp phủ đó (plan 2026-12-23 U06.01).
  */
 export function ProductCard({
   product: p,
@@ -53,16 +56,13 @@ export function ProductCard({
   const off = p.discountPct ?? 0;
   const flag = p.soldOut ? t('common.state.out_of_stock') : p.flag;
   return (
-    <div className={cn('tr-card relative flex flex-col gap-1.5 min-w-0', className)}>
-      <a
-        href={p.href}
-        className="tr-card__main group flex-1 flex flex-col w-full p-0 border-0 rounded-xl bg-surface-card text-left text-[inherit] no-underline hover:no-underline overflow-hidden focus-visible:outline-none focus-visible:shadow-focus"
-      >
+    <div className={cn('tr-card relative flex flex-col gap-1.5 min-w-0 h-full', className)}>
+      <div className="tr-card__main group relative flex-1 flex flex-col w-full rounded-xl bg-surface-card overflow-hidden has-[.tr-card__link:focus-visible]:shadow-focus">
         <span className="tr-card__media relative block aspect-square overflow-hidden bg-gray-100">
           {p.image ? (
             <img
               src={p.image}
-              alt={p.title}
+              alt=""
               width={400}
               height={400}
               loading={priority ? 'eager' : 'lazy'}
@@ -76,15 +76,14 @@ export function ProductCard({
           ) : (
             // Sản phẩm chưa có ảnh (API trả image_url = null) — không render <img src=""> (trình duyệt tải lại trang)
             <span
-              role="img"
-              aria-label={p.title}
+              aria-hidden="true"
               className="flex h-full w-full items-center justify-center text-subtle"
             >
               <Icon name="image" size={40} />
             </span>
           )}
           {flag && (
-            <span className="tr-card__flag absolute left-2 bottom-2 px-[9px] py-[3px] rounded-pill text-white bg-[rgba(11,31,75,.82)] font-semibold text-[11px] leading-4">
+            <span className="absolute left-2 bottom-2 px-[9px] py-[3px] rounded-pill text-white bg-[rgba(11,31,75,.82)] font-semibold text-[11px] leading-4">
               {flag}
             </span>
           )}
@@ -94,27 +93,41 @@ export function ProductCard({
             </span>
           )}
         </span>
-        <span className="tr-card__body flex flex-col gap-[3px] pt-2 px-2.5 pb-2.5">
-          <span className="tr-card__title text-[13px] leading-[1.4] text-body line-clamp-2 min-h-[2.8em]">
+        <span className="flex flex-1 flex-col gap-[3px] pt-2 px-2.5 pb-2.5">
+          <a
+            href={p.href}
+            title={p.title}
+            className="tr-card__link text-[13px] leading-[1.4] text-body line-clamp-2 min-h-[2.8em] no-underline hover:no-underline focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
+          >
             {p.title}
-          </span>
-          <span className="tr-card__price flex items-baseline flex-wrap gap-x-[7px] gap-y-0.5 tabular-nums">
-            <span className="tr-card__now font-extrabold text-[15px] leading-[1.2] tracking-[-.01em] text-price">
+          </a>
+          <span className="flex items-baseline flex-wrap gap-x-[7px] gap-y-0.5 tabular-nums">
+            <span className="font-extrabold text-[15px] leading-[1.2] tracking-[-.01em] text-price">
               {formatVND(p.price, { locale })}
             </span>
             {p.original != null && p.original > p.price && (
-              <span className="tr-card__was text-xs leading-snug text-subtle line-through">
+              <span className="text-xs leading-snug text-subtle line-through">
                 {formatVND(p.original, { locale })}
               </span>
             )}
           </span>
-          <span className="tr-card__meta flex items-start md:items-center gap-1 md:gap-1.5 min-w-0 text-xs leading-snug text-muted">
+          <span className="flex items-center gap-1 md:gap-1.5 min-w-0 text-xs leading-snug text-muted">
             <Seal id={p.shopId} name={p.shopName} size={16} />
-            <span className="tr-card__shop flex-1 min-w-0 whitespace-normal md:truncate">
-              {p.shopName}
-            </span>
+            {p.shopHref ? (
+              <a
+                href={p.shopHref}
+                title={p.shopName}
+                className="relative z-[1] flex-1 min-w-0 truncate py-1 -my-1 text-[inherit] no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                {p.shopName}
+              </a>
+            ) : (
+              <span className="flex-1 min-w-0 truncate" title={p.shopName}>
+                {p.shopName}
+              </span>
+            )}
             {p.rating != null && (
-              <span className="tr-card__rate flex-none inline-flex items-center gap-px md:gap-0.5">
+              <span className="flex-none inline-flex items-center gap-px md:gap-0.5">
                 <Icon
                   name="star"
                   size={12}
@@ -129,13 +142,13 @@ export function ProductCard({
             )}
           </span>
           {p.freeship && (
-            <span className="tr-card__meta tr-card__ship text-xs leading-snug text-mint-600 font-semibold">
+            <span className="text-xs leading-snug text-mint-600 font-semibold">
               {t('common.label.free_ship')}
             </span>
           )}
         </span>
-      </a>
-      {heart && <div className="tr-card__heart-slot absolute top-1.5 right-1.5">{heart}</div>}
+      </div>
+      {heart && <div className="absolute top-1.5 right-1.5">{heart}</div>}
       {flashBar && p.flash && <FlashProgress sold={p.flash.sold} total={p.flash.total} />}
     </div>
   );
@@ -148,7 +161,7 @@ export function FlashProgress({ sold, total }: { sold: number; total: number }) 
   const out = sold >= total;
   return (
     <div
-      className="tr-bar relative h-[18px] rounded-pill bg-flash-50 overflow-hidden"
+      className="relative h-[18px] rounded-pill bg-flash-50 overflow-hidden"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={total}
@@ -182,7 +195,7 @@ export function HeartToggle({
       aria-pressed={liked}
       aria-label={liked ? t('ui.wishlist.remove') : t('ui.wishlist.add')}
       className={cn(
-        'tr-card__heart relative w-8 h-8 grid place-items-center rounded-full bg-white border border-white/70 shadow-sm cursor-pointer',
+        'relative w-8 h-8 !min-h-0 grid place-items-center rounded-full bg-white border border-white/70 shadow-sm cursor-pointer',
         'after:content-[""] after:absolute after:-inset-1.5',
         'focus-visible:outline-none focus-visible:shadow-focus',
         liked ? 'text-flash-500' : 'text-gray-700',
