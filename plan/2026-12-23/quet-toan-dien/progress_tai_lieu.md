@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 |
-| **Trạng thái** | 19 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py |
+| **Trạng thái** | 24 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -16,13 +16,13 @@
 | T01 Phép kiểm lệch chạy trong CI | 5 | 5 | | `ci/docs-drift-check` | Xong |
 | T02 API_SPEC và mã lỗi | 6 | 6 | | `docs/api-spec-sync` | Xong |
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 5 | | `docs/entity-sync` | Xong |
-| T04 Use case, checklist, Excel, sơ đồ | 5 | 0 | | `docs/use-case-status-sync` | Chưa làm |
+| T04 Use case, checklist, Excel, sơ đồ | 5 | 5 | | `docs/use-case-status-sync` | Xong |
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 0 | | `docs/core-documents-sync` | Chưa làm |
 | T06 Thư mục `kien-thuc` | 5 | 0 | | `docs/knowledge-base-sync` | Chưa làm |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **19** | | | |
+| **Tổng** | **46** | **24** | | | |
 
 ## Quyết định
 
@@ -69,11 +69,11 @@
 
 ### T04. Use case, checklist, Excel, sơ đồ
 
-- [ ] T04.01 So câu Hiện trạng của 87 use case trong `Usecase.md` với code và checklist.
-- [ ] T04.02 Checklist mục 1: số bảng, migration, câu "chạy mock"; mục 3 bỏ việc đã xong.
-- [ ] T04.03 Đồng bộ cột Hiện trạng trong Excel và soát lại công thức đếm.
-- [ ] T04.04 Sơ đồ PlantUML: đủ 87 use case, đúng tác nhân.
-- [ ] T04.05 BAO_CAO_PHAM_VI_MVP, BAO_CAO_DOI_CHIEU_GIAO_DIEN, BAO_CAO_UC_DOC_LAP: thêm dòng ngày của số liệu.
+- [x] T04.01 So câu Hiện trạng của 87 use case trong `Usecase.md` với code và checklist.
+- [x] T04.02 Checklist mục 1: số bảng, migration, câu "chạy mock"; mục 3 bỏ việc đã xong.
+- [x] T04.03 Đồng bộ cột Hiện trạng trong Excel và soát lại công thức đếm.
+- [x] T04.04 Sơ đồ PlantUML: đủ 87 use case, đúng tác nhân.
+- [x] T04.05 BAO_CAO_PHAM_VI_MVP, BAO_CAO_DOI_CHIEU_GIAO_DIEN, BAO_CAO_UC_DOC_LAP: thêm dòng ngày của số liệu.
 
 ### T05. Document_Vi, SRS, HLD, LLD, BRD, PRD
 
@@ -118,6 +118,8 @@
 - T02.03 so tự động từng trường của DTO với từng mục
 - T02.06 xuất bằng scripts/export-openapi.mjs, bỏ API chỉ có ở máy dev
 - XMI dừng ở V45, thiếu 4 lớp; đã ghi rõ trong ENTITY C.4, muốn mới thì nhập lại java-code vào EA.
+- Phát hiện hai chỗ thiếu so với đặc tả, chưa làm: thông báo khi sàn khóa sản phẩm (UC-CAT-11), khi duyệt / từ chối đề xuất danh mục (UC-CAT-17).
+- Phát hiện và đã sửa ở nhánh bugfix/deletion-with-wallet-balance: shop còn tiền vẫn xóa được tài khoản (UC-AUTH-10).
 
 ## Nhật ký
 
@@ -128,3 +130,4 @@
 | 2026-12-24 | xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) | |
 | 2026-12-24 | Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn | |
 | 2026-12-24 | T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 | |
+| 2026-12-24 | T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py | |

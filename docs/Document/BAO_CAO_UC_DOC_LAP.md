@@ -1,6 +1,7 @@
 # BÁO CÁO PHÂN NHÓM USE CASE THEO MỨC ĐỘ ĐỘC LẬP — GENIE (BẢN TLCN)
 
 > **Ngày lập:** 2026-11-16 (phân công cập nhật 2026-11-26, tiến độ B1 / B2 / B3 cập nhật 2026-11-24, B4 cập nhật 2026-11-25, C8 cập nhật 2026-12-05, C10 cập nhật 2026-12-06) · **Phạm vi:** 87 use case của [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4)
+> **Báo cáo dùng để chia việc lúc lập plan, số liệu dừng ở 2026-12-06.** Trạng thái hiện tại của từng use case: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
 > **Mục đích:** chỉ ra use case nào làm riêng được (một plan riêng, chạy song song) mà không chờ hay làm ảnh hưởng use case khác, use case nào phải làm theo cụm hoặc theo chuỗi — làm đầu vào để lập plan trong `plan/<ngày>/<thể loại>/`.
 > **Nguồn đã quét:** quan hệ «include» / «extend», *Tiền điều kiện* và *Thực thể CSDL* của từng use case trong Usecase.md; bảng ánh xạ use case ↔ API ở [API_SPEC.md](document/API_SPEC.md); hiện trạng code `genie-multivendor-platform` (AUTH đã hiện thực; 65 bảng + `V1…V14` có sẵn; `common` đã có Silo, email, nhật ký kiểm toán, phân quyền). Tiến độ từng use case: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
 > **Ghi chú 2026-12-22:** các dòng về voucher freeship của shop, đồng tài trợ (co-sponsor) và ai chịu ship trong báo cáo này là hiện trạng tại ngày lập. Luật đang áp dụng: [policy tiền 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).

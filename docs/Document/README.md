@@ -38,7 +38,7 @@ Khối số liệu dưới đây do script sinh, không sửa tay. Các tài li�
 | Đường dẫn, dữ liệu gửi và nhận, mã lỗi | API_SPEC | Dẫn liên kết |
 | Bảng, cột, chỉ mục, enum | ENTITY | Dẫn liên kết |
 | Số bảng, enum, use case, API, migration mới nhất | Khối số liệu ở đầu file này | Không ghi số. Báo cáo bắt buộc có số thì ghi kèm ngày |
-| Trạng thái use case | CHECKLIST_TIEN_DO_UC | Excel và `Usecase.md` khớp theo |
+| Trạng thái use case | CHECKLIST_TIEN_DO_UC | Excel và `Usecase.md` khớp theo, kiểm bằng `python scripts/sync-usecase-status.py` (thêm `--write` để ghi lại Excel) |
 | Biến môi trường | cau-hinh-moi-truong | README chỉ ghi biến tối thiểu |
 
 Bảng lịch sử phiên bản ghi số của thời điểm đó, không sửa lại.
