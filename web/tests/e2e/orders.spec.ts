@@ -86,3 +86,64 @@ test('đánh giá đơn hoàn thành: chọn sao bằng bàn phím, nhận xét,
   await dialog.getByRole('button', { name: /^Gửi/ }).last().click();
   await expect(page.getByText(/Cảm ơn bạn đã đánh giá!/).first()).toBeVisible();
 });
+
+test('đơn COD đã giao: bấm "Đã nhận hàng" rồi đánh giá được ngay, chưa cần đối soát', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('genie.mock.orders.placed')) return;
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    const order = {
+      id: 9901,
+      code: 'TR-COD-9901',
+      session_id: 9901,
+      shop: { id: 1, name: 'TechZone Official' },
+      status: 'CONFIRMED',
+      payment_method: 'COD',
+      placed_at: day(4),
+      items: [
+        {
+          cart_item_id: 99011,
+          product_id: 1,
+          variant_id: 101,
+          product_slug: 'tai-nghe',
+          product_name: 'Tai nghe thử COD',
+          image_url: '/favicon.svg',
+          variant_name: 'Đen',
+          unit_price: 389000,
+          quantity: 1,
+        },
+      ],
+      subtotal: 389000,
+      shipping_fee: 0,
+      discount: 0,
+      grand_total: 389000,
+      note: null,
+      address: { recipient_name: 'Mai', phone_number: '0901234567', full_address: 'Q.1' },
+    };
+    sessionStorage.setItem(
+      'genie.mock.checkout.placed',
+      JSON.stringify({ sessions: [], orders: [order] }),
+    );
+    sessionStorage.setItem(
+      'genie.mock.orders.placed',
+      JSON.stringify({ 9901: { status: 'DELIVERED', delivered_at: day(1) } }),
+    );
+  });
+  await open(page, '/orders/9901');
+  const main = page.locator('main');
+  await expect(main.getByRole('button', { name: 'Đánh giá sản phẩm' })).toHaveCount(0);
+  await main.getByRole('button', { name: 'Đã nhận hàng' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /nhận/i }).last().click();
+  await expect(main.getByRole('button', { name: /Đánh giá/ }).first()).toBeVisible();
+
+  // danh sách đơn cũng có nút, bấm vào mở thẳng hộp đánh giá
+  await page.goto('/orders', { waitUntil: 'networkidle' });
+  await main.getByRole('link', { name: 'Đánh giá', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: /Đánh giá sản phẩm/ });
+  await dialog
+    .getByPlaceholder('Hãy chia sẻ nhận xét của bạn về sản phẩm này nhé...')
+    .fill('Nhận hàng đúng hẹn.');
+  await dialog.getByRole('button', { name: /^Gửi/ }).last().click();
+  await expect(page.getByText(/Cảm ơn bạn đã đánh giá!/).first()).toBeVisible();
+});

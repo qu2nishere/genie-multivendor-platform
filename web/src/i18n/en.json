@@ -164,7 +164,7 @@
     "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
     "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
     "GNE-SOC-4091": "You've already reviewed this item.",
-    "GNE-SOC-4092": "The order isn't complete yet, so it can't be reviewed.",
+    "GNE-SOC-4092": "Confirm you received the order before reviewing. Orders being returned or cancelled can’t be reviewed.",
     "GNE-SOC-4093": "You've already reported this review.",
     "GNE-SOC-4094": "The shop has already replied to this review.",
     "GNE-SOC-4095": "You cannot follow your own shop.",
@@ -1754,7 +1754,7 @@
       "delivered": "Genie is holding your money. Tap \"Order received\" to pay the shop, or it is paid automatically after 7 days ({date}) if there is no return request.",
       "after_7": "after 7 days",
       "holding": "Genie is holding your money and only pays the shop after you confirm receipt.",
-      "cod_confirmed": "You confirmed receipt. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
+      "cod_confirmed": "You confirmed receipt. You can review your items right away. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
     },
     "carrier": {
       "label": "Carrier",

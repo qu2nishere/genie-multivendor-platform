@@ -241,9 +241,15 @@ export function OrderActionButtons({ o, h }: { o: OrderSummary; h: OrderHandlers
         {cancel}
       </>
     );
-  if (a.has('CONFIRM_RECEIPT') || (a.has('REQUEST_RETURN') && o.status !== 'COMPLETED'))
+  const review = a.has('REVIEW') && (
+    <Button size="sm" iconLeft="star" href={`${orderHref(o.id)}?review=1`}>
+      {t('orders.action.review')}
+    </Button>
+  );
+  if (o.status !== 'COMPLETED' && (a.has('CONFIRM_RECEIPT') || a.has('REQUEST_RETURN') || review))
     return (
       <>
+        {review}
         {a.has('CONFIRM_RECEIPT') && (
           <Button size="sm" iconLeft="check" onClick={() => h.confirm(o)}>
             {t('orders.action.received')}
@@ -289,11 +295,7 @@ export function OrderActionButtons({ o, h }: { o: OrderSummary; h: OrderHandlers
   if (o.status === 'COMPLETED')
     return (
       <>
-        {a.has('REVIEW') ? (
-          <Button size="sm" iconLeft="star" href={`${orderHref(o.id)}?review=1`}>
-            {t('orders.action.review')}
-          </Button>
-        ) : (
+        {review || (
           <Button size="sm" iconLeft="star" disabled>
             {t('orders.action.reviewed')}
           </Button>

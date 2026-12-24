@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N05: trang người dùng có số đơn và cảnh báo thật, banner kiểm và hiện tên danh mục, GET /me trả đủ năm bộ đếm khớp từng màn |
-| **Trạng thái** | 39 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau |
+| **Trạng thái** | 43 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -18,12 +18,12 @@
 | N03 Chỉ mục khóa ngoại | 5 | 5 | | `feature/foreign-key-indexes` | Xong |
 | N04 Tên biến thể cho shop | 5 | 5 | | `bugfix/seller-variant-name` | Xong |
 | N05 Cài các cổng còn trống | 6 | 6 | | `feature/account-and-user-counters` | Xong |
-| N06 Đánh giá đơn COD đã nhận | 4 | 0 | | `feature/cod-review-after-receipt` | Chưa làm |
+| N06 Đánh giá đơn COD đã nhận | 4 | 4 | | `feature/cod-review-after-receipt` | Xong |
 | N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **39** | | | |
+| **Tổng** | **54** | **43** | | | |
 
 ## Quyết định
 
@@ -94,10 +94,10 @@
 
 ### N06. Đánh giá đơn COD đã nhận
 
-- [ ] N06.01 Test cho bốn dòng của bảng 3.6.
-- [ ] N06.02 `ReviewEligibilityImpl` và `OrderActions` dùng chung một điều kiện, để nút hiện ra thì bấm được.
-- [ ] N06.03 Test tiền: đánh giá rồi đối soát COD, và đánh giá rồi trả hàng. Ký quỹ, sổ cái, Điểm phải như cũ.
-- [ ] N06.04 Web: nút đánh giá ở danh sách đơn, chi tiết đơn và câu chữ `GNE-SOC-4092`.
+- [x] N06.01 Test cho bốn dòng của bảng 3.6.
+- [x] N06.02 `ReviewEligibilityImpl` và `OrderActions` dùng chung một điều kiện, để nút hiện ra thì bấm được.
+- [x] N06.03 Test tiền: đánh giá rồi đối soát COD, và đánh giá rồi trả hàng. Ký quỹ, sổ cái, Điểm phải như cũ.
+- [x] N06.04 Web: nút đánh giá ở danh sách đơn, chi tiết đơn và câu chữ `GNE-SOC-4092`.
 
 ### N07. Tìm kiếm, tên thuộc tính, ngày banner
 
@@ -141,6 +141,7 @@
 - N04: đánh giá sản phẩm (trang sản phẩm và Seller) cũng đổi sang tên chụp lúc đặt; vận đơn GHN gửi kèm tên biến thể và mã SKU để hãng in lên phiếu
 - N05.02: khiếu nại chỉ tính khi nhân viên phán quyết người mua đúng; shop tự đồng ý hoàn, shop thắng và lỗi hãng không thành cảnh báo
 - N05.05: thay việc đếm câu SQL bằng kiểm mỗi nguồn chỉ bị gọi một lần với cả trang (UserAdminServiceTest)
+- N06: shop từ chối trả hàng mà khách chưa trả lời thì yêu cầu vẫn đang mở, nên chưa đánh giá được cho tới khi yêu cầu đóng
 
 ## Nhật ký
 
@@ -154,3 +155,4 @@
 | 2026-12-24 | xong N03 (39 chỉ mục khóa ngoại, V47) | |
 | 2026-12-24 | xong N04: đơn lưu tên biến thể lúc đặt (V48), shop, khách, email, phiếu gửi hàng, yêu cầu trả hàng và đánh giá cùng hiện một tên; 64 IT liên quan đạt | |
 | 2026-12-24 | xong N05: trang người dùng có số đơn và cảnh báo thật, banner kiểm và hiện tên danh mục, GET /me trả đủ năm bộ đếm khớp từng màn | |
+| 2026-12-24 | xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau | |

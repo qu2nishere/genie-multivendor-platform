@@ -2,6 +2,7 @@
 package com.genie.order.order.application;
 
 import com.genie.social.review.application.ReviewEligibility;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -25,13 +26,21 @@ public class ReviewEligibilityImpl implements ReviewEligibility {
     @Transactional(readOnly = true)
     public Optional<PurchasedLine> line(long orderItemId) {
         return jdbc.query("""
-                SELECT oi.id, oi.order_id, o.customer_id, v.product_id, o.vendor_id, o.status
+                SELECT oi.id, oi.order_id, o.customer_id, v.product_id, o.vendor_id, o.status, o.payment_method,
+                       o.delivered_at, o.customer_confirmed_at,
+                       EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id AND r.status IN
+                       """ + OrderReadFacts.OPEN_REFUND_STATUSES + """
+                       ) AS open_refund
                 FROM order_items oi
                 JOIN orders o ON o.id = oi.order_id
                 JOIN product_variants v ON v.id = oi.product_variant_id
                 WHERE oi.id = ?""",
                 (rs, n) -> new PurchasedLine(rs.getLong("id"), rs.getLong("order_id"), rs.getLong("customer_id"),
-                        rs.getLong("product_id"), rs.getLong("vendor_id"), "COMPLETED".equals(rs.getString("status"))),
+                        rs.getLong("product_id"), rs.getLong("vendor_id"),
+                        new OrderActions.Facts(rs.getString("status"), rs.getString("payment_method"),
+                                rs.getObject("delivered_at", OffsetDateTime.class),
+                                rs.getObject("customer_confirmed_at", OffsetDateTime.class), false, true,
+                                rs.getBoolean("open_refund"), false).reviewable()),
                 orderItemId).stream().findFirst();
     }
 
