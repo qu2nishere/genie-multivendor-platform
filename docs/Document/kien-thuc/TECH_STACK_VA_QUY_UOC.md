@@ -118,7 +118,7 @@ server-spring/
     │   │   ├── common/                     # shared kernel — không chứa nghiệp vụ phân hệ
     │   │   │   ├── api/         ApiResponse(+Factory), ErrorResponse(+Factory, details), CursorPage, GlobalExceptionHandler, RequestIds
     │   │   │   ├── error/       ErrorCode (GNE-*), BusinessException, NotFoundException, TooManyRequestsException (Retry-After)
-    │   │   │   ├── domain/      BaseEntity, Money, NameNormalizer, Haversine, UserRole, PaymentMethod, PaymentStatus…
+    │   │   │   ├── domain/      BaseEntity, NameNormalizer, Slugs, UserRole, PaymentMethod, PaymentStatus…
     │   │   │   ├── security/    SecurityConfig, JwtAuthFilter, JwtService, AuthUser, CurrentUser, AuthorityProvider (cổng đảo ngược),
     │   │   │   │                InternalTokenFilter, RateLimiter, TokenRevocationStore, ClientInfo(+Resolver), PasswordPolicy,
     │   │   │   │                @StrongPassword, Hashing, RestAuthEntryPoint, RestAccessDeniedHandler
@@ -128,7 +128,7 @@ server-spring/
     │   │   │   ├── audit/       AuditLogger, AuditAction, AuditActor, ActorDirectory (cổng đảo ngược), SystemLog, SystemLogRepository
     │   │   │   ├── ai/          AiWorkerHttpClient (cấu hình chung cho kyc + sentiment)
     │   │   │   └── config/      JacksonConfig (snake_case), RedisConfig (timeout 2 s), AsyncConfig, WebConfig,
-    │   │   │                    SchedulingConfig, WebSocketConfig, OpenApiConfig, ClockConfig, DotEnvEnvironmentPostProcessor (.env local)
+    │   │   │                    SchedulingConfig, WebSocketConfig, ClockConfig, DotEnvEnvironmentPostProcessor (.env local)
     │   │   ├── order/                      # ví dụ một module đầy đủ
     │   │   │   ├── cart/
     │   │   │   │   ├── api/          CartController, AddCartItemRequest, CartResponse, CartMapper
@@ -136,12 +136,12 @@ server-spring/
     │   │   │   │   └── domain/       Cart, CartItem, CartRepository
     │   │   │   ├── checkout/
     │   │   │   │   ├── api/          CheckoutController, CreateCheckoutRequest, CheckoutResponse
-    │   │   │   │   ├── application/  CheckoutService, CheckoutFacade, ShippingFeeQuoter
+    │   │   │   │   ├── application/  CheckoutService, CheckoutPricer, CheckoutPorts, OrderPaymentFacade
     │   │   │   │   ├── domain/       CheckoutSession, SessionStatus, CheckoutSessionRepository
     │   │   │   │   └── event/        CheckoutCreatedEvent
     │   │   │   ├── order/
-    │   │   │   │   ├── api/          OrderController, SellerOrderController, OrderResponse
-    │   │   │   │   ├── application/  OrderService, OrderFacade, OrderLifecycleListener,
+    │   │   │   │   ├── api/          OrderController, SellerOrderController, CancelRequest
+    │   │   │   │   ├── application/  OrderLifecycleService, OrderRefundFacade, OrderLifecycleListener,
     │   │   │   │   │                 AutoCompleteOrdersJob
     │   │   │   │   ├── domain/       Order, OrderItem, OrderDiscount, OrderStatus, OrderRepository
     │   │   │   │   └── event/        OrderPaidEvent, OrderStatusChangedEvent, OrderCompletedEvent
@@ -174,7 +174,7 @@ server-spring/
         ├── architecture/   ModuleBoundaryTest (ArchUnit)
         ├── support/        IntegrationTestBase (Testcontainers PostgreSQL + Redis), TestDataBuilder
         ├── order/checkout/ CheckoutServiceTest (unit), CheckoutConcurrencyIT (100 luồng / tồn 10)
-        └── payment/vnpay/  VnPayIpnIdempotencyIT …          # *Test = unit, *IT = tích hợp
+        └── payment/vnpay/  VnpayIpnIT, VnpayIpnConcurrencyIT …  # *Test = unit, *IT = tích hợp
 ```
 
 Mỗi feature chỉ tạo tầng nó cần (`reservation/` không có `api/`). Package chi tiết và luật phụ thuộc: mục 4.
@@ -411,7 +411,7 @@ com.genie.<module>.<feature>.<layer>
 |---|---|---|---|
 | `api` | `@RestController`, DTO `record` (`*Request`, `*Response`), mapper, xử lý STOMP | `application` | Gọi repository trực tiếp; chứa logic nghiệp vụ; trả entity ra JSON |
 | `application` | `*Service` (một use case / nhóm use case), `*Facade` (cửa công khai cho module khác), `@TransactionalEventListener`, **port** (interface ra ngoài: `PaymentGateway`, `CarrierAdapter`, `ObjectStorage`, `AiWorkerClient`) | `domain`, `common` | Biết Spring MVC / HTTP; gọi `infra` cụ thể (chỉ qua port) |
-| `domain` | `@Entity` (rich domain model — phương thức nghiệp vụ trong ENTITY.md), enum, value object (`Money`), Spring Data `Repository` interface | `common` (kernel) | Phụ thuộc `api`, `application`, `infra`, module khác |
+| `domain` | `@Entity` (rich domain model — phương thức nghiệp vụ trong ENTITY.md), enum, value object, Spring Data `Repository` interface | `common` (kernel) | Phụ thuộc `api`, `application`, `infra`, module khác |
 | `event` | Sự kiện công khai `record` (`OrderPaidEvent`, `ReviewCreatedEvent`) — chỉ chứa ID và giá trị, không chứa entity | `common` | Chứa logic; tham chiếu entity |
 | `infra` | Cài đặt port: `VnPayGateway`, `GhnCarrierAdapter`, `SiloObjectStorage`, `GeminiModerationClient`, `HttpAiWorkerClient`, truy vấn native / Specification phức tạp | `domain`, `application` (port), `common` | Bị `api` / `application` gọi trực tiếp không qua port |
 
@@ -425,7 +425,7 @@ server-spring/src/main/java/com/genie/
 ├── common/                         # shared kernel — không chứa nghiệp vụ phân hệ
 │   ├── api/          ApiResponse, ProblemDetail mapper, GlobalExceptionHandler, CursorPage
 │   ├── error/        ErrorCode (GNE-*), BusinessException
-│   ├── domain/       BaseEntity (createdAt/updatedAt), Money, các util (NameNormalizer, Haversine)
+│   ├── domain/       BaseEntity (createdAt/updatedAt), các util (NameNormalizer, Slugs)
 │   ├── security/     JwtAuthFilter, CurrentUser, InternalTokenFilter, RateLimiter
 │   ├── idempotency/  IdempotencyFilter (Redis SET NX)
 │   ├── storage/      ObjectStorage (port) + SiloObjectStorage (infra), PresignService
@@ -460,7 +460,7 @@ Ví dụ một feature đầy đủ:
 ```
 order/checkout/
 ├── api/            CheckoutController, CreateCheckoutRequest, CheckoutResponse, CheckoutMapper
-├── application/    CheckoutService, CheckoutFacade, OrderPaidListener
+├── application/    CheckoutService, OrderPaymentFacade, CheckoutPorts (cổng để module khác cài)
 ├── domain/         CheckoutSession, SessionStatus, CheckoutSessionRepository
 ├── event/          OrderPaidEvent (module notification, promotion… lắng nghe)
 └── infra/          (trống nếu không có adapter riêng)

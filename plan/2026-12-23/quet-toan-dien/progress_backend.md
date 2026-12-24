@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 |
-| **Trạng thái** | 47 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N09: xóa 7 lớp rỗng và một test rỗng, sửa tài liệu nhắc tới chúng |
+| **Trạng thái** | 50 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -21,9 +21,9 @@
 | N06 Đánh giá đơn COD đã nhận | 4 | 4 | | `feature/cod-review-after-receipt` | Xong |
 | N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 4 | | `feature/seller-order-dates-and-lost-mail` | Xong |
-| N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
+| N09 Dọn code trống | 3 | 3 | | `chore/remove-empty-skeletons` | Xong |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **47** | | | |
+| **Tổng** | **54** | **50** | | | |
 
 ## Quyết định
 
@@ -116,9 +116,9 @@
 
 ### N09. Dọn code trống
 
-- [ ] N09.01 Tra lại từng lớp có ai dùng không: `OpenApiConfig`, `Haversine`, `Money`, `CheckoutFacade`, `OrderResponse`, `OrderFacade`, `OrderService`.
-- [ ] N09.02 Xóa lớp chắc chắn không ai dùng. Lớp được tài liệu nhắc tới thì sửa tài liệu cùng PR.
-- [ ] N09.03 `VnPayIpnIdempotencyIT` đang rỗng: nếu ca này đã có ở test khác thì xóa, chưa có thì viết.
+- [x] N09.01 Tra lại từng lớp có ai dùng không: `OpenApiConfig`, `Haversine`, `Money`, `CheckoutFacade`, `OrderResponse`, `OrderFacade`, `OrderService`.
+- [x] N09.02 Xóa lớp chắc chắn không ai dùng. Lớp được tài liệu nhắc tới thì sửa tài liệu cùng PR.
+- [x] N09.03 `VnPayIpnIdempotencyIT` đang rỗng: nếu ca này đã có ở test khác thì xóa, chưa có thì viết.
 
 ### N10. Nghiệm thu
 
@@ -143,6 +143,8 @@
 - N05.05: thay việc đếm câu SQL bằng kiểm mỗi nguồn chỉ bị gọi một lần với cả trang (UserAdminServiceTest)
 - N06: shop từ chối trả hàng mà khách chưa trả lời thì yêu cầu vẫn đang mở, nên chưa đánh giá được cho tới khi yêu cầu đóng
 - N08.03: thư ghi tiền ròng shop nhận của đơn và nói rõ tiền đã vào ví hay còn bị giữ (ký quỹ đang phong tỏa hoặc đang chờ chuyển khoản hoàn khách)
+- N09.02: Swagger chạy bằng cấu hình springdoc trong application.yml nên không cần OpenApiConfig
+- N09.03: ca IPN gửi lại và gửi đồng thời đã có ở VnpayIpnIT và VnpayIpnConcurrencyIT
 
 ## Nhật ký
 
@@ -158,3 +160,4 @@
 | 2026-12-24 | xong N05: trang người dùng có số đơn và cảnh báo thật, banner kiểm và hiện tên danh mục, GET /me trả đủ năm bộ đếm khớp từng màn | |
 | 2026-12-24 | xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau | |
 | 2026-12-24 | xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 | |
+| 2026-12-24 | xong N09: xóa 7 lớp rỗng và một test rỗng, sửa tài liệu nhắc tới chúng | |
