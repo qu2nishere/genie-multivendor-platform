@@ -3104,7 +3104,9 @@
         "type": "Loại",
         "desc": "Diễn giải",
         "commission": "Phí hoa hồng",
-        "state": "Trạng thái"
+        "state": "Trạng thái",
+        "gross": "Doanh thu",
+        "net": "Shop thực nhận"
       }
     },
     "type": {
@@ -4420,7 +4422,8 @@
         "account": "Tài khoản nhận",
         "amount": "Số tiền",
         "requested": "Yêu cầu",
-        "action": "Thao tác"
+        "action": "Thao tác",
+        "kyc": "Hồ sơ xác minh"
       },
       "kyc": {
         "VERIFIED": "Đã duyệt",

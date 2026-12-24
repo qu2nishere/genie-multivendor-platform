@@ -56,10 +56,10 @@ test('VNPay không trả lời → bắt buộc ghi kết quả tự kiểm rồ
   const submit = box.getByRole('button', { name: 'Đã kiểm, tạo lệnh chuyển khoản' });
   await submit.click();
   await expect(box.getByText('Ghi kết quả kiểm, 10–500 ký tự')).toBeVisible();
-  await expect(box.getByText('Cần xác nhận đã kiểm trên cổng VNPay')).toBeVisible();
+  await expect(box.getByText('Cần xác nhận đã kiểm trên trang quản lý của VNPay')).toBeVisible();
 
   await check.getByRole('textbox').fill('Cổng VNPay ghi chưa hoàn, xem lúc 10:30');
-  await check.getByText('Tôi đã kiểm trên cổng VNPay').click();
+  await check.getByText('Tôi đã kiểm trên trang quản lý của VNPay').click();
   await submit.click();
   await expect(box).toBeHidden();
   await expect(page.getByText(/^TRRF/)).toBeVisible();

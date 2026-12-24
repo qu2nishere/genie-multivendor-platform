@@ -144,7 +144,7 @@ export function BannerRows({ rows, ...act }: BannerRowsProps) {
                 </dd>
                 <dt className="text-muted">{t('admin-marketing.banner.col.views')}</dt>
                 <dd className="m-0 text-right">
-                  {x.views} · CTR {x.rate}
+                  {x.views} ({x.rate})
                 </dd>
               </dl>
               <Actions b={b} {...act} />
@@ -162,8 +162,12 @@ export function BannerRows({ rows, ...act }: BannerRowsProps) {
             <th className={th}>{t('admin-marketing.banner.col.banner')}</th>
             <th className={th}>{t('admin-marketing.banner.col.position')}</th>
             <th className={th}>{t('admin-marketing.banner.col.time')}</th>
-            <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.views')}</th>
-            <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.ctr')}</th>
+            <th className={cn(th, 'text-right !whitespace-normal')}>
+              {t('admin-marketing.banner.col.views')}
+            </th>
+            <th className={cn(th, 'text-right !whitespace-normal')}>
+              {t('admin-marketing.banner.col.ctr')}
+            </th>
             <th className={th}>{t('admin-marketing.banner.col.status')}</th>
             <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.action')}</th>
           </tr>

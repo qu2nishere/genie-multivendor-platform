@@ -76,7 +76,7 @@ function Sidebar({
     >
       <div className="px-[18px] pt-4 pb-3.5">
         <a href="/seller" aria-label={t('seller.shell.home')} className="inline-flex no-underline">
-          <GenieLogo size={34} tone="light" sub="Seller Center" />
+          <GenieLogo size={34} tone="light" sub={t('seller.shell.title')} />
         </a>
       </div>
       <div className="mx-3 mb-3 px-3 py-2.5 bg-white/[.06] rounded-md flex items-center gap-2.5">
@@ -186,9 +186,9 @@ export function SellerLayout({ ctx, children }: { ctx: SellerContext; children: 
   const locked = section !== null && !sectionAllowed(section, ctx.kycStatus);
 
   useEffect(() => {
-    document.title = `${title} · Seller Center · Genie`;
+    document.title = `${title} · ${t('seller.shell.title')} · Genie`;
     window.scrollTo(0, 0);
-  }, [title, pathname]);
+  }, [title, pathname, t]);
 
   return (
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen bg-surface-page max-md:grid-cols-1">

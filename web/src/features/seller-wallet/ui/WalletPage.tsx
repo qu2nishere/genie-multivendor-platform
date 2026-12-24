@@ -109,9 +109,9 @@ export default function WalletPage() {
         t('seller-wallet.ledger.col.ref'),
         t('seller-wallet.ledger.col.type'),
         t('seller-wallet.ledger.col.desc'),
-        'Gross',
+        t('seller-wallet.ledger.col.gross'),
         t('seller-wallet.ledger.col.commission'),
-        'Net',
+        t('seller-wallet.ledger.col.net'),
       ],
       ...all.map((r) => [
         formatDateTime(r.createdAt, { locale }),
@@ -343,13 +343,13 @@ export default function WalletPage() {
                   {t('seller-wallet.ledger.col.desc')}
                 </th>
                 <th scope="col" className={`${th} text-right`}>
-                  Gross
+                  {t('seller-wallet.ledger.col.gross')}
                 </th>
                 <th scope="col" className={`${th} text-right`}>
                   {t('seller-wallet.ledger.col.commission')}
                 </th>
                 <th scope="col" className={`${th} text-right`}>
-                  Net
+                  {t('seller-wallet.ledger.col.net')}
                 </th>
                 <th scope="col" className={`${th} text-center`}>
                   {t('seller-wallet.ledger.col.state')}

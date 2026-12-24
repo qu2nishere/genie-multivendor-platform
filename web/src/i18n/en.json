@@ -3104,7 +3104,9 @@
         "type": "Type",
         "desc": "Description",
         "commission": "Commission fee",
-        "state": "Status"
+        "state": "Status",
+        "gross": "Sales",
+        "net": "You receive"
       }
     },
     "type": {
@@ -4420,7 +4422,8 @@
         "account": "Payout account",
         "amount": "Amount",
         "requested": "Requested",
-        "action": "Action"
+        "action": "Action",
+        "kyc": "Verification"
       },
       "kyc": {
         "VERIFIED": "Approved",

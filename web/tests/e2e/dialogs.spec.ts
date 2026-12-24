@@ -27,7 +27,7 @@ const FORMS: [url: string, button: RegExp, title: RegExp][] = [
   ['/admin/banners', /^Thêm banner/, /^Thêm banner/],
   ['/admin/catalog', /^Thêm$/, /^Thêm danh mục/],
   ['/admin/catalog/1/attributes', /^Thêm thuộc tính/, /^Thêm thuộc tính/],
-  ['/admin/commission', /^Đặt mức riêng/, /^Hoa hồng riêng/],
+  ['/admin/commission', /^Đặt mức riêng/, /^Phí hoa hồng riêng/],
   ['/admin/flash-sales', /^Tạo chiến dịch/, /^Tạo chiến dịch/],
   ['/admin/notifications', /^Tạo thông báo/, /^Tạo thông báo/],
   ['/admin/refunds', /^Phân xử/, /^Phân xử/],
@@ -73,7 +73,7 @@ test('chưa sửa gì thì đóng ngay, không hỏi', async ({ page }) => {
 });
 
 test('X, Hủy và nền đều hỏi lại; chọn bỏ thì mới đóng', async ({ page }) => {
-  const box = await open(page, '/admin/commission', /^Đặt mức riêng/, /^Hoa hồng riêng/);
+  const box = await open(page, '/admin/commission', /^Đặt mức riêng/, /^Phí hoa hồng riêng/);
   await box.getByRole('textbox').first().fill('12');
   const ways = [
     () => box.getByRole('button', { name: 'Đóng', exact: true }).click(),
