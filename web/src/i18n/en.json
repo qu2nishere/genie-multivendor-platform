@@ -444,7 +444,7 @@
       "become_seller": "Become a seller",
       "seller_center": "Seller Center",
       "app_soon": "Mobile app (coming soon)",
-      "legal": "© 2026 Genie (working name). Student project prototype with sample data. Prices in VND (₫)."
+      "legal": "© {year} Genie (working name). Student project prototype with sample data. Prices in VND (₫)."
     },
     "nav": {
       "home": "Home"
@@ -2611,11 +2611,11 @@
       },
       "against": {
         "7d": "vs previous 7 days",
-        "30d": "vs previous 30 days",
-        "12m": "From 06/2025 to 05/2026"
+        "30d": "vs previous 30 days"
       },
       "range": "Period",
-      "series": "Revenue"
+      "series": "Revenue",
+      "span": "From {from} to {to}"
     },
     "money": {
       "title": "Shop money",
@@ -4346,7 +4346,7 @@
         "ALL": "All",
         "PENDING": "Pending",
         "PUBLISHED": "On sale",
-        "HIDDEN_OR_LOCKED": "Hidden"
+        "HIDDEN_OR_LOCKED": "Hidden, locked or rejected"
       },
       "col": {
         "product": "Product",
@@ -4359,7 +4359,7 @@
       "status": {
         "PUBLISHED": "On sale",
         "PENDING_APPROVAL": "Pending",
-        "REJECTED": "Hidden",
+        "REJECTED": "Rejected",
         "HIDDEN": "Hidden",
         "LOCKED": "Locked"
       },

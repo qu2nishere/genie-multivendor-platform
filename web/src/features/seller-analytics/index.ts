@@ -13,6 +13,7 @@ export {
   shopCancelRate,
   positiveRate,
   pointLabel,
+  monthSpan,
   isoToVnDate,
 } from './domain/analytics.rules';
 export {

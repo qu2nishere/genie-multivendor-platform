@@ -28,6 +28,12 @@ describe('admin nav', () => {
     expect(cs.map((g) => g.id)).toEqual([null, 'moderation', 'system']);
     expect(cs[1].items.map((i) => i.section)).toEqual(['refunds', 'carrier_claims', 'reviews']);
   });
+  it('trong một nhóm không có hai mục trùng biểu tượng', () => {
+    for (const g of groupedNav(PERMISSIONS)) {
+      const icons = g.items.map((i) => i.icon);
+      expect(new Set(icons).size, `nhóm ${g.id}: ${icons.join(', ')}`).toBe(icons.length);
+    }
+  });
   it('trang đầu là mục đầu tiên được phép', () => {
     expect(homeOf(PERMISSIONS)).toBe('/');
     expect(homeOf(['PROCESS_PAYOUT'])).toBe('/withdrawals');

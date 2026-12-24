@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (39/48) |
+| Trạng thái | Đang làm (44/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -17,10 +17,10 @@
 | SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 8 | | `bugfix/refund-close-reason` | Xong |
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 4 | | `bugfix/shop-presence` | Xong |
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 5 | | `bugfix/kyc-honest-capture` | Xong |
-| SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
+| SL05 | Số liệu và nhãn sai lẻ | 5 | 5 | | `bugfix/labels-and-periods` | Xong |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
 | SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
-| **Tổng** | | **48** | **39** | | | |
+| **Tổng** | | **48** | **44** | | | |
 
 ## Công việc
 
@@ -70,11 +70,11 @@
 
 ### SL05. Số liệu và nhãn sai lẻ
 
-- [ ] **SL05.01** Doanh thu 12 tháng: nhãn lấy từ mốc đầu và mốc cuối của dữ liệu trả về, dạng "Từ {from} đến {to}"; không có mốc nào thì ẩn
-- [ ] **SL05.02** Sản phẩm `REJECTED` ghi "Bị từ chối"; tab `HIDDEN_OR_LOCKED` đổi tên thành "Ẩn, khóa, bị từ chối" cho đúng nội dung
-- [ ] **SL05.03** Thanh điều hướng Admin: Tất toán dùng biểu tượng khác Sổ cái
-- [ ] **SL05.04** Bốn video mẫu trả 404: thêm một tệp MP4 rất nhỏ trong `web/public/media/mock/` và trỏ cả bốn vào đó
-- [ ] **SL05.05** Quét mọi chuỗi có năm hoặc ngày ghi cứng trong `vi.json`, `en.json`, `web/src/features/**`; ghi từng chỗ vào nhật ký, sửa chỗ nào sẽ sai theo thời gian
+- [x] **SL05.01** Doanh thu 12 tháng: nhãn lấy từ mốc đầu và mốc cuối của dữ liệu trả về, dạng "Từ {from} đến {to}"; không có mốc nào thì ẩn
+- [x] **SL05.02** Sản phẩm `REJECTED` ghi "Bị từ chối"; tab `HIDDEN_OR_LOCKED` đổi tên thành "Ẩn, khóa, bị từ chối" cho đúng nội dung
+- [x] **SL05.03** Thanh điều hướng Admin: Tất toán dùng biểu tượng khác Sổ cái
+- [x] **SL05.04** Bốn video mẫu trả 404: thêm một tệp MP4 rất nhỏ trong `web/public/media/mock/` và trỏ cả bốn vào đó *(dùng WebM vì Chromium của Playwright không có bộ giải mã H.264)*
+- [x] **SL05.05** Quét mọi chuỗi có năm hoặc ngày ghi cứng trong `vi.json`, `en.json`, `web/src/features/**`; ghi từng chỗ vào nhật ký, sửa chỗ nào sẽ sai theo thời gian
 
 ### SL06. Phép kiểm để lỗi không quay lại
 
@@ -106,3 +106,4 @@
 | 2026-12-25 | SL07 xong (V49, OverdueHandoverJob, thư ORDER_HANDOVER_LATE; IT + web xanh). Sửa kèm: đơn đang chờ giao lại không ai hủy được; shop thấy 'Shop đã từ chối' kèm mã khi khách hủy; mã lý do lộ ra ở thông báo và thẻ đơn | |
 | 2026-12-25 | SL03 xong (OnlineUsers sau cache, ShopPresenceIT). Sửa kèm: shop mới hiện 'Phản hồi 0%' và 'Phản hồi' trống | |
 | 2026-12-25 | SL04 xong; web + pytest khuôn mặt xanh. Sửa kèm tài liệu ghi ngưỡng khớp mặt 0,85 trong khi mã dùng 0,363 | |
+| 2026-12-25 | SL05 xong. Quét năm ghi cứng: chân trang (nay lấy năm hiện tại), doanh thu 12 tháng; còn lại là dữ liệu mẫu hoặc ví dụ nhập, không sai theo thời gian | |

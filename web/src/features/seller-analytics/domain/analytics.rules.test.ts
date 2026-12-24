@@ -4,6 +4,7 @@ import {
   saneRate,
   isoToVnDate,
   pointLabel,
+  monthSpan,
   positiveRate,
   shopCancelRate,
   sumPoints,
@@ -43,6 +44,11 @@ describe('analytics.rules', () => {
     expect(pointLabel('2026-06', 'MONTH', 'vi')).toBe('T6');
     expect(pointLabel('2026-06', 'MONTH', 'en')).toBe('Jun');
     expect(pointLabel('09:00', 'HOUR', 'vi')).toBe('9h');
+    expect(monthSpan([{ label: '2025-06' }, { label: '2026-05' }])).toEqual({
+      from: '06/2025',
+      to: '05/2026',
+    });
+    expect(monthSpan([])).toBeNull();
     expect(isoToVnDate('2026-06-08')).toBe('08/06/2026');
   });
   it('cộng chuỗi', () => {

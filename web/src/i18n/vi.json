@@ -444,7 +444,7 @@
       "become_seller": "Trở thành Người bán",
       "seller_center": "Kênh người bán",
       "app_soon": "Ứng dụng di động (sắp ra mắt)",
-      "legal": "© 2026 Genie (tên tạm). Bản mẫu đồ án, dữ liệu minh họa. Giá hiển thị bằng VND (₫)."
+      "legal": "© {year} Genie (tên tạm). Bản mẫu đồ án, dữ liệu minh họa. Giá hiển thị bằng VND (₫)."
     },
     "nav": {
       "home": "Trang chủ"
@@ -2611,11 +2611,11 @@
       },
       "against": {
         "7d": "so với 7 ngày trước",
-        "30d": "so với 30 ngày trước",
-        "12m": "Từ 06/2025 đến 05/2026"
+        "30d": "so với 30 ngày trước"
       },
       "range": "Khoảng thời gian",
-      "series": "Doanh thu"
+      "series": "Doanh thu",
+      "span": "Từ {from} đến {to}"
     },
     "money": {
       "title": "Tiền của shop",
@@ -4346,7 +4346,7 @@
         "ALL": "Tất cả",
         "PENDING": "Chờ duyệt",
         "PUBLISHED": "Đang bán",
-        "HIDDEN_OR_LOCKED": "Đã ẩn"
+        "HIDDEN_OR_LOCKED": "Ẩn, khóa, bị từ chối"
       },
       "col": {
         "product": "Sản phẩm",
@@ -4359,7 +4359,7 @@
       "status": {
         "PUBLISHED": "Đang bán",
         "PENDING_APPROVAL": "Chờ duyệt",
-        "REJECTED": "Đã ẩn",
+        "REJECTED": "Bị từ chối",
         "HIDDEN": "Đã ẩn",
         "LOCKED": "Đã khóa"
       },
