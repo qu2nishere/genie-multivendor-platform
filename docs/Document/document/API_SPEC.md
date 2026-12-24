@@ -2993,7 +2993,7 @@ UC-LOG-03 luồng phụ, UC-SUP-04 · xem `VIEW_FINANCE` hoặc `HANDLE_DISPUTE`
 
 | Method & Path | Mô tả |
 |---|---|
-| `GET /admin/carrier-claims?status&kind&carrier&page&size` | Danh sách khoản đòi. `status` ∈ `PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED`, `kind` ∈ `LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED`. `summary.counts` theo trạng thái |
+| `GET /admin/carrier-claims?status&kind&carrier&page&size` | Danh sách khoản đòi. `status` ∈ `PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED`, `kind` ∈ `LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED`. `summary.counts` theo trạng thái, trong cùng bộ lọc `kind`, `carrier` |
 | `GET /admin/carrier-claims/{id}` | Chi tiết + `events[]` (hành trình vận đơn) + `preview { customer_cash, customer_coins, vendor_net, platform_advance }` |
 | `POST /admin/carrier-claims/{id}/confirm` 🔁 | Xác nhận thất lạc. Chiều đi: đơn → `CANCELLED` (`CARRIER_LOST`), hoàn khách / nạp Escrow COD, Release shop. Chiều về: yêu cầu trả hàng tính lỗi hãng, hoàn khách. Khoản đòi → `OPEN`. Ghi `PARCEL_LOST_CONFIRMED`. Không còn `PENDING_REVIEW` → `409 GNE-LOG-4093` |
 | `POST /admin/carrier-claims/{id}/dismiss` 🔁 | Body `{ "note": "Hãng đã tìm thấy" }` (bắt buộc). Vận đơn về trạng thái trước khi `LOST`; ghi `PARCEL_LOST_DISMISSED` |

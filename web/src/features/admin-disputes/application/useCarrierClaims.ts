@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
-import { CLAIM_STATUSES } from '../domain/claim.rules';
+import { CLAIM_CARRIERS, CLAIM_KINDS, CLAIM_STATUSES } from '../domain/claim.rules';
 import {
   confirmClaim,
   dismissClaim,
@@ -17,8 +17,12 @@ const KEY = ['admin', 'carrier-claims'] as const;
 export const useCarrierClaims = () =>
   usePagedQuery({
     queryKey: [...KEY, 'list'],
-    queryFn: ({ page, size, filters }) => listClaims(filters.tab, { page, size }),
-    filters: { tab: CLAIM_STATUSES },
+    queryFn: ({ page, size, filters }) => listClaims(filters, { page, size }),
+    filters: {
+      tab: CLAIM_STATUSES,
+      kind: ['', ...CLAIM_KINDS],
+      carrier: ['', ...Object.keys(CLAIM_CARRIERS)],
+    },
   });
 
 /** Mọi khoản đòi còn mở — phân bổ tiền đền ở màn Tất toán. */

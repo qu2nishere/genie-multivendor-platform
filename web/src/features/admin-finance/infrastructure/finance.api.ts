@@ -11,9 +11,11 @@ import {
   type MockAdminWithdrawal,
 } from '@/shared/api/mock/admin';
 import type { CursorPage, Page, PageRequest } from '@/shared/api/types';
+import { dayOfIso, todayVN } from '@/shared/lib/vnDate';
 import { canConfirm, reconcile } from '../domain/cod.rules';
 import {
   payoutTransferContent,
+  toLedgerChecks,
   withdrawalSummary,
   type WithdrawRejectReason,
 } from '../domain/finance.rules';
@@ -21,6 +23,7 @@ import type {
   CodRemittance,
   CodRemittanceDetail,
   CommissionSettings,
+  LedgerCheck,
   LedgerEntry,
   LedgerEvent,
   PayoutTransfer,
@@ -231,11 +234,49 @@ export interface LedgerQuery {
   q?: string;
   /** Lọc đúng một tài khoản (plan sửa sổ cái L06.07). */
   account?: string;
+  /** Ngày Việt Nam "YYYY-MM-DD", tính cả hai đầu; trống = không giới hạn. */
+  from?: string;
+  to?: string;
 }
+
+/** Cùng một bộ tham số cho danh sách và file xuất. */
+const ledgerParams = (f: LedgerQuery) => ({
+  event_type: f.eventType,
+  account: f.account,
+  q: f.q?.trim() || undefined,
+  from: f.from || undefined,
+  to: f.to || undefined,
+});
 
 const LEDGER_LIMIT = 50;
 /** Cờ `ledger` (plan C10 Q05) — `GET /admin/ledger-entries` + `/export`. */
 const LEDGER_MOCK = isMocked('ledger');
+
+/** Ngày cuối chọn được ở bộ lọc: mock dừng ở bút toán mới nhất của dữ liệu mẫu. */
+export const ledgerToday = (): string => {
+  const last = LEDGER_MOCK ? ledgerStore.get()[0]?.created_at : undefined;
+  return last ? dayOfIso(last) : todayVN();
+};
+
+/** Kết quả một lượt đối soát (`POST /admin/ledger-reconciliation`): phép kiểm → mã đối tượng lệch. */
+export async function runLedgerCheck(): Promise<LedgerCheck[]> {
+  if (LEDGER_MOCK) {
+    await mockDelay(400);
+    return [];
+  }
+  const r = await api.post<{
+    hash_mismatch_vendors: number[];
+    sum_mismatch_vendors: number[];
+    unbalanced_references: string[];
+    findings: Record<string, string[]>;
+  }>('/admin/ledger-reconciliation');
+  return toLedgerChecks({
+    WALLET_HASH_MISMATCH: r.hash_mismatch_vendors.map(String),
+    WALLET_SUM_MISMATCH: r.sum_mismatch_vendors.map(String),
+    UNBALANCED_REFERENCE: r.unbalanced_references,
+    ...r.findings,
+  });
+}
 
 export async function listLedger(
   f: LedgerQuery,
@@ -249,18 +290,15 @@ export async function listLedger(
     const rows = ledgerStore
       .get()
       .filter((r) => !f.eventType || r.event_type === f.eventType)
+      .filter((r) => !f.account || r.account === f.account)
+      .filter((r) => !f.from || dayOfIso(r.created_at) >= f.from)
+      .filter((r) => !f.to || dayOfIso(r.created_at) <= f.to)
       .filter((r) => `${r.reference} ${r.account}`.toLowerCase().includes(needle));
     const page = paginateCursor(rows, { cursor, limit: LEDGER_LIMIT });
     return { ...page, items: keep(page.items) };
   }
   const res = await request<LedgerEntryDto[]>('/admin/ledger-entries', {
-    query: {
-      event_type: f.eventType,
-      account: f.account,
-      q: f.q?.trim() || undefined,
-      cursor,
-      limit: LEDGER_LIMIT,
-    },
+    query: { ...ledgerParams(f), cursor, limit: LEDGER_LIMIT },
   });
   const p = res.pagination && 'has_more' in res.pagination ? res.pagination : null;
   return {
@@ -293,7 +331,7 @@ export async function exportLedger(
 ): Promise<{ blob: Blob; fileName: string; truncated: boolean } | null> {
   if (LEDGER_MOCK) return null;
   const file = await requestBlob('/admin/ledger-entries/export', {
-    query: { event_type: f.eventType, account: f.account, q: f.q?.trim() || undefined },
+    query: ledgerParams(f),
     timeout: 60_000,
   });
   return {

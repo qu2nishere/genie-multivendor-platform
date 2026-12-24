@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
+import { SETTLEMENT_KINDS, SETTLEMENT_STATUSES } from '../domain/settlement.rules';
 import type { SettlementInput } from '../domain/settlement.types';
 import {
   cancelSettlement,
@@ -17,7 +18,11 @@ export const useSettlementBalances = () =>
   useQuery({ queryKey: [...KEY, 'balances'], queryFn: getBalances });
 
 export const useSettlements = () =>
-  usePagedQuery({ queryKey: [...KEY, 'list'], queryFn: listSettlements });
+  usePagedQuery({
+    queryKey: [...KEY, 'list'],
+    queryFn: listSettlements,
+    filters: { kind: ['', ...SETTLEMENT_KINDS], status: ['', ...SETTLEMENT_STATUSES] },
+  });
 
 export const useCarrierPayables = (carrier: string | null) =>
   useQuery({

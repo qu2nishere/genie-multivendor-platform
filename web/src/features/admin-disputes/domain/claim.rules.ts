@@ -1,5 +1,5 @@
 // Hàm thuần màn "Hàng thất lạc và đòi hãng" (API_SPEC 11.19).
-import type { CarrierClaim, ClaimCounts, ClaimStatus } from './claim.types';
+import type { CarrierClaim, ClaimCounts, ClaimKind, ClaimStatus } from './claim.types';
 
 export const CLAIM_STATUSES: ClaimStatus[] = [
   'PENDING_REVIEW',
@@ -8,6 +8,17 @@ export const CLAIM_STATUSES: ClaimStatus[] = [
   'WRITTEN_OFF',
   'DISMISSED',
 ];
+
+export const CLAIM_KINDS: ClaimKind[] = ['LOST_OUTBOUND', 'LOST_RETURN', 'DELIVERED_DAMAGED'];
+
+/** Hãng vận chuyển và tên hiển thị. */
+export const CLAIM_CARRIERS: Record<string, string> = {
+  GHN: 'GHN',
+  GHTK: 'GHTK',
+  VIETTEL_POST: 'ViettelPost',
+  JNT_EXPRESS: 'J&T Express',
+  GENIE_EXPRESS: 'Genie Express',
+};
 
 /** Chỉ khoản còn chờ xác minh mới xác nhận / bỏ qua được (server: 409 GNE-LOG-4093). */
 export const canReview = (c: Pick<CarrierClaim, 'status'>): boolean =>

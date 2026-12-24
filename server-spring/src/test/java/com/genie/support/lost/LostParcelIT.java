@@ -249,6 +249,15 @@ class LostParcelIT extends RefundTestSupport {
         String finance = staffToken("VIEW_FINANCE");
         adminGet(finance, "/carrier-claims?status=PENDING_REVIEW").andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.counts.PENDING_REVIEW").isNumber());
+        // số trên tab theo cùng bộ lọc loại / hãng với danh sách
+        int mine = jdbc.queryForObject("SELECT count(*) FROM carrier_claims WHERE status = 'PENDING_REVIEW' "
+                + "AND kind = 'LOST_OUTBOUND' AND carrier_type = 'GHN'", Integer.class);
+        adminGet(finance, "/carrier-claims?status=PENDING_REVIEW&kind=LOST_OUTBOUND&carrier=GHN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.counts.PENDING_REVIEW").value(mine))
+                .andExpect(jsonPath("$.pagination.total_items").value(mine));
+        adminGet(finance, "/carrier-claims?status=PENDING_REVIEW&carrier=GENIE_EXPRESS").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0))
+                .andExpect(jsonPath("$.summary.counts.PENDING_REVIEW").value(0));
         claimAction(finance, id, "confirm", null).andExpect(status().isForbidden());
         adminGet(staffToken("VIEW_DASHBOARD"), "/carrier-claims").andExpect(status().isForbidden());
     }

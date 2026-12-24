@@ -9,6 +9,7 @@ import type {
   CarrierClaim,
   CarrierClaimDetail,
   ClaimCounts,
+  ClaimKind,
   ClaimStatus,
 } from '../domain/claim.types';
 import type { CarrierClaimDetailDto, CarrierClaimRowDto } from './claim.dto';
@@ -34,22 +35,37 @@ export async function listOpenClaims(): Promise<CarrierClaim[]> {
   });
 }
 
+export interface ClaimFilters {
+  tab: ClaimStatus;
+  kind: ClaimKind | '';
+  carrier: string;
+}
+
 export async function listClaims(
-  status: ClaimStatus,
+  { tab: status, kind, carrier }: ClaimFilters,
   { page, size }: PageRequest,
 ): Promise<ClaimList> {
   if (MOCK) {
     await mockDelay(150);
-    const all = adminCarrierClaimsStore.get();
-    return {
-      ...paginatePage(mockClaims(status), { page, size }),
-      counts: countClaims(all.map((c) => ({ status: c.claim.status }))),
-    };
+    const all = adminCarrierClaimsStore
+      .get()
+      .map(toCarrierClaim)
+      .filter((c) => (!kind || c.kind === kind) && (!carrier || c.carrier === carrier));
+    const rows = all.filter((c) => c.status === status);
+    return { ...paginatePage(rows, { page, size }), counts: countClaims(all) };
   }
   const res = await getPage<CarrierClaimRowDto, CarrierClaim>(
     '/admin/carrier-claims',
     toCarrierClaim,
-    { query: { status, page, size } },
+    {
+      query: {
+        status,
+        kind: kind || undefined,
+        carrier: carrier || undefined,
+        page,
+        size,
+      },
+    },
   );
   const counts = (res.summary as { counts?: Partial<ClaimCounts> } | undefined)?.counts;
   return { ...res, counts: { ...emptyCounts(), ...counts } };

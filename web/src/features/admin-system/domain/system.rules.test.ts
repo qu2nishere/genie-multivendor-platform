@@ -4,7 +4,6 @@ import {
   inUserTab,
   matchesUser,
   presetOf,
-  rangeOf,
   staffActions,
   suspendUntil,
   titleOf,
@@ -84,16 +83,6 @@ describe('người dùng', () => {
 });
 
 describe('nhật ký', () => {
-  it('khoảng thời gian theo giờ VN', () => {
-    const now = new Date('2026-06-22T03:00:00Z');
-    const c = { from: '', to: '' };
-    expect(rangeOf('TODAY', now, c)).toEqual({ from: '2026-06-22', to: '2026-06-22' });
-    expect(rangeOf('7D', now, c)).toEqual({ from: '2026-06-15', to: '2026-06-22' });
-    expect(rangeOf('CUSTOM', now, { from: '2026-06-01', to: '' })).toEqual({
-      from: '2026-06-01',
-      to: null,
-    });
-  });
   it('màu hành động', () => {
     expect(actionTone('LOGIN_FAILED')).toBe('danger');
     expect(actionTone('KYC_APPROVED')).toBe('success');

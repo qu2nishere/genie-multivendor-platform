@@ -364,6 +364,23 @@
       "voucher": "vouchers",
       "banner": "banners",
       "review": "reviews"
+    },
+    "filter": {
+      "range": "Date range",
+      "ranges": {
+        "ANY": "Any date",
+        "TODAY": "Today",
+        "7D": "Last 7 days",
+        "30D": "Last 30 days",
+        "CUSTOM": "Custom dates"
+      },
+      "from": "From",
+      "to": "To",
+      "all_kinds": "All types",
+      "all_statuses": "All statuses",
+      "all_carriers": "All carriers",
+      "clear": "Clear filters",
+      "no_match": "Nothing matches these filters."
     }
   },
   "layout": {
@@ -2320,7 +2337,7 @@
       "NEWEST": "Newest",
       "OLDEST": "Oldest"
     },
-    "empty": "No orders found.",
+    "empty": "No orders here yet.",
     "card": {
       "note": "Customer note",
       "rejected": "Rejected by shop: {reason}",
@@ -3921,7 +3938,9 @@
       "write_off": "Write off",
       "write_off_sure": "Confirm write-off",
       "write_off_reason": "Why the carrier will not pay",
-      "written_off": "Claim written off."
+      "written_off": "Claim written off.",
+      "kind_filter": "Filter by type",
+      "carrier_filter": "Filter by carrier"
     },
     "payment_refunds": {
       "title": "Refunds for duplicate and late payments",
@@ -4411,7 +4430,7 @@
         "debit": "Debit",
         "credit": "Credit"
       },
-      "empty": "No entries match the filters.",
+      "empty": "No ledger entries yet.",
       "more": "Load more",
       "events": {
         "ESCROW_IN": "Escrow in",
@@ -4443,7 +4462,26 @@
         "CARRIER_LOSS_EXPENSE": "Carrier shortfall loss"
       },
       "account_filter": "Filter by account",
-      "all_accounts": "All accounts"
+      "all_accounts": "All accounts",
+      "check": {
+        "run": "Run reconciliation",
+        "title": "Reconciliation result",
+        "clean": "No differences. {count} checks passed: shop wallets, entries, escrow, bank transactions, refunds and carrier claims.",
+        "found": "Differences found. Genie has alerted the finance staff; review each code below.",
+        "codes": {
+          "WALLET_HASH_MISMATCH": "Shop wallet changed outside the system (shop ID)",
+          "WALLET_SUM_MISMATCH": "Wallet balance differs from its transactions (shop ID)",
+          "UNBALANCED_REFERENCE": "Entries where debit and credit differ (reference)",
+          "VENDOR_PAYABLE_MISMATCH": "Wallet balance differs from the ledger (shop ID)",
+          "CLOSED_ESCROW_LIABILITY": "Escrow closed but the ledger still holds money (order ID)",
+          "STUCK_HELD_ESCROW": "Order finished but escrow not released (order ID)",
+          "UNMATCHED_OUTGOING": "Outgoing transfer unmatched for over 1 hour (transaction ID)",
+          "REFUND_PENDING_TOO_LONG": "Refund pending for over 3 days (refund ID)",
+          "LOST_WITHOUT_CLAIM": "Parcel reported lost without a claim (shipment ID)",
+          "CLAIM_LEDGER_MISMATCH": "Carrier claims differ from the ledger",
+          "CUSTOMER_REFUND_MISMATCH": "Duplicate-payment refunds differ from the ledger"
+        }
+      }
     },
     "cod": {
       "sessions": "Reconciliation sessions",
@@ -4570,7 +4608,9 @@
       "alloc_mismatch": "The allocations must add up to the bank transaction amount.",
       "reason": "Note on the difference",
       "difference_warning": "Difference of {amount}. Check the invoice or statement before creating.",
-      "preview": "Expected entries (debit / credit)"
+      "preview": "Expected entries (debit / credit)",
+      "kind_filter": "Filter by type",
+      "status_filter": "Filter by status"
     }
   },
   "admin-marketing": {
@@ -5024,15 +5064,6 @@
       "append_only": "Append-only · immutable",
       "desc": "The log records every sensitive action. Entries can't be edited or deleted — for investigations & compliance.",
       "export": "Export log",
-      "range": "Time range",
-      "ranges": {
-        "TODAY": "Today",
-        "7D": "Last 7 days",
-        "30D": "Last 30 days",
-        "CUSTOM": "Custom…"
-      },
-      "from": "From",
-      "to": "To",
       "category": "Action type",
       "all": "All",
       "cats": {
@@ -5054,7 +5085,7 @@
         "detail": "Details",
         "result": "Result"
       },
-      "empty": "No entries match the filters.",
+      "empty": "No actions recorded yet.",
       "footnote": "Showing the latest {count} entries · kept for at least 12 months by policy.",
       "more": "Load more",
       "actions": {

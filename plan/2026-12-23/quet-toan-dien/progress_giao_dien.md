@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U04: mọi danh sách dài có số trang hoặc nút Xem thêm, trang và bộ lọc nằm trên URL; danh sách COD trả thêm số phiên đang chờ và nhận bộ lọc trạng thái; e2e 125 dòng đạt ở 360 và 1440 |
-| **Trạng thái** | 29 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U05: bộ lọc khoảng ngày dùng chung cho Nhật ký, Sổ cái, Đơn hàng của shop; loại, hãng, trạng thái cho Đòi hãng và Tất toán; nút Chạy đối soát; nút xóa bộ lọc và câu báo lọc không ra; e2e filters.spec 7 ca mỗi khổ |
+| **Trạng thái** | 35 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -17,11 +17,11 @@
 | U02 Hộp thoại không làm mất dữ liệu | 6 | 6 | | `bugfix/modal-unsaved-changes` | Xong |
 | U03 Ô ngày dùng chung | 5 | 5 | | `feature/date-fields` | Xong |
 | U04 Phân trang | 8 | 8 | | `feature/admin-list-paging` | Xong |
-| U05 Bộ lọc | 6 | 0 | | `feature/missing-filters` | Chưa làm |
+| U05 Bộ lọc | 6 | 6 | | `feature/missing-filters` | Xong |
 | U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
 | U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **29** | | | |
+| **Tổng** | **52** | **35** | | | |
 
 ## Quyết định
 
@@ -82,12 +82,12 @@
 
 ### U05. Bộ lọc
 
-- [ ] U05.01 Tách bộ chọn khoảng ngày của màn Nhật ký ra dùng chung.
-- [ ] U05.02 Sổ cái: từ ngày, đến ngày, áp dụng cho cả file xuất.
-- [ ] U05.03 Sổ cái: nút "Chạy đối soát" gọi `POST /admin/ledger-reconciliation`, hiện kết quả.
-- [ ] U05.04 Đòi hãng và tất toán theo bảng 3.4.
-- [ ] U05.05 Đơn hàng của shop theo ngày.
-- [ ] U05.06 Nút xóa bộ lọc; câu báo riêng khi lọc không ra kết quả.
+- [x] U05.01 Tách bộ chọn khoảng ngày của màn Nhật ký ra dùng chung.
+- [x] U05.02 Sổ cái: từ ngày, đến ngày, áp dụng cho cả file xuất.
+- [x] U05.03 Sổ cái: nút "Chạy đối soát" gọi `POST /admin/ledger-reconciliation`, hiện kết quả.
+- [x] U05.04 Đòi hãng và tất toán theo bảng 3.4.
+- [x] U05.05 Đơn hàng của shop theo ngày.
+- [x] U05.06 Nút xóa bộ lọc; câu báo riêng khi lọc không ra kết quả.
 
 ### U06. Bố cục
 
@@ -124,6 +124,8 @@
 - Sửa banner: chỉ kiểm ngày vừa đổi, giống backend, nên banner đang chạy hoặc hết hạn vẫn lưu được phần khác.
 - U04.02: API_SPEC đã ghi `status` cho danh sách COD từ trước nhưng server bỏ qua; đã làm luôn, kèm `CodRemittanceListIT`
 - U04.04: ô chọn sản phẩm của banner chỉ dò trong 60 sản phẩm đầu nên banner cũ mất tên sản phẩm; đổi sang tìm theo mã
+- U05.01: 7 ngày và 30 ngày nay tính cả hôm nay (trước đây màn Nhật ký lấy dư một ngày), giống báo cáo của shop
+- U05.04: số trên tab Đòi hãng nay tính trong cùng bộ lọc loại, hãng (sửa cả API)
 
 ## Nhật ký
 
@@ -135,3 +137,4 @@
 | 2026-12-24 | xong U02 (hộp thoại không làm mất chữ đang gõ); đánh dấu xong danh sách nơi dùng | |
 | 2026-12-24 | U03: ba ô ngày dùng chung thay ở 8 màn; hàm giờ Việt Nam gom một chỗ, chạy đúng ở 4 múi giờ; e2e 7/7 ở 360 và 1440. | |
 | 2026-12-24 | xong U04: mọi danh sách dài có số trang hoặc nút Xem thêm, trang và bộ lọc nằm trên URL; danh sách COD trả thêm số phiên đang chờ và nhận bộ lọc trạng thái; e2e 125 dòng đạt ở 360 và 1440 | |
+| 2026-12-24 | xong U05: bộ lọc khoảng ngày dùng chung cho Nhật ký, Sổ cái, Đơn hàng của shop; loại, hãng, trạng thái cho Đòi hãng và Tất toán; nút Chạy đối soát; nút xóa bộ lọc và câu báo lọc không ra; e2e filters.spec 7 ca mỗi khổ | |

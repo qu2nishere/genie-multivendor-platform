@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { PageRequest } from '@/shared/api/types';
 import {
+  clearedFilters,
+  isFiltered,
   readFilters,
   readPage,
   stepBack,
@@ -36,8 +38,25 @@ export interface PagedQuery<R, S extends FilterSpec> {
   filters: FilterValues<S>;
   /** Đổi bộ lọc — luôn về trang 1. */
   setFilters: (patch: Partial<FilterValues<S>>) => void;
+  /** Đang có bộ lọc khác mặc định (không tính tab, cách sắp xếp). */
+  filtered: boolean;
+  clearFilters: () => void;
   /** `null` khi chưa có dữ liệu hoặc danh sách trống. */
   pager: PagerState | null;
+}
+
+/** Bộ lọc nằm trên URL cho danh sách không có số trang ("Tải thêm" theo con trỏ). */
+export function useUrlFilters<const S extends FilterSpec>(spec: S, pageKey = 'page') {
+  const [params, setParams] = useSearchParams();
+  const filters = readFilters(params, spec);
+  const setFilters = (patch: Partial<FilterValues<S>>) =>
+    setParams((p) => withFilters(p, spec, patch, pageKey), { replace: true });
+  return {
+    filters,
+    setFilters,
+    filtered: isFiltered(filters, spec),
+    clearFilters: () => setFilters(clearedFilters(spec)),
+  };
 }
 
 /**
@@ -52,6 +71,8 @@ export function usePagedQuery<
   queryFn: (req: PageRequest & { filters: FilterValues<S> }) => Promise<R>;
   filters?: S;
   size?: number;
+  /** `false` = khoan gọi API (bộ lọc đang sai). */
+  enabled?: boolean;
   /** Tên tham số trang trên URL — đổi khi một màn có hai danh sách. */
   pageKey?: string;
 }): PagedQuery<R, S> {
@@ -59,8 +80,9 @@ export function usePagedQuery<
   const spec = (o.filters ?? {}) as S;
   const [params, setParams] = useSearchParams();
   const page = readPage(params, pageKey);
-  const filters = readFilters(params, spec);
+  const { filters, setFilters, filtered, clearFilters } = useUrlFilters(spec, pageKey);
   const query = useQuery({
+    enabled: o.enabled,
     queryKey: [...o.queryKey, { page, size, ...filters }],
     queryFn: () => o.queryFn({ page, size, filters }),
     placeholderData: keepPreviousData,
@@ -76,8 +98,9 @@ export function usePagedQuery<
   return {
     query,
     filters,
-    setFilters: (patch) =>
-      setParams((p) => withFilters(p, spec, patch, pageKey), { replace: true }),
+    setFilters,
+    filtered,
+    clearFilters,
     pager: data?.total_items
       ? {
           page,

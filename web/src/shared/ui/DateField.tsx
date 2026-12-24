@@ -73,7 +73,7 @@ export interface DateRangeFieldProps {
   time?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
-  /** Thanh công cụ: nhãn từng đầu chỉ dành cho trình đọc màn hình. */
+  /** Thanh công cụ: từ 640 px trở lên nhãn từng đầu chỉ dành cho trình đọc màn hình. */
   compact?: boolean;
   className?: string;
 }
@@ -101,7 +101,7 @@ export function DateRangeField({
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <label
           htmlFor={id}
-          className={compact ? 'sr-only' : 'text-xs font-medium leading-snug text-muted'}
+          className={cn('text-xs font-medium leading-snug text-muted', compact && 'sm:sr-only')}
         >
           {name}
         </label>
@@ -121,11 +121,9 @@ export function DateRangeField({
       {label && <legend className="p-0 mb-1.5 font-semibold text-sm text-strong">{label}</legend>}
       <div className="flex items-end gap-2.5 max-sm:flex-col max-sm:items-stretch">
         {one('start', start)}
-        <Icon
-          name="arrow-right"
-          size={16}
-          className="flex-none mb-[14px] text-subtle max-sm:hidden"
-        />
+        <span className="flex-none mb-[14px] text-subtle max-sm:hidden">
+          <Icon name="arrow-right" size={16} />
+        </span>
         {one('end', end)}
       </div>
       {error ? (

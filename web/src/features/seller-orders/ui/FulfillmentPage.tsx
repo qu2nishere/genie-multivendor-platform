@@ -1,17 +1,19 @@
 // Đơn hàng của shop (prototype Fulfillment.jsx) — plan G11.15–G11.17: tab trạng thái (+ badge Mới / Chờ
 // chuẩn bị), tìm mã đơn / khách, sắp xếp, thẻ đơn (sản phẩm, lời nhắn, lý do từ chối), Xác nhận / Từ chối /
-// Chuẩn bị hàng / Sẵn sàng giao ĐVVC / In lại vận đơn, Chi tiết. ?tab=&q= giữ trên URL.
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+// Chuẩn bị hàng / Sẵn sàng giao ĐVVC / In lại vận đơn, Chi tiết. Tab, từ khóa, khoảng ngày, sắp xếp, trang giữ trên URL.
+import { useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
+import { useSearchText } from '@/shared/hooks/usePagedQuery';
 import { useT } from '@/shared/hooks/useT';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
 import {
   Avatar,
   Badge,
   Button,
+  ClearFilters,
   ConfirmDialog,
-  EmptyState,
+  DateRangeFilter,
+  EmptyList,
   Icon,
   Pagination,
   Select,
@@ -26,7 +28,7 @@ import {
   usePrepareOrder,
   useRedeliverOrder,
 } from '../application/useFulfillment';
-import { useSellerOrders } from '../application/useSellerOrders';
+import { sellerToday, useSellerOrderList } from '../application/useSellerOrders';
 import {
   allowedActions,
   CARRIER_NAME,
@@ -34,21 +36,9 @@ import {
   WORK_ACTIONS,
 } from '../domain/fulfillment.rules';
 import { orderBadge } from '../domain/order.rules';
-import type { OrderTab, SellerOrder } from '../domain/order.types';
+import type { SellerOrder } from '../domain/order.types';
 import { DetailModal, RejectModal, WaybillModal } from './OrderModals';
 import { OrderTabs, SkuLine } from './OrderParts';
-
-const TAB_IDS: OrderTab[] = [
-  'ALL',
-  'NEW',
-  'TO_PREPARE',
-  'DELIVERING',
-  'DELIVERED',
-  'RETURNS',
-  'CANCELLED',
-];
-const isTab = (v: string | null): v is OrderTab => !!v && (TAB_IDS as string[]).includes(v);
-const PAGE_SIZE = 10;
 
 function OrderCard({
   o,
@@ -293,42 +283,18 @@ function OrderCard({
 
 export default function FulfillmentPage() {
   const { t } = useT();
-  const [params, setParams] = useSearchParams();
-  const tabParam = params.get('tab');
-  const tab: OrderTab = isTab(tabParam) ? tabParam : 'ALL';
-  const [q, setQ] = useState(params.get('q') ?? '');
-  const [term, setTerm] = useState(q.trim());
-  const [sort, setSort] = useState<'NEWEST' | 'OLDEST'>('NEWEST');
-  const [page, setPage] = useState(1);
+  const list = useSellerOrderList();
+  const { filters } = list;
+  const [q, setQ] = useSearchText(filters.q, (v) => list.setFilters({ q: v }));
   const [detail, setDetail] = useState<number | null>(null);
   const [reject, setReject] = useState<SellerOrder | null>(null);
   const [waybill, setWaybill] = useState<number | null>(null);
 
-  // Tìm có trễ 250 ms; ghi lại ?q= để bấm "Chi tiết" ở Tổng quan / tìm nhanh mở đúng đơn
-  useEffect(() => {
-    const id = setTimeout(() => {
-      setTerm(q.trim());
-      setPage(1);
-      setParams(
-        (p) => {
-          const n = new URLSearchParams(p);
-          if (q.trim()) n.set('q', q.trim());
-          else n.delete('q');
-          return n;
-        },
-        { replace: true },
-      );
-    }, 250);
-    return () => clearTimeout(id);
-  }, [q, setParams]);
-  useEffect(() => setPage(1), [tab]);
-
-  const list = useSellerOrders({ tab, q: term, sort, page, size: PAGE_SIZE });
-  const data = list.data;
+  const data = list.query.data;
 
   return (
     <div className="max-w-[1180px]">
-      <OrderTabs value={tab} counts={data?.counts} />
+      <OrderTabs value={filters.tab} counts={data?.counts} />
       <div className="flex items-center gap-3 mt-3.5 flex-wrap">
         <div className="relative flex-1 max-w-[360px] min-w-[200px]">
           <Icon
@@ -345,11 +311,13 @@ export default function FulfillmentPage() {
             className="w-full h-10 pl-9 pr-3 border-[1.5px] border-solid border-line rounded-md text-sm bg-surface-card text-body outline-none focus:border-primary"
           />
         </div>
+        <DateRangeFilter compact value={filters} today={sellerToday()} onChange={list.setFilters} />
+        <ClearFilters show={list.filtered} onClick={list.clearFilters} />
         <div className="w-[150px] ml-auto">
           <Select
             aria-label={t('seller-orders.sort.label')}
-            value={sort}
-            onChange={setSort}
+            value={filters.sort}
+            onChange={(sort) => list.setFilters({ sort })}
             options={[
               { value: 'NEWEST', label: t('seller-orders.sort.NEWEST') },
               { value: 'OLDEST', label: t('seller-orders.sort.OLDEST') },
@@ -361,8 +329,12 @@ export default function FulfillmentPage() {
         {!data ? (
           <Skeleton lines={8} />
         ) : data.items.length === 0 ? (
-          <div className="bg-surface-card rounded-lg py-14">
-            <EmptyState icon="package" text={t('seller-orders.empty')} />
+          <div className="bg-surface-card rounded-lg py-8">
+            <EmptyList
+              text={t('seller-orders.empty')}
+              filtered={list.filtered}
+              onClear={list.clearFilters}
+            />
           </div>
         ) : (
           data.items.map((o) => (
@@ -375,8 +347,12 @@ export default function FulfillmentPage() {
             />
           ))
         )}
-        {data && data.total_pages > 1 && (
-          <Pagination page={page} total={data.total_pages} onChange={setPage} />
+        {list.pager && list.pager.totalPages > 1 && (
+          <Pagination
+            page={list.pager.page}
+            total={list.pager.totalPages}
+            onChange={list.pager.onChange}
+          />
         )}
       </div>
 

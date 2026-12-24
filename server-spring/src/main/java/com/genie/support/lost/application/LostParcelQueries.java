@@ -50,7 +50,7 @@ public class LostParcelQueries {
         List<Row> rows = p.items().stream().map(c -> new Row(c, order(c.orderId()), tracking(c))).toList();
         Map<String, Long> counts = new java.util.LinkedHashMap<>();
         for (String s : List.of("PENDING_REVIEW", "OPEN", "SETTLED", "WRITTEN_OFF", "DISMISSED")) {
-            counts.put(s, claims.count(s));
+            counts.put(s, claims.count(s, kind, carrier));
         }
         return new Rows(rows, p.total(), counts);
     }

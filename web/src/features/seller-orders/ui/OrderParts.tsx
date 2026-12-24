@@ -1,9 +1,10 @@
 // Phần dùng chung của màn Đơn hàng / Trả hàng (prototype Fulfillment.jsx): thanh tab (tab "Trả hàng" là
 // route /seller/returns), mốc thời gian tương đối, dòng khóa–giá trị.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
+import { withPage } from '@/shared/lib/pageParams';
 import { Tabs } from '@/shared/ui';
 import { sellerNow } from '../application/useSellerOrders';
 import { whenLabel } from '../domain/order.rules';
@@ -30,6 +31,14 @@ export function OrderTabs({
 }) {
   const { t } = useT();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Đổi tab giữ từ khóa và khoảng ngày; đi từ / tới màn Trả hàng thì bắt đầu lại
+  const orderUrl = (tab: OrderTab) => {
+    const p = withPage(value === 'RETURN' ? new URLSearchParams() : params, 1);
+    p.delete('tab');
+    if (tab !== 'ALL') p.set('tab', tab);
+    return p.size ? `/orders?${p.toString()}` : '/orders';
+  };
   const box = useRef<HTMLDivElement>(null);
   // Màn hẹp: dải tab cuộn ngang — đưa tab đang chọn vào khung nhìn
   useEffect(() => {
@@ -43,9 +52,7 @@ export function OrderTabs({
       <Tabs<TabId>
         aria-label={t('seller-orders.tabs.label')}
         value={value}
-        onChange={(id) =>
-          navigate(id === 'RETURN' ? '/returns' : id === 'ALL' ? '/orders' : `/orders?tab=${id}`)
-        }
+        onChange={(id) => navigate(id === 'RETURN' ? '/returns' : orderUrl(id))}
         items={TABS.map((id) => ({
           id,
           label: t(`seller-orders.tabs.${id}`),
