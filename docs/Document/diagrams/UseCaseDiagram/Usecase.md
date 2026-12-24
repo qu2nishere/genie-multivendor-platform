@@ -801,7 +801,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   4. Nếu sản phẩm bị Admin khóa: Gửi thông báo hệ thống kèm lý do chi tiết cho Người bán.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** (plan C1 P05, 2026-11-27) — shop: `PATCH` / `DELETE /seller/products/{id}` ẩn, mở bán lại (sàn đang khóa → `409 GNE-CAT-4093`), xóa mềm (còn giữ chỗ / đơn → `409 GNE-CAT-4094`); sàn: `GET /admin/products`, `POST /admin/products/{id}/lock | unlock`; test `SellerProductIT`, `ProductModerationIT`; web nối API thật (cờ `seller-products`, `catalog-products`). **Còn thiếu:** thông báo cho người bán khi sản phẩm bị sàn khóa (bước 4); chạy thật trên giao diện.
+  - *Hiện trạng:* **Đang triển khai** (plan C1 P05, 2026-11-27) — shop: `PATCH` / `DELETE /seller/products/{id}` ẩn, mở bán lại (sàn đang khóa → `409 GNE-CAT-4093`), xóa mềm (còn giữ chỗ / đơn → `409 GNE-CAT-4094`); sàn: `GET /admin/products`, `POST /admin/products/{id}/lock | unlock`; test `SellerProductIT`, `ProductModerationIT`; web nối API thật (cờ `seller-products`, `catalog-products`). Khóa / mở khóa báo cho shop trong ứng dụng (2026-12-24). **Còn thiếu:** chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu).
 
@@ -964,7 +964,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Chỉ `ADMIN` hoặc người có `UPDATE_COMMISSION` sửa được tỷ lệ hoa hồng của danh mục vừa tạo (UC-CAT-14).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** (plan C1 P08, 2026-11-27) — `GET` / `POST /seller/category-proposals` (tối đa 5 đề xuất đang chờ), `GET /admin/category-proposals`, `POST …/{id}/approve | reject`; test `CategoryProposalIT`; web nối API thật (cờ `catalog-proposals`); duyệt / từ chối ghi nhật ký `CATEGORY_PROPOSAL_REVIEWED` (2026-12-23). **Còn thiếu:** thông báo người bán khi duyệt / từ chối (bước 5, 5a); chạy thật trên giao diện.
+  - *Hiện trạng:* **Đang triển khai** (plan C1 P08, 2026-11-27) — `GET` / `POST /seller/category-proposals` (tối đa 5 đề xuất đang chờ), `GET /admin/category-proposals`, `POST …/{id}/approve | reject`; test `CategoryProposalIT`; web nối API thật (cờ `catalog-proposals`); duyệt / từ chối ghi nhật ký `CATEGORY_PROPOSAL_REVIEWED` (2026-12-23). Shop nhận thông báo khi duyệt / từ chối (2026-12-24). **Còn thiếu:** chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [CategoryProposal](../ClassDiagram/ENTITY.md#29-categoryproposal--đề-xuất-danh-mục-mới-của-người-bán), [Category](../ClassDiagram/ENTITY.md#21-category--danh-mục-ngành-hàng), [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân).
 

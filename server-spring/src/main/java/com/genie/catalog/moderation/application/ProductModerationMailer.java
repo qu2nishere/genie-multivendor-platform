@@ -1,4 +1,4 @@
-// Email kết quả kiểm duyệt cho người bán sau commit — UC-CAT-13 bước 5 (plan C1 D14; thông báo in-app chờ cụm B6)
+// Email kết quả kiểm duyệt cho người bán sau commit — UC-CAT-13 bước 5 (plan C1 D14)
 package com.genie.catalog.moderation.application;
 
 import com.genie.auth.profile.application.UserFacade;
@@ -15,7 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Gửi tới email tài khoản chủ shop: duyệt → {@code product-approved}, từ chối → {@code product-rejected} (lý do chuẩn + ghi
- * chú của Staff). Lỗi gửi chỉ ghi log — quyết định đã lưu. Thông báo in-app + realtime: cụm B6 cài sau (plan C1 D14).
+ * chú của Staff). Lỗi gửi chỉ ghi log — quyết định đã lưu. Thông báo in-app: {@link ProductModerationNotifier}.
  */
 @Component
 public class ProductModerationMailer {
@@ -33,6 +33,7 @@ public class ProductModerationMailer {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onModerated(ProductModeratedEvent e) {
+        if (!"APPROVED".equals(e.decision()) && !"REJECTED".equals(e.decision())) return;   // khóa / mở khóa: chỉ in-app
         String email = users.emailOf(e.vendorUserId()).orElse(null);
         if (email == null) return;
         String storeName = shops.factsOf(e.vendorUserId()).map(SellerShopPort.ShopFacts::shopName).orElse("");
@@ -46,10 +47,7 @@ public class ProductModerationMailer {
             template = MailTemplate.PRODUCT_APPROVED;
         } else {
             template = MailTemplate.PRODUCT_REJECTED;
-            String label = "AI_AUTO".equals(e.reasonCode())
-                    ? "Không đạt kiểm duyệt tự động"
-                    : ModerationDecisionService.REJECT_REASONS.getOrDefault(e.reasonCode(), e.reasonCode());
-            vars.put("reason", e.note() == null || e.note().isBlank() ? label : label + " — " + e.note());
+            vars.put("reason", ModerationDecisionService.reasonText(e.reasonCode(), e.note()));
         }
         // Outbox email (plan C11 D6) — gửi trên luồng riêng, lỗi thì thử lại, có nhật ký; không ném lỗi
         mail.queueNow(e.vendorUserId(), template, vars, "PRODUCT", String.valueOf(e.productId()));

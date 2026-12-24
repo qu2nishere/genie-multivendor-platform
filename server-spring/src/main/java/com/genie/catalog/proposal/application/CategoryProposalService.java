@@ -11,6 +11,7 @@ import com.genie.catalog.category.application.CategoryRow;
 import com.genie.catalog.proposal.domain.CategoryProposal;
 import com.genie.catalog.proposal.domain.CategoryProposalRepository;
 import com.genie.catalog.proposal.domain.CategoryProposalStatus;
+import com.genie.catalog.proposal.event.CategoryProposalReviewedEvent;
 import com.genie.common.audit.AuditAction;
 import com.genie.common.audit.AuditLogger;
 import com.genie.common.domain.NameNormalizer;
@@ -31,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,10 +82,11 @@ public class CategoryProposalService {
     private final ObjectMapper json;
     private final Clock clock;
     private final AuditLogger audit;
+    private final ApplicationEventPublisher events;
 
     public CategoryProposalService(CategoryProposalRepository proposals, CategoryCatalog catalog,
                                    CategoryAdminService categoryAdmin, JdbcTemplate jdbc, ObjectMapper json,
-                                   Clock clock, AuditLogger audit) {
+                                   Clock clock, AuditLogger audit, ApplicationEventPublisher events) {
         this.proposals = proposals;
         this.catalog = catalog;
         this.categoryAdmin = categoryAdmin;
@@ -91,6 +94,7 @@ public class CategoryProposalService {
         this.json = json;
         this.clock = clock;
         this.audit = audit;
+        this.events = events;
     }
 
     // ===== Người bán =====
@@ -178,6 +182,8 @@ public class CategoryProposalService {
         p.approve(created.id(), staffId, OffsetDateTime.now(clock));
         proposals.save(p);
         recordReview(p, "APPROVED", Map.of("category_id", created.id()), staffId, client);
+        events.publishEvent(new CategoryProposalReviewedEvent(p.getId(), p.getVendorId(), p.getProposedName(),
+                created.id(), null));
         return new Approved(new IdName(created.id(), created.name()));
     }
 
@@ -194,6 +200,8 @@ public class CategoryProposalService {
         p.reject(clean, staffId, OffsetDateTime.now(clock));
         proposals.save(p);
         recordReview(p, "REJECTED", Map.of("reason", clean), staffId, client);
+        events.publishEvent(new CategoryProposalReviewedEvent(p.getId(), p.getVendorId(), p.getProposedName(), null,
+                clean));
     }
 
     private void recordReview(CategoryProposal p, String decision, Map<String, Object> extra, long staffId,

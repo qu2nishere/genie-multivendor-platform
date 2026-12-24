@@ -67,6 +67,12 @@ describe('notifications.rules — API 3.12', () => {
     );
     expect(hrefOf({ type: 'CONVERSATION', id: 7 }, 'CHAT_MESSAGE', 'seller')).toBe('/seller/chat');
     expect(hrefOf({ type: 'CONVERSATION', id: 7 }, 'CHAT_MESSAGE', 'storefront')).toBe('/chat');
+    expect(hrefOf({ type: 'SELLER_PRODUCT', id: 9 }, 'SYSTEM_ALERT', 'seller')).toBe(
+      '/seller/products/9/edit',
+    );
+    expect(hrefOf({ type: 'SELLER_CATALOG', id: null }, 'SYSTEM_ALERT', 'seller')).toBe(
+      '/seller/catalog',
+    );
     expect(hrefOf({ type: 'KYC', id: null }, 'KYC_APPROVED', 'seller')).toBe('/seller/kyc');
     expect(hrefOf({ type: 'SECURITY', id: null }, 'NEW_DEVICE_LOGIN', 'storefront')).toBe(
       '/account/devices',
