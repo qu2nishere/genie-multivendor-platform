@@ -6,21 +6,5 @@
   "enum": {},
   "error": {},
   "errorWeb": {},
-  "scenario": {
-    "kich-ban-2026-11-26-c2.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-26-chat.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-26-thong-bao.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-26-voucher.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c10.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c3.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c4.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c6.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c7.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-28-c9.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-11-30-c5.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-12-04-c8.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-2026-12-06-c11.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-ra-soat.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
-    "kich-ban-so-cai.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05"
-  }
+  "scenario": {}
 }

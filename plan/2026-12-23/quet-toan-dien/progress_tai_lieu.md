@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ |
-| **Trạng thái** | 34 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: Xong T07: CLAUDE.md, README, hướng dẫn chạy, .env mẫu, mục lục kịch bản; đã chạy thử theo README trên bản clone sạch |
+| **Trạng thái** | 40 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -19,10 +19,10 @@
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 5 | | `docs/use-case-status-sync` | Xong |
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 5 | | `docs/core-documents-sync` | Xong |
 | T06 Thư mục `kien-thuc` | 5 | 5 | | `docs/knowledge-base-sync` | Xong |
-| T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
+| T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 6 | | `docs/operations-sync` | Xong |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **34** | | | |
+| **Tổng** | **46** | **40** | | | |
 
 ## Quyết định
 
@@ -93,12 +93,12 @@
 
 ### T07. Tài liệu vận hành, `CLAUDE.md`, README
 
-- [ ] T07.01 `CLAUDE.md`: viết lại mục 1 và 2 cho gọn, chuyển lịch sử plan cũ sang bảng liên kết; gỡ các bẫy đã hết đúng ở mục 9.
-- [ ] T07.02 `README.md`: chạy với backend thật là cách chính, dữ liệu giả là cách phụ.
-- [ ] T07.03 `huong-dan-chay-local.md`, `cau-hinh-moi-truong.md`, `redis-local.md`: làm theo từng bước trên máy sạch, sửa chỗ không chạy được.
-- [ ] T07.04 Hai file `.env.example`: chú thích, công tắc GHN và GHTK, tên mô hình Gemini. Không đụng `.env` thật.
-- [ ] T07.05 `kiem-thu/README.md`: đủ mọi kịch bản kèm use case và kết quả gần nhất.
-- [ ] T07.06 `kyc-viec-chua-lam.md`: kiểm từng cổng, đánh dấu cái đã cài; `web-backend-handoff.md` theo QT3.
+- [x] T07.01 `CLAUDE.md`: viết lại mục 1 và 2 cho gọn, chuyển lịch sử plan cũ sang bảng liên kết; gỡ các bẫy đã hết đúng ở mục 9.
+- [x] T07.02 `README.md`: chạy với backend thật là cách chính, dữ liệu giả là cách phụ.
+- [x] T07.03 `huong-dan-chay-local.md`, `cau-hinh-moi-truong.md`, `redis-local.md`: làm theo từng bước trên máy sạch, sửa chỗ không chạy được.
+- [x] T07.04 Hai file `.env.example`: chú thích, công tắc GHN và GHTK, tên mô hình Gemini. Không đụng `.env` thật.
+- [x] T07.05 `kiem-thu/README.md`: đủ mọi kịch bản kèm use case và kết quả gần nhất.
+- [x] T07.06 `kyc-viec-chua-lam.md`: kiểm từng cổng, đánh dấu cái đã cài; `web-backend-handoff.md` theo QT3.
 
 ### T08. ADR, nhật ký thay đổi, API mẫu
 
@@ -122,6 +122,7 @@
 - Phát hiện và đã sửa ở nhánh bugfix/deletion-with-wallet-balance: shop còn tiền vẫn xóa được tài khoản (UC-AUTH-10).
 - Bảng mã lỗi và bảng CSDL trong LLD, Document_Vi giữ lại để đọc rời; CI chặn khi hai bảng này lệch code
 - Đối chiếu policy với code: mọi tham số khớp, không phải sửa code. LUU_TRU từng ghi phí ship giữ 30 phút, code là 10 phút: sửa tài liệu theo code vì policy không quy định
+- T07: khi làm theo hướng dẫn trên bản clone sạch phát hiện backend đọc cả ghi chú cuối dòng của .env vào giá trị; đã sửa ở DotEnvEnvironmentPostProcessor kèm test
 
 ## Nhật ký
 
@@ -135,3 +136,4 @@
 | 2026-12-24 | T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py | |
 | 2026-12-24 | T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi | |
 | 2026-12-24 | T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ | |
+| 2026-12-24 | Xong T07: CLAUDE.md, README, hướng dẫn chạy, .env mẫu, mục lục kịch bản; đã chạy thử theo README trên bản clone sạch | |

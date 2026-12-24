@@ -49,6 +49,8 @@ Cài **RedisInsight** (miễn phí) → *Add database* → host `localhost`, por
 
 ## 3. Bản đồ key Genie đang dùng
 
+Mục này chỉ nêu các key hay phải mở xem khi test. Danh sách đầy đủ kèm thời hạn: [LUU_TRU_DU_LIEU.md mục 4](Document/kien-thuc/LUU_TRU_DU_LIEU.md).
+
 ### 3.1. Xác thực (AUTH)
 
 | Mẫu key | Kiểu | TTL | Dùng để | Code |
@@ -78,7 +80,9 @@ Cơ chế (`common/security/RateLimiter`): mỗi request `INCR` một bộ đế
 | `rl:pwverify:<userId>` | 1 phút | Thử mật khẩu khi liên kết tài khoản OAuth |
 | `rl:geocode:<ip>` | 1 phút | Tra tọa độ địa chỉ (gọi Nominatim) |
 | `rl:bannerevt:<ip>` | 1 phút | Gửi sự kiện xem / click banner |
-| `rl:auditexport:<userId>` | 1 phút | Xuất CSV nhật ký hệ thống |
+| `rl:search:<ip>` | 1 phút | Quá 60 lượt tìm kiếm |
+| `rl:chat:<userId>` | 10 giây | Gửi quá 20 tin nhắn |
+| `rl:auditexport:<userId>` (và `dashboardexport`, `ledgerexport`, `walletexport`) | 1 phút | Xuất CSV liên tục |
 
 > Đang test mà bị 429: `DEL rl:otp:<email>` (hoặc key tương ứng) để gỡ ngay thay vì chờ.
 
@@ -101,7 +105,15 @@ Cơ chế (`common/security/RateLimiter`): mỗi request `INCR` một bộ đế
 
 Khóa chỉ chặn bấm trùng; **số dư Điểm và quy tắc "1 lần / ngày" vẫn do PostgreSQL bảo đảm** (ràng buộc + transaction).
 
-### 3.5. KYC & địa chỉ
+### 3.5. Đơn hàng, chống bấm trùng, cache đọc
+
+| Mẫu key | TTL | Dùng để |
+|---|---|---|
+| `idem:<phạm vi>:<userId>:<Idempotency-Key>` | 2 phút khi đang xử lý, 24 giờ khi xong | Bấm "Đặt hàng" / "Rút tiền" hai lần chỉ chạy một lần — `common/idempotency/IdempotencyStore` |
+| `order:seq:<yyyyMMdd>` | 48 giờ | Số chạy trong mã đơn `TR-…` |
+| `cache:catalog:product:<id>`, `cache:vendor:shop:<id>`… | 30 giây – 1 giờ | Cache trang công khai. Sửa thẳng trong CSDL mà web chưa đổi → xóa key này |
+
+### 3.6. KYC & địa chỉ
 
 | Mẫu key | Dùng để |
 |---|---|
