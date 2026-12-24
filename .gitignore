@@ -54,6 +54,9 @@ miniodata/
 appendonly.aof
 appendonlydir/
 
+# Môi trường chạy thử (scripts/dev/e2e-stack.md): jar, thẻ CCCD giả
+/run/
+
 # ---------------------------------------------------------------------
 # 3. Backend — Java / Maven (server-spring)
 # ---------------------------------------------------------------------
