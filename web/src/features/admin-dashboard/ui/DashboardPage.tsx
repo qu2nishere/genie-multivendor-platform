@@ -11,7 +11,7 @@ import { can } from '@/shared/auth/permissions';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { downloadBlob, downloadCsv, type CsvCell } from '@/shared/lib/csv';
-import { formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
+import { formatMoneyShort, formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
 import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager, toast } from '@/shared/ui';
 import {
   BarList,
@@ -178,7 +178,13 @@ function MoneyBlocks({ f }: { f: DashboardFinance }) {
             <div className="dash-sub">{t('admin-dashboard.split.desc')}</div>
           </div>
         </div>
-        <div className="dash-sub">{t('admin-dashboard.split.total')}</div>
+        <div className="dash-sub">
+          {t('admin-dashboard.split.total')}{' '}
+          {f.gmv.value > 0 &&
+            t('admin-dashboard.split.rate', {
+              rate: formatPercent(f.commission.value / f.gmv.value, { locale, digits: 2 }),
+            })}
+        </div>
         <div className="dash-figure mb-3.5">{vnd(f.commission.value)}</div>
         <SegBar
           label={t('admin-dashboard.split.title', { month: m })}
@@ -501,6 +507,7 @@ export default function DashboardPage() {
               <BarList
                 rows={f.topShopsByGmv.map((s) => [s.name, s.gmv])}
                 format={(v) => formatMoneyShort(v, { locale })}
+                empty={t('admin-dashboard.top.empty')}
               />
             ) : (
               <Skeleton lines={6} />
@@ -512,7 +519,10 @@ export default function DashboardPage() {
             <h2 className="dash-title">{t('admin-dashboard.top.products')}</h2>
           </div>
           {ops ? (
-            <BarList rows={ops.topProducts.map((p) => [p.name, p.sold])} />
+            <BarList
+              rows={ops.topProducts.map((p) => [p.name, p.sold])}
+              empty={t('admin-dashboard.top.empty')}
+            />
           ) : (
             <Skeleton lines={6} />
           )}

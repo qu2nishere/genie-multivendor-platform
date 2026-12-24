@@ -144,7 +144,6 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
             {t('common.state.preorder')}
           </Badge>
         )}
-        {!p.authentic && <Badge variant="outline">{t('product.badge.genuine')}</Badge>}
       </div>
       <h1 className="m-0 mb-2.5 text-[22px] font-semibold leading-[1.3] text-strong">{p.title}</h1>
       <div className="mb-4 flex flex-wrap items-center gap-4 border-0 border-b border-solid border-line-subtle pb-4">

@@ -309,6 +309,9 @@ export default function CodReconciliationPage() {
             })}
           </div>
         </div>
+        {rows.length === 0 && (
+          <EmptyState compact icon="receipt" text={t('admin-finance.cod.no_sessions')} />
+        )}
         <ul className="list-none m-0 p-0">
           {rows.map((s) => {
             const on = s.id === selId;

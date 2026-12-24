@@ -11,9 +11,16 @@ export const OUTCOME_ORDER: readonly [Outcome, 'ok' | 'wait' | 'bad' | 'held' | 
   ['IN_PROGRESS', 'info'],
 ];
 
-/** Tỉ lệ chuyển đổi (%) = đơn / lượt truy cập. */
-export const conversion = (orders: number, visits: number): number =>
-  visits > 0 ? (orders / visits) * 100 : 0;
+/**
+ * Tỉ lệ chuyển đổi (%) = đơn / lượt truy cập. Có đơn mà lượt xem ghi nhận được ít hơn (khách chặn đếm, mua lại từ trang đơn)
+ * thì trả `null`: con số trên 100% không có nghĩa, màn hình hiện "—" kèm lời giải thích.
+ */
+export const conversion = (orders: number, visits: number): number | null =>
+  orders > visits ? null : visits > 0 ? (orders / visits) * 100 : 0;
+
+/** Tỉ lệ server tính sẵn: quá 100% thì coi như không tính được. */
+export const saneRate = (rate: number | null): number | null =>
+  rate !== null && rate <= 100 ? rate : null;
 
 /** Tỉ lệ shop tự hủy hoặc từ chối (%). */
 export const shopCancelRate = (o: Outcomes, orders: number): number =>

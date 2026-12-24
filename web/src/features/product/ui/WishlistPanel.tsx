@@ -72,7 +72,11 @@ function Panel() {
             key={p.productId}
             className="flex items-center gap-3 py-3 border-0 border-t border-solid border-line-subtle flex-wrap"
           >
-            <a href={productHref({ slug: p.slug, id: p.productId })} className="flex-none">
+            <a
+              href={productHref({ slug: p.slug, id: p.productId })}
+              aria-label={p.title}
+              className="flex-none"
+            >
               {p.image ? (
                 <img
                   src={p.image}

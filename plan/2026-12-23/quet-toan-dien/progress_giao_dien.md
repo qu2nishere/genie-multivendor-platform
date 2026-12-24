@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U06: thẻ sản phẩm, bảng banner, voucher, đầu mục tài khoản, ngăn kéo điều hướng ở màn hẹp; soát 9 theme ở 360 và 1280; e2e layout.spec 5 ca mỗi khổ |
-| **Trạng thái** | 42 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U07: bảng trống có câu báo, sửa chữ và số sai, nhãn đủ 9 vai trò trong nhật ký, liên kết ảnh có tên |
+| **Trạng thái** | 47 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -19,9 +19,9 @@
 | U04 Phân trang | 8 | 8 | | `feature/admin-list-paging` | Xong |
 | U05 Bộ lọc | 6 | 6 | | `feature/missing-filters` | Xong |
 | U06 Bố cục | 7 | 7 | | `bugfix/responsive-layout` | Xong |
-| U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
+| U07 Bảng trống, chữ và số | 5 | 5 | | `bugfix/empty-states-and-copy` | Xong |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **42** | | | |
+| **Tổng** | **52** | **47** | | | |
 
 ## Quyết định
 
@@ -101,11 +101,11 @@
 
 ### U07. Bảng trống, chữ và số
 
-- [ ] U07.01 Câu báo trống cho rút tiền, đối soát COD, hai khối xếp hạng ở Tổng quan; phân biệt "chưa có" với "lọc không ra".
-- [ ] U07.02 Các dòng ở bảng 3.5, vi và en.
-- [ ] U07.03 Test: mọi vai trò trong nhật ký đều có nhãn.
-- [ ] U07.04 Liên kết ảnh ở trang yêu thích có tên cho trình đọc màn hình.
-- [ ] U07.05 Tìm số liệu ghi cứng khác trong `vi.json`, `en.json` và đối chiếu với policy.
+- [x] U07.01 Câu báo trống cho rút tiền, đối soát COD, hai khối xếp hạng ở Tổng quan; phân biệt "chưa có" với "lọc không ra".
+- [x] U07.02 Các dòng ở bảng 3.5, vi và en.
+- [x] U07.03 Test: mọi vai trò trong nhật ký đều có nhãn.
+- [x] U07.04 Liên kết ảnh ở trang yêu thích có tên cho trình đọc màn hình.
+- [x] U07.05 Tìm số liệu ghi cứng khác trong `vi.json`, `en.json` và đối chiếu với policy.
 
 ### U08. Test chống lỗi quay lại, nghiệm thu
 
@@ -129,6 +129,10 @@
 - U06.05: ngăn kéo dùng chung cho cả Admin (SideNav); tìm nhanh, ngôn ngữ, theme, trợ giúp nằm trong ngăn kéo
 - U06.06: gỡ khoảng 30 tên lớp không có định nghĩa; còn giữ các tên có biến thể đang được định kiểu
 - U06: sửa thêm nút tim bị kéo dài ở màn hẹp và nút đè lên email ở trang Liên kết đăng nhập
+- U07.01: thêm câu báo cho shop mới (đơn gần đây, voucher, nguồn truy cập, sản phẩm bán chạy)
+- U07.02: đơn đã hủy trước đây cũng ghi Genie đang giữ tiền, nay không hiện khối này
+- U07.05: đối chiếu mọi con số trong vi.json, en.json với hằng số ở server; sửa thêm: giá Flash so với giá bán hiện tại (không phải giá 30 ngày), bỏ hàng triệu khách và hàng triệu sản phẩm, bỏ nhãn Chính hãng 100% gắn cho hàng không thuộc shop chính hãng
+- U07.05: các bài viết ở trang chính sách (policies.data.ts) còn câu quảng cáo như hàng triệu người mua; nội dung này do người dùng soạn nên chưa đụng
 
 ## Nhật ký
 
@@ -142,3 +146,4 @@
 | 2026-12-24 | xong U04: mọi danh sách dài có số trang hoặc nút Xem thêm, trang và bộ lọc nằm trên URL; danh sách COD trả thêm số phiên đang chờ và nhận bộ lọc trạng thái; e2e 125 dòng đạt ở 360 và 1440 | |
 | 2026-12-24 | xong U05: bộ lọc khoảng ngày dùng chung cho Nhật ký, Sổ cái, Đơn hàng của shop; loại, hãng, trạng thái cho Đòi hãng và Tất toán; nút Chạy đối soát; nút xóa bộ lọc và câu báo lọc không ra; e2e filters.spec 7 ca mỗi khổ | |
 | 2026-12-24 | xong U06: thẻ sản phẩm, bảng banner, voucher, đầu mục tài khoản, ngăn kéo điều hướng ở màn hẹp; soát 9 theme ở 360 và 1280; e2e layout.spec 5 ca mỗi khổ | |
+| 2026-12-24 | xong U07: bảng trống có câu báo, sửa chữ và số sai, nhãn đủ 9 vai trò trong nhật ký, liên kết ảnh có tên | |

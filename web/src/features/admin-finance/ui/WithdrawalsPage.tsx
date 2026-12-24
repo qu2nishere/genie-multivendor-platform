@@ -279,6 +279,13 @@ export default function WithdrawalsPage() {
               </tr>
             </thead>
             <tbody>
+              {items.length === 0 && (
+                <tr>
+                  <td colSpan={7}>
+                    <EmptyState compact icon="wallet" text={t('admin-finance.withdrawals.empty')} />
+                  </td>
+                </tr>
+              )}
               {items.map((w) => {
                 const view = withdrawalView(w);
                 return (
