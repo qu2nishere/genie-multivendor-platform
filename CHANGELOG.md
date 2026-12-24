@@ -45,6 +45,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 - Tài khoản GHN mới từ chối báo phí cho đơn trên 500.000đ; nay chỉnh được mức khai giá qua `GHN_MAX_DECLARED_VALUE` (12-24).
 - Đóng trang VNPay rồi bấm thanh toán lại thì VNPay từ chối vì trùng mã giao dịch; nay mỗi lần trả lại có mã mới (12-24).
 - Hoàn tiền VNPay lỗi thì nhân viên thấy đúng mã và câu báo của VNPay, không còn ghi nhầm là sai chữ ký (12-24).
+- Hãng tìm lại được kiện báo mất: bấm Bỏ qua khoản đòi mà chưa có tin mới của hãng thì khoản đòi tự mở lại, đơn kẹt (12-24).
 - Kết quả kiểm duyệt của AI đôi khi bị bỏ qua, hàng cấm nằm lại hàng chờ thay vì bị từ chối ngay (12-24).
 - Mô tả API ở `/v3/api-docs` ghi sai tên trường và lẫn thân yêu cầu giữa các API (12-24).
 - Sổ cái và tiền trả shop sai khi ký quỹ đang phong tỏa; khoản hoàn bị trừ hai lần khỏi doanh thu shop (12-23).
