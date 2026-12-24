@@ -88,6 +88,10 @@ class LostReturnIT extends RefundTestSupport {
         assertThat(orderStatus(o.orderId())).isEqualTo("REFUNDED");
         assertThat(escrowStatus(o.orderId())).isEqualTo("RELEASED");
         assertThat(wallet(o.vendor())).isEqualByComparingTo(before.add(new BigDecimal("475000")));
+        Map<String, Object> mail = jdbc.queryForMap("SELECT metadata_json ->> 'amount' AS amount, "
+                + "metadata_json ->> 'returnLeg' AS return_leg FROM notifications WHERE user_id = ? "
+                + "AND template_key = 'LOST_PARCEL_SHOP'", o.vendor());   // đúng một thư, đúng số tiền
+        assertThat(mail).containsEntry("amount", "475.000 ₫").containsEntry("return_leg", "true");
     }
 
     @Test

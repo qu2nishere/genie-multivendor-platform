@@ -75,7 +75,10 @@ public enum MailTemplate {
             "SYSTEM_ALERT", true),
     /** Lệnh rút đã chuyển xong. Biến: {@code name, storeName, code, amount, bankName, accountMasked, bankReference, completedAt, walletUrl}. */
     WITHDRAWAL_COMPLETED("withdrawal-completed", "Lệnh rút tiền {code} đã hoàn tất", "Withdrawal {code} completed",
-            "SYSTEM_ALERT", true);
+            "SYSTEM_ALERT", true),
+    /** Sàn xác nhận hãng làm mất kiện (policy 10.6). Biến: {@code name, storeName, code (mã đơn), returnLeg, amount (tiền shop nhận của đơn), held (ký quỹ còn bị giữ), orderUrl}. */
+    LOST_PARCEL_SHOP("lost-parcel-shop", "Đơn hàng {code} bị đơn vị vận chuyển làm mất — shop vẫn nhận tiền",
+            "Order {code} was lost by the carrier — you still get paid", "ORDER_STATUS_CHANGED", true);
 
     private final String file;
     private final String subjectVi;

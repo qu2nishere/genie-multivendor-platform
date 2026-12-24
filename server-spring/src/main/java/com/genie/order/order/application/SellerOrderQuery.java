@@ -6,6 +6,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.error.InvalidRequestException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * JSON dựng sẵn bằng {@code jsonb_build_object} (khuôn API 10.3, web {@code seller-orders/order.dto.ts}). Tab (D4):
  * {@code NEW} (online {@code PAID} chưa giao + COD chờ), {@code TO_PREPARE}, {@code SHIPPING} (web gọi {@code DELIVERING}),
  * {@code DELIVERED} (gồm COD đã đối soát {@code PAID} có {@code delivered_at}), {@code RETURNS}, {@code CANCELLED}.
+ * Lọc theo ngày đặt (giờ Việt Nam) áp cho cả danh sách lẫn số trên các tab.
  * Đơn online chưa trả tiền không hiện với shop. Tìm theo mã đơn / tên khách, bỏ dấu ({@code immutable_unaccent} — V21).
  */
 @Service
@@ -30,7 +36,37 @@ public class SellerOrderQuery {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
+    private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
+
     public record Listing(Page<JsonNode> page, Map<String, Long> counts) {
+    }
+
+    /** Khoảng ngày đặt đơn: {@code from} tính cả, {@code until} không tính; {@code null} = không giới hạn. */
+    public record Placed(OffsetDateTime from, OffsetDateTime until) {
+
+        public static final Placed ANY = new Placed(null, null);
+
+        /** Ngày {@code yyyy-MM-dd} giờ Việt Nam, tính cả hai đầu. Sai định dạng / {@code to} trước {@code from} → {@code 422}. */
+        public static Placed between(String from, String to) {
+            LocalDate f = day("from", from);
+            LocalDate t = day("to", to);
+            if (f != null && t != null && t.isBefore(f)) {
+                throw InvalidRequestException.of("to", "INVALID_RANGE", to, "Ngày kết thúc không được trước ngày bắt đầu.");
+            }
+            return new Placed(f == null ? null : f.atStartOfDay(VN).toOffsetDateTime(),
+                    t == null ? null : t.plusDays(1).atStartOfDay(VN).toOffsetDateTime());
+        }
+
+        private static LocalDate day(String field, String value) {
+            if (value == null || value.isBlank()) {
+                return null;
+            }
+            try {
+                return LocalDate.parse(value.trim());
+            } catch (DateTimeParseException e) {
+                throw InvalidRequestException.of(field, "INVALID_FORMAT", value, "Ngày có dạng YYYY-MM-DD.");
+            }
+        }
     }
 
     private static final String SOURCE = """
@@ -47,6 +83,8 @@ public class SellerOrderQuery {
                 WHERE o.vendor_id = ? AND (o.status <> 'PENDING_PAYMENT' OR o.payment_method = 'COD')
                   AND position(immutable_unaccent(lower(?))
                                IN immutable_unaccent(lower(concat(o.order_code, ' ', cp.full_name)))) > 0
+                  AND o.created_at >= COALESCE(CAST(? AS TIMESTAMPTZ), '-infinity')
+                  AND o.created_at < COALESCE(CAST(? AS TIMESTAMPTZ), 'infinity')
             )
             """;
 
@@ -103,26 +141,28 @@ public class SellerOrderQuery {
             FROM seller_orders o
             """;
 
-    public Listing list(long vendorId, String tab, String q, String sort, int page, int size) {
+    public Listing list(long vendorId, String tab, String q, Placed placed, String sort, int page, int size) {
         PageRequest paging = PageRequest.of(Math.max(1, page) - 1, Math.clamp(size, 1, 100));
         Map<String, Long> counts = new LinkedHashMap<>();
         jdbc.query(SOURCE + "SELECT tab, count(*) FROM seller_orders GROUP BY tab",
                 rs -> {
                     counts.put(rs.getString(1), rs.getLong(2));
-                }, vendorId, q);
+                }, vendorId, q, placed.from(), placed.until());
         counts.put("ALL", counts.values().stream().mapToLong(Long::longValue).sum());
         counts.put("DELIVERING", counts.getOrDefault("SHIPPING", 0L));   // tên tab phía web
         String filter = "DELIVERING".equals(tab) ? "SHIPPING" : tab;
         String direction = "OLDEST".equals(sort) ? "ASC" : "DESC";       // chỉ 2 giá trị cố định — không ghép chuỗi người dùng
         var items = jdbc.query(SOURCE + VIEW + " WHERE (? = 'ALL' OR tab = ?) ORDER BY created_at " + direction
                         + ", id " + direction + " LIMIT ? OFFSET ?",
-                (rs, n) -> parse(rs.getString(1)), vendorId, q, filter, filter, paging.getPageSize(), paging.getOffset());
+                (rs, n) -> parse(rs.getString(1)), vendorId, q, placed.from(), placed.until(), filter,
+                filter, paging.getPageSize(), paging.getOffset());
         return new Listing(new PageImpl<>(items, paging, counts.getOrDefault(filter, 0L)), counts);
     }
 
     /** Đơn không thuộc shop → {@code 404 GNE-ORD-4041}. */
     public JsonNode detail(long vendorId, long id) {
-        return jdbc.query(SOURCE + VIEW + " WHERE id = ?", (rs, n) -> parse(rs.getString(1)), vendorId, "", id)
+        return jdbc.query(SOURCE + VIEW + " WHERE id = ?", (rs, n) -> parse(rs.getString(1)), vendorId, "", null,
+                null, id)
                 .stream().findFirst().orElseThrow(() -> new BusinessException(ErrorCode.SELLER_ORDER_NOT_FOUND));
     }
 

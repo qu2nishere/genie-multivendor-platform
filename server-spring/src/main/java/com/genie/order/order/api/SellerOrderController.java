@@ -54,15 +54,18 @@ public class SellerOrderController {
     public record Handover(String carrier) {
     }
 
-    @Operation(summary = "UC-LOG-01 — Danh sách đơn của shop (tab, tìm, sắp, trang + summary.counts)")
+    @Operation(summary = "UC-LOG-01 — Danh sách đơn của shop (tab, tìm, ngày đặt, sắp, trang + summary.counts)")
     @GetMapping
     public ResponseEntity<ApiListResponse<JsonNode>> list(@CurrentUser AuthUser me,
                                                           @RequestParam(defaultValue = "ALL") String tab,
                                                           @RequestParam(defaultValue = "") String q,
+                                                          @RequestParam(required = false) String from,
+                                                          @RequestParam(required = false) String to,
                                                           @RequestParam(defaultValue = "NEWEST") String sort,
                                                           @RequestParam(defaultValue = "1") int page,
                                                           @RequestParam(defaultValue = "20") int size) {
-        SellerOrderQuery.Listing result = query.list(me.id(), tab, q.trim(), sort, page, size);
+        SellerOrderQuery.Listing result = query.list(me.id(), tab, q.trim(),
+                SellerOrderQuery.Placed.between(from, to), sort, page, size);
         return responses.page(result.page(), Map.of("counts", result.counts()));
     }
 

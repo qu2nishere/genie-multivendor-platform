@@ -5,9 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.genie.common.mail.MailTemplate;
 import com.genie.payment.escrow.application.EscrowReleaseJob;
 import com.genie.shipping.shipment.application.CarrierWebhookService;
 import com.genie.shipping.shipment.domain.CarrierType;
+import com.genie.support.FakeEmailSender;
 import com.genie.support.OrderTestData;
 import com.genie.support.refund.RefundTestSupport;
 import java.math.BigDecimal;
@@ -73,6 +75,24 @@ class LostParcelIT extends RefundTestSupport {
                 + "WHERE order_id = ? AND account = 'ESCROW_LIABILITY'", BigDecimal.class, orderId).longValue();
     }
 
+    /** Thư mất kiện gửi shop (chờ luồng gửi chạy xong). */
+    FakeEmailSender.SentMail shopMail(long vendor) throws InterruptedException {
+        String to = jdbc.queryForObject("SELECT email FROM users WHERE id = ?", String.class, vendor);
+        for (int i = 0; i < 100; i++) {
+            var got = mails.last(to, MailTemplate.LOST_PARCEL_SHOP);
+            if (got.isPresent()) {
+                return got.get();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("Shop chưa nhận thư mất kiện");
+    }
+
+    int shopMailRows(long vendor) {
+        return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND channel = 'EMAIL' "
+                + "AND template_key = 'LOST_PARCEL_SHOP'", Integer.class, vendor);
+    }
+
     int inbox(long userId, String titlePart) {
         return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND channel = 'IN_APP' "
                 + "AND title LIKE ?", Integer.class, userId, "%" + titlePart + "%");
@@ -130,6 +150,13 @@ class LostParcelIT extends RefundTestSupport {
         claimAction(staff, id, "confirm", null).andExpect(status().isConflict())   // xác nhận lần hai
                 .andExpect(jsonPath("$.code").value("GNE-LOG-4093"));
         assertThat(wallet(o.vendor())).isEqualByComparingTo(before.add(net));
+
+        // N08.03–04: shop nhận đúng một thư, ghi đúng số tiền đã vào ví
+        FakeEmailSender.SentMail mail = shopMail(o.vendor());
+        assertThat(mail.variables()).containsEntry("amount", "475.000 ₫").containsEntry("held", false)
+                .containsEntry("returnLeg", false).containsEntry("code", jdbc.queryForObject(
+                        "SELECT order_code FROM orders WHERE id = ?", String.class, o.orderId()));
+        assertThat(shopMailRows(o.vendor())).isEqualTo(1);
     }
 
     @Test
@@ -192,6 +219,7 @@ class LostParcelIT extends RefundTestSupport {
                 o.orderId())).isEqualTo("DELIVERED");
         assertThat(escrowStatus(o.orderId())).isEqualTo("HELD");
         claimAction(staff, id, "confirm", null).andExpect(status().isConflict());
+        assertThat(shopMailRows(o.vendor())).isZero();   // tìm thấy hàng thì không có thư mất kiện
     }
 
     @Test
@@ -206,6 +234,7 @@ class LostParcelIT extends RefundTestSupport {
         claimAction(staff, claimId(o.orderId()), "confirm", null).andExpect(status().isOk());
         assertThat(escrowStatus(o.orderId())).isEqualTo("FROZEN");
         assertThat(wallet(o.vendor())).isEqualByComparingTo(before);
+        assertThat(shopMail(o.vendor()).variables()).containsEntry("held", true);   // không hứa tiền đã vào ví
         admin(staff, "/escrows/" + escrow + "/unfreeze", null).andExpect(status().isOk());
         releaseJob.run();
         assertThat(escrowStatus(o.orderId())).isEqualTo("RELEASED");

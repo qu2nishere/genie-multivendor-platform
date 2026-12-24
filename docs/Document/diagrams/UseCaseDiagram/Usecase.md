@@ -1787,7 +1787,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, lọc theo ngày đặt, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. API lọc theo ngày đặt có từ 2026-12-24. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
 
@@ -2555,7 +2555,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Xử lý kết quả: thành công → `Notification.markSent()`; lỗi → `Notification.markFailed()` và `@Scheduled` (5 phút) thử lại với Exponential Backoff 1 / 5 / 25 phút, tối đa 3 lần; quá 3 lần thì dừng và ghi log lỗi.
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* ◐ Đã có backend (plan C11, 2026-12-06 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`): outbox kênh `EMAIL` trên bảng `notifications` (V34), gửi bất đồng bộ 4 luồng, `EmailRetryJob` 5 phút (tối đa 3 lần gửi lại), chống gửi trùng, 11 mẫu giao dịch mới trên layout chung (đặt hàng / hóa đơn, thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền, rút tiền), email cũ (KYC, duyệt sản phẩm, xóa / mở lại tài khoản, tài khoản nhận tiền) đi qua outbox, OTP / bảo mật / lời mời nhân viên gửi ngay + nhật ký. Email rút tiền (duyệt / từ chối / hoàn tất) nối ở chuỗi C9 (2026-12-06, `WithdrawalNotifier`). **Còn thiếu:** chưa chạy thật trên Mailpit.
+  - *Hiện trạng:* ◐ Đã có backend (plan C11, 2026-12-06 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`): outbox kênh `EMAIL` trên bảng `notifications` (V34), gửi bất đồng bộ 4 luồng, `EmailRetryJob` 5 phút (tối đa 3 lần gửi lại), chống gửi trùng, 11 mẫu giao dịch mới trên layout chung (đặt hàng / hóa đơn, thanh toán thất bại, hủy / từ chối / tự hủy, đơn mới cho shop, trả hàng mới / cập nhật / phân xử / đã hoàn tiền, rút tiền), email cũ (KYC, duyệt sản phẩm, xóa / mở lại tài khoản, tài khoản nhận tiền) đi qua outbox, OTP / bảo mật / lời mời nhân viên gửi ngay + nhật ký. Email rút tiền (duyệt / từ chối / hoàn tất) nối ở chuỗi C9 (2026-12-06, `WithdrawalNotifier`). Email mất kiện cho shop `LOST_PARCEL_SHOP` có từ 2026-12-24 (`LostParcelMailer`). **Còn thiếu:** chưa chạy thật trên Mailpit.
   - *Kế hoạch:* Sprint 5 (tuần 9–10) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân) (kênh `EMAIL` = outbox + nhật ký gửi email), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 

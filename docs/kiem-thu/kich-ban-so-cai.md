@@ -35,7 +35,7 @@ Ba vai: khách `mai.tran@gmail.com`, chủ shop TechZone, Admin. Cột **Kết q
 | TC-LED-02 | Admin | Ký quỹ đang phong tỏa, phân xử khách thắng | Khách được hoàn, ký quỹ `REFUNDED`, có cảnh báo "hoàn khi phong tỏa" và dòng nhật ký `ESCROW_REFUNDED_WHILE_FROZEN` | Chưa chạy |
 | TC-LED-03 | Admin | Gửi SePay tiền vào `TR<id>` khi ký quỹ đơn đang phong tỏa, mở Giao dịch ngân hàng | Dòng ghi `ERROR`, số lần thử tăng. Gỡ phong tỏa thì tự khớp; bấm Khớp lại cũng được | Chưa chạy |
 | TC-LED-04 | Khách, shop | Đơn VNPay đang giao, chạy `carrier-journey --journey lost` | Khách và shop nhận thông báo "báo thất lạc"; đơn vẫn Đang giao; chi tiết đơn có ghi chú thất lạc | Chưa chạy |
-| TC-LED-05 | Admin | Mở Khoản đòi hãng, xác nhận khoản ở TC-LED-04 | Đơn hủy lý do thất lạc, khách được hoàn đủ, ví shop cộng tiền hàng sau hoa hồng, kho không tăng; khoản sang `OPEN` | Chưa chạy |
+| TC-LED-05 | Admin | Mở Khoản đòi hãng, xác nhận khoản ở TC-LED-04 | Đơn hủy lý do thất lạc, khách được hoàn đủ, ví shop cộng tiền hàng sau hoa hồng, kho không tăng; khoản sang `OPEN`; shop nhận một email "bị đơn vị vận chuyển làm mất — shop vẫn nhận tiền", số tiền bằng số cộng vào ví | Chưa chạy |
 | TC-LED-06 | Admin | Mở một khoản báo mất rồi bấm Bỏ qua, sau đó gửi webhook `delivered` | Khoản `DISMISSED`, đơn đi tiếp theo trạng thái hãng mới nhất | Chưa chạy |
 | TC-LED-07 | Khách | Hai tab VNPay cùng phiên, trả cả hai | Đơn đặt bình thường; trang Đơn hàng hiện thẻ "Khoản hoàn do trả trùng" trạng thái Thành công | Chưa chạy |
 | TC-LED-08 | Khách, Admin | VietQR trả sau khi phiên hết hạn | Khách được nhắc nhập tài khoản nhận; Admin thấy lệnh `TRDP` ở mục Lệnh hoàn; chuyển khoản đúng số qua SePay → Thành công | Chưa chạy |
