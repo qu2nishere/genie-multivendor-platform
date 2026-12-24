@@ -1,6 +1,6 @@
 # BÁO CÁO HỆ THỐNG CHÍNH SÁCH & HỢP ĐỒNG PHÁP LÝ — BẢN TLCN
 
-**Dự án Genie — Sàn TMĐT đa người bán (phạm vi đồ án)** · TLCN v1.4 (2026-11-16 — đồng bộ với mã nguồn)
+**Dự án Genie — Sàn TMĐT đa người bán (phạm vi đồ án)** · TLCN v1.6 (2026-12-25)
 
 > **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** xác định văn bản chính sách / hợp đồng **tối thiểu** mà MVP cần có trên giao diện và trong quy trình, cùng các nghĩa vụ pháp lý phải hoàn tất **trước khi** vận hành thương mại.
@@ -14,8 +14,8 @@
 | Nhóm | Văn bản / việc cần có | Demo đồ án | Chạy thử thương mại | Căn cứ chính |
 |---|---|:---:|:---:|---|
 | 1. TMĐT & sàn | Quy chế hoạt động sàn; thông tin người sở hữu sàn ở chân trang; đăng ký sàn với Bộ Công Thương | Bản nháp công khai trên web | ✅ Bắt buộc | Luật TMĐT 2025; NĐ 248/2026 |
-| 2. Dữ liệu cá nhân | Chính sách quyền riêng tư; đồng ý khi đăng ký; **đồng ý riêng** cho dữ liệu sinh trắc học khi KYC; quy trình xử lý yêu cầu của chủ thể dữ liệu (xóa tài khoản tự phục vụ — UC-AUTH-10; yêu cầu khác qua email) | ✅ | ✅ | Luật BVDLCN 2025 (kế thừa NĐ 13/2023) |
-| 3. Thuế | Quy trình khấu trừ & nộp thuế thay hộ / cá nhân kinh doanh khi sàn có chức năng thanh toán | Không áp dụng (không có giao dịch thật) | ⚠️ **Phải bổ sung** (chưa có trong MVP) | NĐ 117/2025/NĐ-CP |
+| 2. Dữ liệu cá nhân | Chính sách quyền riêng tư; đồng ý khi đăng ký; **đồng ý riêng** cho dữ liệu sinh trắc học khi KYC; quy trình xử lý yêu cầu của chủ thể dữ liệu (xóa tài khoản tự phục vụ — UC-AUTH-10; yêu cầu khác qua email) | ✅ | ✅ | Luật BVDLCN 2025; NĐ 356/2025 (thay NĐ 13/2023) |
+| 3. Thuế | Quy trình khấu trừ & nộp thuế thay hộ / cá nhân kinh doanh khi sàn có chức năng thanh toán | Không áp dụng (không có giao dịch thật) | ⚠️ **Phải bổ sung** (chưa có trong MVP) | NĐ 117/2025; NĐ 68/2026 sửa bởi NĐ 141/2026 |
 | 4. Thanh toán | Hợp đồng với VNPay; **thỏa thuận dịch vụ SePay** (theo dõi biến động tài khoản ngân hàng của sàn cho VietQR, COD, lệnh chi); mở tài khoản doanh nghiệp nhận tiền; chính sách thanh toán & hoàn tiền; **không giữ ví tiền người mua** | Sandbox VNPay; SePay với tài khoản demo / webhook giả lập | ✅ | NĐ 52/2024/NĐ-CP |
 | 15. Giấy phép phần mềm | Rà giấy phép mã nguồn mở của các thành phần (Silo AGPL-3.0, MinIO Java SDK Apache-2.0, PostgreSQL, Redis…); không sửa mã Silo, chạy như dịch vụ riêng | ✅ (ghi trong báo cáo) | ✅ | Điều khoản giấy phép AGPL-3.0 |
 | 5. Vận chuyển | Chính sách vận chuyển (GHN mặc định, GHTK / ViettelPost / J&T khi shop bật); hợp đồng với từng hãng | ✅ (dev) | ✅ | — (không tự vận hành đội xe) |
@@ -117,7 +117,21 @@ Mỗi voucher hiển thị thể lệ: tầng (Shop / Sàn / Freeship), mức gi
 
 ---
 
+## PHẦN 14 — ĐỐI CHIẾU VĂN BẢN (tra ngày 25/12/2026)
+
+> Tra qua trang của Bộ Công Thương, báo và trang luật, **chưa đọc văn bản gốc trên Công báo**. Một thành viên trong nhóm phải mở văn bản gốc và ký tên vào cột cuối trước khi đưa vào báo cáo bảo vệ.
+
+| Lĩnh vực | Trước đây dẫn | Văn bản tra được | Ảnh hưởng tới Genie | Người đọc bản gốc |
+|---|---|---|---|---|
+| Dữ liệu cá nhân | NĐ 13/2023 | [Luật 91/2025/QH15](https://thuvienphapluat.vn/van-ban/Bo-may-hanh-chinh/Luat-Bao-ve-du-lieu-ca-nhan-2025-so-91-2025-QH15-625628.aspx) và [NĐ 356/2025/NĐ-CP](https://luatvietnam.vn/dan-su/nghi-dinh-356-2025-nd-cp-quy-dinh-chi-tiet-luat-bao-ve-du-lieu-ca-nhan-422896-d1.html), hiệu lực 01/01/2026; NĐ 13/2023 [đã được thay](https://luatvietan.vn/diem-moi-cua-nghi-dinh-356-2025-so-voi-nghi-dinh-13-2023-ve-huong-dan-bao-ve-du-lieu-ca-nhan.html) | Ảnh khuôn mặt dùng để so khớp là dữ liệu nhạy cảm: giữ ô đồng ý riêng khi KYC | |
+| Thương mại điện tử | NĐ 52/2013, NĐ 85/2021 | [Luật 122/2025/QH15](https://thuvienphapluat.vn/van-ban/Thuong-mai/Luat-Thuong-mai-dien-tu-2025-so-122-2025-QH15-662035.aspx) và [NĐ 248/2026/NĐ-CP](https://moit.gov.vn/tin-tuc/bo-cong-thuong-pho-bien-luat-thuong-mai-dien-tu-va-nghi-dinh-so-248-2026-nd-cp.html), hiệu lực 01/7/2026 | Xác minh người bán, công khai quy chế. Có nguồn nêu hạn gỡ hàng vi phạm là 24 giờ sau yêu cầu của cơ quan chức năng, cần đối chiếu điều khoản | |
+| Thuế: sàn nộp thay | Thông tư 40/2021 | [NĐ 117/2025/NĐ-CP](https://luatminhkhue.vn/van-ban/nghi-dinh-117-2025-nd-cp.aspx), hiệu lực 01/7/2025. **Chưa rõ** phần khấu trừ còn áp dụng hay đã chuyển sang NĐ 68/2026 | Genie có thu tiền nên thuộc diện khấu trừ khi chạy thật. **Hệ thống chưa có chức năng này** (UC-PAY-10, DATN) | |
+| Thuế: ngưỡng doanh thu | 100 triệu đồng / năm | [NĐ 68/2026/NĐ-CP](https://thoibaotaichinhvietnam.vn/ho-kinh-doanh-ca-nhan-kinh-doanh-co-doanh-thu-tren-500-trieu-dongnam-moi-phai-nop-thue-193205.html) đặt 500 triệu; [NĐ 141/2026/NĐ-CP](https://tapchicongthuong.vn/chinh-thuc--nang-nguong-chiu-thue-voi-ho-kinh-doanh-len-1-ty-dong-nam--ap-dung-tu-1-1-2026-514336.htm) nâng lên 1 tỷ đồng / năm, áp dụng từ 01/01/2026 | Trang của người bán không ghi con số, chỉ nhắc tự kiểm tra nghĩa vụ thuế | |
+
+---
+
 ## LỊCH SỬ PHIÊN BẢN
+- **TLCN v1.6 (2026-12-25):** thêm phần 14 đối chiếu văn bản hiện hành về dữ liệu cá nhân, thương mại điện tử, thuế.
 - **TLCN v1.5 (2026-12-22):** theo policy tiền 2.2: ai chịu ship khi trả hàng, điều khoản khấu trừ, mức tối thiểu của VNPay, bên chịu chi phí voucher.
 - **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: thêm thỏa thuận SePay + dữ liệu giao dịch ngân hàng (SePay là bên xử lý dữ liệu), dữ liệu thiết bị đăng nhập (90 ngày), ảnh Google sao về kho tệp; luồng xóa tài khoản theo hiện thực (chặn trước khi gửi mã, email, giữ phiên hiện tại, cron 02:30); nhóm 15 — giấy phép phần mềm (Silo AGPL-3.0 thay MinIO).
 - **MVP v1.0 (2026-10-28):** rút gọn từ bản đầy đủ (14 nhóm) còn 10 nhóm áp dụng cho MVP; tách rõ yêu cầu cho demo đồ án và cho chạy thử thương mại; nêu rủi ro khấu trừ thuế thay (NĐ 117/2025) do MVP chưa hiện thực.
