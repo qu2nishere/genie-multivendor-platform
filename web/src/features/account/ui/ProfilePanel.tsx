@@ -10,12 +10,14 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate } from '@/shared/lib/format';
 import { switchLocale } from '@/shared/lib/locale';
+import { todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Avatar,
   Badge,
   Button,
   Icon,
+  DateField,
   Input,
   Modal,
   ModalCancel,
@@ -178,8 +180,8 @@ function ProfileForm({
           </div>
         </fieldset>
         <div className="grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
-          <Input
-            type="date"
+          <DateField
+            max={todayVN()}
             label={t('account.profile.dob')}
             hint={!form.watch('dateOfBirth') ? t('account.profile.dob_empty') : undefined}
             error={err(errors.dateOfBirth?.message)}

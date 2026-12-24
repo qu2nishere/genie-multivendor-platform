@@ -85,8 +85,9 @@ export const useReactivateUser = () =>
   useAdminMutation((a: { id: number; reason: string }) => reactivateUser(a.id, a.reason));
 
 // Nhật ký
-export const useAuditLogs = (f: AuditQuery) =>
+export const useAuditLogs = (f: AuditQuery, enabled = true) =>
   useInfiniteQuery({
+    enabled,
     queryKey: [...KEY, 'audit', f],
     queryFn: ({ pageParam }) => listAuditLogs(f, pageParam),
     initialPageParam: null as string | null,

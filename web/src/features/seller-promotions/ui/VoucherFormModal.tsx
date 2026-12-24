@@ -10,11 +10,13 @@ import { errorMessage, isApiError } from '@/shared/api/errors';
 import { lockedKeys, voucherFieldOf } from '../domain/promo.rules';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { isoDateVN } from '@/shared/lib/format';
+import { showFieldErrors } from '@/shared/api/formErrors';
+import { addDays, todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Button,
   Checkbox,
+  DateRangeField,
   Icon,
   Input,
   Modal,
@@ -72,8 +74,6 @@ const int = (s: string): number | null => {
   const d = s.replace(/\D/g, '');
   return d ? Number(d) : null;
 };
-const dateCls =
-  'flex-1 min-w-0 h-11 border-[1.5px] border-solid rounded-md px-3 text-base text-strong bg-surface-card outline-none focus:border-primary';
 const labCls = 'block font-semibold text-sm text-strong';
 
 export interface VoucherEditorProps {
@@ -111,9 +111,10 @@ export function VoucherEditor({
   const platform = mode === 'platform';
   const locked = lockedKeys(lockedFields);
   const lk = (k: keyof VoucherValues) => locked.has(k);
+  const today = todayVN();
   const schema = useMemo(
-    () => voucherSchemaFor(mode, { isNew: !editing, today: isoDateVN() }),
-    [mode, editing],
+    () => voucherSchemaFor(mode, { isNew: !editing, today, currentTo: initial.validTo }),
+    [mode, editing, today, initial.validTo],
   );
   const form = useForm<VoucherValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const { errors } = form.formState;
@@ -140,15 +141,7 @@ export function VoucherEditor({
         form.setError('code', { message: 'errors.GNE-VCH-4092' });
       else if (isApiError(e) && e.fieldErrors.length) {
         // lỗi theo trường của server (422) → hiện dưới đúng ô
-        let placed = false;
-        for (const fe of e.fieldErrors) {
-          const k = voucherFieldOf(fe.field);
-          if (k) {
-            form.setError(k, { message: fe.message });
-            placed = true;
-          }
-        }
-        if (!placed) toast.error(errorMessage(e, t));
+        if (!showFieldErrors(e, form.setError, voucherFieldOf)) toast.error(errorMessage(e, t));
       } else if (isApiError(e) && e.code === 'GNE-VCH-4094') {
         const fields = (e.details.locked_fields as string[] | undefined) ?? [];
         toast.error(
@@ -387,34 +380,25 @@ export function VoucherEditor({
             />
           </div>
         </div>
-        <fieldset className="border-0 p-0 m-0 min-w-0">
-          <legend className={labCls}>{t('seller-promotions.form.period')}</legend>
-          <div className="flex gap-2.5 items-center mt-1.5">
-            <input
-              type="date"
-              aria-label={t('seller-promotions.form.from')}
-              value={v.validFrom ?? ''}
-              disabled={lk('validFrom')}
-              onChange={(e) => set('validFrom', e.target.value)}
-              className={cn(dateCls, errors.validFrom ? 'border-red-500' : 'border-line')}
-            />
-            <Icon name="arrow-right" size={16} className="text-subtle flex-none" />
-            <input
-              type="date"
-              aria-label={t('seller-promotions.form.to')}
-              value={v.validTo ?? ''}
-              min={v.validFrom || undefined}
-              onChange={(e) => set('validTo', e.target.value)}
-              className={cn(dateCls, errors.validTo ? 'border-red-500' : 'border-line')}
-            />
-          </div>
-          {(errors.validFrom || errors.validTo) && (
-            <p className="m-0 mt-1.5 flex items-center gap-1 text-xs text-red-600" role="alert">
-              <Icon name="circle-alert" size={13} />
-              {err(errors.validTo?.message ?? errors.validFrom?.message)}
-            </p>
-          )}
-        </fieldset>
+        <DateRangeField
+          label={t('seller-promotions.form.period')}
+          error={err(errors.validFrom?.message ?? errors.validTo?.message)}
+          start={{
+            label: t('seller-promotions.form.from'),
+            invalid: !!errors.validFrom,
+            min: editing ? undefined : today,
+            value: v.validFrom ?? '',
+            disabled: lk('validFrom'),
+            onChange: (e) => set('validFrom', e.target.value),
+          }}
+          end={{
+            label: t('seller-promotions.form.to'),
+            invalid: !!errors.validTo,
+            min: v.validFrom && v.validFrom >= today ? addDays(v.validFrom, 1) : today,
+            value: v.validTo ?? '',
+            onChange: (e) => set('validTo', e.target.value),
+          }}
+        />
         <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.scope')}</legend>
           {!categories ? (

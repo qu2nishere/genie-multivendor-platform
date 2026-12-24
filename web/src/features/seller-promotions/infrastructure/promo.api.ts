@@ -5,9 +5,9 @@
 import { api, request } from '@/shared/api/http';
 import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
-import { isoDateVN } from '@/shared/lib/format';
+import { dayEndIso, dayOfIso, dayStartIso, startIsoOf } from '@/shared/lib/vnDate';
 import type { PickCategory } from '../domain/category.rules';
-import { keepOriginalIso, maxFlashPrice, voucherStartIso } from '../domain/promo.rules';
+import { keepOriginalIso, maxFlashPrice } from '../domain/promo.rules';
 import type {
   DiscountType,
   EligibleProduct,
@@ -69,7 +69,6 @@ const toVoucher = (d: VoucherDto): ShopVoucher => ({
   status: d.status,
   validTo: d.valid_to,
 });
-const day = (s: string, end = false) => (s ? `${s}T${end ? '23:59:59' : '00:00:00'}+07:00` : '');
 const toInputDto = (v: VoucherInput): VoucherInputDto => ({
   code: v.code,
   discount_type: SELLER_VOUCHERS_MOCKED ? v.discountType : toApiType(v.discountType),
@@ -80,22 +79,16 @@ const toInputDto = (v: VoucherInput): VoucherInputDto => ({
   usage_per_user: v.usagePerUser,
   budget: v.budget,
   valid_from: SELLER_VOUCHERS_MOCKED
-    ? day(v.validFrom)
-    : keepOriginalIso(
-        v.validFrom,
-        v.validFromIso,
-        isoOfDay,
-        voucherStartIso(v.validFrom, isoDateVN()),
-      ),
+    ? dayStartIso(v.validFrom)
+    : keepOriginalIso(v.validFrom, v.validFromIso, dayOfIso, startIsoOf(v.validFrom)),
   valid_to: SELLER_VOUCHERS_MOCKED
-    ? day(v.validTo, true)
-    : keepOriginalIso(v.validTo, v.validToIso, isoOfDay, day(v.validTo, true)),
+    ? dayEndIso(v.validTo)
+    : keepOriginalIso(v.validTo, v.validToIso, dayOfIso, dayEndIso(v.validTo)),
   scope: v.scope,
   category_ids: v.scope === 'CATEGORY' ? v.categoryIds : [],
   product_ids: v.scope === 'PRODUCT' ? v.productIds : [],
   excluded_category_ids: v.scope === 'PRODUCT' ? [] : v.excludedCategoryIds,
 });
-const isoOfDay = (iso: string) => isoDateVN(new Date(iso));
 const fromInputDto = (d: VoucherInputDto): VoucherInput => ({
   code: d.code,
   discountType: fromApiType(d.discount_type),
@@ -105,8 +98,8 @@ const fromInputDto = (d: VoucherInputDto): VoucherInput => ({
   usageLimit: d.usage_limit,
   usagePerUser: d.usage_per_user,
   budget: d.budget,
-  validFrom: isoDateVN(new Date(d.valid_from)),
-  validTo: isoDateVN(new Date(d.valid_to)),
+  validFrom: dayOfIso(d.valid_from),
+  validTo: dayOfIso(d.valid_to),
   scope: d.scope,
   categoryIds: d.category_ids,
   productIds: d.product_ids,

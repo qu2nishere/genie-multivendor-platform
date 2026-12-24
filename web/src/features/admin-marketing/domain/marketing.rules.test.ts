@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   bannerStateOf,
   campaignAction,
@@ -80,6 +80,8 @@ describe('flash sale', () => {
     expect(campaignAction({ status: 'ENDED', items: [] })).toBeNull();
   });
   it('form: giờ kết thúc sau bắt đầu, hạn đăng ký trước ngày mở', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T03:00:00Z') });
+    onTestFinished(() => void vi.useRealTimers());
     const ok = {
       name: 'FLASH SALE 12.12',
       startsAt: '2026-12-12T00:00',

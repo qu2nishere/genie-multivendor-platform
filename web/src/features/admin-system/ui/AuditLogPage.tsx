@@ -8,7 +8,18 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime } from '@/shared/lib/format';
-import { Badge, Button, Icon, Input, Select, Skeleton, toast, type IconName } from '@/shared/ui';
+import { rangeIssueKey, todayVN } from '@/shared/lib/vnDate';
+import {
+  Badge,
+  Button,
+  DateRangeField,
+  Icon,
+  Input,
+  Select,
+  Skeleton,
+  toast,
+  type IconName,
+} from '@/shared/ui';
 import { auditNow, exportAuditLogs, useAuditLogs } from '../application/useSystem';
 import { actionTone, AUDIT_CATEGORIES, rangeOf } from '../domain/system.rules';
 import type { AuditCategory, AuditEntry, AuditRange } from '../domain/system.types';
@@ -17,9 +28,6 @@ import { AuditLogDetail, useAuditLabels } from './AuditLogDetail';
 const th =
   'px-3.5 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-3.5 py-3 whitespace-nowrap align-middle';
-const lab = 'block text-sm font-semibold text-strong mb-1.5';
-const dateBox =
-  'block h-11 border-[1.5px] border-solid border-line rounded-md px-2.5 text-sm bg-surface-card text-body outline-none focus:border-primary';
 
 const CAT_TONE: Record<AuditCategory, { fg: string; bg: string; icon: IconName }> = {
   AUTH: { fg: 'var(--blue-600)', bg: 'var(--blue-50)', icon: 'lock' },
@@ -49,7 +57,9 @@ export default function AuditLogPage() {
     const r = rangeOf(range, auditNow(), { from, to });
     return { from: r.from, to: r.to, category: cat || null, q: term };
   }, [range, from, to, cat, term]);
-  const logs = useAuditLogs(filter);
+  const today = todayVN(auditNow());
+  const issue = range === 'CUSTOM' ? rangeIssueKey(from, to, today) : null;
+  const logs = useAuditLogs(filter, !issue);
   const rows = logs.data?.pages.flatMap((p) => p.items) ?? [];
   const denied = logs.data?.pages[0]?.deniedCount ?? 0;
   // 422 từ API thật: khoảng thời gian > 90 ngày → báo ngay tại bộ lọc; lỗi khác → thông điệp chung
@@ -111,6 +121,7 @@ export default function AuditLogPage() {
           iconLeft="download"
           className="ml-auto"
           loading={exporting}
+          disabled={!!issue}
           onClick={() => void exportCsv()}
         >
           {t('admin-system.audit.export')}
@@ -128,33 +139,23 @@ export default function AuditLogPage() {
           }))}
         />
         {range === 'CUSTOM' && (
-          <>
-            <div>
-              <label className={lab} htmlFor="audit-from">
-                {t('admin-system.audit.from')}
-              </label>
-              <input
-                id="audit-from"
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className={dateBox}
-              />
-            </div>
-            <div>
-              <label className={lab} htmlFor="audit-to">
-                {t('admin-system.audit.to')}
-              </label>
-              <input
-                id="audit-to"
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => setTo(e.target.value)}
-                className={dateBox}
-              />
-            </div>
-          </>
+          <DateRangeField
+            className="max-sm:w-full"
+            error={issue && t(`ui.date.${issue}`)}
+            start={{
+              label: t('admin-system.audit.from'),
+              value: from,
+              max: to && to < today ? to : today,
+              onChange: (e) => setFrom(e.target.value),
+            }}
+            end={{
+              label: t('admin-system.audit.to'),
+              value: to,
+              min: from || undefined,
+              max: today,
+              onChange: (e) => setTo(e.target.value),
+            }}
+          />
         )}
         <Select<AuditCategory | ''>
           label={t('admin-system.audit.category')}
