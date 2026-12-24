@@ -34,6 +34,9 @@ public final class ContentCodeParser {
     private static final Pattern SETTLEMENT_RE = Pattern.compile("TRST(\\d{1,18})");
     private static final Pattern PAYMENT_RE = Pattern.compile("TR(\\d{1,18})");
 
+    /** Mã đơn {@code TR-yyyyMMdd-NNNNNN} hãng hay ghi khi nộp tiền COD: cùng chữ TR nhưng không phải mã thanh toán. */
+    private static final Pattern ORDER_CODE_RE = Pattern.compile("TR20\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\d{6}");
+
     private ContentCodeParser() {
     }
 
@@ -47,6 +50,7 @@ public final class ContentCodeParser {
             return Optional.empty();
         }
         String s = raw.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        s = ORDER_CODE_RE.matcher(s).replaceAll(" ");
         for (var entry : new Object[][] {{REFUND, REFUND_RE}, {WITHDRAWAL, WITHDRAWAL_RE},
                 {CUSTOMER_REFUND, CUSTOMER_REFUND_RE}, {SETTLEMENT, SETTLEMENT_RE}, {PAYMENT, PAYMENT_RE}}) {
             Matcher m = ((Pattern) entry[1]).matcher(s);

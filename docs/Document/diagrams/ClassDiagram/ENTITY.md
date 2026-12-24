@@ -5617,7 +5617,7 @@ public class BankTransaction {
 }
 ```
 
-Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TRDP\d+` (hoàn trả trùng, V44) → `TRST\d+` (trả hãng, V45) → `TR\d+`. Giao dịch `UNMATCHED` do lỗi tạm (`note` bắt đầu `ERROR:`) được job khớp lại mỗi 5 phút, tối đa 5 lần trong 24 giờ (plan sửa sổ cái L02). Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Giao dịch không còn `PENDING` (đã trả, đã đổi cách trả, đã hủy) → tạo thêm một `payment_transactions` `SUCCESS` bằng đúng số vừa nhận và mở lệnh hoàn `TRDP`; dòng ngân hàng `MATCHED`, `note` = `DUPLICATE_PAYMENT_REFUND` hoặc `LATE_PAYMENT_REFUND`. Lệch tiền khi còn chờ / không có mã → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TRDP\d+` (hoàn trả trùng, V44) → `TRST\d+` (trả hãng, V45) → `TR\d+`. Mã đơn `TR-yyyyMMdd-NNNNNN` được bỏ trước khi dò, nên tiền COD có ghi mã đơn vẫn vào phiên đối soát của hãng. Giao dịch `UNMATCHED` do lỗi tạm (`note` bắt đầu `ERROR:`) được job khớp lại mỗi 5 phút, tối đa 5 lần trong 24 giờ (plan sửa sổ cái L02). Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Giao dịch không còn `PENDING` (đã trả, đã đổi cách trả, đã hủy) → tạo thêm một `payment_transactions` `SUCCESS` bằng đúng số vừa nhận và mở lệnh hoàn `TRDP`; dòng ngân hàng `MATCHED`, `note` = `DUPLICATE_PAYMENT_REFUND` hoặc `LATE_PAYMENT_REFUND`. Lệch tiền khi còn chờ / không có mã → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
 
 ---
 
