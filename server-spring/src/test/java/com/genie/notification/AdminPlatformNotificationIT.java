@@ -222,6 +222,11 @@ class AdminPlatformNotificationIT extends NotificationTestSupport {
                 .andExpect(jsonPath("$.pagination.total_items").value(3));
         mvc.perform(get(URL + "?q=so 4").header(HttpHeaders.AUTHORIZATION, adminAuth))
                 .andExpect(jsonPath("$.pagination.total_items").value(1));
+        // ký tự đại diện của LIKE là chữ thường — gõ "%" không ra cả danh sách (plan 2026-12-23 N07.01)
+        mvc.perform(get(URL).param("q", "%").header(HttpHeaders.AUTHORIZATION, adminAuth))
+                .andExpect(jsonPath("$.pagination.total_items").value(0));
+        mvc.perform(get(URL).param("q", "so_4").header(HttpHeaders.AUTHORIZATION, adminAuth))
+                .andExpect(jsonPath("$.pagination.total_items").value(0));
         mvc.perform(get(URL + "?target=BAD").header(HttpHeaders.AUTHORIZATION, adminAuth))
                 .andExpect(status().isUnprocessableEntity());
     }

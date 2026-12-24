@@ -136,10 +136,11 @@ public class ModerationQueueService {
         String needle = q == null || q.isBlank() ? null : q.trim();
         MapSqlParameterSource params = new MapSqlParameterSource().addValue("q", needle).addValue("limit", s)
                 .addValue("offset", (p - 1) * s).addValue("th", threshold);
+        // position() thay vì LIKE: ký tự % và _ nhân viên gõ là chữ thường, không phải ký tự đại diện (N07.01)
         // Khối văn bản """ cắt khoảng trắng đầu dòng → phải tự thêm dấu cách, nếu không thành "WHERE TRUEAND" (lỗi SQL)
         String search = needle == null ? "" : " " + """
-                AND (immutable_unaccent(lower(p.name)) LIKE '%' || immutable_unaccent(lower(:q)) || '%'
-                      OR immutable_unaccent(lower(vp.shop_name)) LIKE '%' || immutable_unaccent(lower(:q)) || '%'
+                AND (position(immutable_unaccent(lower(:q)) IN immutable_unaccent(lower(p.name))) > 0
+                      OR position(immutable_unaccent(lower(:q)) IN immutable_unaccent(lower(vp.shop_name))) > 0
                       OR CAST(p.id AS TEXT) = :q)""";
 
         Map<String, Long> counts = new LinkedHashMap<>();
@@ -175,6 +176,9 @@ public class ModerationQueueService {
             total = c == null ? 0L : c;
         }
 
+        // Gõ mã sản phẩm: đúng mã đứng đầu, sau đó mới tới tên / shop có chứa dãy số đó (N07.02)
+        String order = needle == null ? filterAndOrder.substring(orderAt)
+                : filterAndOrder.substring(orderAt).replaceFirst("ORDER BY ", "ORDER BY (CAST(p.id AS TEXT) = :q) DESC, ");
         String sql = """
                 SELECT p.id, p.name, p.status, p.is_requeued, p.moderator_id, p.submitted_at, vp.id AS shop_id,
                        vp.shop_name,
@@ -182,7 +186,7 @@ public class ModerationQueueService {
                        (SELECT i.image_url FROM product_images i WHERE i.product_id = p.id AND i.variant_id IS NULL
                          ORDER BY i.is_primary DESC NULLS LAST, i.display_order, i.id LIMIT 1) AS image
                   FROM products p JOIN vendor_profiles vp ON vp.user_id = p.vendor_id"""
-                + AI_JOIN + " WHERE TRUE" + tabFilter + search + aiFilter + filterAndOrder.substring(orderAt)
+                + AI_JOIN + " WHERE TRUE" + tabFilter + search + aiFilter + order
                 + " LIMIT :limit OFFSET :offset";
         List<Map<String, Object>> raw = jdbc.queryForList(sql, params);
         Set<Long> staff = raw.stream().map(r -> (Number) r.get("moderator_id")).filter(java.util.Objects::nonNull)

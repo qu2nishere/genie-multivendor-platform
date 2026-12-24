@@ -27,6 +27,7 @@ public class CategoryCatalog {
     /** Tiền tố cache của cả nhóm danh mục + thuộc tính (xóa cùng lúc). */
     static final String CATEGORY_PREFIX = "catalog:categories:";
     public static final String ATTRIBUTE_PREFIX = "catalog:attrs:";
+    static final String PRODUCT_PREFIX = "catalog:product:";
 
     /** Số sản phẩm / số shop của cả nhánh (ngành + con cháu). */
     public record BranchCount(long categoryId, long products, long shops) {
@@ -90,6 +91,7 @@ public class CategoryCatalog {
         Runnable evict = () -> {
             cache.evictPrefix(CATEGORY_PREFIX);
             cache.evictPrefix(ATTRIBUTE_PREFIX);
+            cache.evictPrefix(PRODUCT_PREFIX);   // trang sản phẩm hiện tên ngành và tên thuộc tính
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

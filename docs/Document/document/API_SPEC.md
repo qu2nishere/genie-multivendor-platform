@@ -930,7 +930,7 @@ UC-CAT-02, UC-CAT-05, UC-CAT-16 · **Màn hình:** Kết quả tìm kiếm (toà
 }
 ```
 `facets.attribute` = `null` khi chưa chọn đúng một danh mục.
-- `facets.attribute` = thuộc tính `is_filterable` đầu tiên (theo `display_order`) của danh mục đang chọn; `facets.has_shop_voucher_supported = false` khi chưa có voucher shop (bộ lọc `has_shop_voucher` bị bỏ qua). **Hiện thực 2026-11-24:** module promotion đã cài cổng → luôn `true`; không shop nào có voucher thì lọc ra 0 sản phẩm. Web chỉ hiện ô "Shop có voucher" khi cờ này `true` (D7).
+- `facets.attribute` = thuộc tính `is_filterable` đầu tiên (theo `display_order`) của danh mục đang chọn; danh mục đó không khai thì lấy của **ngành cha gần nhất**; `facets.has_shop_voucher_supported = false` khi chưa có voucher shop (bộ lọc `has_shop_voucher` bị bỏ qua). **Hiện thực 2026-11-24:** module promotion đã cài cổng → luôn `true`; không shop nào có voucher thì lọc ra 0 sản phẩm. Web chỉ hiện ô "Shop có voucher" khi cờ này `true` (D7).
 - Facet đếm theo kiểu *disjunctive* (facet thương hiệu không áp chính bộ lọc thương hiệu); khi từ khóa phải bù gõ sai (tầng trigram) thì facet đếm trên đúng tập kết quả.
 - `original_price` = `base_price` khi lớn hơn giá thấp nhất của SKU, ngược lại `null`; `discount_min` lọc theo công thức này.
 - Tìm theo chữ: full-text tiền tố (`tsvector` có trọng số + `unaccent`), dưới 5 kết quả thì bù bằng trigram `word_similarity ≥ 0,4` (ngưỡng 0,4 — đo 2026-11-19: lỗi gõ thật ≥ 0,42, mức 0,30 là khớp nhầm "ao thun" ↔ "…thể thao…"); `sort` khác `RELEVANCE` vẫn áp lên tập kết quả này. "Xu hướng" (5.4b) gộp biến thể chỉ khác dấu, hiển thị bản có dấu. Trang tối đa 100, `size` tối đa 60.
@@ -2739,7 +2739,7 @@ Ghi chú (2026-11-27, plan C1 D20): `GET` nhận `status` = `PENDING` (mặc đ�
 UC-CAT-12, UC-CAT-13 · `MANAGE_CATALOG` · **Màn hình:** tab Chờ duyệt / Đã duyệt / Không duyệt / Cấu hình nhân viên; ô tìm sản phẩm hoặc nhà bán; bảng Sản phẩm / Nhà bán / Trạng thái (Chờ duyệt, AI nghi ngờ, Chờ duyệt lại, Đã duyệt, Từ chối) / Người duyệt (chọn để giao lại; "AI Hệ thống") / Kiểm duyệt. Trang chi tiết: dòng Gemini (quyết định, điểm rủi ro, vi phạm), lý do AI, ảnh, Hồ sơ pháp lý sản phẩm (Xem trực tiếp), thông tin cơ bản, mô tả, vận chuyển & kích thước, bảng SKU; thanh quyết định (lý do từ chối + ghi chú, Từ chối, Duyệt lên sàn, Chờ duyệt lại)
 
 #### `GET /admin/product-moderation?tab=PENDING&q&ai&page&size`
-`tab` ∈ `PENDING` (`PENDING_APPROVAL` + `FLAGGED`, `FLAGGED` lên đầu), `PUBLISHED`, `REJECTED`. Tham số tùy chọn `ai` ∈ `NOT_SCREENED | FAILED | PASSED | SUSPECTED | REJECTED` (giá trị lạ → `422`; không ảnh hưởng `summary.counts`; `pagination.total_items` đếm sau khi lọc).
+`tab` ∈ `PENDING` (`PENDING_APPROVAL` + `FLAGGED`, `FLAGGED` lên đầu), `PUBLISHED`, `REJECTED`. Tham số tùy chọn `ai` ∈ `NOT_SCREENED | FAILED | PASSED | SUSPECTED | REJECTED` (giá trị lạ → `422`; không ảnh hưởng `summary.counts`; `pagination.total_items` đếm sau khi lọc). `q` tìm trong tên sản phẩm, tên shop hoặc đúng mã sản phẩm; `%`, `_` là ký tự thường; sản phẩm có mã trùng `q` đứng đầu.
 ```json
 [ { "product_id": 1283, "name": "Nước hoa mini chính hãng 10ml", "image_url": "...", "shop": { "id": 12, "name": "Beauty Box" }, "status": "FLAGGED", "is_requeued": false, "assignee": { "id": 8, "name": "Nguyễn Thảo Vy" }, "rejected_by_ai": false, "submitted_at": "2026-06-08T11:05:00+07:00", "ai_check": "SUSPECTED" } ]
 ```
@@ -2907,7 +2907,7 @@ Sửa mà không đổi ảnh → bỏ `image_object_key`; `mobile_image_object_
 |---|---|
 | `422 GNE-BNR-4221` | Vị trí đã đủ 8 banner đang hiển thị — đếm banner **bật** khác cùng vị trí (cùng `category_id` với `CATEGORY_TOP`) có khung giờ **giao** với banner đang lưu và chưa kết thúc; bật lại (`PATCH`) cũng kiểm |
 | `422 GNE-BNR-4222` | `target_url` ngoài miền sàn |
-| `422 GNE-VAL-4220` | Thiếu ảnh / thời gian / `category_id` khi `CATEGORY_TOP` |
+| `422 GNE-VAL-4220` | Thiếu ảnh / thời gian / `category_id` khi `CATEGORY_TOP`; `starts_at` trước hôm nay (giờ VN) hoặc `ends_at` không ở tương lai → `errors[].code = IN_PAST`. Khi sửa chỉ kiểm ngày vừa đổi |
 
 #### `PATCH /admin/banners/{id}` — Tắt ngay / Bật lại
 `{ "is_active": false }` → `200`.

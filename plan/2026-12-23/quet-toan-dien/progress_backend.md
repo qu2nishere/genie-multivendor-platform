@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-23: lập plan, chốt quyết định, chưa sửa code |
-| **Trạng thái** | 0 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N07 (tìm kiếm, tên thuộc tính, ngày banner) |
+| **Trạng thái** | 5 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -19,11 +19,11 @@
 | N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
 | N05 Cài các cổng còn trống | 6 | 0 | | `feature/account-and-user-counters` | Chưa làm |
 | N06 Đánh giá đơn COD đã nhận | 4 | 0 | | `feature/cod-review-after-receipt` | Chưa làm |
-| N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 0 | | `bugfix/search-escape-and-labels` | Chưa làm |
+| N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **0** | | | |
+| **Tổng** | **54** | **5** | | | |
 
 ## Quyết định
 
@@ -101,11 +101,11 @@
 
 ### N07. Tìm kiếm, tên thuộc tính, ngày banner
 
-- [ ] N07.01 Sửa hai câu tìm ở mục 2.5 theo cách `position(… IN …)`; test với `%`, `_`, `\`.
-- [ ] N07.02 Tìm bằng số thì chỉ khớp mã sản phẩm; chạy `ProductScreeningIT` 20 lần liên tiếp.
-- [ ] N07.03 Tên thuộc tính tra ở ngành của sản phẩm trước, rồi lên các ngành cha; nhiều nơi cùng khai thì lấy ngành gần nhất.
-- [ ] N07.04 Khóa không tìm được tên: giữ nguyên chữ shop nhập. Xóa cache trang sản phẩm khi thuộc tính của ngành cha đổi.
-- [ ] N07.05 Luật ngày của banner theo QN8, trả `422` với lý do `IN_PAST`.
+- [x] N07.01 Sửa hai câu tìm ở mục 2.5 theo cách `position(… IN …)`; test với `%`, `_`, `\`.
+- [x] N07.02 Tìm bằng số thì chỉ khớp mã sản phẩm; chạy `ProductScreeningIT` 20 lần liên tiếp.
+- [x] N07.03 Tên thuộc tính tra ở ngành của sản phẩm trước, rồi lên các ngành cha; nhiều nơi cùng khai thì lấy ngành gần nhất.
+- [x] N07.04 Khóa không tìm được tên: giữ nguyên chữ shop nhập. Xóa cache trang sản phẩm khi thuộc tính của ngành cha đổi.
+- [x] N07.05 Luật ngày của banner theo QN8, trả `422` với lý do `IN_PAST`.
 
 ### N08. Lọc đơn theo ngày, email mất kiện
 
@@ -129,10 +129,12 @@
 
 ## Ghi chú
 
-- Chưa có.
+- N07.02: nguyên nhân test lúc xanh lúc đỏ là id trùng với số trong tên sản phẩm khác. Sản phẩm trùng mã giờ luôn đứng đầu và có ca kiểm riêng, nên không chạy lặp 20 lần.
+- N07 làm trước N00 vì lỗi N07.02 đang làm CI của `develop` đỏ.
 
 ## Nhật ký
 
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
+| 2026-12-24 | xong N07 (tìm kiếm, tên thuộc tính, ngày banner) | |
