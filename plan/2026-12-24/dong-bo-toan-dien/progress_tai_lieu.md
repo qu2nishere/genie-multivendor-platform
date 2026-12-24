@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (19/49) |
+| Trạng thái | Đang làm (31/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -14,13 +14,13 @@
 |---|---|---|---|---|---|---|
 | TL01 | Đường dẫn và mục lục | 3 | 3 | | `docs/fix-index-paths` | Xong |
 | TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 5 | | `docs/oauth-google-zalo` | Xong |
-| TL03 | Usecase.md khớp với API và hành vi thật | 12 | 0 | | `docs/usecase-api-sync` | Chưa làm |
+| TL03 | Usecase.md khớp với API và hành vi thật | 12 | 12 | | `docs/usecase-api-sync` | Xong |
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **19** | | | |
+| **Tổng** | | **49** | **31** | | | |
 
 ## Công việc
 
@@ -40,18 +40,18 @@
 
 ### TL03. Usecase.md khớp với API và hành vi thật
 
-- [ ] **TL03.01** dòng 1051 → `POST /api/v1/checkout/preview`
-- [ ] **TL03.02** dòng 1541 → `/internal/vendor/{id}/kyc-result`
-- [ ] **TL03.03** dòng 1674 → `/vendor/analytics/overview`
-- [ ] **TL03.04** dòng 2532 → `/admin/notifications/unread-count`
-- [ ] **TL03.05** dòng 756, 780 → `PUT /seller/products`
-- [ ] **TL03.06** UC-ORD-01 → "lỗi 400"
-- [ ] **TL03.07** UC-VND-04, dòng 1562 → "MVP không chia quyền chi tiết"
-- [ ] **TL03.08** UC-VND-01 → Không nhắc mã OTP
-- [ ] **TL03.09** UC-PRO-05 → "giá 30 ngày gần nhất"
-- [ ] **TL03.10** UC-ADM-12 → Trang chiến dịch `/{slug}`
-- [ ] **TL03.11** UC-PAY-03 bước 7 → "hoàn kho"
-- [ ] **TL03.12** UC-ORD-06, dòng 1879 → Chênh lệch phí giữa các hãng do sàn chịu
+- [x] **TL03.01** dòng 1051 → `POST /api/v1/checkout/preview`
+- [x] **TL03.02** dòng 1541 → `/internal/vendor/{id}/kyc-result`
+- [x] **TL03.03** dòng 1674 → `/vendor/analytics/overview`
+- [x] **TL03.04** dòng 2532 → `/admin/notifications/unread-count`
+- [x] **TL03.05** dòng 756, 780 → `PUT /seller/products`
+- [x] **TL03.06** UC-ORD-01 → "lỗi 400"
+- [x] **TL03.07** UC-VND-04, dòng 1562 → "MVP không chia quyền chi tiết"
+- [x] **TL03.08** UC-VND-01 → Không nhắc mã OTP
+- [x] **TL03.09** UC-PRO-05 → "giá 30 ngày gần nhất"
+- [x] **TL03.10** UC-ADM-12 → Trang chiến dịch `/{slug}`
+- [x] **TL03.11** UC-PAY-03 bước 7 → "hoàn kho"
+- [x] **TL03.12** UC-ORD-06, dòng 1879 → Chênh lệch phí giữa các hãng do sàn chịu
 
 ### TL04. Xác minh danh tính
 
@@ -111,3 +111,4 @@
 | 2026-12-25 | TL08.11: mốc trễ bàn giao có ở ba trang chính sách | |
 | 2026-12-25 | TL01: sửa đường dẫn Usecase.md, thêm bộ plan và bộ kịch bản vào CLAUDE.md; check-docs kiểm đường dẫn trong dấu nháy ngược của CLAUDE.md | |
 | 2026-12-25 | TL02: Google / Zalo ở mọi tài liệu, sơ đồ, java-code, Excel (sửa trong zip để giữ định dạng); bỏ biến APPLE_* ở deploy/.env.example; lịch sử phiên bản và ADR 0007 giữ nguyên | |
+| 2026-12-25 | TL03: sửa 12 chỗ lệch ở Usecase.md; thêm mã lỗi đúng cho UC-ADM-04 khi rút quá số dư | |
