@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chinh_sach.md](./plan_chinh_sach.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (24/30) |
+| Trạng thái | Đang làm (27/30) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -15,9 +15,9 @@
 | CS01 | Trang người mua | 8 | 8 | | `docs/policy-pages-buyer` | Xong |
 | CS02 | Trang giới thiệu và pháp lý | 7 | 7 | | `docs/policy-pages-company` | Xong |
 | CS03 | Quy chế và Kênh Người bán | 8 | 8 | | `docs/policy-pages-seller` | Xong |
-| CS04 | Phép kiểm trang chính sách | 3 | 0 | | `feature/policy-content-check` | Chưa làm |
+| CS04 | Phép kiểm trang chính sách | 3 | 3 | | `feature/policy-content-check` | Xong |
 | CS05 | Đối chiếu phần pháp lý | 4 | 1 | | — | Đang làm |
-| **Tổng** | | **30** | **24** | | | |
+| **Tổng** | | **30** | **27** | | | |
 
 ## Công việc
 
@@ -55,9 +55,9 @@
 
 ### CS04. Phép kiểm trang chính sách
 
-- [ ] **CS04.01** Test đọc mọi trang: không có `xxxx`, `href="#"`, `24/7`, `200%`, `LazAds`, `SePay`, `3PL`, `Push`, và các từ cấm của CU07
-- [ ] **CS04.02** Test so các con số với nguồn: 5.000₫, 1.000₫, 100.000₫, 85%, 50%, 48 giờ, 7 ngày, 15 phút, 3,5% đến 8%
-- [ ] **CS04.03** Mỗi trang có đúng một tiêu đề chính, bảng cuộn được ở 360 px, liên kết nội bộ mở được
+- [x] **CS04.01** Test đọc mọi trang: không có `xxxx`, `href="#"`, `24/7`, `200%`, `LazAds`, `SePay`, `3PL`, `Push`, và các từ cấm của CU07
+- [x] **CS04.02** Test so các con số với nguồn: 5.000₫, 1.000₫, 100.000₫, 85%, 50%, 48 giờ, 7 ngày, 15 phút, 3,5% đến 8%
+- [x] **CS04.03** Mỗi trang có đúng một tiêu đề chính, bảng cuộn được ở 360 px, liên kết nội bộ mở được
 
 ### CS05. Đối chiếu phần pháp lý
 
@@ -94,3 +94,4 @@
 | 2026-12-25 | CS02: viết lại sáu trang giới thiệu, pháp lý; bỏ trang Tuyển dụng (301 về Giới thiệu) và dòng "Ứng dụng di động sắp ra mắt" ở chân trang | |
 | 2026-12-25 | CS03: viết lại tám trang quy chế và Người bán; bỏ quảng cáo trả phí, điểm uy tín, chỉ số phạt; điền bảng đối chiếu con số | |
 | 2026-12-25 | CS05: tra văn bản hiện hành, ghi phần 14 báo cáo pháp lý; còn chờ người trong nhóm đọc văn bản gốc | |
+| 2026-12-25 | CS04: test so 13 trang với hằng số backend, cấm chữ bịa và liên kết hỏng, Playwright kiểm một h1 và bảng cuộn ở 360 px; CI web chạy khi backend đổi | |

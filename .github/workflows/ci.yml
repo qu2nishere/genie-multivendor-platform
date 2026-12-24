@@ -26,7 +26,8 @@ jobs:
         with:
           filters: |
             backend: ['server-spring/**']
-            web: ['web/**', 'scripts/check-*.mjs', 'deploy/.env.example', 'deploy/docker-compose.yml']
+            # test web đọc enum và hằng số của backend (enum-labels, audit-labels, policies.numbers)
+            web: ['web/**', 'scripts/check-*.mjs', 'deploy/.env.example', 'deploy/docker-compose.yml', 'server-spring/src/main/java/**', 'server-spring/src/main/resources/application.yml']
             ai: ['server-python/**']
             docs:
               - '**/*.md'
