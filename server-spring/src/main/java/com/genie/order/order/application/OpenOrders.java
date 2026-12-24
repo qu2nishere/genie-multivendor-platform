@@ -16,6 +16,9 @@ public class OpenOrders {
     /** Trạng thái kết thúc của đơn con (Document_Vi 3.4.2). */
     static final String TERMINAL = "'COMPLETED', 'CANCELLED', 'CANCELLED_BY_VENDOR', 'AUTO_CANCELLED', 'REFUNDED'";
 
+    private static final String AWAITING_HANDOVER = "((status = 'PENDING_PAYMENT' AND payment_method = 'COD') "
+            + "OR (status = 'PAID' AND delivered_at IS NULL) OR status IN ('CONFIRMED', 'PREPARING'))";
+
     private final JdbcTemplate jdbc;
     private final VariantFacade variants;
 
@@ -35,9 +38,19 @@ public class OpenOrders {
      * {@code PENDING_PAYMENT}, online {@code PAID} chưa giao) + "Chờ đóng gói" ({@code CONFIRMED}, {@code PREPARING}).
      */
     public List<String> awaitingHandoverOf(long vendorUserId) {
-        return jdbc.queryForList("SELECT order_code FROM orders WHERE vendor_id = ? AND ((status = 'PENDING_PAYMENT' AND "
-                + "payment_method = 'COD') OR (status = 'PAID' AND delivered_at IS NULL) OR status IN ('CONFIRMED', 'PREPARING')) "
-                + "ORDER BY id DESC LIMIT 20", String.class, vendorUserId);
+        return jdbc.queryForList("SELECT order_code FROM orders WHERE vendor_id = ? AND " + AWAITING_HANDOVER
+                + " ORDER BY id DESC LIMIT 20", String.class, vendorUserId);
+    }
+
+    /** Đơn chưa bàn giao của shop — báo khách khi shop bị đình chỉ (plan 2026-12-24 SL01.06). */
+    public record WaitingOrder(long id, String code, long customerId) {
+    }
+
+    /** Một lô đơn chưa bàn giao có {@code id > afterId}, tăng dần theo id. */
+    public List<WaitingOrder> awaitingHandoverPage(long vendorUserId, long afterId, int limit) {
+        return jdbc.query("SELECT id, order_code, customer_id FROM orders WHERE vendor_id = ? AND id > ? AND "
+                + AWAITING_HANDOVER + " ORDER BY id LIMIT ?",
+                (rs, n) -> new WaitingOrder(rs.getLong(1), rs.getString(2), rs.getLong(3)), vendorUserId, afterId, limit);
     }
 
     /** Còn đơn mở chứa biến thể (kể cả đã bỏ) của sản phẩm. */

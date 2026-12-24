@@ -6,7 +6,7 @@ import {
   isEscrowed,
   keepMethod,
   orderCode,
-  outOfStockIds,
+  rejectedIds,
   paymentOptions,
   placeLabelKey,
   resultView,
@@ -54,10 +54,11 @@ describe('checkout.rules', () => {
     expect(keepMethod(null, paymentOptions(9_000, 0))).toBeNull();
   });
 
-  it('đọc dòng hết hàng từ lỗi GNE-INV-4090', () => {
-    expect(outOfStockIds({ out_of_stock_cart_item_ids: [7001, 'x', 7002] })).toEqual([7001, 7002]);
-    expect(outOfStockIds(null)).toEqual([]);
-    expect(outOfStockIds({})).toEqual([]);
+  it('đọc dòng bị loại từ lỗi GNE-INV-4090 và GNE-CAT-4042', () => {
+    expect(rejectedIds({ out_of_stock_cart_item_ids: [7001, 'x', 7002] })).toEqual([7001, 7002]);
+    expect(rejectedIds({ unavailable_cart_item_ids: [7003] })).toEqual([7003]);
+    expect(rejectedIds(null)).toEqual([]);
+    expect(rejectedIds({})).toEqual([]);
   });
 
   it('nhận ra lỗi dòng giỏ đã rời giỏ (422 cart_item_ids)', () => {

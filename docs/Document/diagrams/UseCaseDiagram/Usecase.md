@@ -707,7 +707,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Hệ thống chỉ cho thích sản phẩm đang bán (`PUBLISHED`, ngược lại `404 GNE-CAT-4042`); thích lại không tạo dòng thứ hai (`INSERT … ON CONFLICT DO NOTHING`), bỏ thứ không có vẫn thành công.
   5. Người dùng có thể vào mục "Danh sách yêu thích" để xem toàn bộ và thêm nhanh vào giỏ hàng.
   6. Nút tim trên trang sản phẩm / thẻ sản phẩm hiển thị trạng thái đầy (đã thích) / rỗng; bấm lần 2 để bỏ thích.
-  7. Mục Tài khoản → "Sản phẩm yêu thích": danh sách có ảnh, giá hiện tại, nhãn hết hàng; thao tác bỏ thích, thêm vào giỏ.
+  7. Mục Tài khoản → "Sản phẩm yêu thích": danh sách có ảnh, giá hiện tại, nhãn hết hàng; thao tác bỏ thích, thêm vào giỏ (khóa khi hết hàng, shop nghỉ hoặc shop bị đình chỉ).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai — backend (`catalog/wishlist`: thích / bỏ thích idempotent, tập ID, danh sách có giá / SKU mặc định / còn mua được) + test xanh; web nối API thật (cờ `PUBLIC_REAL_API=wishlist`); còn chạy thật trên giao diện (plan `2026-11-16/server-spring/plan_san_pham_yeu_thich.md`).
@@ -1025,6 +1025,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   8. **Mua lại / Mua lại tất cả** (từ Đơn mua): thêm lại các SKU còn bán với giá hiện tại; SKU hết hàng / ngừng bán được bỏ qua và báo cho khách.
 - **Luồng thay thế / Ngoại lệ:**
   - *3a. Số lượng yêu cầu vượt quá tồn kho hiện có:* Báo lỗi 400 "Số lượng trong kho không đủ đáp ứng".
+  - *Shop bị đình chỉ hoặc không còn xác minh:* dòng hàng của shop chuyển "Không còn bán", không chọn và không đặt được; shop được mở khóa thì mua lại được.
   - *Sản phẩm bị thay đổi giá trong lúc để trong giỏ:* Giao diện hiển thị cảnh báo "Giá của sản phẩm X vừa thay đổi từ A sang B" để khách hàng nắm rõ trước khi đặt hàng.
 - **Luồng thay thế — Giỏ hàng khách vãng lai & gộp giỏ khi đăng nhập:**
   1. Guest bấm "Thêm vào giỏ": client lưu `{productVariantId, quantity}` vào giỏ tạm trên trình duyệt (LocalStorage, hạn 30 ngày), kiểm tra tồn kho qua API công khai; không tạo bản ghi `carts`.
@@ -1123,7 +1124,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Commit transaction.
   8. Chuyển hướng sang bước khởi tạo thanh toán (`UC-PAY-01`).
   9. Lưu `Order.buyerNote`; áp kết quả xếp chồng voucher + Điểm (UC-PRO-04, UC-PRO-10): ghi `coinUsedCount`, `coinDiscountAmount`, `OrderItem.coinDiscount`, trừ Điểm trong cùng transaction.
-  10. Sản phẩm đang Flash Sale: giữ suất theo UC-PRO-06; shop đang tạm nghỉ → từ chối (`GNE-ORD-4093`).
+  10. Sản phẩm đang Flash Sale: giữ suất theo UC-PRO-06; shop đang tạm nghỉ → từ chối (`GNE-ORD-4093`); sản phẩm không còn bán hoặc shop bị đình chỉ → từ chối (`GNE-CAT-4042`), không giữ hàng.
   11. Sau khi thanh toán: trang **"Đặt hàng thành công"** (mã giao dịch, mã phiên, danh sách đơn tách theo shop "Cung cấp bởi …", tạm tính, giảm giá voucher & khuyến mãi, nút Về trang chủ / Xem đơn mua) hoặc **"Thanh toán thất bại"** (`PAYMENT_FAILED`, tồn kho vẫn được giữ, nút Thử thanh toán lại / Đổi phương thức / Về giỏ hàng).
 - **Luồng thay thế / Ngoại lệ:**
   - *Tổng khách trả dưới mức tối thiểu của phương thức (VNPay 5.000đ, VietQR 1.000đ):* từ chối `422 GNE-PAY-4221` **trước khi** giữ hàng và tạo phiên ([policy thanh toán tối thiểu](../../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md)).
@@ -2071,6 +2072,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng thay thế / Ngoại lệ:**
   - *0 dòng được cập nhật:* hết suất — báo `GNE-INV-4091` "Sản phẩm Flash Sale đã hết suất", khách có thể mua giá thường.
   - *Khách đã mua suất này:* từ chối, báo đã đạt giới hạn mỗi người.
+  - *Sản phẩm bị ẩn / khóa hoặc shop bị đình chỉ khi chiến dịch đang chạy:* không hiện ở khối Flash Sale và không đặt được; mở lại thì bán tiếp suất còn lại.
 - **Quan hệ Use Case:** `<<extend>>` Tạo phiên Checkout & Các Đơn hàng con theo Shop (PersistCheckout) (`UC-ORD-07`) tại điểm mở rộng «Giữ chỗ tồn kho» khi {sản phẩm đang trong khung Flash Sale}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Ở quy mô TLCN (~50 người dùng đồng thời) dùng UPDATE có điều kiện; bản DATN chuyển cửa chặn tải sang Redis Lua + hàng đợi — mô hình dữ liệu giữ nguyên.
@@ -2664,6 +2666,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Thu hồi ngay lập tức toàn bộ phiên làm việc của tài khoản này trong bảng `refresh_tokens`, đẩy Access Token vào Redis Blacklist để ngắt kết nối ngay tức thì.
   6. Ghi nhật ký kiểm toán `ACCOUNT_LOCKED` hoặc `ACCOUNT_SUSPENDED` vào `system_logs`.
   7. Mục **"Người dùng"** của Admin Console: tìm khách / shop theo email, SĐT, tên shop; xem trạng thái, số đơn (không tính đơn đã hủy), cảnh báo (đánh giá bị ẩn + khiếu nại shop thua); thao tác Khóa (nhập lý do, thời hạn) / Mở khóa.
+  8. Đình chỉ người bán: hàng của shop ngừng bán ở mọi lối. Đơn chưa bàn giao **không** bị hủy theo; khách của các đơn đó nhận thông báo và được hủy để lấy lại tiền (UC-ORD-10), mỗi đơn báo tối đa một lần trong 24 giờ.
 - **Luồng thay thế / Mở khóa:**
   - *Hết thời hạn đình chỉ:* Cron `SuspensionExpiryJob` (5 phút/lần) quét `status = 'SUSPENDED' AND suspended_until <= now()` và gọi `User.reactivateIfSuspensionExpired(now)` → `ACTIVE`, xóa lý do/hạn đình chỉ, ghi `system_logs` `ACCOUNT_REACTIVATED` (`details.reason = SUSPENSION_EXPIRED`, `source = CRON`) và thông báo cho người dùng qua email `account-reactivated` (thông báo trong app làm cùng module Notification). Người dùng đăng nhập khi đã hết hạn cũng được mở ngay, không phải chờ cron. Đình chỉ vô thời hạn (`suspended_until IS NULL`) không bao giờ tự mở.
   - *Admin mở khóa thủ công:* bấm "Mở khóa" → `User.reactivate()` (từ `SUSPENDED` hoặc `LOCKED`), bắt buộc nhập lý do, ghi log kiểm toán.

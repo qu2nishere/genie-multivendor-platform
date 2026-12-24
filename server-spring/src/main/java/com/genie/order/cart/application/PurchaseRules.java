@@ -5,7 +5,7 @@ import com.genie.vendor.shop.application.ShopFacade.ShopBuyInfo;
 
 /**
  * Luật "mua được" của một dòng (plan C2 mục 8.5, D16) — dùng chung cho giỏ (6.1), xem trước (6.8) và đặt hàng (6.10):
- * sản phẩm {@code PUBLISHED} + biến thể chưa bỏ + shop không tạm nghỉ + người mua không phải chủ shop + còn tồn.
+ * sản phẩm {@code PUBLISHED} + biến thể chưa bỏ + shop còn bán (chủ không bị đình chỉ, đã xác minh) + shop không tạm nghỉ + người mua không phải chủ shop + còn tồn.
  */
 public final class PurchaseRules {
 
@@ -26,7 +26,10 @@ public final class PurchaseRules {
         if (line.vendorUserId() == buyerId) {
             return Reason.OWN_PRODUCT;
         }
-        if (shop != null && shop.onVacation()) {
+        if (shop == null || !shop.open()) {
+            return Reason.PRODUCT_UNAVAILABLE;
+        }
+        if (shop.onVacation()) {
             return Reason.SHOP_ON_VACATION;
         }
         if (line.available() <= 0) {

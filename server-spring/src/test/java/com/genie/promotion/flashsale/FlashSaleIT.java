@@ -199,6 +199,33 @@ class FlashSaleIT extends PromotionCheckoutTestSupport {
                 .isEqualTo("RELEASED");
     }
 
+    /** Plan 2026-12-24 SL01.08 — khối trang chủ không hiện hàng đã ẩn / của shop bị đình chỉ, và vẫn đủ số thẻ. */
+    @Test
+    void publicBlockSkipsHiddenProductsAndSuspendedShops() throws Exception {
+        String admin = as(staff(), UserRole.STAFF);
+        Instant start = uniqueStart();
+        long campaign = createCampaign(admin, start);
+        Sku[] skus = new Sku[3];
+        for (int i = 0; i < 3; i++) {
+            long vendor = data.shop();
+            skus[i] = data.sku(vendor, 100_000, 10);
+            long item = Long.parseLong(json(register(vendor, campaign, skus[i].variantId(), 80_000, 5)
+                    .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+            call(patch("/api/v1/admin/flash-sales/" + campaign + "/items/" + item), admin, "{\"status\":\"APPROVED\"}")
+                    .andExpect(status().isOk());
+        }
+        call(post("/api/v1/admin/flash-sales/" + campaign + "/schedule"), admin, null).andExpect(status().isOk());
+        clock.set(start.plus(Duration.ofMinutes(1)));
+        job.tick();
+        data.setProductStatus(skus[0].productId(), "HIDDEN");
+        jdbc.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", skus[1].vendorUserId());
+
+        mvc.perform(get("/api/v1/public/flash-sales/current").param("limit", "1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(campaign))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].id").value(skus[2].productId()));
+    }
+
     @Test
     void concurrentBuyersNeverExceedFlashSlots() throws Exception {
         Live l = live(50, 3);

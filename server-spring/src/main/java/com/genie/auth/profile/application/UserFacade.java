@@ -5,6 +5,7 @@ import com.genie.auth.staff.application.StaffInvitationStore;
 import com.genie.auth.profile.domain.User;
 import com.genie.auth.profile.domain.UserRepository;
 import com.genie.auth.profile.event.AccountReactivatedEvent;
+import com.genie.auth.profile.event.AccountSuspendedEvent;
 import com.genie.auth.token.application.SessionService;
 import com.genie.auth.token.domain.RevokeReason;
 import com.genie.common.audit.AuditAction;
@@ -130,6 +131,7 @@ public class UserFacade {
         details.put("reason", reason);
         details.put("until", until);
         audit.record(AuditAction.ACCOUNT_SUSPENDED, actorId, String.valueOf(userId), details, client, true);
+        events.publishEvent(new AccountSuspendedEvent(userId));
     }
 
     /** Mở khóa thủ công (UC-ADM-03). */

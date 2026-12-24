@@ -10,6 +10,7 @@ import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
 import com.genie.common.idempotency.IdempotencyStore;
+import com.genie.order.cart.application.PurchaseRules;
 import com.genie.order.cart.domain.CartItemRepository;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.AppliedVoucher;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.Discounts;
@@ -299,10 +300,11 @@ public class CheckoutService {
         return view(session, created);
     }
 
-    /** Lỗi theo đúng loại (API 6.10): shop nghỉ / không giao được → 4093, hàng của chính mình → 4094, còn lại → 4090. */
+    /** Lỗi theo đúng loại (API 6.10): shop nghỉ / không giao được → 4093, hàng của chính mình → 4094, không còn bán → 4042, còn lại → 4090. */
     private static void rejectUnavailable(long userId, Priced priced) {
         List<Long> restingShops = new ArrayList<>();
         List<Long> outOfStock = new ArrayList<>();
+        List<Long> unavailable = new ArrayList<>();
         boolean own = false;
         for (PricedShop s : priced.shops()) {
             for (PricedItem i : s.items()) {
@@ -316,6 +318,8 @@ public class CheckoutService {
                     if (s.shop() != null && !restingShops.contains(s.shop().shopId())) {
                         restingShops.add(s.shop().shopId());
                     }
+                } else if (PurchaseRules.Reason.PRODUCT_UNAVAILABLE.name().equals(i.unavailableReason())) {
+                    unavailable.add(i.cartItemId());
                 } else {
                     outOfStock.add(i.cartItemId());
                 }
@@ -323,6 +327,9 @@ public class CheckoutService {
         }
         if (own) {
             throw new BusinessException(ErrorCode.OWN_SHOP_PRODUCT);
+        }
+        if (!unavailable.isEmpty()) {
+            throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE, Map.of("unavailable_cart_item_ids", unavailable));
         }
         if (!restingShops.isEmpty()) {
             throw new BusinessException(ErrorCode.SHOP_ON_VACATION, Map.of("shop_ids", restingShops));

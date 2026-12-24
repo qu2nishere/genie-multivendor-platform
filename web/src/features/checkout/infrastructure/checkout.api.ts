@@ -45,7 +45,7 @@ export const HOLD_TIMER_BEFORE_ORDER = USE_MOCK;
 /**
  * POST /me/checkout-sessions — đặt hàng: server tính lại giá, giữ chỗ 15 phút, tách đơn theo shop,
  * xóa dòng đã đặt khỏi giỏ. Lỗi: 409 GNE-INV-4090 (hết hàng — details.out_of_stock_cart_item_ids),
- * GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực — details.voucher_id), 409 GNE-INV-4091 (hết suất
+ * 404 GNE-CAT-4042 (không còn bán — details.unavailable_cart_item_ids), GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực — details.voucher_id), 409 GNE-INV-4091 (hết suất
  * Flash Sale), 422 GNE-PRO-4222 / 4225 (Điểm), 422 GNE-PAY-4221 (dưới mức tối thiểu của phương thức), 503 GNE-SYS-5030 (thử lại cùng key).
  * `quote` chỉ dùng khi chạy mock (xem CheckoutQuote).
  */

@@ -72,8 +72,8 @@ class CheckoutConcurrencyIT extends CheckoutTestSupport {
         long l2 = addLine(u, hidden.variantId(), 1);
         data.deleteVariant(removed.variantId());
         data.setProductStatus(hidden.productId(), "HIDDEN");
-        place(u, addr, "COD", l1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GNE-INV-4090"));
-        place(u, addr, "COD", l2).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GNE-INV-4090"));
+        place(u, addr, "COD", l1).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("GNE-CAT-4042"));
+        place(u, addr, "COD", l2).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("GNE-CAT-4042"));
         assertThat(data.reserved(removed.variantId())).isZero();
         assertThat(data.reserved(hidden.variantId())).isZero();
     }

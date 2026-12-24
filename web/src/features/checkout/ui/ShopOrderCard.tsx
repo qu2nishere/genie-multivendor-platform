@@ -22,8 +22,10 @@ export interface ShopOrderCardProps {
   group: CartGroup;
   index: number;
   count: number;
-  /** Khóa dòng vừa hết hàng (GNE-INV-4090). */
+  /** Khóa dòng bị loại khi đặt: vừa hết hàng (GNE-INV-4090) hoặc không còn bán (GNE-CAT-4042). */
   dead: ReadonlySet<string>;
+  /** Id dòng giỏ không còn bán — đổi câu giải thích so với hết hàng. */
+  closed?: ReadonlySet<number>;
   perLine: Record<string, number>;
   shopCut: number;
   shipCut: number;
@@ -54,6 +56,7 @@ export function ShopOrderCard({
   index,
   count,
   dead,
+  closed,
   perLine,
   shopCut,
   shipCut,
@@ -140,10 +143,16 @@ export function ShopOrderCard({
                   <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                     <StatusBadge
                       status="ERROR"
-                      label={t('common.state.out_of_stock')}
+                      label={t(
+                        closed?.has(l.id)
+                          ? 'cart.line.unavailable.PRODUCT_UNAVAILABLE'
+                          : 'common.state.out_of_stock',
+                      )}
                       dot={false}
                     />
-                    <span className="text-xs text-red-600">{t('checkout.order.oos')}</span>
+                    <span className="text-xs text-red-600">
+                      {t(closed?.has(l.id) ? 'checkout.order.not_sold' : 'checkout.order.oos')}
+                    </span>
                     <button
                       type="button"
                       onClick={() => onDrop(l)}

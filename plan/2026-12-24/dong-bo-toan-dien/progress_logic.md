@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
-| Cập nhật | 2026-12-24 |
-| Trạng thái | Chưa bắt đầu (0/48) |
+| Cập nhật | 2026-12-25 |
+| Trạng thái | Đang làm (10/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,35 +12,35 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| SL00 | Test đỏ trước khi sửa | 3 | 0 | | `bugfix/sync-red-tests` | Chưa làm |
-| SL01 | Không bán hàng của shop đã khóa | 9 | 0 | | `bugfix/suspended-shop-purchasable` | Chưa làm |
+| SL00 | Test đỏ trước khi sửa | 3 | 1 | | `bugfix/sync-red-tests` | Đang làm |
+| SL01 | Không bán hàng của shop đã khóa | 9 | 9 | | `bugfix/suspended-shop-purchasable` | Xong |
 | SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 0 | | `bugfix/refund-close-reason` | Chưa làm |
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 0 | | `bugfix/shop-presence` | Chưa làm |
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 0 | | `bugfix/kyc-honest-capture` | Chưa làm |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
 | SL07 | Đơn shop không bàn giao | 11 | 0 | | `feature/overdue-handover` | Chưa làm |
-| **Tổng** | | **48** | **0** | | | |
+| **Tổng** | | **48** | **10** | | | |
 
 ## Công việc
 
 ### SL00. Test đỏ trước khi sửa
 
-- [ ] **SL00.01** Viết test tái hiện lỗi 1: thêm hàng vào giỏ, đình chỉ chủ shop, gọi xem giỏ, xem trước, đặt hàng, mua lại
+- [x] **SL00.01** Viết test tái hiện lỗi 1: thêm hàng vào giỏ, đình chỉ chủ shop, gọi xem giỏ, xem trước, đặt hàng, mua lại
 - [ ] **SL00.02** Viết test tái hiện lỗi 3 đến 6 bằng cách dựng từng trạng thái rồi so nội dung hiện ra
 - [ ] **SL00.03** Lỗi nào test không đỏ thì ghi "không tái hiện được" ở progress và bỏ khỏi plan, không sửa theo phỏng đoán
 
 ### SL01. Không bán hàng của shop đã khóa
 
-- [ ] **SL01.01** `ShopBuyInfo` thêm `boolean open`; `ShopFacade.buyInfo` tính bằng `UserFacade.activeAmong` (một truy vấn cho cả lô) và `kycStatus == VERIFIED`
-- [ ] **SL01.02** `PurchaseRules.reasonFor`: shop không có hoặc không `open` thì trả `PRODUCT_UNAVAILABLE`, xét ngay sau kiểm biến thể
-- [ ] **SL01.03** `CheckoutService.rejectUnavailable`: tách món không còn bán khỏi món hết hàng, trả `GNE-CAT-4042`
-- [ ] **SL01.04** Web: checkout nhận `GNE-CAT-4042` thì tải lại giỏ, làm nổi món bị loại, giữ địa chỉ, voucher và ghi chú đã nhập
-- [ ] **SL01.05** Yêu thích: `purchasable` xét thêm shop còn bán, nạp theo lô
-- [ ] **SL01.06** Thêm sự kiện `UserSuspendedEvent` ở `auth/profile/event`; module `order` nghe sau commit, gửi thông báo cho khách có đơn chưa bàn giao của shop đó: "Shop {tên} tạm ngừng hoạt động. Bạn có thể hủy đơn {mã} để nhận lại tiền." Mỗi đơn một lần, khóa rồi mở rồi khóa lại không gửi trùng trong ngày
-- [ ] **SL01.07** Test tích hợp: khóa rồi mở khóa thì mua lại được; đình chỉ hết hạn thì mua lại được; hai shop trong một giỏ, shop kia không bị ảnh hưởng; đặt hàng cùng lúc với khóa shop không để lại tồn bị giữ
-- [ ] **SL01.08** Khối Flash Sale: thêm điều kiện sản phẩm `PUBLISHED`, chủ shop `ACTIVE`, hồ sơ `VERIFIED` vào câu truy vấn, lọc **trước** khi cắt theo `limit` để không thiếu thẻ
-- [ ] **SL01.09** Tài liệu cùng PR: API_SPEC 3.10, 6.1, 6.8, 6.10; UC-ORD-01, UC-ORD-07, UC-ADM-03 trong Usecase.md; không đổi bảng nên ENTITY.md giữ nguyên
+- [x] **SL01.01** `ShopBuyInfo` thêm `boolean open`; `ShopFacade.buyInfo` tính bằng `UserFacade.activeAmong` (một truy vấn cho cả lô) và `kycStatus == VERIFIED`
+- [x] **SL01.02** `PurchaseRules.reasonFor`: shop không có hoặc không `open` thì trả `PRODUCT_UNAVAILABLE`, xét ngay sau kiểm biến thể
+- [x] **SL01.03** `CheckoutService.rejectUnavailable`: tách món không còn bán khỏi món hết hàng, trả `GNE-CAT-4042`
+- [x] **SL01.04** Web: checkout nhận `GNE-CAT-4042` thì tải lại giỏ, làm nổi món bị loại, giữ địa chỉ, voucher và ghi chú đã nhập
+- [x] **SL01.05** Yêu thích: `purchasable` xét thêm shop còn bán, nạp theo lô
+- [x] **SL01.06** Thêm sự kiện `UserSuspendedEvent` ở `auth/profile/event`; module `order` nghe sau commit, gửi thông báo cho khách có đơn chưa bàn giao của shop đó: "Shop {tên} tạm ngừng hoạt động. Bạn có thể hủy đơn {mã} để nhận lại tiền." Mỗi đơn một lần, khóa rồi mở rồi khóa lại không gửi trùng trong ngày *(sự kiện tên AccountSuspendedEvent cho khớp AccountReactivatedEvent)*
+- [x] **SL01.07** Test tích hợp: khóa rồi mở khóa thì mua lại được; đình chỉ hết hạn thì mua lại được; hai shop trong một giỏ, shop kia không bị ảnh hưởng; đặt hàng cùng lúc với khóa shop không để lại tồn bị giữ
+- [x] **SL01.08** Khối Flash Sale: thêm điều kiện sản phẩm `PUBLISHED`, chủ shop `ACTIVE`, hồ sơ `VERIFIED` vào câu truy vấn, lọc **trước** khi cắt theo `limit` để không thiếu thẻ *(hết cache 30 giây thì hàng khóa biến mất)*
+- [x] **SL01.09** Tài liệu cùng PR: API_SPEC 3.10, 6.1, 6.8, 6.10; UC-ORD-01, UC-ORD-07, UC-ADM-03 trong Usecase.md; không đổi bảng nên ENTITY.md giữ nguyên
 
 ### SL02. Trạng thái và lời nhắn khi trả hàng
 
@@ -101,3 +101,4 @@
 | Ngày | Việc | PR |
 |---|---|---|
 | 2026-12-24 | Lập plan; bổ sung SL07 (tự hủy sau 7 ngày trễ) và TL08 (tài liệu đi cùng thay đổi). Chưa sửa code | |
+| 2026-12-25 | SL00, SL01: 7 test đỏ trước khi sửa (đơn của shop bị khóa đặt thành công thật), xanh sau khi sửa. Khối Flash Sale dùng cache 30 giây sẵn có nên không thêm đường xóa cache riêng | |
