@@ -5,7 +5,10 @@ import com.genie.catalog.attribute.application.ListingAttributes;
 import com.genie.catalog.category.domain.Category;
 import com.genie.catalog.category.domain.CategoryRepository;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +37,12 @@ public class CategoryFacade {
     @Transactional(readOnly = true)
     public boolean isActive(long categoryId) {
         return categories.findById(categoryId).map(Category::getIsActive).map(Boolean.TRUE::equals).orElse(false);
+    }
+
+    /** Tên theo id, kể cả ngành đang ẩn; id không tồn tại thì vắng mặt trong map. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> namesOf(Collection<Long> categoryIds) {
+        return categories.findAllById(categoryIds).stream().collect(Collectors.toMap(Category::getId, Category::getName));
     }
 
     /**

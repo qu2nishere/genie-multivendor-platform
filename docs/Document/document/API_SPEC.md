@@ -490,7 +490,7 @@ Dùng chung cho khách, chủ shop (tài khoản shop chính là tài khoản ng
   }
 }
 ```
-`shop` = `null` khi chưa mở shop (ẩn mục chuyển tài khoản). Gọi một lần khi tải trang và ngay sau đăng nhập / làm mới token (web dựng `SessionUser` — plan AUTH D18); các bộ đếm cập nhật qua WebSocket (mục 13). Dữ liệu `shop`, `counters` do phân hệ khác cung cấp qua cổng đảo ngược (`AccountShopProvider`, `AccountCounterContributor`) — phân hệ chưa làm thì trả `null` / `0`. *(Đã hiện thực 2026-11-17 — `MeController`; `login_methods.zalo` thêm theo plan AUTH D23.)*
+`shop` = `null` khi chưa mở shop (ẩn mục chuyển tài khoản). Gọi một lần khi tải trang và ngay sau đăng nhập / làm mới token (web dựng `SessionUser` — plan AUTH D18); các bộ đếm cập nhật qua WebSocket (mục 13). Dữ liệu `shop`, `counters` do phân hệ khác cung cấp qua cổng đảo ngược (`AccountShopProvider`, `AccountCounterContributor`), mỗi số dùng lại câu đếm của màn tương ứng: `cart_items` = số dòng trong giỏ; `unread_notifications` = `summary.unread_count` của 9.1; `unread_chats` = `summary.unread_total` phía người mua; `available_vouchers` = tab "Tất cả" của Kho Voucher; `following_shops` = `summary.total` của trang theo dõi. Một nguồn lỗi thì số đó về `0`, các số khác vẫn trả. *(Đã hiện thực 2026-11-17 — `MeController`; `login_methods.zalo` thêm theo plan AUTH D23.)*
 
 ### 3.2 Hồ sơ cá nhân
 UC-AUTH-08 · **Màn hình:** Tài khoản › Hồ sơ

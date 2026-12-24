@@ -4,8 +4,8 @@ import java.util.Collection;
 import java.util.Map;
 
 /**
- * Cổng đảo ngược (plan B1 D10): số lần bị cảnh báo vi phạm (khiếu nại / đánh giá bị gỡ…) cho cột "Cảnh báo". Module
- * {@code support} / {@code social} cài sau; chưa có bean thì hiện 0.
+ * Cổng đảo ngược (plan B1 D10): số lần bị cảnh báo vi phạm cho cột "Cảnh báo". Có hai nguồn, cộng lại theo người: đánh giá
+ * bị ẩn ({@link HiddenReviewStats}) và khiếu nại shop thua (module {@code support}).
  */
 public interface UserWarningStats {
 
