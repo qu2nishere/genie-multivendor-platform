@@ -124,6 +124,7 @@ Theme: `?theme=genie|classic|dongho|dongson|hoian|polymer|buudien|saigon|sleeve`
 **Tài liệu đi cùng code (bắt buộc):**
 - Đổi API, bảng, mã lỗi, luật tiền, biến môi trường… thì sửa tài liệu trong cùng PR; bảng "đổi gì thì sửa file nào" và nơi gốc của từng thông tin ở `docs/Document/README.md`.
 - Không chép số bảng, enum, API, use case sang tài liệu khác; số nằm ở khối sinh tự động đầu file đó (`node scripts/check-docs.mjs --write`).
+- Use case mới hoặc luồng mới → thêm ca vào `docs/kiem-thu/toan-dien/` và sửa bảng phủ ở README của bộ đó; phép kiểm so use case, API, mã lỗi và số ca.
 - `node scripts/check-docs.mjs` phải xanh trước khi báo xong; CI chặn PR khi lệch.
 
 **Cập nhật tiến độ sau mỗi việc (bắt buộc):**

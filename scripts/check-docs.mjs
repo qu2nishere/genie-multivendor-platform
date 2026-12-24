@@ -17,6 +17,8 @@ const ENTITY = `${DOC}/diagrams/ClassDiagram/ENTITY.md`;
 const CHECKLIST = `${DOC}/CHECKLIST_TIEN_DO_UC.md`;
 const INDEX = `${DOC}/README.md`;
 const TESTS = 'docs/kiem-thu';
+const FULL_TESTS = `${TESTS}/toan-dien`;
+const USECASES = `${DOC}/diagrams/UseCaseDiagram/Usecase.md`;
 const ALLOW = 'scripts/docs-check-allow.json';
 const STATS = /<!-- so-lieu:dau -->[\s\S]*?<!-- so-lieu:cuoi -->/;
 
@@ -238,6 +240,66 @@ export function checklistProblems(text) {
   return out;
 }
 
+/**
+ * API trong tài liệu có trong code không: đoạn `{…}` của code nhận mọi giá trị cụ thể, vd `/auth/oauth/google/token` khớp
+ * `/auth/oauth/{}/token`.
+ */
+export function matchesEndpoint(documented, code) {
+  if (code.has(documented)) return true;
+  const want = documented.split('/');
+  return [...code].some((k) => {
+    const have = k.split('/');
+    return have.length === want.length && have.every((seg, i) => seg === want[i] || seg === '{}');
+  });
+}
+
+/** Use case và ca kiểm thử của một file kịch bản toàn diện: `## UC-X-01 — …` rồi các dòng `| TC-X01-01 | Loại |`. */
+export function testCases(text) {
+  const out = [];
+  let uc = null;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('## ')) uc = /^## (UC-[A-Z]+-\d+)\b/.exec(line)?.[1] ?? null;
+    const m = /^\| (TC-[A-Z0-9]+-[0-9-]+) \| ([^|]+) \|/.exec(line);
+    if (m) out.push({ id: m[1], type: m[2].trim(), uc });
+  }
+  return out;
+}
+
+/** Lỗi giữa danh sách use case, các ca và bảng phủ ở README của bộ kịch bản. */
+export function coverageProblems(useCases, cases, readme) {
+  const out = [];
+  const known = new Set(useCases);
+  const ids = cases.map((c) => c.id);
+  const count = new Map();
+  for (const c of cases) {
+    if (c.uc) count.set(c.uc, (count.get(c.uc) ?? 0) + 1);
+    if (c.uc && !c.id.startsWith(`TC-${c.uc.slice(3).replace('-', '')}-`))
+      out.push(`${c.id} nằm trong mục ${c.uc}`);
+  }
+  for (const id of uniq(ids.filter((x, i) => ids.indexOf(x) !== i))) out.push(`${id} bị trùng mã`);
+  for (const uc of useCases) if (!count.has(uc)) out.push(`${uc} chưa có ca kiểm thử`);
+  for (const uc of count.keys()) if (!known.has(uc)) out.push(`${uc} có ca nhưng không có trong Usecase.md`);
+
+  const header = /^\| Use case \| Tên \| Tổng \|(.*)\|$/m.exec(readme)?.[1];
+  const types = (header ?? '').split('|').map((t) => t.trim());
+  const listed = new Set();
+  for (const m of readme.matchAll(/^\| \[(UC-[A-Z]+-\d+)\][^|]*\|[^|]*\| (\d+) \|(.*)\|$/gm)) {
+    const [, uc, total, rest] = m;
+    listed.add(uc);
+    if (Number(total) !== (count.get(uc) ?? 0))
+      out.push(`${uc}: bảng phủ ghi ${total} ca, đếm được ${count.get(uc) ?? 0}`);
+    rest.split('|').forEach((cell, i) => {
+      const n = cases.filter((c) => c.uc === uc && c.type === types[i]).length;
+      if (Number(cell.trim() || 0) !== n)
+        out.push(`${uc}: bảng phủ ghi ${cell.trim() || 0} ca ${types[i]}, đếm được ${n}`);
+    });
+  }
+  for (const uc of count.keys()) if (!listed.has(uc)) out.push(`${uc} thiếu dòng ở bảng phủ`);
+  const all = /\*\*Tổng: (\d+) ca\*\*/.exec(readme)?.[1];
+  if (Number(all) !== cases.length) out.push(`README ghi tổng ${all ?? '(không thấy)'} ca, đếm được ${cases.length}`);
+  return out;
+}
+
 /** Trừ các chỗ đã cho phép; ngoại lệ không còn dùng tới cũng là lỗi để danh sách không phình ra. */
 export function applyAllow(group, found, allow) {
   const list = allow[group] ?? {};
@@ -385,6 +447,17 @@ function run() {
           message: `${f}: liên kết hỏng ${h}`,
         })),
     );
+  const usecases = read(USECASES);
+  const cases = readdirSync(join(ROOT, FULL_TESTS))
+    .filter((f) => /^\d.*\.md$/.test(f))
+    .flatMap((f) => testCases(read(`${FULL_TESTS}/${f}`)));
+  const useCaseIds = uniq([...usecases.matchAll(/^### (UC-[A-Z]+-\d+)\b/gm)].map((m) => m[1]));
+  // Plan là lịch sử, không kiểm: mã lỗi ở đó đúng vào ngày viết
+  const strayErrors = tracked
+    .filter((f) => f.endsWith('.md') && (f.startsWith('docs/') || !f.includes('/')) && f !== 'CHANGELOG.md')
+    .flatMap((f) =>
+      minus(errorCodesIn(read(f)), backendErrors).map((k) => ({ key: k, message: `${f}: ${k} không có trong ErrorCode.java` })),
+    );
   const guideBases = [
     ...GUIDE_BASES,
     ...[...targets].filter((t) => /^plan\/\d{4}-\d{2}-\d{2}$/.test(t)),
@@ -443,6 +516,20 @@ function run() {
       scenarios
         .filter((f) => !read(`${TESTS}/README.md`).includes(f))
         .map(item(`thêm vào ${TESTS}/README.md`)),
+    ],
+    'API trong Usecase.md không có trong code': [
+      'usecaseApi',
+      [...endpointsInDoc(usecases)]
+        .filter(([k]) => !matchesEndpoint(k, code))
+        .map(([k, line]) => ({ key: k, message: `${USECASES}:${line} ${k}: sửa theo API_SPEC` })),
+    ],
+    'Mã lỗi lạ trong tài liệu': ['errorStray', strayErrors],
+    'Use case, ca kiểm thử và bảng phủ': [
+      'coverage',
+      coverageProblems(useCaseIds, cases, read(`${FULL_TESTS}/README.md`)).map((m) => ({
+        key: m,
+        message: m,
+      })),
     ],
     Checklist: ['checklist', checklistProblems(checklist).map((m) => ({ key: m, message: m }))],
     'Khối số liệu': [
