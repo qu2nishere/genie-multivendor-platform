@@ -2804,7 +2804,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Tải ảnh desktop (bắt buộc) và mobile (tùy chọn) lên Silo.
   2. Khai báo tiêu đề; **liên kết đích** chọn từ dữ liệu sàn thay vì gõ tay: Danh mục, Sản phẩm (tìm theo tên, lọc theo shop, hiện shop và giá), Cửa hàng, khu Flash Sale, trang **Gợi ý hôm nay**, hoặc **Trang chiến dịch** (nhập đường dẫn, vd. `/sieu-sale-12-12`); vị trí (`HOME_TOP_CAROUSEL` — băng chuyền đầu trang chủ, `HOME_TOP_SIDE` — hai ô cạnh băng chuyền, `HOME_MIDDLE` — giữa "Gợi ý cho bạn" và Flash Sale, `CATEGORY_TOP` kèm danh mục, `FLASH_SALE_TOP` — trong khối Flash Sale, `POPUP` — hộp nổi khi mở trang chủ); thứ tự (hệ thống gợi ý số kế tiếp trong cùng vị trí / danh mục, số nhỏ hiện trước); thời gian hiển thị.
-  3. Hệ thống kiểm tra `endsAt > startsAt`, `CATEGORY_TOP` phải có danh mục, tối đa 8 banner đang hiển thị mỗi vị trí.
+  3. Hệ thống kiểm tra `endsAt > startsAt`, ngày bắt đầu từ hôm nay trở đi và ngày kết thúc ở tương lai (khi sửa chỉ kiểm ngày vừa đổi), `CATEGORY_TOP` phải có danh mục, tối đa 8 banner đang hiển thị mỗi vị trí.
   4. Trang chủ đọc banner đang hiển thị (`isLive(now)`) từ cache Redis 60 giây.
   5. Lượt hiển thị / bấm đếm trên Redis, job 5 phút ghi `recordStats()`; màn quản lý hiển thị CTR.
   6. Cách hiển thị theo vị trí: băng chuyền đổi banner mỗi 6 giây và chiếm hết chiều ngang khi không có banner `HOME_TOP_SIDE`; `HOME_TOP_SIDE` xếp banner lẻ vào ô trên, chẵn vào ô dưới, mỗi ô tự lướt; `HOME_MIDDLE` 1 banner chiếm hết, 2 banner chia đôi, từ 3 thì hai bên thay nhau lướt; `FLASH_SALE_TOP` từ 2 banner thì lướt; `POPUP` hiện mỗi phiên một lần, nhiều banner xếp chồng như bộ bài (thứ tự nhỏ nằm trên cùng).
