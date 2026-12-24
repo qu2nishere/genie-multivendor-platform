@@ -128,6 +128,30 @@ class GeminiScreeningClientTest {
         server.verify();
     }
 
+    /** Google gỡ model chính (đã gặp với gemini-2.5-flash): chuyển ngay sang model dự phòng thay vì bỏ sàng lọc. */
+    @Test
+    void missingModelSwitchesToTheFallbackModelAtOnce() throws Exception {
+        String inner = "{\"decision\":\"APPROVE\",\"risk_score\":5,\"violations\":[],\"reasoning\":\"Hợp lệ.\"}";
+        RestClient.Builder b = RestClient.builder().baseUrl("https://gemini.test");
+        MockRestServiceServer s = MockRestServiceServer.bindTo(b).build();
+        var withFallback = new GeminiScreeningClient(b.build(), new ObjectMapper(), API_KEY, "gone", "backup", new long[] {0, 0});
+        s.expect(once(), requestTo("https://gemini.test/v1beta/models/gone:generateContent"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        s.expect(once(), requestTo("https://gemini.test/v1beta/models/backup:generateContent"))
+                .andRespond(withSuccess(geminiResponse(inner), MediaType.APPLICATION_JSON));
+
+        assertThat(withFallback.screen(sampleRequest(List.of())).modelName()).isEqualTo("backup");
+        s.verify();
+    }
+
+    @Test
+    void missingModelWithoutFallbackFailsAtOnce() {
+        server.expect(once(), requestTo(URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> client.screen(sampleRequest(List.of())))
+                .isInstanceOf(ScreeningFailedException.class).hasMessageContaining("404");
+        server.verify();
+    }
+
     @Test
     void sendsApiKeyInHeaderNotUrlWithResponseSchemaSafetySettingsAndLabeledInlineImage() throws Exception {
         byte[] imgBytes = new byte[] {1, 2, 3, 4};

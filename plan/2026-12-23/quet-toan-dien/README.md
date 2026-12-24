@@ -72,6 +72,11 @@ Không có trong báo cáo quét. Mỗi lỗi một nhánh, có test chặn lỗ
 | Tải lại nhanh hoặc mở hai tab thì bị đăng xuất | `bugfix/session-refresh-race` |
 | Ô số lượng không hiện viền khi dùng bàn phím | `bugfix/focus-and-contrast` |
 | Đối soát báo nhầm đơn đang chờ hoàn tiền | `bugfix/reconciliation-refund-in-progress` |
+| Vận đơn GHN không khai giá trị hàng nên mất hàng chỉ được đền mức tối thiểu | `bugfix/ghn-shipment-declared-value` |
+| Hồ sơ mở shop kẹt `PENDING` khi backend tắt ngay sau khi nộp | `bugfix/kyc-stuck-pending` |
+| Shop không được báo khi sản phẩm bị khóa, đề xuất danh mục được xử lý | `feature/shop-moderation-notifications` |
+| Hoàn tiền VNPay thất bại, VNPay không trả lời truy vấn thì không chuyển khoản tay được | `feature/verified-manual-refund` |
+| Google gỡ model Gemini đang dùng thì sản phẩm không được sàng lọc | `bugfix/gemini-missing-model` |
 
 ## Không sửa trong bộ plan này
 

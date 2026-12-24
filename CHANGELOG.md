@@ -47,6 +47,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 - Backend tắt ngay sau khi shop nộp hồ sơ mở shop thì hồ sơ nằm chờ mãi; nay sau 1 phút tự chuyển cho người duyệt (12-24).
 - Hoàn tiền VNPay thất bại mà VNPay không trả lời truy vấn thì nhân viên không có cách nào chuyển khoản tay; nay tự kiểm trên cổng
   VNPay, ghi lại kết quả rồi chuyển được (12-24).
+- Google gỡ model Gemini đang cấu hình thì sản phẩm không được sàng lọc; nay chuyển ngay sang model dự phòng (12-24).
 - Vận đơn GHN tạo ra không khai giá trị hàng nên mất hàng chỉ được đền mức tối thiểu; nay khai đúng như lúc báo phí (12-24).
 - Đóng trang VNPay rồi bấm thanh toán lại thì VNPay từ chối vì trùng mã giao dịch; nay mỗi lần trả lại có mã mới (12-24).
 - Hoàn tiền VNPay lỗi thì nhân viên thấy đúng mã và câu báo của VNPay, không còn ghi nhầm là sai chữ ký (12-24).

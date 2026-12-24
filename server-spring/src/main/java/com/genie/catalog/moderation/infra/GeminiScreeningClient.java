@@ -133,9 +133,10 @@ public class GeminiScreeningClient implements ProductScreeningClient {
             throw new ScreeningFailedException("Thiếu GEMINI_API_KEY khi GEMINI_MODE=http");
         }
         Map<String, Object> body = buildRequestBody(request);
+        boolean modelMissing = false;   // Google đã gỡ model chính (404): các lần còn lại chỉ dùng model dự phòng
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             // lần cuối dùng model dự phòng (nhẹ, ít bị quá tải) nếu có
-            String usedModel = attempt == MAX_ATTEMPTS && !fallbackModel.isEmpty() ? fallbackModel : model;
+            String usedModel = (modelMissing || attempt == MAX_ATTEMPTS) && !fallbackModel.isEmpty() ? fallbackModel : model;
             if (!usedModel.equals(model)) {
                 log.info("Sàng lọc AI sản phẩm #{}: chuyển sang model dự phòng {}.", request.productId(), usedModel);
             }
@@ -155,6 +156,12 @@ public class GeminiScreeningClient implements ProductScreeningClient {
                 retryOrFail(request.productId(), attempt, "HTTP " + e.getStatusCode().value(), e);
             } catch (ResourceAccessException e) {
                 retryOrFail(request.productId(), attempt, "Lỗi kết nối / quá hạn: " + e.getMessage(), e);
+            } catch (HttpClientErrorException.NotFound e) {
+                if (fallbackModel.isEmpty() || usedModel.equals(fallbackModel)) {
+                    throw new ScreeningFailedException("Gemini không có model " + usedModel + " (HTTP 404)", e);
+                }
+                log.error("Gemini không có model {} (HTTP 404) — đổi GEMINI_MODEL trong .env; tạm dùng model dự phòng.", model);
+                modelMissing = true;
             } catch (HttpClientErrorException e) {
                 log.warn("Gemini từ chối yêu cầu sản phẩm #{} (HTTP {} — không thử lại).",
                         request.productId(), e.getStatusCode().value());
