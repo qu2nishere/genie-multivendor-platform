@@ -42,13 +42,18 @@ async function compress(file: File, purpose: UploadPurpose): Promise<File> {
   const to = compressionOf(purpose);
   if (!to || !isImage(file) || file.type === 'image/gif') return file;
   if (purpose === 'DESCRIPTION_IMAGE' && uploadIssue(file, purpose) === null) return file;
-  const { default: imageCompression } = await import('browser-image-compression');
+  const [{ default: imageCompression }, { default: libUrl }] = await Promise.all([
+    import('browser-image-compression'),
+    // Mặc định worker tải thư viện từ cdn.jsdelivr.net, bản production chặn; dùng tệp đi cùng bản build.
+    import('browser-image-compression/dist/browser-image-compression.js?url'),
+  ]);
   const type = to === 'webp' ? 'image/webp' : 'image/jpeg';
   const out = await imageCompression(file, {
     maxSizeMB: purpose === 'DESCRIPTION_IMAGE' ? 4.5 : 1,
     ...(purpose === 'DESCRIPTION_IMAGE' ? {} : { maxWidthOrHeight: 1920 }),
     fileType: type,
     useWebWorker: true,
+    libURL: new URL(libUrl, window.location.origin).href,
   });
   const name = file.name.replace(/\.[^.]+$/, '') + (to === 'webp' ? '.webp' : '.jpg');
   return new File([out], name, { type });

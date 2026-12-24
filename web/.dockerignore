@@ -1,0 +1,10 @@
+# Không đưa vào bộ dựng image: thư viện của máy dev (khác hệ điều hành với image), cấu hình riêng và kết quả chạy thử
+node_modules
+dist
+.astro
+.env
+.env.*
+test-results
+playwright-report
+tests
+*.log

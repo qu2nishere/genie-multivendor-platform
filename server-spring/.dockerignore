@@ -1,0 +1,4 @@
+# Chỉ cần pom.xml, .mvn, mvnw và src
+target
+logs
+*.log

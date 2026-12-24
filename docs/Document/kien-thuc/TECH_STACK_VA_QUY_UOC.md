@@ -1017,7 +1017,7 @@ Mỗi service khai `deploy.resources.limits.memory`, `restart: unless-stopped`, 
 - `api.genie.vn`: proxy `/api/` và `/ws` (header `Upgrade` / `Connection` cho WebSocket, `proxy_read_timeout 3600s`); `client_max_body_size 1m` (API không nhận tệp).
 - Không còn `s3.genie.vn` / `s3.conf`: trình duyệt tải / xem tệp thẳng trên AWS S3.
 - `genie.vn`: proxy frontend; tài nguyên `/_astro/*` `Cache-Control: public, max-age=31536000, immutable`; gzip.
-- Header bảo mật: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Content-Security-Policy cho phép `*.s3.ap-southeast-1.amazonaws.com`, `api.genie.vn`, VNPay.
+- Header bảo mật: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Content-Security-Policy cho phép `*.s3.ap-southeast-1.amazonaws.com`, `api.genie.vn`, VNPay, và `blob:` cho ảnh xem trước, nén ảnh trước khi tải lên, phiếu giao hàng PDF.
 
 ### 16.4 TLS
 
