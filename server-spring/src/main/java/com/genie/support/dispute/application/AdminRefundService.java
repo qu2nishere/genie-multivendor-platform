@@ -3,6 +3,7 @@ package com.genie.support.dispute.application;
 
 import com.genie.common.audit.AuditAction;
 import com.genie.common.audit.AuditLogger;
+import com.genie.common.error.InvalidRequestException;
 import com.genie.common.idempotency.IdempotencyStore;
 import com.genie.common.security.ClientInfo;
 import com.genie.payment.refund.application.RefundPaymentFacade;
@@ -71,11 +72,16 @@ public class AdminRefundService {
     /**
      * VNPay từ chối hoàn (vd số tiền quá nhỏ) → nhân viên hỏi khách tài khoản ngân hàng rồi chuyển khoản tay {@code TRRF{id}}
      * (policy thanh toán tối thiểu mục hoàn tiền; plan 2026-12-22 P07.07). Hỏi lại VNPay trước: đã hoàn rồi thì ghi nhận luôn.
+     *
+     * @param gatewayCheck kết quả nhân viên tự kiểm trên cổng VNPay, cần khi hỏi VNPay không ra ({@code null} = chưa kiểm);
+     *                     ghi vào nhật ký
      */
     public RefundViews.RefundBlock switchToTransfer(long staffId, long paymentRefundId,
-                                                    RefundBankAccounts.Account account, ClientInfo client) {
+                                                    RefundBankAccounts.Account account, String gatewayCheck,
+                                                    ClientInfo client) {
+        String check = gatewayCheck(gatewayCheck);
         requireRequestRefund(paymentRefundId);
-        RefundPaymentFacade.RefundView v = payments.confirmNotRefunded(paymentRefundId);
+        RefundPaymentFacade.RefundView v = payments.confirmNotRefunded(paymentRefundId, check != null);
         if ("SUCCESS".equals(v.status())) {
             return queries.refundBlock(paymentRefundId);
         }
@@ -90,10 +96,25 @@ public class AdminRefundService {
             details.put("amount", v.amount());
             details.put("to_account", account.masked());
             details.put("gateway_failure", v.failureReason());
+            if (check != null) {
+                details.put("gateway_check", check);
+            }
             audit.record(AuditAction.REFUND_SWITCHED_TO_TRANSFER, staffId, String.valueOf(r.getId()),
                     details, client, true);
         });
         return queries.refundBlock(paymentRefundId);
+    }
+
+    private static String gatewayCheck(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = raw.strip();
+        if (text.length() < 10 || text.length() > 500) {
+            throw InvalidRequestException.of("gateway_check", "LENGTH", text.length(),
+                    "Ghi kết quả kiểm trên cổng VNPay, 10–500 ký tự.");
+        }
+        return text;
     }
 
     public RefundViews.RefundBlock markTransferred(long paymentRefundId, String bankReference) {

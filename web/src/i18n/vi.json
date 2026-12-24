@@ -160,6 +160,7 @@
     "GNE-SUP-4091": "Đã yêu cầu bổ sung bằng chứng một lần.",
     "GNE-SUP-4092": "Đã quá hạn 7 ngày hoặc đơn đã có yêu cầu trả hàng đang mở.",
     "GNE-SUP-4093": "Yêu cầu trả hàng không ở bước cho phép thao tác này.",
+    "GNE-SUP-4094": "Chưa hỏi được VNPay là tiền đã hoàn hay chưa. Hãy tự kiểm trên cổng VNPay.",
     "GNE-SUP-4221": "Cần ảnh hoặc video làm bằng chứng.",
     "GNE-SUP-4222": "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn.",
     "GNE-SOC-4031": "Thẻ đơn hàng hoặc sản phẩm không thuộc cuộc trò chuyện này.",
@@ -3907,6 +3908,15 @@
       "title": "Hoàn tiền bằng chuyển khoản",
       "desc": "Hỏi khách tài khoản nhận {amount} rồi nhập vào đây. Hệ thống hỏi lại VNPay trước: nếu tiền đã hoàn thì không tạo lệnh chuyển khoản nữa.",
       "submit": "Tạo lệnh chuyển khoản",
+      "unverified": "Hệ thống không hỏi được VNPay là tiền đã hoàn hay chưa. Mở cổng VNPay xem giao dịch gốc {txn} trước. Nếu ở đó đã hoàn thì không chuyển nữa, khách sẽ nhận tiền hai lần.",
+      "check": "Kết quả kiểm trên cổng VNPay",
+      "check_ph": "Ví dụ: cổng VNPay ghi chưa hoàn, xem lúc 10:30 ngày 24/12",
+      "confirm": "Tôi đã kiểm trên cổng VNPay, giao dịch này chưa được hoàn",
+      "submit_checked": "Đã kiểm, tạo lệnh chuyển khoản",
+      "err": {
+        "check": "Ghi kết quả kiểm, 10–500 ký tự",
+        "confirm": "Cần xác nhận đã kiểm trên cổng VNPay"
+      },
       "done": "Đã cập nhật lệnh hoàn tiền."
     },
     "claims": {

@@ -121,4 +121,43 @@ class VnpayRefundIT extends RefundTestSupport {
         assertThat(paymentRefund(id).get("method")).isEqualTo("VNPAY_API");
         assertThat(rrStatus(id)).isEqualTo("REFUNDED");
     }
+
+    private static String withCheck(String note) {
+        return CUSTOMER_BANK.replace("}", ",\"gateway_check\":\"" + note + "\"}");
+    }
+
+    /** API truy vấn của VNPay không dùng được: nhân viên tự kiểm trên cổng, ghi lại, rồi mới được chuyển tay. */
+    @Test
+    void staffCheckUnblocksTheTransferWhenTheGatewayCannotAnswer() throws Exception {
+        String staff = staffToken("HANDLE_DISPUTE");
+        One o = deliveredOrder("VNPAY", 144_000, 1);
+        long id = failed(o);
+        String path = "/refunds/" + paymentRefundId(id) + "/switch-to-transfer";
+        vnpayRefunds.queryReturns(VnpayRefundGateway.Outcome.failed("99", "Lỗi khác"));
+        admin(staff, path, CUSTOMER_BANK).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GNE-SUP-4094"));
+        admin(staff, path, withCheck("ok")).andExpect(status().isUnprocessableEntity());
+        String note = "Cổng VNPay ghi giao dịch chưa hoàn, xem lúc 10:30";
+        admin(staff, path, withCheck(note)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.manual_transfer.transfer_content").value("TRRF" + id));
+        assertThat(jdbc.queryForObject("SELECT CAST(details AS jsonb) ->> 'gateway_check' FROM system_logs WHERE action_type = "
+                + "'REFUND_SWITCHED_TO_TRANSFER' AND reference_id = ?", String.class, String.valueOf(id))).isEqualTo(note);
+    }
+
+    /** Lời xác nhận của nhân viên không lấn át được câu trả lời của VNPay. */
+    @Test
+    void staffCheckNeverOverridesTheGatewayAnswer() throws Exception {
+        String staff = staffToken("HANDLE_DISPUTE");
+        One o = deliveredOrder("VNPAY", 145_000, 1);
+        long id = failed(o);
+        String path = "/refunds/" + paymentRefundId(id) + "/switch-to-transfer";
+        String body = withCheck("Tôi thấy trên cổng là chưa hoàn");
+        vnpayRefunds.queryReturns(VnpayRefundGateway.Outcome.pending("05", "đang xử lý"));
+        admin(staff, path, body).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GNE-SUP-4093"));
+        vnpayRefunds.queryReturns(VnpayRefundGateway.Outcome.success("VNP-REAL-" + id));
+        admin(staff, path, body).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUCCESS"));
+        assertThat(paymentRefund(id).get("method")).isEqualTo("VNPAY_API");
+        assertThat(rrStatus(id)).isEqualTo("REFUNDED");
+    }
 }

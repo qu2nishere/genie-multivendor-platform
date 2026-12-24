@@ -2492,7 +2492,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      Bảng tính và ví dụ: [policy tiền](../../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11 và 12.
   7. Phần trả chỉ gồm Điểm (tiền mặt 0đ): hoàn Điểm rồi đóng yêu cầu, không tạo lệnh hoàn tiền.
 - **Luồng thay thế / Ngoại lệ:**
-  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại, hoặc đổi sang chuyển khoản tay sau khi hệ thống hỏi `querydr` chắc chắn VNPay chưa hoàn. Không giải ngân cho shop khi chưa hoàn xong.
+  - *1a. VNPay từ chối / lỗi hoàn tiền:* `PaymentRefund.markFailed()`, thông báo Staff; Staff thử lại, hoặc đổi sang chuyển khoản tay sau khi hệ thống hỏi `querydr` chắc chắn VNPay chưa hoàn. VNPay không trả lời được thì Staff tự kiểm trên cổng VNPay, ghi lại kết quả (bắt buộc, lưu nhật ký) rồi mới đổi được. Không giải ngân cho shop khi chưa hoàn xong.
   - *1b. Số tiền hoàn ≥ `grossAmount`:* xử lý như hoàn toàn phần.
   - *1c. Phong tỏa khi đang hoàn (policy 9.3, `V42`):* Admin không phong tỏa được ký quỹ khi đơn có lệnh hoàn đang chạy (`409 GNE-PAY-4095`). Nếu tiền vẫn ra trong lúc phong tỏa, hệ thống **vẫn ghi sổ** hoàn (ký quỹ hoàn hết → `REFUNDED`; một phần → giảm số tiền, giữ `FROZEN`), ghi nhật ký `ESCROW_REFUNDED_WHILE_FROZEN` và báo nhân viên. Hoàn do lỗi hãng thì shop được giải ngân sau khi gỡ phong tỏa.
   - *1d. Ghi nhận tiền ra lỗi:* SePay báo tiền ra `TRRF…` nhưng bước ghi nhận lỗi → giao dịch ngân hàng `UNMATCHED` có `note` `ERROR:…`, báo nhân viên **không chuyển lại**; job khớp lại mỗi 5 phút. Lệnh VNPay `PENDING` quá 10 phút → job hỏi `querydr` và ghi nhận.

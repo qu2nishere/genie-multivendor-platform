@@ -195,9 +195,11 @@ export async function retryRefund(
 export async function switchRefundToTransfer(
   refundId: number,
   account: TransferAccount,
+  gatewayCheck: string | null,
 ): Promise<GatewayRefund> {
   if (USE_MOCK) {
     await mockDelay(600);
+    if (!gatewayCheck) mockFail('GNE-SUP-4094'); // không có VNPay thật để hỏi → xem được bước tự kiểm
     return patchRefund(refundId, (r) => ({
       ...r,
       gateway: null,
@@ -213,6 +215,7 @@ export async function switchRefundToTransfer(
       bank_code: account.bankCode,
       account_number: account.accountNumber,
       account_holder: account.accountHolder,
+      ...(gatewayCheck ? { gateway_check: gatewayCheck } : {}),
     }),
   );
 }

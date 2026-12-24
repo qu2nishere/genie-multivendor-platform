@@ -207,6 +207,8 @@ public enum ErrorCode {
     REFUND_NOT_ALLOWED("GNE-SUP-4092", HttpStatus.CONFLICT,
             "Đơn đã quá hạn trả hàng 7 ngày hoặc đang có yêu cầu trả hàng khác."),
     REFUND_INVALID_STEP("GNE-SUP-4093", HttpStatus.CONFLICT, "Yêu cầu trả hàng không ở bước cho phép thao tác này."),
+    REFUND_GATEWAY_UNVERIFIED("GNE-SUP-4094", HttpStatus.CONFLICT,
+            "Chưa hỏi được VNPay là tiền đã hoàn hay chưa. Tự kiểm trên cổng VNPay rồi ghi lại kết quả."),
     REFUND_EVIDENCE_MISSING("GNE-SUP-4221", HttpStatus.UNPROCESSABLE_ENTITY,
             "Cần ít nhất 1 ảnh và 1 video bằng chứng."),
     REFUND_QUANTITY_EXCEEDED("GNE-SUP-4222", HttpStatus.UNPROCESSABLE_ENTITY,
