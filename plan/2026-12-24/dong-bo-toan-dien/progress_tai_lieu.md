@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (37/49) |
+| Trạng thái | Đang làm (38/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
 | TL05 | Ghi chú đã cũ | 5 | 4 | | `docs/stale-notes` | Đang làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 12 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **37** | | | |
+| **Tổng** | | **49** | **38** | | | |
 
 ## Công việc
 
@@ -80,7 +80,7 @@
 - [x] **TL08.02** SL02 → API_SPEC (trả hàng, chi tiết đơn, mục 16 enum); ENTITY phụ lục A; UC-SUP-01 đến UC-SUP-03
 - [x] **TL08.03** SL03 → API_SPEC (trang shop, trang sản phẩm); UC-CAT-16
 - [x] **TL08.04** SL04 → Usecase.md (UC-VND-02, UC-VND-03); ENTITY 1.6; `server-python/README.md`; `kyc-viec-chua-lam.md`
-- [ ] **TL08.05** SL05, SL06 → API_SPEC nếu API trả thêm mốc thời gian; CLAUDE.md mục 9
+- [x] **TL08.05** SL05, SL06 → API_SPEC nếu API trả thêm mốc thời gian; CLAUDE.md mục 9
 - [x] **TL08.06** SL07 → Policy tiền: 9.1, 10.3, 10.4, bảng tham số 14.1, checklist QA mục 15
 - [x] **TL08.07** SL07 → Usecase.md: UC-LOG-01, UC-LOG-16, UC-ORD-09, UC-ORD-10, UC-VND-08; SRS
 - [x] **TL08.08** SL07 → API_SPEC 7.3, 12.2, 16.4; LLD 6.2 và 10; Document_Vi 3.4
@@ -114,3 +114,4 @@
 | 2026-12-25 | TL03: sửa 12 chỗ lệch ở Usecase.md; thêm mã lỗi đúng cho UC-ADM-04 khi rút quá số dư | |
 | 2026-12-25 | TL04: ghi đúng việc AI không lưu vector khuôn mặt; sửa thêm ngưỡng khớp mặt cũ (0,60 / 0,85) ở ENTITY và Kien_Thuc | |
 | 2026-12-25 | TL05: sửa ghi chú cũ; tài liệu bàn giao web đã ghi là lưu trữ; dòng 'Chưa ghi' chờ kết quả nghiệm thu | |
+| 2026-12-25 | TL08.05: CLAUDE.md mục 9 ghi cách thêm nhãn cho enum mới | |

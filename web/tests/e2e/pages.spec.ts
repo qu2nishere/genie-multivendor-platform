@@ -80,6 +80,9 @@ const ADMIN = [
   '/account',
 ].map((s) => `/admin${s}`);
 
+/** Chữ dạng MA_GACH_DUOI được phép hiện, mỗi mục kèm lý do. */
+const ALLOWED_CODES = new Set<string>([]);
+
 test.describe.configure({ timeout: 45_000 });
 
 for (const url of [...STORE, ...ACCOUNT, ...AUTH, ...SELLER, ...ADMIN]) {
@@ -116,6 +119,7 @@ for (const url of [...STORE, ...ACCOUNT, ...AUTH, ...SELLER, ...ADMIN]) {
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         keys: document.body.innerText.match(/\b[a-z][a-z-]+(\.[a-z_0-9]+){2,}\b/g) ?? [],
+        codes: document.body.innerText.match(/\b[A-Z][A-Z0-9]*(_[A-Z0-9]+)+\b/g) ?? [],
         unnamed: [...document.querySelectorAll('button, a[href]')]
           .filter((e) => shown(e) && !e.closest('[aria-hidden="true"]') && !name(e))
           .map((e) => e.outerHTML.slice(0, 160)),
@@ -123,6 +127,10 @@ for (const url of [...STORE, ...ACCOUNT, ...AUTH, ...SELLER, ...ADMIN]) {
     });
     expect(found.overflow, 'tràn ngang').toBeLessThanOrEqual(0);
     expect(found.keys, 'lộ khóa dịch').toEqual([]);
+    expect(
+      found.codes.filter((c) => !ALLOWED_CODES.has(c)),
+      'lộ mã kỹ thuật thay vì nhãn',
+    ).toEqual([]);
     expect(found.unnamed, 'nút hoặc liên kết không có tên').toEqual([]);
     expect(errors, 'lỗi JavaScript').toEqual([]);
   });

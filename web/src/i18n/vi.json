@@ -4426,7 +4426,10 @@
         "VERIFIED": "Đã duyệt",
         "SUPPLEMENT_REQUESTED": "Cần bổ sung",
         "PENDING": "Chờ duyệt",
-        "REJECTED": "Bị từ chối"
+        "REJECTED": "Bị từ chối",
+        "NOT_SUBMITTED": "Chưa nộp hồ sơ",
+        "AI_PROCESSING": "Đang kiểm tra",
+        "MANUAL_REVIEW": "Chờ duyệt"
       },
       "verified_account": "Đã xác minh chính chủ",
       "state": {

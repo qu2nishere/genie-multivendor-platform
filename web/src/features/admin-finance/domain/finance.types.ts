@@ -2,7 +2,14 @@
 
 // ---------- 11.6 Rút tiền ----------
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
-export type ShopKycStatus = 'VERIFIED' | 'SUPPLEMENT_REQUESTED' | 'PENDING' | 'REJECTED';
+export type ShopKycStatus =
+  | 'NOT_SUBMITTED'
+  | 'PENDING'
+  | 'AI_PROCESSING'
+  | 'MANUAL_REVIEW'
+  | 'VERIFIED'
+  | 'REJECTED'
+  | 'SUPPLEMENT_REQUESTED';
 
 export interface Withdrawal {
   id: number;
