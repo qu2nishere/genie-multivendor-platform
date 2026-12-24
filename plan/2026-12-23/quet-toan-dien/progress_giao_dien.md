@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-23: lập plan, chốt quyết định, chưa sửa code |
-| **Trạng thái** | 0 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) |
+| **Trạng thái** | 3 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
-| U00 Hiện trạng và ADR | 3 | 0 | | `docs/floating-layer-adr` | Chưa làm |
+| U00 Hiện trạng và ADR | 3 | 3 | | `docs/floating-layer-adr` | Xong |
 | U01 Danh sách thả xuống | 7 | 0 | | `bugfix/floating-select` | Chưa làm |
 | U02 Hộp thoại không làm mất dữ liệu | 6 | 0 | | `bugfix/modal-unsaved-changes` | Chưa làm |
 | U03 Ô ngày dùng chung | 5 | 0 | | `feature/date-fields` | Chưa làm |
@@ -21,7 +21,7 @@
 | U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
 | U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **0** | | | |
+| **Tổng** | **52** | **3** | | | |
 
 ## Quyết định
 
@@ -38,9 +38,9 @@
 
 ### U00. Hiện trạng và ADR
 
-- [ ] U00.01 Chụp ảnh các lỗi ở mục 1 tại 360, 768 và 1280 px để so sau khi sửa.
-- [ ] U00.02 Lập danh sách mọi chỗ dùng `Select`, `Popover`, `Modal`, ô ngày, kèm cột đã kiểm.
-- [ ] U00.03 Viết ADR 0012: lớp nổi vẽ vào `<body>`, thứ tự lớp, vì sao không thêm thư viện.
+- [x] U00.01 Chụp ảnh các lỗi ở mục 1 tại 360, 768 và 1280 px để so sau khi sửa.
+- [x] U00.02 Lập danh sách mọi chỗ dùng `Select`, `Popover`, `Modal`, ô ngày, kèm cột đã kiểm.
+- [x] U00.03 Viết ADR 0012: lớp nổi vẽ vào `<body>`, thứ tự lớp, vì sao không thêm thư viện.
 
 ### U01. Danh sách thả xuống
 
@@ -117,10 +117,11 @@
 
 ## Ghi chú
 
-- Chưa có.
+- U00.01: có ảnh 360 và 1280 px từ lần quét; khổ 768 không có ảnh trước khi sửa, sẽ kiểm trực tiếp sau khi sửa.
 
 ## Nhật ký
 
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
+| 2026-12-24 | xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) | |
