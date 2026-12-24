@@ -1,0 +1,79 @@
+# TIẾN ĐỘ: CHỮ GIAO DIỆN
+
+| | |
+|---|---|
+| Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
+| Cập nhật | 2026-12-24 |
+| Trạng thái | Chưa bắt đầu (0/28) |
+
+`[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
+
+## Tổng quan
+
+| Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
+|---|---|---|---|---|---|---|
+| CU01 | Từ điển chuẩn | 2 | 0 | | `docs/ui-glossary` | Chưa làm |
+| CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 0 | | `chore/i18n-apply-script` | Chưa làm |
+| CU03 | Người mua | 4 | 0 | | `bugfix/buyer-wording` | Chưa làm |
+| CU04 | Kênh Người bán | 4 | 0 | | `bugfix/seller-wording` | Chưa làm |
+| CU05 | Admin và mã thô trong code | 9 | 0 | | `bugfix/admin-wording` | Chưa làm |
+| CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
+| CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
+| **Tổng** | | **28** | **0** | | | |
+
+## Công việc
+
+### CU01. Từ điển chuẩn
+
+- [ ] **CU01.01** Đưa bảng trên vào `docs/tu-dien-giao-dien.md`, thêm vào mục lục tài liệu
+- [ ] **CU01.02** Chốt cách viết: khóa, hủy, hóa đơn, thỏa thuận (dấu ở nguyên âm đầu); "đăng nhập" không "login"; giờ dạng `14:30, 24/12/2026`
+
+### CU02. Chuẩn bị cho việc thay hàng loạt
+
+- [ ] **CU02.01** Viết script nhỏ đọc bảng thay chữ, chỉ ghi khi chữ đang có khớp cột "Đang ghi"; lệch thì dừng và báo khóa đó
+- [ ] **CU02.02** Liệt kê test Vitest, Playwright đang khẳng định chữ cũ để sửa cùng PR
+- [ ] **CU02.03** Chụp màn hình các trang chịu ảnh hưởng ở 1280 và 360 px để so trước và sau
+
+### CU03. Người mua
+
+- [ ] **CU03.01** Áp bảng CU03
+- [ ] **CU03.02** `promotions.campaign.gone_text` bỏ biến `{slug}`: sửa luôn nơi gọi ở `web/src/pages/campaign/[slug].astro`
+- [ ] **CU03.03** Chữ thử nghiệm (OTP `123456`, tài khoản mẫu) chỉ hiện khi chạy dữ liệu mẫu; có test ở bản gọi API thật
+- [ ] **CU03.04** Đọc lại mọi trạng thái trống, lỗi mạng, hết hạn của giỏ, thanh toán, đơn, trả hàng
+
+### CU04. Kênh Người bán
+
+- [ ] **CU04.01** Áp bảng CU04
+- [ ] **CU04.02** Ví và báo cáo: mỗi con số có chú thích ngắn cách tính
+- [ ] **CU04.03** Menu, tiêu đề trang, đường dẫn phân cấp dùng cùng một tên
+- [ ] **CU04.04** Soát chữ dài làm vỡ nút và bảng ở 360 px
+
+### CU05. Admin và mã thô trong code
+
+- [ ] **CU05.01** Áp bảng CU05
+- [ ] **CU05.02** `RequirePermission.tsx`: hiện tên quyền và "Liên hệ quản trị viên để được cấp quyền"; mã quyền là chữ phụ
+- [ ] **CU05.03** `StaffPage.tsx`, `StaffModals.tsx`: tên quyền là dòng chính, mã là dòng phụ
+- [ ] **CU05.04** `AuditLogDetail.tsx`: hành động và kết quả có tên tiếng Việt ("Thành công", "Thất bại", "Bị chặn"); mã gốc nằm trong phần chi tiết
+- [ ] **CU05.05** `LedgerPage.tsx` "Seq" thành "Số thứ tự"; `CarrierClaimsPage.tsx` trạng thái bút toán qua `t()`
+- [ ] **CU05.06** `ProductModerationDetail.tsx`: "AI đề xuất: Duyệt / Từ chối / Cần người xem"; mã vi phạm có tên, mã lạ hiện "Vi phạm khác" kèm mã
+- [ ] **CU05.07** `BannerRows.tsx` "CTR" thành "Tỷ lệ bấm"; `AttributePanel.tsx` ví dụ tiếng Việt; kiểu dữ liệu thuộc tính có tên ("Chọn nhiều")
+- [ ] **CU05.08** Thêm một dòng giải thích đầu trang Tất toán, Giao dịch chưa khớp, Sổ cái
+- [ ] **CU05.09** Màn cài đặt AI kiểm duyệt đang tắt: nói rõ cần khai cấu hình ở máy chủ, ai làm được
+
+### CU06. Chính tả và thống nhất
+
+- [ ] **CU06.01** Áp bảng CU06
+- [ ] **CU06.02** Cùng cách viết cho email, thông báo trong ứng dụng và câu báo lỗi của backend (`ErrorCode.java`, mẫu thư)
+
+### CU07. Phép kiểm từ kỹ thuật
+
+- [ ] **CU07.01** `scripts/check-wording.mjs`: đọc `vi.json`, `en.json`, đỏ khi có từ trong danh sách cấm
+- [ ] **CU07.02** Ngoại lệ khai theo khóa, mỗi khóa kèm lý do: `_meta.convention`; `auth.login.demo`, `auth.otp.demo` (chỉ dữ liệu mẫu); CSV khi nói về tệp; KYC và "MRZ" trong ngoặc ở Admin
+- [ ] **CU07.03** Test cho chính phép kiểm: từ cấm, chữ hoa thường, từ nằm trong từ khác
+- [ ] **CU07.04** Gắn vào `npm run verify` và `ci.yml`; thêm một dòng ở CLAUDE.md mục 5
+
+## Nhật ký
+
+| Ngày | Việc | PR |
+|---|---|---|
+| 2026-12-24 | Lập plan, chưa sửa code | |
