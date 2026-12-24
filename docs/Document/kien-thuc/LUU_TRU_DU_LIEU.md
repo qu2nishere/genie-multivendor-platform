@@ -34,7 +34,7 @@
 | **PostgreSQL** | **Sổ cái gốc** của cả sàn | Mọi thứ không được sai hoặc mất: tài khoản, sản phẩm, tồn kho, giỏ hàng tài khoản, đơn, tiền, Điểm, voucher, chat, thông báo, nhật ký | **Không được mất** — sao lưu hằng ngày |
 | **Redis** | **Tờ giấy nhớ** dán cạnh bàn, tự bong sau một thời gian | OTP, đếm số lần thử, chống bấm trùng, bản sao đọc nhanh (cache), bộ đếm lượt xem chờ ghi sổ | Chỉ chậm hơn hoặc mất vài phút thống kê — **không sai tiền, không sai tồn kho** |
 | **Silo** | **Kho chứa đồ** (ảnh, video, giấy tờ) | Ảnh sản phẩm, ảnh đánh giá, ảnh đại diện, banner, giấy tờ, ảnh CCCD (mã hóa), bằng chứng trả hàng, mô hình AI | Mất tệp nhưng không mất giao dịch — sao lưu hằng tuần |
-| **Bộ nhớ máy chủ** | Thứ đang cầm trên tay | Kết nối WebSocket, khóa công khai của Google / Apple, mô hình AI đã nạp | Tự nạp lại khi khởi động |
+| **Bộ nhớ máy chủ** | Thứ đang cầm trên tay | Kết nối WebSocket, khóa công khai của Google, mô hình AI đã nạp | Tự nạp lại khi khởi động |
 | **Trình duyệt** | **Ghi chú riêng** trên máy người dùng | Access token (chỉ trong bộ nhớ), giỏ của khách chưa đăng nhập, ngôn ngữ, nháp checkout | Người dùng làm lại thao tác; server luôn kiểm lại |
 
 **5 luật cứng — vi phạm là sai nghiệp vụ**
@@ -610,7 +610,7 @@ Access / refresh token trong storage · họ tên + số điện thoại + đị
 | Dữ liệu | Ở đâu | Ghi chú |
 |---|---|---|
 | Kết nối WebSocket / đăng ký kênh | STOMP simple broker trong backend | Chỉ chạy được 1 instance backend; DATN chuyển sang broker relay |
-| Khóa công khai JWKS của Google / Apple | Cache trong bộ nhớ theo `Cache-Control` của nhà cung cấp | Không cần Redis |
+| Khóa công khai JWKS của Google | Cache trong bộ nhớ theo `Cache-Control` của nhà cung cấp | Không cần Redis |
 | Mã quyền của nhân viên | `StaffPermissionAuthorityProvider` | Giữ 60 giây theo người; đổi quyền thì xóa ngay |
 | Mô hình ONNX (KYC, PhoBERT) | RAM của AI Worker | Nạp một lần khi khởi động, giới hạn container 2 GB |
 | Cấu hình từ biến môi trường | Bean `@ConfigurationProperties` | Không lưu bí mật trong DB |

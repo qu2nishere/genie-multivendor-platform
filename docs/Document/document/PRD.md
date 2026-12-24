@@ -99,7 +99,7 @@ journey
 
 | Nhóm | Tính năng | UC | Ưu tiên |
 |---|---|---|:---:|
-| Tài khoản | Đăng ký email + OTP, đăng nhập mật khẩu / OTP / Google / Apple, quên & đổi mật khẩu, đổi email, liên kết đăng nhập, thiết bị đăng nhập, hồ sơ, sổ địa chỉ GHN, xóa tài khoản | AUTH-01…11 | MUST / SHOULD |
+| Tài khoản | Đăng ký email + OTP, đăng nhập mật khẩu / OTP / Google / Zalo, quên & đổi mật khẩu, đổi email, liên kết đăng nhập, thiết bị đăng nhập, hồ sơ, sổ địa chỉ GHN, xóa tài khoản | AUTH-01…11 | MUST / SHOULD |
 | Khám phá | Trang chủ (banner 6 vị trí, Flash Sale, voucher, "Gợi ý cho bạn" → "Gợi ý hôm nay"), cây danh mục, tìm kiếm có gợi ý & xu hướng, bộ lọc (thương hiệu, giá, sao, Shop Chính Hãng, freeship), trang chiến dịch | CAT-01, 02, 04, 05, 07, ADM-12 | MUST / SHOULD |
 | Sản phẩm & shop | Chi tiết SKU (ma trận biến thể, tồn, đặt trước, tạm nghỉ), yêu thích, chia sẻ deeplink + Open Graph, sản phẩm tương tự, trang shop (điểm, người theo dõi, tỉ lệ phản hồi chat), theo dõi shop | CAT-06, 07, 08, 16, 18, SOC-06 | MUST / SHOULD |
 | Mua hàng | Giỏ nhiều shop (cả khách vãng lai), mini-cart, checkout tách đơn, khách chọn hãng vận chuyển cho từng shop, shop tự miễn ship, voucher 3 tầng + Điểm, VNPay (từ 5.000đ) / chuyển khoản qua SePay (VietQR) / COD, giữ hàng 15 phút | ORD-01, 04, 06, 07, PAY-01, PRO-03, 04, 10 | MUST |
@@ -189,7 +189,7 @@ Prototype tương tác (repo prototype, thư mục genie/ui_kits) là mẫu giao
 
 | Loại | Nội dung |
 |---|---|
-| Phụ thuộc | Tài khoản sandbox VNPay, SePay + tài khoản ngân hàng demo, GHN dev, khóa Gemini, Google / Apple OAuth (cần domain HTTPS) |
+| Phụ thuộc | Tài khoản sandbox VNPay, SePay + tài khoản ngân hàng demo, GHN dev, khóa Gemini, Google / Zalo OAuth (cần domain HTTPS) |
 | Phụ thuộc | Mô hình PhoBERT nhóm đã huấn luyện xuất được ONNX, bước tách từ khớp lúc huấn luyện |
 | Giả định | Người dùng demo truy cập bằng trình duyệt; dữ liệu mẫu ~200 sản phẩm, 5 shop |
 | Câu hỏi mở | Hiển thị tóm tắt cảm xúc đánh giá cho người mua ở trang sản phẩm (hiện chỉ cho shop và nhân viên) |

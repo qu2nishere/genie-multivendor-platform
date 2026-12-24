@@ -44,7 +44,7 @@ flowchart LR
     BE --> MN[(Kho tệp S3<br/>dev: Silo · prod: AWS S3)]
     BE <-->|HTTP nội bộ + token| AI[server-python<br/>AI Worker: KYC · PhoBERT]
     AI --> MN
-    BE <--> EXT[VNPay · SePay · GHN/GHTK/VTP/J&T<br/>Gemini · Google/Apple OIDC · SMTP]
+    BE <--> EXT[VNPay · SePay · GHN/GHTK/VTP/J&T<br/>Gemini · Google/Zalo OIDC · SMTP]
 ```
 
 | Quyết định | Nội dung | Nguồn |
@@ -335,7 +335,7 @@ scripts/
 | Mapping DTO | Viết tay (`*Mapper`, `from(…)` trong record) | `mapstruct` có khai trong `pom.xml` nhưng không lớp nào dùng |
 | Mật khẩu | `Argon2PasswordEncoder` | Argon2id (NFR-05) |
 | JWT | `spring-security-oauth2-resource-server` / `jjwt` | HS256, khóa ≥ 256 bit trong biến môi trường |
-| OAuth Google / Apple | Spring Security OAuth2 Client hoặc tự xác minh `id_token` (JWKS) | Authorization Code + PKCE |
+| OAuth Google / Zalo | Spring Security OAuth2 Client hoặc tự xác minh `id_token` (JWKS) | Authorization Code + PKCE |
 | Thử lại | Spring Retry (`@Retryable`) | Theo bảng timeout mục 10.2 |
 | Tài liệu API | springdoc-openapi 2.6 | Hợp đồng đầy đủ ở repo `genie-api-spec` (Swagger UI, `docs/openapi/openapi.json`) — nguồn cho Apidog / sinh client |
 | Log | Logback + `logstash-logback-encoder` (JSON), Micrometer Tracing (`traceId`) | Xoay vòng 7 ngày |
@@ -387,7 +387,7 @@ scripts/
 | SePay | Webhook biến động số dư: chuyển khoản VietQR, tiền COD hãng chuyển về, xác nhận lệnh chi | Tài khoản ngân hàng demo |
 | GHN (mặc định), GHTK, ViettelPost, J&T | Phí ship, vận đơn, webhook hành trình, thu hộ COD | GHN: phí ship, vận đơn, kho gọi thật khi bật biến môi trường; GHTK: phí ship thật; ViettelPost, J&T luôn giả lập |
 | Google Gemini API (bản Flash) | Kiểm duyệt sản phẩm, structured output JSON | Hạn mức miễn phí |
-| Google, Zalo, Apple | Đăng nhập mạng xã hội | Google đã chạy; Zalo có mã nhưng cần tên miền thật để đăng ký; Apple chưa làm (cần tài khoản trả phí) |
+| Google, Zalo | Đăng nhập mạng xã hội | Google đã chạy; Zalo có mã nhưng cần tên miền thật để đăng ký. Apple ngoài phạm vi (cần tài khoản trả phí) |
 
 ### 3.6 Công cụ nhóm
 
@@ -708,7 +708,7 @@ public class Order {
 
 ### 10.1 Adapter
 
-Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt ở `infra`: `PaymentGateway` (VNPay), `BankTransferWatcher` (SePay), `CarrierAdapter` (GHN / GHTK / VTP / J&T / Genie Express — chuẩn hóa về `ShipmentTrackingStatus`), `ProductModerationClient` (Gemini), `AiWorkerClient` (KYC, cảm xúc), `IdentityProviderVerifier` (Google / Apple), `MailSender`, `ObjectStorage` (Silo). Kiểm thử dùng bản giả (fake) của interface.
+Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt ở `infra`: `PaymentGateway` (VNPay), `BankTransferWatcher` (SePay), `CarrierAdapter` (GHN / GHTK / VTP / J&T / Genie Express — chuẩn hóa về `ShipmentTrackingStatus`), `ProductModerationClient` (Gemini), `AiWorkerClient` (KYC, cảm xúc), `IdentityProviderVerifier` (Google / Zalo), `MailSender`, `ObjectStorage` (Silo). Kiểm thử dùng bản giả (fake) của interface.
 
 ### 10.2 Timeout, thử lại, dự phòng (Document_Vi 3.7.2)
 
@@ -1042,7 +1042,7 @@ Certbot (container hoặc cài trên VPS) cấp chứng chỉ Let's Encrypt cho 
 | Bảo mật | `JWT_SECRET` (≥ 256 bit), `KYC_AES_KEY`, `INTERNAL_TOKEN`, `WALLET_HMAC_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD_HASH` |
 | Thanh toán | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL`, `SEPAY_API_KEY`, `SEPAY_ACCOUNT_NUMBER` |
 | Vận chuyển | Công tắc `CARRIER_MODE`, `GHN_MODE`, `GHTK_MODE`, `GHN_PICKUP_MODE` (`stub` / `http`); `GHN_TOKEN`, `GHN_SHOP_ID`, `GHTK_TOKEN`, `VTP_TOKEN`, `JT_KEY` |
-| AI / danh tính / mail | `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ZALO_APP_ID`, `ZALO_APP_SECRET`, `APPLE_*`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+| AI / danh tính / mail | `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ZALO_APP_ID`, `ZALO_APP_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
 | Vận hành (tùy chọn) | `LOG_LEVEL_ROOT`, `LOG_LEVEL_GENIE`, `GENIE_SCHEDULING_ENABLED`, `ORDER_HANDOVER_ENABLED`, `SERVER_PORT`, `HEALTH_SHOW_DETAILS` |
 
 `.env` trên VPS chỉ đọc được bởi người triển khai (`chmod 600`); đổi khóa thì khởi động lại service liên quan.

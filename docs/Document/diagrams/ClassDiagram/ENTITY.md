@@ -135,7 +135,7 @@ public class User {
     private String email;                     // Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username
 
     @Column(length = 255)
-    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
+    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -172,10 +172,10 @@ public class User {
 
     // ---- Đăng nhập mạng xã hội (UC-AUTH-03) ----
     @Column(length = 30)
-    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "apple"
+    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "zalo"
 
     @Column(length = 255)
-    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Apple chỉ gắn với một user
+    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Zalo chỉ gắn với một user
 
     // ---- Xóa tài khoản (UC-AUTH-10) — bổ sung bằng V14__auth_additions.sql (plan AUTH D7) ----
     private OffsetDateTime deletionRequestedAt; // NULLABLE — Thời điểm khách yêu cầu xóa tài khoản; NULL = không có yêu cầu. Cron ẩn danh khi quá 30 ngày; index một phần idx_users_deletion_requested_at
@@ -258,7 +258,7 @@ public class User {
 
     // ---- Phương thức bổ sung khi hiện thực AUTH (plan A03.01, 2026-11-14) ----
 
-    /** Tài khoản đã có mật khẩu chưa (false = chỉ đăng nhập Google / Apple) — UC-AUTH-02/03/06 */
+    /** Tài khoản đã có mật khẩu chưa (false = chỉ đăng nhập Google / Zalo) — UC-AUTH-02/03/06 */
     public boolean hasPassword() { return this.password != null; }
 
     /** Đặt / đổi mật khẩu (bản băm Argon2id) — UC-AUTH-04/06 */
@@ -270,7 +270,7 @@ public class User {
     /** Đổi email đăng nhập (luôn chuẩn hóa chữ thường) — UC-AUTH-08 */
     public void changeEmail(String newEmail, OffsetDateTime now) { this.email = newEmail.trim().toLowerCase(Locale.ROOT); this.emailVerifiedAt = now; }
 
-    /** Gắn Google / Apple (mỗi user tối đa 1 nhà cung cấp) — UC-AUTH-03 */
+    /** Gắn Google / Zalo (mỗi user tối đa 1 nhà cung cấp) — UC-AUTH-03 */
     public void linkIdentity(String provider, String sub) {
         if (this.oauthProvider != null) throw new IllegalStateException("Tài khoản đã gắn nhà cung cấp khác");
         this.oauthProvider = provider; this.oauthProviderId = sub;
@@ -7954,7 +7954,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ```
                                   ┌──────────────────────────┐
-                                  │           User           │ ◄── TRUNG TÂM MỌI THỰC THỂ (đăng nhập email / Google / Apple)
+                                  │           User           │ ◄── TRUNG TÂM MỌI THỰC THỂ (đăng nhập email / Google / Zalo)
                                   └────────────┬─────────────┘
           ┌─────────────────┬──────────────────┼─────────────────┬─────────────────┐
           ▼                 ▼                  ▼                 ▼                 ▼
@@ -8113,7 +8113,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ## C.2. CHI TIẾT 10 SƠ ĐỒ CLASS DIAGRAM THEO TỪNG DOMAIN
 
 ### C.2.1. Sơ đồ 1 — Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1)
-* **Phạm vi nghiệp vụ:** Tài khoản 4 vai trò (CUSTOMER, VENDOR, STAFF, ADMIN — không có Super Admin) kèm đăng nhập Google / Apple, hồ sơ khách hàng (ẩn danh hóa khi xóa tài khoản), hồ sơ shop (kho GHN, tài khoản nhận tiền, chỉ số trang shop, chat tự động, tạm nghỉ), hồ sơ nhân viên 3 chức danh, quyền chi tiết, kết quả KYC và phiên đăng nhập.
+* **Phạm vi nghiệp vụ:** Tài khoản 4 vai trò (CUSTOMER, VENDOR, STAFF, ADMIN — không có Super Admin) kèm đăng nhập Google / Zalo, hồ sơ khách hàng (ẩn danh hóa khi xóa tài khoản), hồ sơ shop (kho GHN, tài khoản nhận tiền, chỉ số trang shop, chat tự động, tạm nghỉ), hồ sơ nhân viên 3 chức danh, quyền chi tiết, kết quả KYC và phiên đăng nhập.
 * **Các Entity tham gia (8 entity):**
   1. `User` («PK» id, «UQ» email, «version», «FK» oauthProviderId)
   2. `CustomerProfile` («PK» id, «UQ» userId, «FK» defaultAddressId)
@@ -8559,11 +8559,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ reactivateIfSuspensionExpired(now: OffsetDateTime): boolean` | Cron mở lại tài khoản khi hết thời hạn đình chỉ | UC-ADM-03 |
 |  | `+ reactivate(): void` | Admin mở khóa thủ công | UC-ADM-03 |
 |  | `+ anonymize(): void` | Ẩn danh hóa theo yêu cầu xóa dữ liệu (sau Grace Period 30 ngày); xóa cả `oauthProvider` | UC-AUTH-10 |
-|  | `+ hasPassword(): boolean` *(AUTH)* | Đã có mật khẩu chưa (false = chỉ Google / Apple) | UC-AUTH-02, 03, 06 |
+|  | `+ hasPassword(): boolean` *(AUTH)* | Đã có mật khẩu chưa (false = chỉ Google / Zalo) | UC-AUTH-02, 03, 06 |
 |  | `+ changePassword(hash: String): void` *(AUTH)* | Đặt / đổi mật khẩu | UC-AUTH-04, 06 |
 |  | `+ verifyEmail(now: OffsetDateTime): void` *(AUTH)* | Đánh dấu email đã xác minh | UC-AUTH-01, 03, 08 |
 |  | `+ changeEmail(newEmail: String, now: OffsetDateTime): void` *(AUTH)* | Đổi email đăng nhập (chuẩn hóa chữ thường) | UC-AUTH-08 |
-|  | `+ linkIdentity(provider: String, sub: String): void` *(AUTH)* | Gắn Google / Apple (tối đa 1 nhà cung cấp) | UC-AUTH-03 |
+|  | `+ linkIdentity(provider: String, sub: String): void` *(AUTH)* | Gắn Google / Zalo (tối đa 1 nhà cung cấp) | UC-AUTH-03 |
 |  | `+ unlinkIdentity(): void` *(AUTH)* | Gỡ liên kết (chỉ khi đã có mật khẩu) | UC-AUTH-03 |
 |  | `+ lockFor(duration: Duration, now: OffsetDateTime): void` *(AUTH)* | Khóa tạm do sai OTP đăng nhập | UC-AUTH-02 |
 |  | `+ clearLock(): void` *(AUTH)* | Gỡ khóa tạm (mở khóa qua email / đặt lại mật khẩu) | UC-AUTH-02, 04 |
@@ -8883,7 +8883,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - Đổi thương hiệu Lazadee → Genie: package `com.genie.platform`, `CarrierType.GENIE_EXPRESS`, `VendorShippingConfig.genieExpressEnabled` (`genie_express_enabled`), `FinancialEventType.COIN_COST`, cột `coinDiscount` / `coinDiscountAmount` / `coinUsedCount` (`coin_discount`, `coin_discount_amount`, `coin_used_count`); Xu → Điểm Genie.
 - `ProductReview` thêm `aspectSentimentJson` (jsonb, NULLABLE) và `attachSentiment()` — lấy đúng tên của DATN, TLCN chỉ dùng khóa `overall` (cảm xúc tổng thể PhoBERT, UC-AI-07); `product_reviews` 15 cột.
 - `BannerPosition` thêm `HOME_TOP_SIDE` (hai ô cạnh băng chuyền); `HomeBanner.targetUrl` ghi rõ 6 loại đích.
-- Rà bội số `[0..1]` với chú thích NULLABLE: cột `version` (10 entity) và các cờ / FK có mặc định thêm `nullable = false`; tham chiếu `@ManyToOne` / `@OneToOne` theo FK bắt buộc thêm `optional = false`; bổ sung chú thích NULLABLE cho thuộc tính được phép rỗng (`User.password` — tài khoản Google / Apple, `EscrowLedger.fundedAt`, `SystemLog.ipAddress`…); `PlatformNotification.readCount` đánh dấu dẫn xuất. Java (`java-code/`) và `Genie_ClassDiagram_UML25.xmi` cập nhật theo.
+- Rà bội số `[0..1]` với chú thích NULLABLE: cột `version` (10 entity) và các cờ / FK có mặc định thêm `nullable = false`; tham chiếu `@ManyToOne` / `@OneToOne` theo FK bắt buộc thêm `optional = false`; bổ sung chú thích NULLABLE cho thuộc tính được phép rỗng (`User.password` — tài khoản Google / Zalo, `EscrowLedger.fundedAt`, `SystemLog.ipAddress`…); `PlatformNotification.readCount` đánh dấu dẫn xuất. Java (`java-code/`) và `Genie_ClassDiagram_UML25.xmi` cập nhật theo.
 
 ### TLCN v1.1 — 2026-10-29 (đối chiếu giao diện client + prototype)
 - Thêm **26 entity** (38 → 64): 16 entity đưa lại từ DATN (`StaffPermission`, `CategoryAttribute`, 4 bảng phạm vi voucher, `FlashSaleCampaign`, `FlashSaleItem`, `UserCoin`, `CoinTransaction`, `FinancialLedger`, `ShopFollow`, `ReviewReport`, `PlatformNotification`, `UserPlatformNotificationRead`, `HomeBanner`), 3 entity lấy từ DATN theo nhu cầu nghiệp vụ / mã nguồn cũ (`VendorShippingConfig` — hãng vận chuyển & ngưỡng freeship của shop, `DailyCheckin` — chuỗi điểm danh, `AdminNotification` — chuông thông báo Admin đang dùng ở `server/`) và 7 entity mới (`Brand`, `ProductDocument`, `CategoryProposal`, `ProductModerationResult`, `SearchKeywordStat`, `ProductViewStat`, `ReviewHelpfulVote` — thêm cả DATN).

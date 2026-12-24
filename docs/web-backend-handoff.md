@@ -68,7 +68,7 @@ khi nối, server tính lại và client **không** gửi kèm.
 | Đề xuất danh mục Seller ↔ Admin | Hai kho mock riêng | Cùng bảng `category_proposals` |
 | Banner trang chủ | Admin sửa trong phiên tab; storefront SSR đọc bộ gốc | Cùng bảng banner |
 | Tải tệp (ảnh, video, giấy tờ KYC) | Bỏ qua bước PUT MinIO, trả `object_key` giả | `POST /uploads/presigned-urls` → PUT MinIO (đã có ở nhánh thật `shared/api/upload.ts`) |
-| Đăng nhập Google / Apple | Hộp "Tiếp tục với Google" đăng nhập ngay | `GET /auth/oauth/{provider}/authorize` (đã có ở nhánh thật) |
+| Đăng nhập Google / Zalo | Hộp "Tiếp tục với Google" đăng nhập ngay | `GET /auth/oauth/{provider}/authorize` (đã có ở nhánh thật) |
 | Thanh toán VNPAY | Cổng mô phỏng trong trang | Chuyển tới `payment_url` — **nối ở plan C3** (`PUBLIC_REAL_API=…,checkout,payment`); backend `PAYMENT_MODE=stub` trả trang giả lập cổng của backend |
 | Thanh toán VietQR | Mock tự báo đã nhận tiền sau ~12 giây | Ảnh `qr_image_url` (SePay) + hỏi 6.11 mỗi 3 giây + nghe `/user/queue/payments`; máy dev có nút "Giả lập đã chuyển khoản" (`POST /dev/payments/sepay/transfers`) — **nối ở plan C3** |
 

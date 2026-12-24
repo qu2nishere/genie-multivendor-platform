@@ -37,7 +37,7 @@
 
 | Phân hệ | Use case MUST | Use case SHOULD | Ghi chú triển khai (xây mới) |
 |---|---|---|---|
-| 01 AUTH | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-08, AUTH-09, AUTH-11 | AUTH-03, AUTH-10 | OTP email + Redis, Argon2id, JWT 15 phút + refresh token xoay vòng; OAuth2 Google / Apple (PKCE); xóa tài khoản = ẩn danh hóa sau 30 ngày |
+| 01 AUTH | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-08, AUTH-09, AUTH-11 | AUTH-03, AUTH-10 | OTP email + Redis, Argon2id, JWT 15 phút + refresh token xoay vòng; OAuth2 Google / Zalo (PKCE); xóa tài khoản = ẩn danh hóa sau 30 ngày |
 | 02 CAT | CAT-01, CAT-02, CAT-05, CAT-06, CAT-09, CAT-10, CAT-11, CAT-13, CAT-14, CAT-16 | CAT-04, CAT-07, CAT-08, CAT-12, CAT-15, CAT-17, CAT-18 | Full-text PostgreSQL + `search_keyword_stats`; Gemini chấm trước, Moderator duyệt cuối; deeplink + Open Graph; lượt xem đếm Redis |
 | 03 ORD | ORD-01, ORD-04, ORD-06, ORD-07, ORD-08, ORD-09, ORD-10, ORD-11, ORD-12 | — | Tách giỏ theo shop, giữ chỗ có điều kiện, sweeper, tự hoàn tất |
 | 04 PAY | PAY-01, PAY-03, PAY-05, PAY-06, PAY-07 | — | VNPay + VietQR qua SePay + COD kết hợp Escrow; IPN / webhook idempotent; sổ cái kép chỉ ghi thêm |
@@ -59,7 +59,7 @@
 | **S4** | 7–8 | **Vận chuyển, ví & rút tiền** — Shop xác nhận / từ chối đơn, vận đơn GHN, webhook, đối soát COD; xác nhận nhận hàng, tự hoàn tất, giải ngân; ví shop, rút tiền | 12 | ORD-09, ORD-10, ORD-11, ORD-12, PAY-07, VND-07, LOG-01, LOG-02, LOG-03, LOG-16, ADM-04, ADM-05 |
 | **S5** | 9–10 | **Khuyến mãi, chat, đánh giá & trả hàng** — Voucher shop / sàn, kho voucher; trả hàng / hoàn tiền / phân xử; đánh giá + Hữu ích; thông báo in-app + email | 11 | PRO-01, PRO-02, PRO-03, SOC-03, SOC-04, SUP-01, SUP-02, SUP-03, SUP-04, NOT-01, NOT-03 |
 | **S6** | 11–12 | **Thông báo, quản trị, phân tích cảm xúc & hoàn thiện** — Chat, yêu thích, phân tích bán hàng (kèm tỉ lệ cảm xúc đánh giá), PhoBERT trong AI Worker, dashboard, khóa tài khoản; kiểm thử E2E vòng lõi; triển khai VPS lần 1 | 6 | CAT-08, VND-08, SOC-01, ADM-03, ADM-06, AI-07 |
-| **S7** | 13–14 | **Mở rộng tài khoản, sản phẩm, gian hàng & quản trị (đối chiếu giao diện)** — Đăng nhập Google / Apple, xóa tài khoản; từ khóa gợi ý, sản phẩm tương tự, Gemini, thuộc tính ngành, đề xuất danh mục, deeplink; tự trả lời, tạm nghỉ, ví & sổ giao dịch, cài đặt gian hàng; đa hãng 3PL; nhật ký hệ thống | 14 | AUTH-03, AUTH-10, CAT-04, CAT-07, CAT-12, CAT-15, CAT-17, CAT-18, VND-06, VND-19, VND-20, VND-21, LOG-15, ADM-07 |
+| **S7** | 13–14 | **Mở rộng tài khoản, sản phẩm, gian hàng & quản trị (đối chiếu giao diện)** — Đăng nhập Google / Zalo, xóa tài khoản; từ khóa gợi ý, sản phẩm tương tự, Gemini, thuộc tính ngành, đề xuất danh mục, deeplink; tự trả lời, tạm nghỉ, ví & sổ giao dịch, cài đặt gian hàng; đa hãng 3PL; nhật ký hệ thống | 14 | AUTH-03, AUTH-10, CAT-04, CAT-07, CAT-12, CAT-15, CAT-17, CAT-18, VND-06, VND-19, VND-20, VND-21, LOG-15, ADM-07 |
 | **S8** | 15–16 | **Khuyến mãi nâng cao, Điểm, tương tác & nội dung sàn** — Xếp chồng 3 tầng + Điểm, Flash Sale, điểm danh / lịch sử / đổi Điểm; thẻ sản phẩm trong chat, báo cáo đánh giá, theo dõi shop; thông báo sàn, banner; kiểm thử tải / bảo mật, seed demo, hoàn thiện báo cáo | 11 | PRO-04, PRO-05, PRO-06, PRO-08, PRO-09, PRO-10, SOC-02, SOC-05, SOC-06, NOT-05, ADM-12 |
 
 > S1–S6 là **vòng nghiệp vụ lõi** (57 use case của bản v1.0 + phân quyền, sổ cái, xác nhận đơn); S7–S8 phủ phần còn lại của giao diện. Trễ tiến độ thì cắt từ cuối S8 ngược lên (Document_Vi Phụ lục C), không cắt luồng tiền và phân quyền.
@@ -87,7 +87,7 @@ genie/
 ├── server-spring/                  # Spring Boot 3.3, Java 21, Maven
 │   └── src/main/java/com/genie/
 │       ├── common/                 # ApiResponse, ErrorCode (GNE-*), BaseEntity, security, utils
-│       ├── auth/                   # UC-AUTH-* (+ oauth: GoogleIdTokenVerifier, Apple JWKS)
+│       ├── auth/                   # UC-AUTH-* (+ oauth: Google JWKS, Zalo OAuth v4)
 │       ├── catalog/                # UC-CAT-* (+ moderation/GeminiModerationClient, stats/ViewCounterFlusher)
 │       ├── order/                  # UC-ORD-* (cart, checkout, order, reservation)
 │       ├── payment/                # UC-PAY-* (vnpay, sepay, cod, escrow, ledger, vendor wallet, refund, claim, settlement)
@@ -269,13 +269,13 @@ Collection<GrantedAuthority> authorities(User u) {
 - `GET /api/v1/admin/me/permissions` trả danh sách quyền để frontend dựng nav; truy cập trái quyền → 403 `GNE-SEC-4030` + `system_logs` `ACCESS_DENIED`.
 - Không cấp `MANAGE_RBAC` cho STAFF (`GNE-SEC-4031`); cảnh báo khi một người giữ cả `PROCESS_PAYOUT` và `UPDATE_COMMISSION`.
 
-### 4.6 Đăng nhập Google / Apple (UC-AUTH-03)
+### 4.6 Đăng nhập Google / Zalo (UC-AUTH-03)
 Authorization Code + PKCE; `state` lưu Redis 10 phút; xác thực chữ ký `id_token` bằng JWKS của nhà cung cấp, kiểm `aud`, `iss`, `nonce`; tìm theo (`oauthProvider`, `oauthProviderId`) → chưa có thì liên kết theo email đã xác minh hoặc tạo `User` + `CustomerProfile`; cấp token như UC-AUTH-02.
 
-**Đã hiện thực (Google, 2026-11-15/16 — PR #55, #57, #59):** `GoogleIdentityProviderClient` (RestClient đổi `code`, `NimbusJwtDecoder` JWKS); callback cố định `<web>/auth/oauth-callback`, `next` lưu trong `state`; ảnh Google tải về lưu Silo (`UploadService.storeImported`), tên / ảnh chỉ điền khi hồ sơ trống; liên kết ở trang tài khoản: `POST /me/identities/google/authorize` → Google → `POST /me/identities/google` — **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; tài khoản chỉ Google đăng nhập mật khẩu → `GNE-AUTH-4012`. Apple để sau cờ `genie.oauth.apple.enabled = false`.
+**Đã hiện thực (Google, 2026-11-15/16 — PR #55, #57, #59):** `GoogleIdentityProviderClient` (RestClient đổi `code`, `NimbusJwtDecoder` JWKS); callback cố định `<web>/auth/oauth-callback`, `next` lưu trong `state`; ảnh Google tải về lưu Silo (`UploadService.storeImported`), tên / ảnh chỉ điền khi hồ sơ trống; liên kết ở trang tài khoản: `POST /me/identities/google/authorize` → Google → `POST /me/identities/google` — **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; tài khoản chỉ Google đăng nhập mật khẩu → `GNE-AUTH-4012`. Zalo (thay Apple từ 2026-11-17): không trả email nên lần đầu nhập email và xác minh OTP.
 
 ### 4.7 Hiện trạng phân hệ AUTH (2026-11-16)
-Plan chi tiết trong repo: `plan/2026-11-14/auth.md` (task A00–A16, quyết định D2–D22, ADR 0007 / 0008). `./mvnw verify` 71 test xanh. Đã merge vào `develop`: PR #52–#60 — đăng ký, OTP dùng chung + step-up, đăng nhập (mật khẩu / OTP / mở khóa), phiên & thiết bị, quên / đổi / thiết lập mật khẩu, hồ sơ + ảnh đại diện (Silo), đăng nhập + liên kết Google, xóa tài khoản + cron ẩn danh. **Còn:** `GET /me`, đổi email, sổ địa chỉ + danh mục GHN (UC-AUTH-09), Apple, E2E với API thật. Trạng thái từng UC: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md).
+Plan chi tiết trong repo: `plan/2026-11-14/auth.md` (task A00–A16, quyết định D2–D22, ADR 0007 / 0008). `./mvnw verify` 71 test xanh. Đã merge vào `develop`: PR #52–#60 — đăng ký, OTP dùng chung + step-up, đăng nhập (mật khẩu / OTP / mở khóa), phiên & thiết bị, quên / đổi / thiết lập mật khẩu, hồ sơ + ảnh đại diện (Silo), đăng nhập + liên kết Google, xóa tài khoản + cron ẩn danh. **Còn:** `GET /me`, đổi email, sổ địa chỉ + danh mục GHN (UC-AUTH-09), Zalo, E2E với API thật. Trạng thái từng UC: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md).
 
 ---
 
@@ -802,7 +802,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 - [ ] GitHub Actions CI: build + test (Testcontainers).
 - [ ] Astro + React khung 3 khu vực (storefront, seller, admin) + `api.ts` có refresh token.
 - [ ] Đăng ký tài khoản sandbox: VNPay, GHN dev, SePay; Cloudflare Tunnel cho IPN / webhook.
-- [ ] Lấy API key Gemini (Google AI Studio), OAuth client Google (Apple khi có tài khoản developer); tài khoản dev GHTK / ViettelPost / J&T nếu cấp được (không có thì adapter giả lập).
+- [ ] Lấy API key Gemini (Google AI Studio), OAuth client Google, ứng dụng Zalo; tài khoản dev GHTK / ViettelPost / J&T nếu cấp được (không có thì adapter giả lập).
 
 ### 15.2 Rủi ro & cách giảm
 

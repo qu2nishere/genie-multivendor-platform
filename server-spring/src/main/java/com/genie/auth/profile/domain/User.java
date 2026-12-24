@@ -30,7 +30,7 @@ public class User {
     private String email;                     // Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username
 
     @Column(length = 255)
-    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
+    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -67,10 +67,10 @@ public class User {
 
     // ---- Đăng nhập mạng xã hội (UC-AUTH-03) ----
     @Column(length = 30)
-    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "apple"
+    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "zalo"
 
     @Column(length = 255)
-    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Apple chỉ gắn với một user
+    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Zalo chỉ gắn với một user
 
     // ---- Xóa tài khoản (UC-AUTH-10) — bổ sung plan AUTH D7, V14__auth_additions.sql ----
     private OffsetDateTime deletionRequestedAt; // NULLABLE — Thời điểm khách xác nhận xóa tài khoản; Cron ẩn danh sau 30 ngày. NULL = không có yêu cầu
@@ -195,7 +195,7 @@ public class User {
         verifyEmail(now);
     }
 
-    /** Có mật khẩu (false với tài khoản chỉ đăng nhập Google / Apple) — UC-AUTH-03, UC-AUTH-06 */
+    /** Có mật khẩu (false với tài khoản chỉ đăng nhập Google / Zalo) — UC-AUTH-03, UC-AUTH-06 */
     public boolean hasPassword() {
         return this.password != null;
     }
@@ -222,7 +222,7 @@ public class User {
         this.emailVerifiedAt = now;
     }
 
-    /** Gắn tài khoản Google / Apple — UC-AUTH-03 (ENTITY chỉ có một cặp provider — plan AUTH D16) */
+    /** Gắn tài khoản Google / Zalo — UC-AUTH-03 (ENTITY chỉ có một cặp provider — plan AUTH D16) */
     public void linkIdentity(String provider, String subject) {
         if (this.oauthProvider != null) throw new IllegalStateException("Tài khoản đã liên kết " + this.oauthProvider);
         this.oauthProvider = provider;

@@ -75,7 +75,7 @@ flowchart TB
     G <--> SEP[SePay<br/>biến động tài khoản ngân hàng]
     G <--> TPL[GHN · GHTK · ViettelPost · J&T]
     G --> GEM[Google Gemini API]
-    G <--> IDP[Google / Apple OIDC]
+    G <--> IDP[Google / Zalo OIDC]
     G --> SMTP[Máy chủ email]
 ```
 
@@ -125,7 +125,7 @@ flowchart LR
     end
     AI["AI Worker\nFastAPI · ONNX\n(KYC · PhoBERT cảm xúc)"]
     GEM["Google Gemini API\nkiểm duyệt sản phẩm"]
-    IDP["Google / Apple\nOAuth2 · OIDC"]
+    IDP["Google / Zalo\nOAuth2 · OIDC"]
     PG[("PostgreSQL 16")]
     RD[("Redis 7")]
     MN[("Silo")]
@@ -275,7 +275,7 @@ Lưu đánh giá có chữ → sự kiện `ReviewCreatedEvent` sau commit → b
 | GHN webhook | GHN → Backend | HTTPS POST | Token bí mật trên URL + kiểm tra đơn tồn tại | `(trackingCode, status, time)` |
 | GHTK / ViettelPost / J&T | Backend ↔ hãng | HTTPS REST + webhook | Token theo hãng (`CarrierAdapter`) | `client_order_code` = `orderCode` |
 | Gemini API | Backend → Google | HTTPS POST `generateContent` | API key trong biến môi trường, không gửi dữ liệu cá nhân / nội dung giấy tờ | Mỗi lần gửi duyệt 1 dòng `product_moderation_results` |
-| Google / Apple OAuth2 | Trình duyệt ↔ IdP ↔ Backend | Authorization Code + PKCE | Kiểm tra `state`, `nonce`, chữ ký `id_token` (JWKS) | `(provider, providerUserId)` UNIQUE |
+| Google / Zalo OAuth2 | Trình duyệt ↔ IdP ↔ Backend | Authorization Code + PKCE | Kiểm tra `state`, `nonce`, chữ ký `id_token` (JWKS) | `(provider, providerUserId)` UNIQUE |
 | AI Worker | Backend ↔ AI Worker | HTTP nội bộ (mạng Docker) | Header `X-Internal-Token` | `vendorProfileId` + lần nộp |
 | Silo | Client ↔ Silo | Presigned URL | Chữ ký S3 v4; tải lên 15 phút (KYC 10 phút), xem tệp riêng tư 5–10 phút | Khóa đối tượng UUID |
 | Client ↔ Backend | | REST JSON + STOMP/WebSocket | JWT Bearer; WebSocket xác thực ở `CONNECT` | Header `Idempotency-Key` cho POST tạo đơn / rút tiền |
@@ -297,7 +297,7 @@ Mỗi tích hợp có hai cách chạy, chọn bằng biến môi trường. B�
 | AI Worker (KYC, PhoBERT) | `AI_WORKER_MODE` | Dịch vụ Python nội bộ | Kết quả theo 2 số cuối CCCD; cảm xúc theo từ khóa |
 | Đăng nhập Google | có khóa thì bật | `GOOGLE_*` | Ẩn nút khi thiếu khóa |
 | Đăng nhập Zalo | có khóa thì bật | Có mã; chờ tên miền để đăng ký | Ẩn nút |
-| Đăng nhập Apple | không có | **Chưa làm** (cần Apple Developer Program) | Ẩn nút |
+| Đăng nhập Zalo | `ZALO_APP_ID`, `ZALO_APP_SECRET` | Có code và test, chờ tên miền thật để Zalo duyệt | Đăng nhập bằng email hoặc Google |
 | Tra tên chủ tài khoản ngân hàng | không có | **Chưa nối** dịch vụ tra cứu | `MockBankAccountLookup` |
 | Email | `SMTP_*` | SMTP | Mailpit ở máy dev |
 

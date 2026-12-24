@@ -62,7 +62,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 |---|---|---|---|
 | **Quản lý sổ địa chỉ giao hàng chuẩn GHN** (UC-AUTH-09) | Chỉ ghi `addresses`, `customer_profiles.default_address_id`; không quan hệ use case nào. *Tính phí vận chuyển qua GHN API* sau này chỉ *đọc* địa chỉ | `GHN_TOKEN` hoặc ảnh chụp JSON danh mục hành chính (plan AUTH A12) | Nguyễn Quốc Khoa |
 | **Quản lý thông tin hồ sơ cá nhân** — phần còn lại: `GET /me` + đổi email (UC-AUTH-08) | Bộ đếm / shop lấy qua cổng đảo ngược, mặc định `0` / `null` khi module khác chưa có | Không | Nguyễn Quốc Khoa |
-| **Đăng nhập & Liên kết tài khoản Google / Apple** — phần Apple (UC-AUTH-03) | Chỉ thêm một nhà cung cấp, đã có cờ `genie.oauth.apple.enabled` | Tài khoản Apple Developer (trả phí) — **xem phương án thay thế miễn phí ở mục 4.1** | Nguyễn Quốc Khoa |
+| **Đăng nhập & Liên kết tài khoản Google / Zalo** — phần Zalo (UC-AUTH-03) | Đã có code và test; Apple ngoài phạm vi TLCN (mục 4.1) | Tên miền thật để Zalo duyệt ứng dụng | Nguyễn Quốc Khoa |
 | **Tra cứu nhật ký kiểm toán hệ thống bất biến** (UC-ADM-07) | Chỉ *đọc* `system_logs` — bảng phân hệ AUTH đang ghi thật | Không | Nguyễn Ngọc Thiện |
 | **Quản lý banner trang chủ & chiến dịch tĩnh** (UC-ADM-12) | Bảng `home_banners` riêng; storefront chỉ đọc `GET /public/banners` | Thêm purpose `BANNER_IMAGE` ở `UploadPurpose` | Nguyễn Ngọc Thiện |
 | **Admin phát thông báo toàn sàn** (UC-NOT-05) | Bảng `platform_notifications`, `user_platform_notification_reads` riêng | **✅ Đã triển khai 2026-11-27** (cùng UC-NOT-01 — plan `plan/2026-11-26/server-spring/plan_thong_bao_realtime.md`; chạy thật 13 / 13 ca) | Nguyễn Ngọc Thiện |
@@ -73,6 +73,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 > *Điểm danh nhận Điểm* và *Tra cứu số dư Điểm* dùng chung bảng `user_coins` nên đếm là 2 use case nhưng nên gộp một plan.
 
 ### 4.1 Ghi chú: đổi Apple sang nhà cung cấp miễn phí (Facebook / Zalo)
+
+> **Đã chốt 2026-11-17:** chọn Zalo thay Apple. Code và test đã có, chờ tên miền thật để Zalo duyệt. Phần dưới giữ lại để biết lý do.
 
 "Đăng nhập bằng Apple" bắt buộc có **Apple Developer Program (99 USD / năm)** và tên miền HTTPS thật. Hiện giao diện đã có nút "Tiếp tục với Apple" (`web/src/features/auth/ui/SocialButtons.tsx`) nhưng backend chỉ có Google (`OAuthProvider`) → khi chạy API thật bấm nút Apple sẽ lỗi. Có thể **đổi Apple thành Facebook hoặc Zalo** (đều miễn phí):
 

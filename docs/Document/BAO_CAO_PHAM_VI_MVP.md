@@ -39,7 +39,7 @@
 
 | # | Mã | Tên | Nguồn | Sprint |
 |:---:|---|---|---|:---:|
-| 1 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | Lấy lại từ DATN (cùng mã & tên) | S7 |
+| 1 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | Lấy lại từ DATN (cùng mã & tên) | S7 |
 | 2 | `UC-AUTH-10` | Yêu cầu ẩn danh hóa & Xóa dữ liệu cá nhân (Xóa tài khoản) | Lấy lại từ DATN (cùng mã & tên) | S7 |
 | 3 | `UC-CAT-04` | Gợi ý từ khóa tìm kiếm & Xu hướng (Autocomplete & Trending) | Lấy lại từ DATN (cùng mã & tên) | S7 |
 | 4 | `UC-CAT-07` | Xem gợi ý sản phẩm tương tự | Lấy lại từ DATN (cùng mã & tên) | S7 |
@@ -73,7 +73,7 @@
 
 ### 0.3 Tác nhân thêm vào TLCN
 
-`ACT-MOD` Moderator, `ACT-CS` CS Specialist, `ACT-FIN` Finance Officer (3 chức danh kế thừa Staff — **không có Super Admin**), `ACT-GEM` Google Gemini API (kiểm duyệt sản phẩm), `ACT-IDP` Identity Provider (Google / Apple). DATN dùng AI Worker cho kiểm duyệt sản phẩm nên không có `ACT-GEM`.
+`ACT-MOD` Moderator, `ACT-CS` CS Specialist, `ACT-FIN` Finance Officer (3 chức danh kế thừa Staff — **không có Super Admin**), `ACT-GEM` Google Gemini API (kiểm duyệt sản phẩm), `ACT-IDP` Identity Provider (Google / Zalo). DATN dùng AI Worker cho kiểm duyệt sản phẩm nên không có `ACT-GEM`.
 
 ### 0.4 Entity thêm vào TLCN (26)
 
@@ -134,7 +134,7 @@ Trong đó 7 entity **mới cho cả hai bản** (thêm vào DATN v2.16): `Brand
 | Thuộc tính (field) | 1660 | 493 | 70% |
 | Phương thức nghiệp vụ | 455 | 145 | 68% |
 
-**Công nghệ bị bỏ khỏi MVP:** Apache Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, Resilience4j, OSRM / bản đồ, Prometheus / Grafana / Loki, LLM, PhoBERT, CLIP, MoMo, ZaloPay, VietQR, BNPL, Firebase FCM, Zalo ZNS, SSO Google / Apple.
+**Công nghệ bị bỏ khỏi MVP:** Apache Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, Resilience4j, OSRM / bản đồ, Prometheus / Grafana / Loki, LLM, PhoBERT, CLIP, MoMo, ZaloPay, VietQR, BNPL, Firebase FCM, Zalo ZNS, SSO Google / Zalo. *(Danh sách ban đầu. Sau đó đã đưa lại và đang có trong code: PhoBERT, VietQR, đăng nhập Google; Zalo thay Apple.)*
 **Công nghệ giữ lại:** Java 21 + Spring Boot 3 (modular monolith), PostgreSQL 16 (thêm full-text `tsvector` + `unaccent` + `pg_trgm`), Redis 7, Silo, Python FastAPI + ONNX (chỉ KYC), Astro + React + Tailwind, VNPay, SePay (chuyển khoản VietQR & xác nhận tiền vào / ra), GHN, SMTP (kênh OTP duy nhất), Docker Compose + Nginx, GitHub Actions.
 
 ## 2. Nguyên tắc cắt giảm
@@ -212,7 +212,7 @@ Trong đó 7 entity **mới cho cả hai bản** (thêm vào DATN v2.16): `Brand
 
 | Mã | Tên (bản đầy đủ) | Lý do | Ánh xạ trong MVP |
 |---|---|---|---|
-| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | SSO Google / Apple — bỏ để đơn giản xác thực (thêm sau khi cần) | `UC-AUTH-02` |
+| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | SSO Google / Zalo — bỏ để đơn giản xác thực (thêm sau khi cần) | `UC-AUTH-02` |
 | `UC-AUTH-05` | Làm mới phiên làm việc & Xoay vòng Token (Refresh Token Rotation) | Xoay vòng refresh token — yêu cầu kỹ thuật, chuyển thành NFR-05 (vẫn hiện thực trong UC-AUTH-02) | `UC-AUTH-02` |
 | `UC-AUTH-07` | Tự động khóa tài khoản chống Brute-force | Khóa brute-force — yêu cầu kỹ thuật, chuyển NFR-05 (vẫn hiện thực trong UC-AUTH-02) | `UC-AUTH-02` |
 | `UC-AUTH-10` | Yêu cầu ẩn danh hóa & Xóa dữ liệu cá nhân (GDPR / PDPA VN) | Ẩn danh hóa tự động theo yêu cầu xóa dữ liệu — MVP xử lý thủ công qua email (báo cáo pháp lý MVP Phần 2) | `UC-AUTH-08` |
