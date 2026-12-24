@@ -351,7 +351,7 @@ Bật theo [../huong-dan-chay-local.md](../huong-dan-chay-local.md) mục **6.2*
 |---|---|---|
 | TC-K-01 | http://localhost:8000/health | `status: UP`, `models_loaded: true`, có `pipeline_version` |
 | TC-K-02 | `POST http://localhost:8000/kyc/verify` **không** header `X-Internal-Token` | 401 / 403 |
-| TC-K-03 | Nộp KYC bằng ảnh **không phải CCCD** (phong cảnh) | Log worker nhận yêu cầu, gọi lại backend; tín hiệu **`UNREADABLE_IMAGE`** → **MANUAL_REVIEW**; không kẹt `AI_PROCESSING` |
+| TC-K-03 | Nộp KYC bằng ảnh **không phải CCCD** (phong cảnh) | Log worker nhận yêu cầu, gọi lại backend; tín hiệu **`UNREADABLE_IMAGE`** → **MANUAL_REVIEW**, hoặc **REJECTED** khi ảnh chân dung cũng không có khuôn mặt (30 + 40 điểm); không kẹt `AI_PROCESSING` |
 | TC-K-04 | Nộp KYC bằng CCCD **của chính bạn** + selfie của bạn (rõ nét, cạnh ngắn ≥ 600 px) | Admin thấy cờ QR / MRZ / khớp mặt, điểm khớp mặt; `kyc_results.extracted_*` có dữ liệu đọc từ thẻ. Khai họ tên / số khác thẻ → thêm `DECLARED_DATA_MISMATCH` |
 | TC-K-05 | Selfie người khác | `FACE_SCORE_LOW` / `face_match_result = false`, điểm cao |
 | TC-K-06 | **Tắt** container worker rồi nộp KYC | Không lỗi 500; hồ sơ chuyển **MANUAL_REVIEW** ngay (gọi lỗi) — `kyc_results.errors` ghi lỗi |
