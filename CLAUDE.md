@@ -40,8 +40,6 @@ Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chi
 | Chạy thật | Mọi luồng đã chạy tự động với backend thật 2026-12-24, còn phần cần khóa hoặc tài khoản cá nhân: `docs/kiem-thu/ket-qua-chay-that.md`. Chạy lại: `scripts/dev/e2e-stack.md`, `scripts/dev/real-run.mjs` |
 | CI | `ci.yml`: backend, web, ai-worker, tài liệu, tiêu đề PR. **Playwright không nằm trong CI**: chạy tay `npm run test:e2e` |
 
-**Việc còn thiếu đã biết:** thông báo cho shop khi sàn khóa sản phẩm (UC-CAT-11) và khi đề xuất danh mục được duyệt / từ chối (UC-CAT-17).
-
 **Migration:** đổi schema bằng file `V<n+1>` mới, xem số lớn nhất trong `server-spring/src/main/resources/db/migration/`; sửa `ENTITY.md` trước.
 
 ### Các plan đã làm (cần biết vì sao code như vậy thì mở)

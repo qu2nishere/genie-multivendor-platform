@@ -107,7 +107,7 @@ public class ModerationDecisionService {
 
     /**
      * Sàn khóa sản phẩm (đang bán / shop tự ẩn / AI nghi ngờ) → ẩn, shop không tự mở lại; lý do lưu bằng nhãn như từ chối
-     * (UC-CAT-11; API 11.11; plan C1 D18). Báo người bán qua thông báo — chờ cụm B6 (D14).
+     * (UC-CAT-11; API 11.11; plan C1 D18). Người bán nhận thông báo kèm lý do.
      */
     @Transactional
     public Result lockProduct(long staffId, long productId, String reasonCode, String note, ClientInfo client) {
@@ -123,6 +123,7 @@ public class ModerationDecisionService {
         products.save(p);
         log(staffId, p, "LOCK", before, code, cleanNote, client);
         evict(p, before == ProductStatus.PUBLISHED);
+        events.publishEvent(new ProductModeratedEvent(p.getId(), p.getVendorId(), p.getName(), "LOCKED", code, cleanNote));
         return result(p);
     }
 
@@ -138,7 +139,17 @@ public class ModerationDecisionService {
         products.save(p);
         log(staffId, p, "UNLOCK", ProductStatus.HIDDEN, null, null, client);
         evict(p, true);
+        events.publishEvent(new ProductModeratedEvent(p.getId(), p.getVendorId(), p.getName(), "UNLOCKED", null, null));
         return result(p);
+    }
+
+    /** Câu lý do cho shop (email, thông báo): nhãn tiếng Việt + ghi chú của Staff / giải thích của AI. */
+    static String reasonText(String code, String note) {
+        if (code == null) {
+            return "";
+        }
+        String label = "AI_AUTO".equals(code) ? "Không đạt kiểm duyệt tự động" : REJECT_REASONS.getOrDefault(code, code);
+        return note == null || note.isBlank() ? label : label + " — " + note.strip();
     }
 
     private static String reasonCode(String reasonCode) {

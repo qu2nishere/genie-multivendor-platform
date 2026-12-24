@@ -27,6 +27,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
   lọc thêm ở các màn shop, sàn; ô chọn ngày, ngày giờ và khoảng ngày riêng.
 - **Quản trị người dùng** (12-24): số đơn, số cảnh báo, bộ đếm trên thanh đầu trang có số thật.
 - **Email** (12-24): shop nhận thư khi kiện hàng bị thất lạc.
+- **Thông báo cho shop** (12-24): sản phẩm được duyệt, bị từ chối, bị khóa, được mở khóa; đề xuất danh mục được duyệt hoặc bị từ chối.
 
 ### Sửa
 
