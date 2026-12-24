@@ -250,7 +250,8 @@ public class CheckoutService {
                     BigDecimal gross = BigDecimal.valueOf(part[2] - shopPart[k]);   // tiền hàng sau voucher shop
                     BigDecimal commission = gross.multiply(rate).setScale(0, RoundingMode.HALF_UP);
                     items.add(OrderItem.builder().orderId(o.getId()).productVariantId(i.variantId())
-                            .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku()).quantity((int) part[1])
+                            .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku())
+                            .variantNameSnapshot(shorten(i.variantName())).quantity((int) part[1])
                             .unitPrice(BigDecimal.valueOf(part[0])).lineTotal(lineTotal)
                             .shopDiscount(BigDecimal.valueOf(shopPart[k]))
                             .platformDiscount(BigDecimal.valueOf(platformPart[k]))
@@ -517,5 +518,10 @@ public class CheckoutService {
 
     private static long money(BigDecimal v) {
         return v == null ? 0 : v.setScale(0, RoundingMode.HALF_UP).longValueExact();
+    }
+
+    /** Tên ghép từ thuộc tính có thể dài hơn cột {@code variant_name_snapshot}; cắt bớt chứ không làm hỏng việc đặt hàng. */
+    private static String shorten(String name) {
+        return name == null || name.length() <= 255 ? name : name.substring(0, 254) + "…";
     }
 }

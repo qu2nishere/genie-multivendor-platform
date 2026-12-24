@@ -40,7 +40,7 @@ class GhnCarrierGatewayTest {
         return new Parcel(1, 2, "TR-20261203-000001", 884120, 79, 79,
                 json.readTree("{\"recipient_name\":\"Nguyễn Văn A\",\"phone_number\":\"0901234567\","
                         + "\"full_address\":\"25 Tôn Đức Thắng\",\"ward_code\":\"26740\"}"),
-                800, 20, 15, 10, 150_000, 30_000, List.of(new Item("Áo thun", 1)), null, null);
+                800, 20, 15, 10, 150_000, 30_000, List.of(new Item("Áo thun (Đen / L)", "AT-DEN-L", 1)), null, null);
     }
 
     @Test
@@ -50,7 +50,8 @@ class GhnCarrierGatewayTest {
                 .andExpect(jsonPath("$.client_order_code").value("TR-20261203-000001"))
                 .andExpect(jsonPath("$.cod_amount").value(150_000))
                 .andExpect(jsonPath("$.required_note").value("CHOXEMHANGKHONGTHU"))
-                .andExpect(jsonPath("$.items[0].name").value("Áo thun"))
+                .andExpect(jsonPath("$.items[0].name").value("Áo thun (Đen / L)"))
+                .andExpect(jsonPath("$.items[0].code").value("AT-DEN-L"))
                 .andExpect(jsonPath("$.items[0].price").doesNotExist())
                 .andRespond(withSuccess("{\"code\":200,\"data\":{\"order_code\":\"GHN123\",\"total_fee\":32000}}",
                         MediaType.APPLICATION_JSON));

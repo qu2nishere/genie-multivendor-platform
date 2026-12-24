@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N03 (39 chỉ mục khóa ngoại, V47) |
-| **Trạng thái** | 28 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N04: đơn lưu tên biến thể lúc đặt (V48), shop, khách, email, phiếu gửi hàng, yêu cầu trả hàng và đánh giá cùng hiện một tên; 64 IT liên quan đạt |
+| **Trạng thái** | 33 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -16,14 +16,14 @@
 | N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 7 | | `bugfix/ssr-client-address` | Xong |
 | N02 Đổi email đăng nhập | 7 | 7 | | `feature/email-change` | Xong |
 | N03 Chỉ mục khóa ngoại | 5 | 5 | | `feature/foreign-key-indexes` | Xong |
-| N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
+| N04 Tên biến thể cho shop | 5 | 5 | | `bugfix/seller-variant-name` | Xong |
 | N05 Cài các cổng còn trống | 6 | 0 | | `feature/account-and-user-counters` | Chưa làm |
 | N06 Đánh giá đơn COD đã nhận | 4 | 0 | | `feature/cod-review-after-receipt` | Chưa làm |
 | N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **28** | | | |
+| **Tổng** | **54** | **33** | | | |
 
 ## Quyết định
 
@@ -77,11 +77,11 @@
 
 ### N04. Tên biến thể cho shop
 
-- [ ] N04.01 Test đỏ: đơn có biến thể "Đen / 42", API của shop phải trả tên này.
-- [ ] N04.02 `V48__order_item_variant_name.sql`: thêm cột, điền đơn cũ.
-- [ ] N04.03 Ghi lúc đặt ở `CheckoutService`; đọc ở 4 chỗ của mục 2.3, trang đơn của khách và email.
-- [ ] N04.04 Phiếu gửi hàng và màn trả hàng hiện tên biến thể, SKU ở dòng phụ.
-- [ ] N04.05 Test: shop đổi tên biến thể thì đơn đã đặt giữ tên cũ.
+- [x] N04.01 Test đỏ: đơn có biến thể "Đen / 42", API của shop phải trả tên này.
+- [x] N04.02 `V48__order_item_variant_name.sql`: thêm cột, điền đơn cũ.
+- [x] N04.03 Ghi lúc đặt ở `CheckoutService`; đọc ở 4 chỗ của mục 2.3, trang đơn của khách và email.
+- [x] N04.04 Phiếu gửi hàng và màn trả hàng hiện tên biến thể, SKU ở dòng phụ.
+- [x] N04.05 Test: shop đổi tên biến thể thì đơn đã đặt giữ tên cũ.
 
 ### N05. Cài các cổng còn trống
 
@@ -138,6 +138,7 @@
 - N02: tài khoản nội bộ bị chặn (403) vì email do quản trị viên cấp và giới hạn tên miền
 - N03.01, N03.04: đo trên 100.000 đơn, 150.000 dòng hàng, 300.000 bút toán, 100.000 ảnh, 200.000 dòng Điểm (trước → sau, ms): chi tiết đơn 11,1 → 0,07; danh sách 20 đơn của shop 187 → 0,75; ảnh 20 sản phẩm 9,2 → 0,07; sổ cái theo đơn 13,0 → 0,02; lịch sử Điểm 8,7 → 0,07. Ghi 2.000 đơn kèm dòng hàng và bút toán: 52 → 66 ms
 - N03.02: thêm `product_view_stats (vendor_id, stat_date)` ngoài danh sách ở mục 3.3 vì báo cáo của shop lọc theo hai cột này
+- N04: đánh giá sản phẩm (trang sản phẩm và Seller) cũng đổi sang tên chụp lúc đặt; vận đơn GHN gửi kèm tên biến thể và mã SKU để hãng in lên phiếu
 
 ## Nhật ký
 
@@ -149,3 +150,4 @@
 | 2026-12-24 | xong N01 (hạn mức theo từng khách, trang 503 và 500) | |
 | 2026-12-24 | xong N02 (đổi email đăng nhập) | |
 | 2026-12-24 | xong N03 (39 chỉ mục khóa ngoại, V47) | |
+| 2026-12-24 | xong N04: đơn lưu tên biến thể lúc đặt (V48), shop, khách, email, phiếu gửi hàng, yêu cầu trả hàng và đánh giá cùng hiện một tên; 64 IT liên quan đạt | |

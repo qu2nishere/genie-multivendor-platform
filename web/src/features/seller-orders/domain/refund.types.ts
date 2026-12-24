@@ -23,7 +23,7 @@ export interface SellerRefund {
   code: string;
   order: { id: number; code: string };
   customerName: string;
-  items: { name: string; variant: string; quantity: number }[];
+  items: { name: string; variant: string; sku: string; quantity: number }[];
   type: 'RETURN_AND_REFUND' | 'REFUND_ONLY';
   reasonCode: string;
   evidence: { url: string; kind: 'IMAGE' | 'VIDEO'; name: string }[];

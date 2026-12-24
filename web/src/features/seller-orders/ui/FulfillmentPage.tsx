@@ -36,7 +36,7 @@ import {
 import { orderBadge } from '../domain/order.rules';
 import type { OrderTab, SellerOrder } from '../domain/order.types';
 import { DetailModal, RejectModal, WaybillModal } from './OrderModals';
-import { OrderTabs } from './OrderParts';
+import { OrderTabs, SkuLine } from './OrderParts';
 
 const TAB_IDS: OrderTab[] = [
   'ALL',
@@ -96,7 +96,9 @@ function OrderCard({
           <div key={k} className="flex items-center gap-2.5 py-1.5 text-sm text-body">
             <Icon name="package" size={15} className="text-subtle flex-none" />
             <span className="flex-1 min-w-0">
-              {i.name} <span className="text-muted">· {i.variant}</span>
+              {i.name}
+              {i.variant && <span className="text-muted"> · {i.variant}</span>}
+              {i.sku && <SkuLine sku={i.sku} />}
             </span>
             <span className="text-muted">x{i.quantity}</span>
             <span className="w-[110px] text-right tabular-nums font-semibold max-md:w-auto">

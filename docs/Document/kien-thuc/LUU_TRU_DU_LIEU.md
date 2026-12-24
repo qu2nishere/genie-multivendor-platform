@@ -137,7 +137,7 @@ Tên bảng giữ đúng `@Table` trong ENTITY.md — hai bảng số ít để 
 // orders.shipping_address_snapshot_json
 { "recipient_name": "Nguyễn Thị Lan", "phone": "09******12", "province_id": 202,
   "district_id": 1442, "ward_code": "20109", "detail": "25 Nguyễn Huệ" }
-// order_items: product_name_snapshot = "Tai nghe ANC Pro 5", sku_snapshot = "ANC5-BLK", price_snapshot = 389000.00
+// order_items: product_name_snapshot = "Tai nghe ANC Pro 5", variant_name_snapshot = "Đen / Pro", sku_snapshot = "ANC5-BLK", unit_price = 389000.00
 ```
 Shop đổi tên / giá sau này → đơn cũ vẫn hiện đúng như lúc mua. Không JOIN ngược về `products` để hiển thị đơn.
 

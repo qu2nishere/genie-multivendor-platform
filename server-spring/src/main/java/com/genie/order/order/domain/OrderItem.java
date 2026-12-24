@@ -34,6 +34,9 @@ public class OrderItem {
     @Column(length = 100)
     private String skuSnapshot;               // NULLABLE — Mã SKU chụp lại lúc mua
 
+    @Column(length = 255)
+    private String variantNameSnapshot;       // NULLABLE — Tên biến thể chụp lại lúc mua ("Đen / 42")
+
     @Column(nullable = false)
     private Integer quantity;                 // Số lượng mua
 

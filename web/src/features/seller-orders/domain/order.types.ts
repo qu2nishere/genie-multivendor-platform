@@ -32,7 +32,10 @@ export type OrderTab =
 
 export interface SellerOrderItem {
   name: string;
+  /** Tên biến thể chụp lúc đặt; rỗng khi sản phẩm không có phân loại. */
   variant: string;
+  /** Mã SKU để tìm hàng trong kho. */
+  sku: string;
   quantity: number;
   unitPrice: number;
 }

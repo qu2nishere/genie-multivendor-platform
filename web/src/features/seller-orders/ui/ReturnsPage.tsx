@@ -29,7 +29,7 @@ import {
   suggestKeepGoods,
 } from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
-import { labelCls, OrderTabs } from './OrderParts';
+import { labelCls, OrderTabs, SkuLine } from './OrderParts';
 
 const BTN: Record<
   SellerRefundAction,
@@ -82,8 +82,15 @@ function RefundCard({ r, onAct }: { r: SellerRefund; onAct: (a: SellerRefundActi
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-[18px] px-[18px] py-3.5 max-sm:grid-cols-1">
         <div className="text-sm text-body leading-[1.7]">
           <div>
-            <b>{r.customerName}</b> · {r.items.map((i) => `${i.name} · ${i.variant}`).join(', ')}
+            <b>{r.customerName}</b>
           </div>
+          {r.items.map((i, k) => (
+            <div key={k}>
+              {i.name}
+              {i.variant && ` · ${i.variant}`} × {i.quantity}
+              {i.sku && <SkuLine sku={i.sku} />}
+            </div>
+          ))}
           <div>
             {t('seller-orders.returns.plan')}: <b>{t(`seller-orders.returns.type.${r.type}`)}</b>
           </div>
