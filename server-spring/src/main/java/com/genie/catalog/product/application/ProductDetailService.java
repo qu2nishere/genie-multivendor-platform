@@ -132,9 +132,12 @@ public class ProductDetailService {
         return new VariantChoices(groups, choices, s.images().isEmpty() ? null : s.images().get(0));
     }
 
-    /** Phần tĩnh (cache 5 phút). Dùng chung cho sản phẩm tương tự (giá, danh mục, tên). */
+    /**
+     * Phần tĩnh (cache 5 phút). Dùng chung cho sản phẩm tương tự (giá, danh mục, tên). Quyền bán hỏi lại mỗi lần: bản cache
+     * không được giữ trang mở sau khi shop bị khóa hoặc sản phẩm bị ẩn.
+     */
     public ProductSnapshot snapshot(long id) {
-        ProductSnapshot s = cache.getOrLoad(cacheKey(id), snapshotType, TTL, () -> load(id));
+        ProductSnapshot s = onSale(id) ? cache.getOrLoad(cacheKey(id), snapshotType, TTL, () -> load(id)) : null;
         if (s == null) {
             throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE);
         }
@@ -150,6 +153,14 @@ public class ProductDetailService {
         }
         return new ProductDetailView.Vacation(
                 sh.vacationEndsAt() == null ? null : sh.vacationEndsAt().atZoneSameInstant(VN).toLocalDate(), sh.vacationMessage());
+    }
+
+    private boolean onSale(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM products p JOIN users u ON u.id = p.vendor_id
+                                 JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
+                                WHERE p.id = ? AND p.status = 'PUBLISHED' AND u.status = 'ACTIVE'
+                                  AND vp.kyc_status = 'VERIFIED')""", Boolean.class, productId));
     }
 
     private Map<Long, Integer> stock(long productId) {
