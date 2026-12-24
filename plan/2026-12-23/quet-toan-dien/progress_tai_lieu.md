@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) |
-| **Trạng thái** | 8 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn |
+| **Trạng thái** | 14 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -14,7 +14,7 @@
 |---|---:|---:|---|---|---|
 | T00 Quy ước cập nhật tài liệu | 3 | 3 | | `docs/documentation-rules` | Xong |
 | T01 Phép kiểm lệch chạy trong CI | 5 | 5 | | `ci/docs-drift-check` | Xong |
-| T02 API_SPEC và mã lỗi | 6 | 0 | | `docs/api-spec-sync` | Chưa làm |
+| T02 API_SPEC và mã lỗi | 6 | 6 | | `docs/api-spec-sync` | Xong |
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 0 | | `docs/entity-sync` | Chưa làm |
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 0 | | `docs/use-case-status-sync` | Chưa làm |
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 0 | | `docs/core-documents-sync` | Chưa làm |
@@ -22,7 +22,7 @@
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **8** | | | |
+| **Tổng** | **46** | **14** | | | |
 
 ## Quyết định
 
@@ -52,12 +52,12 @@
 
 ### T02. API_SPEC và mã lỗi
 
-- [ ] T02.01 Thêm 3 API ở dòng 1 của mục 1.
-- [ ] T02.02 Gạch `attribute-filters`, sửa `health`, bỏ các ghi chú "Chưa hiện thực" đã cũ.
-- [ ] T02.03 So từng nhóm API: tham số, quyền, trường trả về với DTO thật. Ưu tiên sổ cái (2650), đòi hãng (2990), tất toán (3015).
-- [ ] T02.04 Mục 14 màn hình gọi API nào: đối chiếu với code web.
-- [ ] T02.05 Thêm 7 mã lỗi còn thiếu vào web, vi và en.
-- [ ] T02.06 Xuất OpenAPI vào `docs/openapi`, hiện đang trống; ghi lệnh xuất lại.
+- [x] T02.01 Thêm 3 API ở dòng 1 của mục 1.
+- [x] T02.02 Gạch `attribute-filters`, sửa `health`, bỏ các ghi chú "Chưa hiện thực" đã cũ.
+- [x] T02.03 So từng nhóm API: tham số, quyền, trường trả về với DTO thật. Ưu tiên sổ cái (2650), đòi hãng (2990), tất toán (3015).
+- [x] T02.04 Mục 14 màn hình gọi API nào: đối chiếu với code web.
+- [x] T02.05 Thêm 7 mã lỗi còn thiếu vào web, vi và en.
+- [x] T02.06 Xuất OpenAPI vào `docs/openapi`, hiện đang trống; ghi lệnh xuất lại.
 
 ### T03. ENTITY, giải nghĩa, sơ đồ lớp
 
@@ -115,6 +115,8 @@
 ## Ghi chú
 
 - T01 tìm thêm ngoài mục 1 của plan: 7 cột nữa thiếu ở ENTITY, 4 enum lưu CSDL thiếu ở Phụ lục A, 3 mã lỗi thiếu ở API_SPEC mục 15. Số enum lưu CSDL đếm được là 71.
+- T02.03 so tự động từng trường của DTO với từng mục
+- T02.06 xuất bằng scripts/export-openapi.mjs, bỏ API chỉ có ở máy dev
 
 ## Nhật ký
 
@@ -123,3 +125,4 @@
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) | |
 | 2026-12-24 | xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) | |
+| 2026-12-24 | Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn | |

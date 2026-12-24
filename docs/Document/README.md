@@ -49,7 +49,7 @@ Sửa ngay trong cùng PR với code.
 
 | Thay đổi trong code | Tài liệu phải sửa |
 |---|---|
-| Thêm hoặc đổi API | API_SPEC, file mẫu trong [docs/api-tests](../api-tests) |
+| Thêm hoặc đổi API | API_SPEC, file mẫu trong [docs/api-tests](../api-tests); chạy backend rồi `node scripts/export-openapi.mjs` để xuất lại `docs/openapi/openapi.json` |
 | Migration | ENTITY, GIAI_NGHIA_ENTITY; sơ đồ lớp nếu thêm bảng |
 | Mã lỗi | API_SPEC mục 15, LLD mục 12, Document_Vi mục 3.7, `web/src/shared/api/error-codes.ts` |
 | Luật tiền | Policy **trước**, rồi code và `PolicyScenariosIT` |

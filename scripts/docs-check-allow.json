@@ -1,9 +1,5 @@
 {
-  "api": {
-    "GET /admin/disputes/{}": "Lệch từ trước 2026-12-24, xử lý ở T02.01",
-    "POST /admin/ledger-reconciliation": "Lệch từ trước 2026-12-24, xử lý ở T02.01",
-    "POST /auth/oauth/{}/signup": "Lệch từ trước 2026-12-24, xử lý ở T02.01"
-  },
+  "api": {},
   "apiDocOnly": {},
   "column": {
     "products.search_vector": "Lệch từ trước 2026-12-24, xử lý ở T03.01",
@@ -85,16 +81,8 @@
     "FlashSalePurchaseStatus": "Lệch từ trước 2026-12-24, xử lý ở T03.03",
     "TransferType": "Lệch từ trước 2026-12-24, xử lý ở T03.03"
   },
-  "error": {
-    "GNE-CMP-4041": "Lệch từ trước 2026-12-24, xử lý ở T02.03",
-    "GNE-LOG-4091": "Lệch từ trước 2026-12-24, xử lý ở T02.03",
-    "GNE-LOG-4092": "Lệch từ trước 2026-12-24, xử lý ở T02.03"
-  },
-  "errorWeb": {
-    "GNE-SYS-4040": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
-    "GNE-SYS-4050": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
-    "GNE-SYS-5000": "Lệch từ trước 2026-12-24, xử lý ở T02.05"
-  },
+  "error": {},
+  "errorWeb": {},
   "scenario": {
     "kich-ban-2026-11-26-c2.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
     "kich-ban-2026-11-26-chat.md": "Lệch từ trước 2026-12-24, xử lý ở T07.05",
