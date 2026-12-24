@@ -53,7 +53,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | Ký hiệu | Nghĩa | Khi nào dùng |
 |:---:|---|---|
 | `☑` | Xong | Lớp đó hoàn chỉnh cho **toàn bộ** UC |
-| `◐` | Một phần | Mới xong một phần của UC — ví dụ UC-AUTH-03: Google xong nhưng Zalo chưa chạy thật; UC-AUTH-08: hồ sơ + ảnh xong nhưng đổi email chưa. Ghi phần còn thiếu ở dòng chữ nhỏ dưới cột *Trạng thái* |
+| `◐` | Một phần | Mới xong một phần của UC — ví dụ UC-AUTH-03: Google xong nhưng Zalo chưa chạy thật. Ghi phần còn thiếu ở dòng chữ nhỏ dưới cột *Trạng thái* |
 | `☐` | Chưa làm | Chưa bắt đầu lớp này |
 | `—` | Không áp dụng | UC chạy nền (cron, webhook, AI — vd UC-ORD-08 hủy đơn quá hạn, UC-PAY-03 IPN / webhook SePay) không có màn hình riêng nên không có **GD** / **Nối**; vẫn phải có **BE**, **Test**, **Chạy** |
 
@@ -102,7 +102,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | S7 | `/auth/login`, `/auth/oauth-callback`, `/account/logins` | ☑ | ◐ | ☑ | ☑ | ◐ | 🟡 Đang triển khai<br><sub>Google xong (đăng nhập, liên kết / gỡ liên kết). Zalo thay Apple (2026-11-17): code + test xong, build xanh; chạy thật tạm dừng — Zalo bắt xác thực domain, chờ tên miền thật; tài khoản nội bộ STAFF / ADMIN không đăng nhập / liên kết Google, Zalo (`GNE-AUTH-4033`, 2026-11-20)</sub> | Nguyễn Quốc Khoa |
 | `UC-AUTH-04` | Khôi phục mật khẩu qua Email OTP (Forgot Password) | S1 | `/auth/forgot` | ☑ | ☑ | ☑ | ☑ | ☑ | ✅ Đã triển khai<br><sub>backend + test, web nối API thật, đã chạy thật</sub> | Nguyễn Quốc Khoa |
 | `UC-AUTH-06` | Đổi / Thiết lập mật khẩu | S1 | `/account/password`, Seller › Cài đặt › Bảo mật, Admin › Tài khoản | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>backend + test + web nối xong, chưa chạy thật</sub> | Nguyễn Quốc Khoa |
-| `UC-AUTH-08` | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | S2 | `/account/profile`, Admin › Tài khoản | ☑ | ◐ | ◐ | ◐ | ☐ | 🟡 Đang triển khai<br><sub>hồ sơ + ảnh đại diện (Silo) xong; GET /me xong; còn đổi email</sub> | Nguyễn Quốc Khoa |
+| `UC-AUTH-08` | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | S2 | `/account/profile`, Admin › Tài khoản | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>hồ sơ, ảnh đại diện (Silo), `GET /me`, đổi email (2026-12-24) xong backend + test + web nối API thật; còn chạy thử trên giao diện</sub> | Nguyễn Quốc Khoa |
 | `UC-AUTH-09` | Quản lý sổ địa chỉ giao hàng chuẩn GHN | S2 | `/account/address`, modal địa chỉ ở `/checkout` | ☑ | ☑ | ☑ | ☑ | ☑ | ✅ Đã triển khai<br><sub>sổ địa chỉ địa giới 2 cấp (34 tỉnh / 3.321 xã), 5 loại địa chỉ, chặn trùng, ghi chú giao hàng, định vị GPS thật; build xanh + đã chạy thật 2026-11-18. Danh mục mã GHN cần `GHN_TOKEN` + `GHN_SHOP_ID`</sub> | Nguyễn Quốc Khoa |
 | `UC-AUTH-10` | Yêu cầu ẩn danh hóa & Xóa dữ liệu cá nhân (Xóa tài khoản) | S7 | `/account/profile` › Xóa tài khoản | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>backend + test + web nối xong, chưa chạy thật; cổng chặn của order / payment chưa cài</sub> | Nguyễn Quốc Khoa |
 | `UC-AUTH-11` | Đăng xuất & Quản lý thiết bị đăng nhập | S1 | Menu Đăng xuất, `/account/devices` | ☑ | ☑ | ☑ | ☑ | ☐ | 🟡 Đang triển khai<br><sub>backend + test + web nối xong, chưa chạy thật</sub> | Nguyễn Quốc Khoa |
@@ -238,7 +238,7 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 ## 3. Việc còn lại của phân hệ đang làm (AUTH — phụ trách: Nguyễn Quốc Khoa)
 
 - [x] `GET /me` — ngữ cảnh tài khoản (vai trò, shop, bộ đếm) để web dựng `SessionUser` đầy đủ (A11.02, A15.01) — xong 2026-11-17, BUILD SUCCESS
-- [ ] Đổi email đăng nhập `POST /me/email-change-requests` (+ `/confirm`) (A11.04)
+- [x] Đổi email đăng nhập `POST /me/email-change-requests` (+ `/confirm`) (A11.04) — xong 2026-12-24 (plan quét toàn diện N02), test `EmailChangeIT`
 - [x] Sổ địa chỉ + danh mục hành chính 2 cấp + định vị GPS (A12 — UC-AUTH-09) — xong 2026-11-18, build xanh, đã chạy thật; danh mục mã GHN cần `GHN_TOKEN` + `GHN_SHOP_ID` (chạy `scripts/fetch-ghn-regions.py`)
   - [x] Chặn địa chỉ trùng (A12.07, plan AUTH D26) — trùng tỉnh + phường + SĐT + địa chỉ cụ thể → `409 GNE-USR-4093`
   - [x] Ghi chú cho người giao hàng (A12.08, plan AUTH D27, migration `V17`)

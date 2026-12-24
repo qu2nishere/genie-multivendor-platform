@@ -47,7 +47,7 @@ Cột **Lỗi** là số thứ tự ở mục 1 của plan. Cột **Kết quả*
 
 | Việc | Ghi chú |
 |---|---|
-| Đổi email đăng nhập (UC-AUTH-08) | Backend **chưa có** `POST /me/email-change-requests`. Khi `PUBLIC_USE_MOCK=true` màn này vẫn báo thành công dù không đổi gì, và `check-api-flags` không thấy vì hàm dùng cờ mock chung |
+| Đổi email đăng nhập (UC-AUTH-08) | Đã làm 2026-12-24 (N02): API thật theo cờ `profile`; kịch bản ở `kich-ban-quet-toan-dien.md` |
 | Voucher cũ có ngành áp dụng bị loại trừ hết | Liệt kê bằng `scripts/sql/voucher-dead-categories.sql`, sửa tay từng mã |
 | Shop đang có hoa hồng riêng trên 8% | Giữ nguyên theo Q4; lần sửa sau phải nằm trong 0–8% |
 | Tìm ở hàng chờ kiểm duyệt sản phẩm (Admin) | Đã sửa 2026-12-24 (N07): `%`, `_` là ký tự thường |

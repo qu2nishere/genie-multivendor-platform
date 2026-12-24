@@ -435,10 +435,10 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng thay thế / Ngoại lệ:**
   - *4a. Ảnh vượt 1 MB hoặc không phải JPG / PNG:* từ chối ngay khi xin URL (`422 GNE-VAL-4220`) và kiểm lại khi nhận `avatar_object_key`; URL quá 15 phút → `GNE-MINIO-5003`, xin URL mới.
   - *4b. `avatar_object_key` không thuộc người dùng / chưa tải lên:* từ chối.
-  - *Đổi email đăng nhập:* `POST /me/email-change-requests` (`new_email`) → OTP `EMAIL_CHANGE` gửi tới **email mới** → `POST /me/email-change-requests/{id}/confirm` → đổi email, `emailVerifiedAt = now`, ghi `EMAIL_CHANGED`, thu hồi các phiên khác (giữ phiên đang dùng), gửi thông báo tới **email cũ**. Trùng email hiện tại → `422 GNE-AUTH-4224`; email đã thuộc người khác → `409 GNE-AUTH-4094`; tài khoản chưa có mật khẩu (chỉ Google) → `409 GNE-AUTH-4095` — phải "Thiết lập mật khẩu" trước. Liên kết Google giữ nguyên.
+  - *Đổi email đăng nhập:* `POST /me/email-change-requests` (`new_email`) → OTP `EMAIL_CHANGE` gửi tới **email mới** → `POST /me/email-change-requests/{id}/confirm` → đổi email, `emailVerifiedAt = now`, ghi `EMAIL_CHANGED`, thu hồi các phiên khác (giữ phiên đang dùng), gửi thông báo tới **email cũ**. Trùng email hiện tại → `422 GNE-AUTH-4224`; email đã thuộc người khác → `409 GNE-AUTH-4094`; tài khoản chưa có mật khẩu (chỉ Google) → `409 GNE-AUTH-4095` — phải "Thiết lập mật khẩu" trước. Liên kết Google giữ nguyên. Mã đặt lại mật khẩu, mã đăng nhập đã gửi tới email cũ hết tác dụng; thư đang chờ gửi chuyển sang email mới. Tài khoản nội bộ không tự đổi email.
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — xem / sửa hồ sơ + ảnh đại diện qua Silo xong backend + web + test `ProfileAvatarIT`. Còn: `GET /me` (bối cảnh tài khoản: vai trò, shop, bộ đếm), đổi email.
+  - *Hiện trạng:* **Đang triển khai** — xem / sửa hồ sơ, ảnh đại diện qua Silo và đổi email đăng nhập xong backend + web + test (`ProfileAvatarIT`, `EmailChangeIT`). Còn: chạy thử trên giao diện.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [CustomerProfile](../ClassDiagram/ENTITY.md#12-customerprofile--hồ-sơ-khách-hàng), [User](../ClassDiagram/ENTITY.md#11-user--tài-khoản-đăng-nhập).
 

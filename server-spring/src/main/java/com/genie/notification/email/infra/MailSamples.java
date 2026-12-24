@@ -39,7 +39,14 @@ public final class MailSamples {
                 v.put("ip", "113.161.0.1");
                 v.put("loginAt", "09:30 06/12/2026");
             }
-            case EMAIL_CHANGED -> v.put("newEmail", "an.moi@example.com");
+            case EMAIL_CHANGED -> {
+                v.put("name", "Nguyễn Văn An");
+                v.put("email", "an.nguyen@example.com");
+                v.put("newEmail", "an****@example.com");
+                v.put("changedAt", "09:30 06/12/2026");
+                v.put("device", "Windows · Chrome 131");
+                v.put("ip", "127.0.0.1");
+            }
             case DELETION_SCHEDULED -> {
                 v.put("email", "an.nguyen@example.com");
                 v.put("requestedAt", "09:30 06/12/2026");

@@ -146,6 +146,13 @@ public class OtpChallengeService {
         store.delete(challengeId);
     }
 
+    /** Hủy mọi mã còn sống đã gửi tới {@code email} (chủ tài khoản vừa rời địa chỉ này — UC-AUTH-08). */
+    public void discardAllOf(String email) {
+        for (OtpPurpose purpose : OtpPurpose.values()) {
+            store.activeId(purpose, email).ifPresent(store::delete);
+        }
+    }
+
     // ===== nội bộ =====
 
     private OtpChallenge create(OtpPurpose purpose, String email, Long userId, Map<String, String> data, String code) {

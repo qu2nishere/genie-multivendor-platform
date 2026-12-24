@@ -1,0 +1,62 @@
+### UC-AUTH-08 — Đổi email đăng nhập (API_SPEC 3.2; plan 2026-12-23 N02)
+# Backend profile local, SMTP trỏ Mailpit (http://localhost:8025 — đọc mã). Mật khẩu dữ liệu mẫu Genie@123.
+# Mỗi email mới: 1 mã / 60 giây, 5 mã / giờ. Mã sống 5 phút, sai 5 lần thì hủy.
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập — chép access_token vào @tok
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "<email đang dùng>", "password": "Genie@123" }
+
+@tok = <access_token bước 1>
+
+### 2. ĐÚNG — xin đổi → 202 $OtpChallenge, mã tới email MỚI
+POST {{base}}/me/email-change-requests
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "new_email": "email.moi@example.com" }
+
+@challenge = <challenge_id bước 2>
+
+### 3. SAI — trùng email hiện tại → 422 GNE-AUTH-4224
+POST {{base}}/me/email-change-requests
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "new_email": "<email đang dùng>" }
+
+### 4. SAI — email của người khác → 409 GNE-AUTH-4094
+POST {{base}}/me/email-change-requests
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "new_email": "<email của tài khoản khác>" }
+
+### 5. SAI — mã sai → 422 GNE-AUTH-4222, details.remaining_attempts giảm dần; lần 5 → GNE-AUTH-4221
+POST {{base}}/me/email-change-requests/{{challenge}}/confirm
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "otp": "000000" }
+
+### 6. ĐÚNG — 200 { email, email_verified: true }; email cũ nhận thư báo, thiết bị khác bị đăng xuất
+POST {{base}}/me/email-change-requests/{{challenge}}/confirm
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "otp": "<mã trong Mailpit>" }
+
+### 7. SAI — dùng lại mã đã dùng → 410 GNE-AUTH-4101
+POST {{base}}/me/email-change-requests/{{challenge}}/confirm
+Authorization: Bearer {{tok}}
+Content-Type: application/json
+
+{ "otp": "<mã vừa dùng>" }
+
+### 8. SAI — đăng nhập bằng email cũ → 401 GNE-AUTH-4011
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "<email cũ>", "password": "Genie@123" }

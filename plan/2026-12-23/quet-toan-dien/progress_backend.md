@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N01 (hạn mức theo từng khách, trang 503 và 500) |
-| **Trạng thái** | 16 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N02 (đổi email đăng nhập) |
+| **Trạng thái** | 23 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -14,7 +14,7 @@
 |---|---:|---:|---|---|---|
 | N00 Sửa tài liệu cho các quyết định | 4 | 4 | | `docs/full-scan-decisions` | Xong |
 | N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 7 | | `bugfix/ssr-client-address` | Xong |
-| N02 Đổi email đăng nhập | 7 | 0 | | `feature/email-change` | Chưa làm |
+| N02 Đổi email đăng nhập | 7 | 7 | | `feature/email-change` | Xong |
 | N03 Chỉ mục khóa ngoại | 5 | 0 | | `feature/foreign-key-indexes` | Chưa làm |
 | N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
 | N05 Cài các cổng còn trống | 6 | 0 | | `feature/account-and-user-counters` | Chưa làm |
@@ -23,7 +23,7 @@
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **16** | | | |
+| **Tổng** | **54** | **23** | | | |
 
 ## Quyết định
 
@@ -59,13 +59,13 @@
 
 ### N02. Đổi email đăng nhập
 
-- [ ] N02.01 IT đỏ: thành công, 3 lỗi của bước gửi, sai mã, hết hạn, mã của người khác, hai người tranh một email.
-- [ ] N02.02 `EmailChangeService` ở `auth/profile/application`, theo mục 3.2.
-- [ ] N02.03 Controller hai endpoint; giới hạn gửi mã dùng luật OTP có sẵn.
-- [ ] N02.04 Báo về email cũ bằng mẫu `email-changed`, có hướng dẫn khi không phải mình đổi; đủ vi, en.
-- [ ] N02.05 Rà nơi giữ bản sao email: shop, thư chờ gửi, JWT, nhật ký. Ghi kết quả vào progress.
-- [ ] N02.06 Web: thay `USE_MOCK` bằng cờ `profile` có sẵn, thêm 4 mã lỗi còn thiếu và câu chữ vi, en.
-- [ ] N02.07 Thêm file `docs/api-tests/auth-email-change.http`.
+- [x] N02.01 IT đỏ: thành công, 3 lỗi của bước gửi, sai mã, hết hạn, mã của người khác, hai người tranh một email.
+- [x] N02.02 `EmailChangeService` ở `auth/profile/application`, theo mục 3.2.
+- [x] N02.03 Controller hai endpoint; giới hạn gửi mã dùng luật OTP có sẵn.
+- [x] N02.04 Báo về email cũ bằng mẫu `email-changed`, có hướng dẫn khi không phải mình đổi; đủ vi, en.
+- [x] N02.05 Rà nơi giữ bản sao email: shop, thư chờ gửi, JWT, nhật ký. Ghi kết quả vào progress.
+- [x] N02.06 Web: thay `USE_MOCK` bằng cờ `profile` có sẵn, thêm 4 mã lỗi còn thiếu và câu chữ vi, en.
+- [x] N02.07 Thêm file `docs/api-tests/auth-email-change.http`.
 
 ### N03. Chỉ mục khóa ngoại
 
@@ -134,6 +134,8 @@
 - N00.02: danh sách chỉ mục V47 ghi vào ENTITY ở nhánh N03, cùng lúc với migration, vì N03.01 đo xong mới chốt danh sách.
 - N01.05 số lượt gọi có hạn mức cho mỗi lần mở trang: `/` 1, `/c/dien-tu` 2 (trước 3), `/c/dien-tu?brand=Sony` 2 (trước 4), `/search` 2, khi không ra kết quả nào là 3.
 - N01.07 đo với backend giả có hạn mức 60 lượt/phút: 30 lần mở `/c/dien-tu` đều 200; lần 31 trả 503 kèm `Retry-After`, khách khác vẫn 200. Tắt backend: 7 trang có dữ liệu trả 503, trang chính sách và đăng nhập vẫn mở được. Đo lại với backend thật ở K00.
+- N02.05: nơi giữ bản sao email — thư chờ gửi (`notifications.recipient_email`) chuyển sang email mới trong cùng transaction; email liên hệ của shop là thông tin riêng, không đổi theo; JWT không chứa email; nhật ký giữ email lúc ghi, địa chỉ cũ và mới ở `EMAIL_CHANGED` đều che bớt; mã đăng nhập / đặt lại mật khẩu đã gửi tới email cũ bị vô hiệu
+- N02: tài khoản nội bộ bị chặn (403) vì email do quản trị viên cấp và giới hạn tên miền
 
 ## Nhật ký
 
@@ -143,3 +145,4 @@
 | 2026-12-24 | xong N07 (tìm kiếm, tên thuộc tính, ngày banner) | |
 | 2026-12-24 | xong N00 (ghi quyết định vào tài liệu) | |
 | 2026-12-24 | xong N01 (hạn mức theo từng khách, trang 503 và 500) | |
+| 2026-12-24 | xong N02 (đổi email đăng nhập) | |

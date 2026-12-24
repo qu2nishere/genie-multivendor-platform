@@ -103,19 +103,21 @@ public class PasswordResetService {
             throw new BusinessException(ErrorCode.OTP_EXPIRED);
         }
         String token = "rst_" + Hashing.randomToken(32);
-        write(RESET_KEY + Hashing.sha256Hex(token), challenge.userId().toString(), RESET_TOKEN_TTL);
+        write(RESET_KEY + Hashing.sha256Hex(token), challenge.userId() + ":" + challenge.email(), RESET_TOKEN_TTL);
         return new ResetTicket(token, RESET_TOKEN_TTL.toSeconds());
     }
 
     @Transactional
     public void reset(String resetToken, String newPassword, ClientInfo client) {
         String key = RESET_KEY + Hashing.sha256Hex(resetToken == null ? "" : resetToken);
-        String userId = read(key);
-        if (userId == null) {
+        String owner = read(key);   // "id:email"
+        if (owner == null) {
             throw new BusinessException(ErrorCode.RESET_TOKEN_EXPIRED);
         }
-        User user = users.findByIdForUpdate(Long.valueOf(userId))
+        int sep = owner.indexOf(':');
+        User user = users.findByIdForUpdate(Long.valueOf(owner.substring(0, sep)))
                 .filter(u -> u.getStatus() == AccountStatus.ACTIVE)
+                .filter(u -> owner.substring(sep + 1).equals(u.getEmail()))   // đã đổi email thì mã ở hộp thư cũ vô hiệu
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESET_TOKEN_EXPIRED));
         boolean setup = !user.hasPassword();
         if (!setup && passwordEncoder.matches(newPassword, user.getPassword())) {
