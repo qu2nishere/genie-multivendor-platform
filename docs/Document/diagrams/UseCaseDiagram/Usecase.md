@@ -812,7 +812,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** — (use case nội bộ, được «include» bởi `UC-CAT-09`, `UC-CAT-10`)
 - **Tác nhân phụ:** `ACT-GEM` Google Gemini API
 - **Mục đích nghiệp vụ:** Tự động sàng lọc sản phẩm mới đăng / vừa sửa (hàng cấm, hàng giả, mô tả sai, ảnh không phù hợp, sai danh mục, giá bất thường) trước khi nhân viên duyệt, để hàng chờ duyệt thủ công tập trung vào ca nghi vấn.
-- **Tiền điều kiện:** Sản phẩm vừa chuyển `PENDING_APPROVAL` (do UC-CAT-09 / UC-CAT-10 «include»).
+- **Tiền điều kiện:** Admin đã bật kiểm duyệt bằng AI (mặc định tắt); sản phẩm vừa chuyển `PENDING_APPROVAL` (do UC-CAT-09 / UC-CAT-10 «include»). Đang tắt thì sản phẩm vào thẳng hàng chờ UC-CAT-13.
 - **Hậu điều kiện:** Tạo một bản ghi `product_moderation_results`; sản phẩm vào hàng chờ CAT-13 (kèm "Phân tích từ AI") hoặc bị từ chối tự động.
 - **Luồng sự kiện chính:**
   1. Sau khi giao dịch lưu sản phẩm commit, hệ thống phát sự kiện nội bộ `ProductSubmitted` (Spring `ApplicationEvent` + `@Async`) — người bán không phải chờ.
@@ -825,7 +825,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - `APPROVE`: vào hàng chờ CAT-13 ưu tiên thường (TLCN không cho AI tự đăng bán).
   6. Đẩy sự kiện realtime `VENDOR_PRODUCT_UPDATE` cho kênh người bán để cập nhật trạng thái sản phẩm mà không cần tải lại trang.
 - **Luồng thay thế / Ngoại lệ:**
-  - *3a. Gemini lỗi / quá 20 giây / hết hạn mức gọi:* thử lại 3 lần giãn cách (2 s, 8 s, 30 s); vẫn lỗi → `ProductModerationResult.fallback()` (`NEED_REVIEW`, `fallbackToManual = true`) — chuyển duyệt thủ công.
+  - *3a. Gemini quá tải / quá hạn đọc (`GEMINI_TIMEOUT_SECONDS`, mặc định 60 giây) / hết hạn mức gọi:* gọi tối đa 3 lần, cách nhau 2 và 8 giây, lần cuối dùng mô hình dự phòng `GEMINI_FALLBACK_MODEL`; vẫn lỗi, hoặc Gemini từ chối yêu cầu (sai khóa, sai tên mô hình) → `ProductModerationResult.fallback()` (`NEED_REVIEW`, `fallbackToManual = true`) — chuyển duyệt thủ công.
   - *3b. Phản hồi không đúng JSON schema:* coi như `NEED_REVIEW`, lưu phản hồi gốc để điều tra.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-CAT-09`, `UC-CAT-10`; được mở rộng bởi `UC-CAT-13` (điểm «Kết luận kiểm duyệt»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
@@ -833,7 +833,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Khóa `GEMINI_API_KEY`, tên model, ngưỡng tự từ chối đặt trong biến môi trường / cấu hình; chi phí ước tính ở `kien-thuc/BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md`.
   - Bản DATN giữ phương án AI Worker tự host (CLIP + từ điển từ cấm); hai bản dùng chung bảng `product_moderation_results`.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đang triển khai (2026-11-28, plan C1 P06) — BE ☑, Test ☑ (`ProductScreeningIT` 10/10, `StubScreeningClientTest`, `GeminiScreeningClientTest`, web `AiScreeningCard` + `npm run verify` xanh); còn Chạy ☐ (chờ chủ dự án chạy thật trên giao diện).
+  - *Hiện trạng:* Đang triển khai (2026-11-28, plan C1 P06) — BE ☑, Test ☑ (`ProductScreeningIT` 10/10, `StubScreeningClientTest`, `GeminiScreeningClientTest`, web `AiScreeningCard` + `npm run verify` xanh); chạy tự động với Gemini thật đạt 2026-12-24; còn chờ chủ dự án thao tác trên giao diện.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu), [ProductModerationResult](../ClassDiagram/ENTITY.md#210-productmoderationresult--kết-quả-kiểm-duyệt-sản-phẩm-tự-động), [ProductDocument](../ClassDiagram/ENTITY.md#28-productdocument--giấy-tờ-chứng-thực-sản-phẩm), [Notification](../ClassDiagram/ENTITY.md#101-notification--thông-báo-cá-nhân).
 
@@ -1253,17 +1253,18 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-CRN` Platform Cron / Scheduler
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Bảo đảm dòng tiền cho người bán: nếu người mua không bấm "Đã nhận hàng", hệ thống tự hoàn tất đơn sau **7 ngày (168 giờ)** kể từ khi GHN giao thành công — trùng cửa sổ khiếu nại của người mua.
-- **Tiền điều kiện:** Đơn `DELIVERED` (VNPay / VietQR) hoặc `PAID` (COD đã đối soát), `delivered_at <= now() - 7 ngày`, ký quỹ `HELD`, không có yêu cầu trả hàng đang mở.
+- **Tiền điều kiện:** Đơn `DELIVERED` (VNPay / VietQR), `PAID` (COD đã đối soát) hoặc `PARTIALLY_REFUNDED` (đã hoàn một phần), `delivered_at <= now() - 7 ngày`, ký quỹ `HELD`, không có yêu cầu trả hàng đang mở.
 - **Hậu điều kiện:** Đơn chuyển `COMPLETED`; ký quỹ đủ điều kiện được giải ngân bởi `UC-PAY-07`.
 - **Luồng sự kiện chính:**
   1. `@Scheduled(cron = "0 0 * * * *")` chạy mỗi giờ, truy vấn:
      ```sql
      SELECT o.id FROM orders o JOIN escrow_ledgers e ON e.order_id = o.id
-     WHERE o.status IN ('DELIVERED', 'PAID') AND o.delivered_at <= NOW() - INTERVAL '7 days'
-       AND e.status = 'HELD'
+     WHERE o.delivered_at <= NOW() - INTERVAL '7 days' AND e.status = 'HELD'
+       AND ((o.status = 'DELIVERED' AND o.payment_method <> 'COD') OR (o.status = 'PAID' AND o.payment_method = 'COD')
+            OR o.status = 'PARTIALLY_REFUNDED')
        AND NOT EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id
                        AND r.status IN ('REQUESTED','AWAITING_EVIDENCE','SHOP_REJECTED','DISPUTED','AWAITING_RETURN_SHIPMENT','APPROVED'))
-     FOR UPDATE SKIP LOCKED LIMIT 200;
+     ORDER BY o.delivered_at, o.id LIMIT 200;
      ```
   2. Với từng đơn (mỗi đơn một transaction, khóa dòng đơn trước rồi tới ký quỹ): `Order.complete()` → `COMPLETED`, giải ngân ngay (`EscrowFacade.releaseNow` — kéo `releaseEligibleAt` về `now`). Ngưỡng cấu hình `genie.order.auto-complete-after` (mặc định `P7D`).
   3. `UC-PAY-07` giải ngân ngay trong lượt chạy. Đơn COD chưa đối soát (`DELIVERED` + ký quỹ `PENDING_FUNDING`) **không** bị chọn — đơn đó được hoàn tất ở bước đối soát (`UC-LOG-03`) vì `markPaid()` chỉ hợp lệ khi đơn còn `DELIVERED`.
@@ -1271,7 +1272,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Tự động giải phóng tiền ký quỹ về ví người bán (`UC-PAY-07`).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:** Không bao giờ giải ngân ký quỹ ở trạng thái `PENDING_FUNDING`, `DISPUTED`, `FROZEN`.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** (plan C5, 2026-11-30) — `AutoCompleteOrdersJob` mỗi giờ + hoàn tất ngay sau đối soát COD (`CodRemittedCompletionListener`), cộng số đã bán; test tự động xanh. Còn: chạy thật (công cụ máy dev `/dev/orders/auto-complete`).
+  - *Hiện trạng:* **Đang triển khai** (plan C5, 2026-11-30) — `AutoCompleteOrdersJob` mỗi giờ + hoàn tất ngay sau đối soát COD (`CodRemittedCompletionListener`), cộng số đã bán; test tự động xanh, job chạy thật đạt 2026-12-24. Còn: người xem trên giao diện.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [EscrowLedger](../ClassDiagram/ENTITY.md#63-escrowledger--sổ-ký-quỹ-tiền-tạm-giữ), [RefundRequest](../ClassDiagram/ENTITY.md#81-refundrequest--yêu-cầu-hoàn-tiền).
 
@@ -1824,7 +1825,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-3PL` Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T)
 - **Tác nhân phụ:** `ACT-FIN` Finance Officer (Nhân viên tài chính); `ACT-PGW` Payment Gateway (VNPay, SePay)
 - **Mục đích nghiệp vụ:** Tiếp nhận các thông báo chặng vận chuyển từ đơn vị giao vận đối tác thông qua Webhook để tự động cập nhật trạng thái đơn hàng của sàn sang Đang giao (`DELIVERING`) hoặc Đã giao thành công (`DELIVERED`).
-- **Tiền điều kiện:** GHN gửi request Webhook tới endpoint `/webhooks/ghn`.
+- **Tiền điều kiện:** Hãng gửi webhook tới `POST /api/v1/shipping/{carrier}/webhook/{secret}` (API_SPEC mục 12).
 - **Hậu điều kiện:** Bản ghi `orders` được cập nhật trạng thái; tạo nhật ký sự kiện trong `shipment_events`; gửi thông báo cho người mua.
 - **Luồng sự kiện chính:**
   1. Bưu tá GHN quét mã nhận hàng tại kho shop ➔ GHN gửi Webhook trạng thái `picking` / `storing`.

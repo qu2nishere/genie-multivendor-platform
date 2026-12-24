@@ -9,7 +9,7 @@
 | **Phạm vi** | `server-spring`, migration, phần gọi API phía máy chủ của `web`, tài liệu của các thay đổi này |
 | **Ngoài phạm vi** | Thông báo giảm giá, ứng dụng di động, use case mới |
 | **Tổng** | 54 task, 11 giai đoạn, 11 PR |
-| **Trạng thái** | Đã chốt mục 4 theo đề xuất (2026-12-23), chưa làm |
+| **Trạng thái** | Xong 54 / 54 task (2026-12-24) |
 
 Viết tắt: `BE/` = `server-spring/src/main/java/com/genie/` · `BT/` = `server-spring/src/test/java/com/genie/` · `DB/` = `server-spring/src/main/resources/db/migration/` · `WEB/` = `web/src/`.
 

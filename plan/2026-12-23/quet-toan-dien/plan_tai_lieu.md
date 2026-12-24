@@ -9,7 +9,7 @@
 | **Phạm vi** | Toàn bộ `docs/`, `README.md`, `CLAUDE.md`, `CHANGELOG.md`, chú thích trong các file `.env.example`, phép kiểm lệch tài liệu |
 | **Ngoài phạm vi** | Viết lại văn phong, đổi cấu trúc bộ tài liệu, sửa nội dung lịch sử trong các plan cũ |
 | **Tổng** | 46 task, 10 giai đoạn, 10 PR |
-| **Trạng thái** | Đã chốt mục 4 theo đề xuất (2026-12-23), chưa làm |
+| **Trạng thái** | Xong 46 / 46 task (2026-12-24) |
 
 ## 1. Tóm tắt
 

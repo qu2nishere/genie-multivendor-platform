@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: Xong T08: ADR 0013, CHANGELOG, mẫu cho 27 nhóm API còn thiếu; chạy cả 32 file với backend thật |
-| **Trạng thái** | 43 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: T09: đọc chéo 10 use case, sửa 3 chỗ lệch và bảng thời hạn gọi dịch vụ; cập nhật trạng thái theo kết quả chạy thật |
+| **Trạng thái** | 46 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -21,8 +21,8 @@
 | T06 Thư mục `kien-thuc` | 5 | 5 | | `docs/knowledge-base-sync` | Xong |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 6 | | `docs/operations-sync` | Xong |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 3 | | `docs/adr-and-changelog` | Xong |
-| T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **43** | | | |
+| T09 Kiểm lần cuối | 3 | 3 | | `docs/final-docs-check` | Xong |
+| **Tổng** | **46** | **46** | | | |
 
 ## Quyết định
 
@@ -108,9 +108,9 @@
 
 ### T09. Kiểm lần cuối
 
-- [ ] T09.01 Danh sách ngoại lệ chỉ còn các dòng có lý do lâu dài.
-- [ ] T09.02 Đọc chéo: chọn 10 use case, đi từ `Usecase.md` tới API_SPEC, ENTITY, màn hình và kịch bản.
-- [ ] T09.03 Cập nhật trạng thái theo kết quả chạy thật; đóng 4 file tiến độ.
+- [x] T09.01 Danh sách ngoại lệ chỉ còn các dòng có lý do lâu dài.
+- [x] T09.02 Đọc chéo: chọn 10 use case, đi từ `Usecase.md` tới API_SPEC, ENTITY, màn hình và kịch bản.
+- [x] T09.03 Cập nhật trạng thái theo kết quả chạy thật; đóng 4 file tiến độ.
 
 ## Ghi chú
 
@@ -127,6 +127,8 @@
 - T08.03: file cần id đơn đã giao, ảnh đã tải lên (refunds, reviews, shipping, buyer-orders, payments) chỉ chạy tự động được phần không cần nhập tay; mọi yêu cầu đã đối chiếu với openapi.json, luồng đầy đủ chạy ở K05 đến K07
 - T08.03: khi viết mẫu phát hiện openapi.json lẫn thân yêu cầu giữa các API trùng tên lớp lồng và ghi camelCase; sửa ở OpenApiConfig, có test chặn
 - T08.03: 6 file mẫu cũ ghi cứng ngày nên trả 422; đổi sang ngày tính lúc chạy
+- T09.01: danh sách ngoại lệ trống.
+- T09.02 đọc: UC-AUTH-08, UC-CAT-12, UC-CAT-17, UC-ORD-12, UC-PAY-03, UC-LOG-03, UC-SUP-04, UC-VND-20, UC-PRO-06, UC-ADM-07. Lệch: đường dẫn webhook của hãng, thời hạn và số lần gọi Gemini, điều kiện chọn đơn tự hoàn tất.
 
 ## Nhật ký
 
@@ -142,3 +144,4 @@
 | 2026-12-24 | T06: TECH_STACK 1.6, LUU_TRU 2.3 (mọi khóa Redis, thời hạn, bucket đối chiếu với code), policy 2.5 thêm bảng tham số 14.1; implement, Kiến thức cần nắm bỏ số cũ và thêm câu hỏi bảo vệ | |
 | 2026-12-24 | Xong T07: CLAUDE.md, README, hướng dẫn chạy, .env mẫu, mục lục kịch bản; đã chạy thử theo README trên bản clone sạch | |
 | 2026-12-24 | Xong T08: ADR 0013, CHANGELOG, mẫu cho 27 nhóm API còn thiếu; chạy cả 32 file với backend thật | |
+| 2026-12-24 | T09: đọc chéo 10 use case, sửa 3 chỗ lệch và bảng thời hạn gọi dịch vụ; cập nhật trạng thái theo kết quả chạy thật | |
