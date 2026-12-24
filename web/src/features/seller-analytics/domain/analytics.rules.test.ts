@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   conversion,
+  saneRate,
   isoToVnDate,
   pointLabel,
   positiveRate,
@@ -10,8 +11,15 @@ import {
 
 describe('analytics.rules', () => {
   it('tỉ lệ chuyển đổi khớp bản mẫu (100 đơn / 3.120 lượt = 3,2%)', () => {
-    expect(conversion(100, 3120).toFixed(1)).toBe('3.2');
-    expect(conversion(5, 0)).toBe(0);
+    expect(conversion(100, 3120)?.toFixed(1)).toBe('3.2');
+    expect(conversion(0, 0)).toBe(0);
+    expect(conversion(4, 4)).toBe(100);
+    // Đơn nhiều hơn lượt xem: không tính được, không hiện số trên 100%
+    expect(conversion(5, 0)).toBeNull();
+    expect(conversion(5, 2)).toBeNull();
+    expect(saneRate(250)).toBeNull();
+    expect(saneRate(12.5)).toBe(12.5);
+    expect(saneRate(null)).toBeNull();
   });
   it('tỉ lệ shop từ chối', () => {
     expect(

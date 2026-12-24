@@ -13,7 +13,15 @@ import {
   formatVND,
 } from '@/shared/lib/format';
 import { rangeIssueKey, todayVN } from '@/shared/lib/vnDate';
-import { Button, buttonClass, DateRangeField, Icon, Select, Skeleton } from '@/shared/ui';
+import {
+  EmptyState,
+  Button,
+  buttonClass,
+  DateRangeField,
+  Icon,
+  Select,
+  Skeleton,
+} from '@/shared/ui';
 import { Delta, SegBar, StatTile, TimeChart } from '@/shared/ui/dash';
 import {
   useAnalyticsOverview,
@@ -25,6 +33,7 @@ import {
 import {
   OUTCOME_ORDER,
   conversion,
+  saneRate,
   pointLabel,
   positiveRate,
   shopCancelRate,
@@ -53,6 +62,7 @@ export default function StatsPage() {
   const issue = range === 'custom' ? rangeIssueKey(from, to, today) : null;
   const needDates = range === 'custom' && (!from || !to || !!issue);
   const d = needDates ? undefined : ov.data;
+  const rate = d ? conversion(d.orders.count, d.visits.count) : null;
 
   const exportCsv = () => {
     if (!d) return;
@@ -64,7 +74,7 @@ export default function StatsPage() {
       [t('seller-analytics.tiles.visits'), d.visits.count],
       [
         t('seller-analytics.tiles.conversion'),
-        conversion(d.orders.count, d.visits.count).toFixed(2),
+        conversion(d.orders.count, d.visits.count)?.toFixed(2) ?? '—',
       ],
       [t('seller-analytics.net.net'), d.net.net],
       [t('seller-analytics.net.commission', { rate: d.net.commissionRate }), d.net.commission],
@@ -80,7 +90,9 @@ export default function StatsPage() {
         t('seller-analytics.top.share'),
         t('seller-analytics.top.conversion'),
       ]);
-      top.data.items.forEach((p) => rows.push([p.name, p.sold, p.revenue, p.share, p.conversion]));
+      top.data.items.forEach((p) =>
+        rows.push([p.name, p.sold, p.revenue, p.share, saneRate(p.conversion) ?? '—']),
+      );
     }
     downloadCsv(`phan-tich-${d.period.from}_${d.period.to}.csv`, rows);
   };
@@ -157,13 +169,17 @@ export default function StatsPage() {
             />
             <StatTile
               label={t('seller-analytics.tiles.conversion')}
-              value={pct(conversion(d.orders.count, d.visits.count))}
+              value={rate === null ? '—' : pct(rate)}
               note={
-                <Delta
-                  cur={conversion(d.orders.count, d.visits.count)}
-                  prev={conversion(d.orders.previous, d.visits.previous)}
-                  against={against}
-                />
+                rate === null ? (
+                  t('seller-analytics.conversion_unknown')
+                ) : (
+                  <Delta
+                    cur={rate}
+                    prev={conversion(d.orders.previous, d.visits.previous)}
+                    against={against}
+                  />
+                )
               }
             />
           </div>
@@ -264,6 +280,12 @@ export default function StatsPage() {
               </div>
               {!sources.data ? (
                 <Skeleton lines={4} />
+              ) : sources.data.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon="chart-column"
+                  text={t('seller-analytics.sources.empty')}
+                />
               ) : (
                 <ol className="dash-bars">
                   {sources.data.map((s, i) => {
@@ -285,9 +307,9 @@ export default function StatsPage() {
                             style={{ width: `${(s.share / max) * 100}%` }}
                           />
                         </div>
-                        {s.conversion !== null && (
+                        {saneRate(s.conversion) !== null && (
                           <div className="dash-sub mt-[3px]">
-                            {t('seller-analytics.sources.conversion', { rate: pct(s.conversion) })}
+                            {t('seller-analytics.sources.conversion', { rate: pct(s.conversion!) })}
                           </div>
                         )}
                       </li>
@@ -405,6 +427,8 @@ export default function StatsPage() {
             <div className="dash-tablewrap">
               {!top.data ? (
                 <Skeleton lines={5} className="m-4" />
+              ) : top.data.items.length === 0 ? (
+                <EmptyState compact icon="package" text={t('seller-analytics.top.empty')} />
               ) : (
                 <table className="dash-table">
                   <thead>
@@ -441,7 +465,16 @@ export default function StatsPage() {
                             <b>{pct(p.share)}</b>
                           </span>
                         </td>
-                        <td className="num">{pct(p.conversion)}</td>
+                        <td
+                          className="num"
+                          title={
+                            saneRate(p.conversion) === null
+                              ? t('seller-analytics.conversion_unknown')
+                              : undefined
+                          }
+                        >
+                          {saneRate(p.conversion) === null ? '—' : pct(p.conversion)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

@@ -11,7 +11,7 @@ const isNarrow = (page: Page) => page.viewportSize()!.width <= 768;
 
 for (const [url, label] of [
   ['/seller/orders', 'Điều hướng Seller Center'],
-  ['/admin/audit-log', 'Điều hướng Admin Console'],
+  ['/admin/audit-logs', 'Điều hướng Admin Console'],
 ] as const) {
   test(`${url}: đầu trang một dòng, menu mở bằng nút và tự đóng khi đổi trang`, async ({
     page,

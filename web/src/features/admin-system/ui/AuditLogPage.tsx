@@ -101,7 +101,7 @@ export default function AuditLogPage() {
         ...all.map((r) => [
           formatDateTime(r.createdAt, { locale }),
           r.actorEmail,
-          r.actorRole,
+          label.role(r.actorRole),
           r.action,
           r.target,
           r.ip,
@@ -237,13 +237,7 @@ export default function AuditLogPage() {
                           >
                             {r.actorEmail}
                           </div>
-                          <div className="text-xs text-subtle">
-                            {r.actorRole === 'SYSTEM' || r.actorRole === '—'
-                              ? r.actorRole === 'SYSTEM'
-                                ? 'System'
-                                : '—'
-                              : t(`admin.perm.title.${r.actorRole}`)}
-                          </div>
+                          <div className="text-xs text-subtle">{label.role(r.actorRole)}</div>
                         </div>
                       </div>
                     </td>

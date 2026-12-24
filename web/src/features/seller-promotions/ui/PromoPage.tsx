@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
-import { Button, ConfirmDialog, Icon, Skeleton, TablePager, toast } from '@/shared/ui';
+import { EmptyState, Button, ConfirmDialog, Icon, Skeleton, TablePager, toast } from '@/shared/ui';
 import { StatTile } from '@/shared/ui/dash';
 import { useDisableVoucher, useFlashCampaigns, useVouchers } from '../application/usePromotions';
 import { usagePercent, V_TONE, voucherActions } from '../domain/promo.rules';
@@ -143,6 +143,17 @@ export default function PromoPage({ openFlash = false }: { openFlash?: boolean }
                   </tr>
                 </thead>
                 <tbody>
+                  {q.data.items.length === 0 && (
+                    <tr>
+                      <td colSpan={7}>
+                        <EmptyState
+                          compact
+                          icon="ticket"
+                          text={t('seller-promotions.table.empty')}
+                        />
+                      </td>
+                    </tr>
+                  )}
                   {q.data.items.map((v) => {
                     const acts = voucherActions(v.status);
                     return (

@@ -193,31 +193,43 @@ function LostNote({ o }: { o: OrderDetail }) {
 
 function EscrowNote({ o }: { o: OrderDetail }) {
   const { t, locale } = useT();
+  // Đơn đã hủy: không còn đồng nào đang giữ nên không nói gì (plan 2026-12-23 U07.02)
+  if (['CANCELLED', 'CANCELLED_BY_VENDOR', 'AUTO_CANCELLED'].includes(o.status)) return null;
   const done = o.status === 'COMPLETED';
+  const unpaid = o.status === 'PENDING_PAYMENT' && o.paymentMethod !== 'COD';
   const text = done
     ? t('orders.escrow.done')
-    : o.paymentMethod === 'COD'
-      ? o.customerConfirmedAt && o.status === 'DELIVERED'
-        ? t('orders.escrow.cod_confirmed')
-        : t('orders.escrow.cod')
-      : o.status === 'DELIVERED'
-        ? t('orders.escrow.delivered', {
-            date: o.escrowReleaseAt
-              ? formatDateTime(o.escrowReleaseAt, { locale })
-              : t('orders.escrow.after_7'),
-          })
-        : t('orders.escrow.holding');
+    : unpaid
+      ? t('orders.escrow.unpaid')
+      : o.paymentMethod === 'COD'
+        ? o.customerConfirmedAt && o.status === 'DELIVERED'
+          ? t('orders.escrow.cod_confirmed')
+          : t('orders.escrow.cod')
+        : o.status === 'DELIVERED'
+          ? t('orders.escrow.delivered', {
+              date: o.escrowReleaseAt
+                ? formatDateTime(o.escrowReleaseAt, { locale })
+                : t('orders.escrow.after_7'),
+            })
+          : t('orders.escrow.holding');
   return (
     <div
       className={cn(
         'flex gap-[11px] px-4 py-3.5 rounded-md border border-solid',
-        done ? 'bg-mint-50 border-mint-100' : 'bg-blue-50 border-blue-200',
+        done
+          ? 'bg-mint-50 border-mint-100'
+          : unpaid
+            ? 'bg-amber-50 border-amber-200'
+            : 'bg-blue-50 border-blue-200',
       )}
     >
       <Icon
-        name={done ? 'badge-check' : 'shield-check'}
+        name={done ? 'badge-check' : unpaid ? 'clock' : 'shield-check'}
         size={20}
-        className={cn('flex-none mt-px', done ? 'text-mint-600' : 'text-blue-600')}
+        className={cn(
+          'flex-none mt-px',
+          done ? 'text-mint-600' : unpaid ? 'text-amber-600' : 'text-blue-600',
+        )}
       />
       <p className="m-0 text-sm text-body leading-normal">{text}</p>
     </div>

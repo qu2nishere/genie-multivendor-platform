@@ -1,5 +1,6 @@
 import { useT } from '@/shared/hooks/useT';
 import { formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
+import { EmptyState } from '../EmptyState';
 import { shareOf, type Tone } from './dash.math';
 
 // BarList, StackBar, SegBar (plan G06.31).
@@ -8,11 +9,15 @@ import { shareOf, type Tone } from './dash.math';
 export function BarList({
   rows,
   format,
+  empty,
 }: {
   rows: [string, number][];
   format?: (v: number) => string;
+  /** Câu báo khi chưa có dòng nào. */
+  empty?: string;
 }) {
   const { locale } = useT();
+  if (rows.length === 0 && empty) return <EmptyState compact icon="chart-column" text={empty} />;
   const fmt = format ?? ((v: number) => formatNumber(v, { locale }));
   const max = Math.max(...rows.map((r) => r[1]), 1);
   return (

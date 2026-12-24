@@ -554,7 +554,8 @@
     "picker": {
       "platform_title": "Chọn Voucher Genie",
       "shop_title": "Chọn Voucher của Shop"
-    }
+    },
+    "empty_text": "Thêm sản phẩm bạn thích để mua nhiều shop trong một lần."
   },
   "auth": {
     "prompt": {
@@ -1116,8 +1117,7 @@
     "sold": "Đã bán",
     "badge": {
       "authentic": "Chính hãng",
-      "flash": "FLASH SALE",
-      "genuine": "Chính hãng 100%"
+      "flash": "FLASH SALE"
     },
     "buy": {
       "add": "Thêm vào giỏ",
@@ -1771,7 +1771,8 @@
       "delivered": "Genie đang giữ tiền của bạn. Bấm \"Đã nhận hàng\" để Genie chuyển tiền cho shop, hoặc tiền tự chuyển sau 7 ngày (vào {date}) nếu không có yêu cầu trả hàng.",
       "after_7": "sau 7 ngày",
       "holding": "Genie đang giữ tiền của bạn và chỉ chuyển cho shop sau khi bạn xác nhận đã nhận hàng.",
-      "cod_confirmed": "Bạn đã xác nhận nhận hàng. Bạn đánh giá sản phẩm được ngay bây giờ. Đơn vị vận chuyển đang chuyển tiền thu hộ về Genie — đơn tự hoàn thành và Genie trả tiền cho shop ngay khi đối soát xong."
+      "cod_confirmed": "Bạn đã xác nhận nhận hàng. Bạn đánh giá sản phẩm được ngay bây giờ. Đơn vị vận chuyển đang chuyển tiền thu hộ về Genie — đơn tự hoàn thành và Genie trả tiền cho shop ngay khi đối soát xong.",
+      "unpaid": "Chưa thanh toán. Genie giữ tiền cho đến khi bạn nhận hàng, tính từ lúc bạn trả tiền xong."
     },
     "carrier": {
       "label": "Đơn vị vận chuyển",
@@ -2034,20 +2035,20 @@
       "page_title": "Trở thành Người bán",
       "meta_description": "Mở Shop miễn phí trên Genie: thanh toán bảo chứng, vận chuyển tích hợp, công cụ marketing và báo cáo bán hàng.",
       "badge": "Kênh người bán Genie",
-      "title": "Bắt đầu kinh doanh cùng hàng triệu khách hàng",
+      "title": "Mở shop và bán hàng trên Genie",
       "lead": "Mở Shop miễn phí, quản lý đơn hàng, ví tiền của shop và rút tiền — tất cả trong một nơi.",
       "stats": {
         "fee": {
           "value": "0₫",
           "label": "Phí mở Shop"
         },
-        "sellers": {
-          "value": "2,8tr+",
-          "label": "Người bán"
-        },
         "commission": {
-          "value": "5%",
-          "label": "Hoa hồng từ"
+          "value": "3,5–8%",
+          "label": "Hoa hồng theo ngành hàng"
+        },
+        "payout": {
+          "value": "7 ngày",
+          "label": "Tiền về ví sau khi giao"
         }
       },
       "need_login_a": "Bạn cần",
@@ -2592,7 +2593,8 @@
       "status": "Trạng thái",
       "action": "Thao tác",
       "confirm": "Xác nhận",
-      "detail": "Chi tiết"
+      "detail": "Chi tiết",
+      "empty": "Shop chưa có đơn hàng nào."
     },
     "orders30": {
       "title": "Đơn 30 ngày qua",
@@ -2687,7 +2689,8 @@
       "PROMOTION": "Khuyến mãi / Flash Sale",
       "EXTERNAL": "Link ngoài / Chia sẻ",
       "visits": "{visits} lượt · {share}%",
-      "conversion": "Tỉ lệ ra đơn {rate}"
+      "conversion": "Tỉ lệ ra đơn {rate}",
+      "empty": "Chưa ghi nhận lượt truy cập nào."
     },
     "sentiment": {
       "title": "Cảm xúc đánh giá",
@@ -2711,8 +2714,10 @@
       "sold": "Đã bán",
       "revenue": "Doanh thu",
       "share": "Đóng góp doanh thu",
-      "conversion": "Chuyển đổi"
-    }
+      "conversion": "Chuyển đổi",
+      "empty": "Chưa bán được sản phẩm nào trong 30 ngày qua."
+    },
+    "conversion_unknown": "Số đơn nhiều hơn lượt truy cập ghi nhận được nên chưa tính được tỉ lệ."
   },
   "seller-products": {
     "list": {
@@ -3132,7 +3137,8 @@
       "any": "Mọi đơn",
       "edit": "Chỉnh sửa",
       "duplicate": "Nhân bản",
-      "disable": "Tắt"
+      "disable": "Tắt",
+      "empty": "Shop chưa có voucher nào. Bấm \"Tạo voucher\" để bắt đầu."
     },
     "off": {
       "title": "Tắt voucher",
@@ -3219,9 +3225,9 @@
       "title": "Đăng ký {name}",
       "product": "Sản phẩm",
       "price": "Giá Flash Sale (₫)",
-      "price_hint": "Tối đa {max} (thấp hơn giá 30 ngày ít nhất 15%)",
+      "price_hint": "Tối đa {max} (thấp hơn giá bán hiện tại ít nhất 15%)",
       "stock": "Số suất (tồn {stock})",
-      "err_price": "Giá Flash phải thấp hơn giá bán 30 ngày ít nhất 15% (tối đa {max})",
+      "err_price": "Giá Flash phải thấp hơn giá bán hiện tại ít nhất 15% (tối đa {max})",
       "err_stock": "Số suất phải từ 1 đến {max}",
       "add": "Thêm sản phẩm",
       "added": "Đã đăng ký {name}",
@@ -3527,11 +3533,12 @@
     "split": {
       "title": "Hoa hồng {month} đi về đâu",
       "desc": "Sàn chỉ thu hoa hồng; voucher sàn, điểm thưởng và phí cổng thanh toán do sàn tự chịu, phần còn lại là lợi nhuận ròng.",
-      "total": "Tổng hoa hồng sàn thu trong kỳ (5% trên GMV)",
+      "total": "Tổng hoa hồng sàn thu trong kỳ",
       "net": "Lợi nhuận ròng",
       "voucher": "Voucher sàn, phí ship sàn chịu (đã trừ phần đảo khi hoàn)",
       "coin": "Điểm Genie",
-      "gateway": "Phí cổng thanh toán"
+      "gateway": "Phí cổng thanh toán",
+      "rate": "({rate} trên GMV)"
     },
     "gmv": {
       "title": "GMV toàn sàn",
@@ -3581,7 +3588,8 @@
     },
     "top": {
       "shops": "Shop có GMV cao nhất",
-      "products": "Sản phẩm bán chạy"
+      "products": "Sản phẩm bán chạy",
+      "empty": "Chưa có đơn hoàn thành trong kỳ này."
     },
     "growing": {
       "title": "Shop tăng trưởng nhanh",
@@ -4376,7 +4384,8 @@
       "bank_ref": "Mã giao dịch ngân hàng",
       "manual_confirm": "Xác nhận tay",
       "transferred": "Đã chuyển khoản",
-      "completed": "Đã hoàn tất chi lệnh {code}."
+      "completed": "Đã hoàn tất chi lệnh {code}.",
+      "empty": "Chưa có lệnh rút tiền nào."
     },
     "commission": {
       "default_title": "Phí hoa hồng mặc định",
@@ -4525,7 +4534,8 @@
         "size": "Tệp quá lớn (tối đa 1 MB).",
         "empty": "Không đọc được dòng nào. Cột cần có: mã vận đơn, số tiền, phí thu hộ.",
         "rows": "Dòng sai định dạng: {rows}. Kiểm tra mã vận đơn và số tiền."
-      }
+      },
+      "no_sessions": "Chưa có phiên đối soát COD nào."
     },
     "bank": {
       "desc": "Giao dịch SePay báo về mà hệ thống chưa khớp được với đơn, lệnh hoàn hay lệnh rút. Lỗi tạm được tự thử lại mỗi 5 phút, tối đa 5 lần.",
@@ -4703,7 +4713,7 @@
       "col": {
         "product": "Sản phẩm",
         "shop": "Shop",
-        "ref": "Giá gốc 30 ngày",
+        "ref": "Giá bán khi đăng ký",
         "flash": "Giá Flash",
         "off": "Giảm",
         "stock": "Số suất",
@@ -5088,7 +5098,7 @@
         "result": "Kết quả"
       },
       "empty": "Chưa có hành động nào được ghi.",
-      "footnote": "Hiển thị {count} bản ghi gần nhất · lưu trữ tối thiểu 12 tháng theo chính sách.",
+      "footnote": "Đang hiện {count} bản ghi, mới nhất trước · lưu tối thiểu 12 tháng theo chính sách.",
       "more": "Tải thêm",
       "actions": {
         "LOGIN_SUCCESS": "Đăng nhập thành công",
@@ -5205,6 +5215,17 @@
         "to": "Sau",
         "empty": "(trống)",
         "no_changes": "Dòng này không có dữ liệu thay đổi."
+      },
+      "roles": {
+        "SYSTEM": "Hệ thống",
+        "ANONYMOUS": "Chưa đăng nhập",
+        "CUSTOMER": "Khách hàng",
+        "VENDOR": "Shop",
+        "STAFF": "Nhân viên",
+        "ADMIN": "Admin",
+        "MODERATOR": "Moderator",
+        "CS_SPECIALIST": "CS Specialist",
+        "FINANCE_OFFICER": "Finance Officer"
       }
     },
     "account": {

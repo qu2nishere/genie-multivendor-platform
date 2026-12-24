@@ -17,6 +17,7 @@ export function useAuditLabels() {
   return {
     action: (code: string) => pick('admin-system.audit.actions', code),
     field: (code: string) => pick('admin-system.audit.fields', code),
+    role: (code: string) => pick('admin-system.audit.roles', code),
   };
 }
 
@@ -37,7 +38,7 @@ export function AuditLogDetail({
   const value = (v: string | null) => (v === null || v === '' || v === 'null' ? empty : v);
   const rows: [string, ReactNode][] = [
     [t('admin-system.audit.detail.time'), formatDateTime(entry.createdAt, { locale })],
-    [t('admin-system.audit.detail.actor'), `${entry.actorEmail} · ${entry.actorRole}`],
+    [t('admin-system.audit.detail.actor'), `${entry.actorEmail} · ${label.role(entry.actorRole)}`],
     [
       t('admin-system.audit.detail.action'),
       <span key="a" className="inline-flex items-center gap-2 flex-wrap">

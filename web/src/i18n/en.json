@@ -554,7 +554,8 @@
     "picker": {
       "platform_title": "Choose a Genie voucher",
       "shop_title": "Choose a shop voucher"
-    }
+    },
+    "empty_text": "Add products you like and buy from several shops at once."
   },
   "auth": {
     "prompt": {
@@ -1116,8 +1117,7 @@
     "sold": "Sold",
     "badge": {
       "authentic": "Authentic",
-      "flash": "FLASH SALE",
-      "genuine": "100% genuine"
+      "flash": "FLASH SALE"
     },
     "buy": {
       "add": "Add to cart",
@@ -1771,7 +1771,8 @@
       "delivered": "Genie is holding your money. Tap \"Order received\" to pay the shop, or it is paid automatically after 7 days ({date}) if there is no return request.",
       "after_7": "after 7 days",
       "holding": "Genie is holding your money and only pays the shop after you confirm receipt.",
-      "cod_confirmed": "You confirmed receipt. You can review your items right away. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled."
+      "cod_confirmed": "You confirmed receipt. You can review your items right away. The carrier is remitting the cash to Genie — the order completes and the shop is paid as soon as it is reconciled.",
+      "unpaid": "Not paid yet. Once you pay, Genie holds the money until you receive your order."
     },
     "carrier": {
       "label": "Carrier",
@@ -2034,20 +2035,20 @@
       "page_title": "Become a seller",
       "meta_description": "Open a free shop on Genie: escrow payments, built-in shipping, marketing tools and sales reports.",
       "badge": "Genie seller channel",
-      "title": "Grow your business with millions of shoppers",
+      "title": "Open a shop and sell on Genie",
       "lead": "Open a shop for free, manage orders, your shop wallet and payouts — all in one place.",
       "stats": {
         "fee": {
           "value": "0₫",
           "label": "Shop opening fee"
         },
-        "sellers": {
-          "value": "2.8M+",
-          "label": "Sellers"
-        },
         "commission": {
-          "value": "5%",
-          "label": "Commission from"
+          "value": "3.5–8%",
+          "label": "Commission by category"
+        },
+        "payout": {
+          "value": "7 days",
+          "label": "To your wallet after delivery"
         }
       },
       "need_login_a": "You need to",
@@ -2592,7 +2593,8 @@
       "status": "Status",
       "action": "Action",
       "confirm": "Confirm",
-      "detail": "Details"
+      "detail": "Details",
+      "empty": "Your shop has no orders yet."
     },
     "orders30": {
       "title": "Orders, last 30 days",
@@ -2687,7 +2689,8 @@
       "PROMOTION": "Promotions / Flash Sale",
       "EXTERNAL": "External links / Shares",
       "visits": "{visits} visits · {share}%",
-      "conversion": "Order rate {rate}"
+      "conversion": "Order rate {rate}",
+      "empty": "No visits recorded yet."
     },
     "sentiment": {
       "title": "Review sentiment",
@@ -2711,8 +2714,10 @@
       "sold": "Sold",
       "revenue": "Revenue",
       "share": "Revenue share",
-      "conversion": "Conversion"
-    }
+      "conversion": "Conversion",
+      "empty": "No products sold in the last 30 days."
+    },
+    "conversion_unknown": "There are more orders than recorded visits, so the rate cannot be calculated."
   },
   "seller-products": {
     "list": {
@@ -3132,7 +3137,8 @@
       "any": "Any order",
       "edit": "Edit",
       "duplicate": "Duplicate",
-      "disable": "Turn off"
+      "disable": "Turn off",
+      "empty": "No vouchers yet. Select \"Create voucher\" to start."
     },
     "off": {
       "title": "Turn off voucher",
@@ -3219,9 +3225,9 @@
       "title": "Register for {name}",
       "product": "Product",
       "price": "Flash Sale price (₫)",
-      "price_hint": "At most {max} (at least 15% below the 30-day price)",
+      "price_hint": "At most {max} (at least 15% below the current price)",
       "stock": "Slots (stock {stock})",
-      "err_price": "The Flash price must be at least 15% below the 30-day price (max {max})",
+      "err_price": "The Flash price must be at least 15% below the current price (max {max})",
       "err_stock": "Slots must be between 1 and {max}",
       "add": "Add product",
       "added": "{name} registered",
@@ -3527,11 +3533,12 @@
     "split": {
       "title": "Where commission for {month} goes",
       "desc": "The platform only earns commission; platform vouchers, rewards and payment gateway fees are paid by the platform, the rest is net profit.",
-      "total": "Total commission earned in the period (5% of GMV)",
+      "total": "Total commission earned in the period",
       "net": "Net profit",
       "voucher": "Platform vouchers and absorbed shipping (net of refund reversals)",
       "coin": "Genie Points",
-      "gateway": "Payment gateway fees"
+      "gateway": "Payment gateway fees",
+      "rate": "({rate} of GMV)"
     },
     "gmv": {
       "title": "Platform GMV",
@@ -3581,7 +3588,8 @@
     },
     "top": {
       "shops": "Top shops by GMV",
-      "products": "Best-selling products"
+      "products": "Best-selling products",
+      "empty": "No completed orders in this period yet."
     },
     "growing": {
       "title": "Fast-growing shops",
@@ -4376,7 +4384,8 @@
       "bank_ref": "Bank transaction reference",
       "manual_confirm": "Confirm manually",
       "transferred": "Transferred",
-      "completed": "Payout {code} completed."
+      "completed": "Payout {code} completed.",
+      "empty": "No withdrawal requests yet."
     },
     "commission": {
       "default_title": "Default commission",
@@ -4525,7 +4534,8 @@
         "size": "File too large (1 MB max).",
         "empty": "No rows could be read. Columns needed: tracking code, amount, COD fee.",
         "rows": "Malformed rows: {rows}. Check the tracking code and amount."
-      }
+      },
+      "no_sessions": "No COD reconciliation sessions yet."
     },
     "bank": {
       "desc": "SePay transactions the system could not match to an order, refund or withdrawal. Temporary errors are retried every 5 minutes, up to 5 times.",
@@ -4703,7 +4713,7 @@
       "col": {
         "product": "Product",
         "shop": "Shop",
-        "ref": "30-day price",
+        "ref": "Price at registration",
         "flash": "Flash price",
         "off": "Off",
         "stock": "Units",
@@ -5088,7 +5098,7 @@
         "result": "Result"
       },
       "empty": "No actions recorded yet.",
-      "footnote": "Showing the latest {count} entries · kept for at least 12 months by policy.",
+      "footnote": "Showing {count} entries, newest first · kept for at least 12 months by policy.",
       "more": "Load more",
       "actions": {
         "LOGIN_SUCCESS": "Signed in",
@@ -5205,6 +5215,17 @@
         "to": "After",
         "empty": "(empty)",
         "no_changes": "This entry has no change data."
+      },
+      "roles": {
+        "SYSTEM": "System",
+        "ANONYMOUS": "Not signed in",
+        "CUSTOMER": "Customer",
+        "VENDOR": "Shop",
+        "STAFF": "Staff",
+        "ADMIN": "Admin",
+        "MODERATOR": "Moderator",
+        "CS_SPECIALIST": "CS Specialist",
+        "FINANCE_OFFICER": "Finance Officer"
       }
     },
     "account": {
