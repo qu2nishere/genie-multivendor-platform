@@ -1956,7 +1956,7 @@
     "payment_refunds": {
       "title": "Khoản Genie đang hoàn cho bạn",
       "DUPLICATE_PAYMENT": "Bạn đã thanh toán trùng {amount} (giao dịch {code}).",
-      "LATE_PAYMENT": "Khoản {amount} (giao dịch {code}) tới sau khi đơn đã hủy.",
+      "LATE_PAYMENT": "Khoản {amount} (giao dịch {code}) được trả vào mã thanh toán không còn hiệu lực.",
       "vnpay": "Genie đã gửi lệnh hoàn về nguồn thanh toán VNPay.",
       "need_account": "Nhập tài khoản ngân hàng để Genie chuyển lại tiền.",
       "transfer_pending": "Genie sẽ chuyển khoản tới {account}.",

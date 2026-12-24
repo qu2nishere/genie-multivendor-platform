@@ -104,10 +104,12 @@ public class VnpayIpnService {
         }
         boolean paid = "00".equals(params.get("vnp_ResponseCode")) && "00".equals(params.get("vnp_TransactionStatus"));
         if (!t.isPending()) {
-            if (paid && t.getStatus() != com.genie.common.domain.PaymentStatus.SUCCESS) {
-                log.error("VNPay báo trả tiền cho giao dịch {} đã {} — cần hoàn tay", t.paymentCode(), t.getStatus());
+            if (!paid || t.isReceived()) {
+                return IpnResponse.ALREADY;
             }
-            return IpnResponse.ALREADY;
+            log.warn("VNPay báo trả tiền cho giao dịch {} đang {} — mở lệnh hoàn", t.paymentCode(), t.getStatus());
+            success.onSuperseded(t, "VNPAY:" + params.get("vnp_TransactionNo"), payload(params));
+            return IpnResponse.OK;
         }
         String payload = payload(params);
         OffsetDateTime now = OffsetDateTime.now(clock);

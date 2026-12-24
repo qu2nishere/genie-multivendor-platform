@@ -81,7 +81,7 @@ Tên riêng giữ tiếng Anh, trùng với tên trong code. Tiếng Việt tron
 | **Gateway Clearing** (tiền ở cổng) | Tiền khách trả qua VNPay, cổng chưa chuyển về ngân hàng của sàn |
 | **Carrier Claim Receivable** (khoản đòi hãng) | Tiền sàn đã ứng thay hãng vận chuyển, chờ hãng đền |
 | **Carrier Loss** (lỗ do hãng) | Phần sàn chịu khi hãng đền thiếu; hãng đền dư thì ghi bên Credit |
-| **Customer Refund Payable** (phải hoàn khách) | Tiền khách trả trùng hoặc trả sau khi phiên đã hủy, sàn phải trả lại |
+| **Customer Refund Payable** (phải hoàn khách) | Tiền khách trả trùng, trả vào mã cũ hoặc trả sau khi phiên đã hủy, sàn phải trả lại |
 | **Settlement** (tất toán) | Bút toán đưa các tài khoản trung gian ở trên về 0 khi tiền thật đã đi hoặc đến |
 
 ## 3. Ai chịu tiền
@@ -299,6 +299,7 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | Hãng không đền, sàn chấp nhận mất | Carrier Loss | Carrier Claim Receivable |
 | Hoàn khoản trả trùng, trả trễ | Customer Refund Payable | Gateway Clearing (VNPay) hoặc Bank (VietQR) |
 
+- **Tiền vào mã không còn chờ đều được hoàn, không gán cho đơn:** khách trả lại mã đã trả, trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi đơn đã hủy. Hoàn đúng số vừa nhận, kể cả khi khác tổng đơn. Khách trả VNPay thì hệ thống tự hoàn; khách chuyển khoản thì nhập tài khoản nhận để nhân viên chuyển lại.
 - Nhân viên tài chính lập phiếu tất toán và gắn với giao dịch ngân hàng thật. Một giao dịch ngân hàng chỉ dùng cho một phiếu.
 - Không tất toán nhiều hơn số dư đang có của tài khoản.
 - Phí ship chỉ tất toán cho đơn đã đóng Escrow, vì khi đó phí mới chốt.

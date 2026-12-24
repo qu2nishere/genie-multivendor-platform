@@ -464,7 +464,7 @@ end
 alt số tiền lệch
   C --> P : {"RspCode":"04"}
 end
-alt đã xử lý trước đó
+alt đã nhận tiền, hoặc báo thất bại lần nữa
   C --> P : {"RspCode":"02"}
 end
 alt vnp_ResponseCode = 00 và vnp_TransactionStatus = 00
@@ -472,7 +472,7 @@ alt vnp_ResponseCode = 00 và vnp_TransactionStatus = 00
     S -> DB : markSuccess(); chốt giữ chỗ, trừ tồn
     S -> DB : order.markPaid() ×N; escrow.fund(ONLINE_GATEWAY) → HELD; bút toán
     S -> S : OrderPaidEvent (sau commit → báo shop)
-  else khách trả trùng / phiên đã hủy
+  else khách trả trùng / mã đã bị thay / phiên đã hủy
     S -> DB : tạo payment_refunds (DUPLICATE_PAYMENT / LATE_PAYMENT)
   end
 else thất bại

@@ -44,6 +44,9 @@ Ba vai: khách `mai.tran@gmail.com`, chủ shop TechZone, Admin. Cột **Kết q
 | TC-LED-11 | Admin | Tất toán → Hãng đền: phân bổ một giao dịch cho hai khoản, đền thiếu, tick "chấp nhận thiếu" | Hai khoản `SETTLED`, phần thiếu vào Carrier Loss; khoản còn lại có thể Xóa nợ kèm lý do | Chưa chạy |
 | TC-LED-12 | Admin | Sổ cái: lọc tài khoản `CARRIER_LOSS_EXPENSE`, bấm mã `STL-…` | Chỉ hiện dòng của tài khoản đó; link mở đúng phiếu tất toán | Chưa chạy |
 | TC-LED-13 | Shop | Seller Center → Đơn hàng, lọc Đã đóng | Đơn COD bị hủy trước khi thu tiền hiện nhãn "Đã đóng, chưa thu tiền" | Chưa chạy |
+| TC-LED-15 | Khách, Admin | Trả xong đơn VietQR, chuyển khoản lại đúng nội dung `TR<id>` với số tiền khác | Đơn giữ nguyên; dòng ngân hàng `MATCHED`, ghi `DUPLICATE_PAYMENT_REFUND`; khách thấy lệnh hoàn đúng số vừa chuyển và nhập được tài khoản nhận | Chưa chạy |
+| TC-LED-16 | Khách | Chọn VietQR, đổi sang VNPay, rồi chuyển khoản vào mã VietQR cũ | Phiên vẫn chờ trả bằng VNPay; có lệnh hoàn khoản vừa chuyển | Chưa chạy |
+| TC-LED-17 | Khách | Mở trang VNPay, đổi sang COD, quay lại tab VNPay cũ và trả | Đơn COD giữ nguyên; VNPay tự hoàn, khách nhận thông báo | Chưa chạy |
 | TC-LED-14 | Admin | Chạy đối soát (`POST /admin/ledger-reconciliation`) sau các ca trên | Không có phát hiện mới cho các đơn đã thử | Chưa chạy |
 
 Mỗi màn mới (Giao dịch ngân hàng, Khoản đòi hãng, Tất toán) kiểm tương phản ở cả 9 theme (`?theme=…`).

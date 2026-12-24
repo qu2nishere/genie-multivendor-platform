@@ -161,3 +161,4 @@
 | 2026-12-24 | xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau | |
 | 2026-12-24 | xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 | |
 | 2026-12-24 | xong N09: xóa 7 lớp rỗng và một test rỗng, sửa tài liệu nhắc tới chúng | |
+| 2026-12-24 | ngoài plan, tìm ra khi chạy thật N10.03: chuyển khoản lại mã VietQR đã trả hoặc trả vào mã cũ sau khi đổi cách thanh toán thì tiền kẹt `UNMATCHED`, không hoàn được; nay tự mở lệnh hoàn (policy 9.4), 67 IT thanh toán và hoàn tiền đạt | |

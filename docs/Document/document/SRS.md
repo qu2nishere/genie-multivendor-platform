@@ -255,7 +255,7 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 - **FR-PAY-04** Mọi biến động tiền ghi **sổ cái kép bất biến** (`financial_ledger`: nợ / có cân bằng, chỉ ghi thêm, bút toán đảo khi điều chỉnh) — UC-PAY-06.
 - **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`, trừ nợ cũ của shop (`vendor_debts`) nếu có; ví không âm, có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
 - **FR-PAY-06** Mức tối thiểu theo phương thức: tổng khách trả dưới 5.000đ thì khóa VNPay, dưới 1.000đ thì khóa VietQR (cấu hình được), COD không giới hạn; kiểm ở xem trước, đặt hàng và thanh toán lại (`GNE-PAY-4221`); luật chi tiết ở Policy_Thanh_Toan_Toi_Thieu.md — UC-PAY-01, UC-ORD-07.
-- **FR-PAY-07** Khách trả trùng hoặc trả sau khi phiên đã hủy: hệ thống tự tạo lệnh hoàn riêng. Giao dịch ngân hàng lỗi lúc ghi nhận được tự khớp lại trong 24 giờ; sai mã, lệch tiền thì nhân viên khớp tay — UC-PAY-03.
+- **FR-PAY-07** Khách trả trùng, trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi phiên đã hủy: hệ thống tự tạo lệnh hoàn riêng đúng số vừa nhận. Giao dịch ngân hàng lỗi lúc ghi nhận được tự khớp lại trong 24 giờ; sai mã, lệch tiền thì nhân viên khớp tay — UC-PAY-03.
 - **FR-PAY-08** Tất toán: nhân viên tài chính lập phiếu gắn với giao dịch ngân hàng thật để đưa tiền cổng thanh toán, cước hãng, tiền hãng đền và tiền hoàn trả trùng về 0; một giao dịch chỉ dùng một lần — UC-PAY-06.
 - **FR-PAY-09** Đối soát sổ cái mỗi đêm và khi nhân viên bấm; lệch thì cảnh báo, không tự sửa. Bút toán chỉ ghi thêm — UC-PAY-06.
 

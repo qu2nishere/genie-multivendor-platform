@@ -246,7 +246,7 @@ Ngoài `docs/Document/`: `README.md` và `docs/huong-dan-chay-local.md` (chạy 
 - Mức tối thiểu đọc từ `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`; đừng ghi cứng số ở web, lấy từ `payment_methods` của 6.8.
 
 - Địa chỉ khách: web gửi tiếp `X-Forwarded-For` khi render phía máy chủ (`web/src/shared/api/server-context.ts`), backend chỉ tin khi kết nối đến từ mạng nội bộ (`genie.security.trusted-proxies`, ADR 0013). Gọi API phía máy chủ mà bỏ qua `server-http.ts` thì mọi khách bị tính chung một lượt gọi → `429`.
-- Đơn hàng giữ tên biến thể lúc đặt (`order_items.variant_name`, `V48`); đừng JOIN ngược về `product_variants` để hiển thị đơn cũ.
+- Đơn hàng giữ tên biến thể lúc đặt (`order_items.variant_name_snapshot`, `V48`); đừng JOIN ngược về `product_variants` để hiển thị đơn cũ.
 - Xóa tài khoản: module nào giữ tiền hoặc việc dở của người dùng thì cài `AccountDeletionBlocker` (đơn đang giao, ví và ký quỹ của shop); job ngày 30 gọi lại đúng các bộ chặn đó.
 - `.env`: ghi chú cuối dòng được bỏ khi trước `#` có khoảng trắng; giá trị thật có ` #` thì bọc nháy.
 - Thêm cờ `isMocked('…')` ở web → thêm vào `PUBLIC_REAL_API` của `web/.env.example`, `web/Dockerfile`, `deploy/.env.example`, `deploy/docker-compose.yml`; `scripts/check-api-flags.mjs` (chạy trong `npm run verify`) đỏ khi thiếu. Hàm dùng thẳng `USE_MOCK` thì phép kiểm không thấy — đừng viết kiểu đó.

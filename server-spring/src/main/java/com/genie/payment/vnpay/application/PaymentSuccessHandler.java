@@ -17,7 +17,9 @@ import com.genie.payment.refund.application.CustomerRefunds;
 import com.genie.payment.vnpay.domain.PaymentRefundPurpose;
 import com.genie.payment.vnpay.domain.PaymentTransaction;
 import com.genie.payment.vnpay.domain.PaymentTransactionRepository;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -88,6 +90,41 @@ public class PaymentSuccessHandler {
                 return Outcome.LATE;
             }
         }
+    }
+
+    /**
+     * Tiền chuyển khoản vào mã VietQR không còn chờ: quét lại mã đã trả, hoặc trả vào mã cũ sau khi đổi cách trả / hủy đơn.
+     * Ghi thành giao dịch riêng rồi mở lệnh hoàn đúng số vừa nhận (policy 9.4).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PaymentTransaction onExtraTransfer(PaymentTransaction original, BigDecimal received, String gatewayTxId,
+                                              String payload) {
+        PaymentTransaction extra = transactions.saveAndFlush(PaymentTransaction.extraFor(original, received));
+        refundWithoutOrder(extra, gatewayTxId, payload, OnlineChannel.VIETQR, original.paymentCode());
+        return extra;
+    }
+
+    /**
+     * VNPay báo đã thu tiền cho giao dịch đã bị thay thế hoặc hủy. Không gán cho đơn vì đơn đã đổi cách trả (hoàn tiền sau này
+     * đi theo cách trả ghi trên đơn); hoàn lại đúng giao dịch đó.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void onSuperseded(PaymentTransaction tx, String gatewayTxId, String payload) {
+        refundWithoutOrder(tx, gatewayTxId, payload, OnlineChannel.VNPAY, tx.paymentCode());
+    }
+
+    private void refundWithoutOrder(PaymentTransaction tx, String gatewayTxId, String payload, OnlineChannel channel,
+                                    String paidCode) {
+        long sessionId = tx.getCheckoutSessionId();
+        OrderPaymentFacade.SessionInfo s = orders.session(sessionId)
+                .orElseThrow(() -> new IllegalStateException("Không có phiên checkout " + sessionId));
+        tx.markSuccess(gatewayTxId, payload);
+        transactions.save(tx);
+        owe(tx, channel, "COMPLETED".equals(s.status()) ? PaymentRefundPurpose.DUPLICATE_PAYMENT
+                : PaymentRefundPurpose.LATE_PAYMENT, s.userId());
+        alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Khách trả vào mã không còn chờ — cần hoàn tiền",
+                "Khách trả " + tx.getAmount().toPlainString() + "₫ vào mã " + paidCode + " của phiên #" + sessionId
+                        + ". Hệ thống đã mở lệnh hoàn (TRDP) cho giao dịch " + tx.paymentCode() + ".", "/admin/finance");
     }
 
     /**

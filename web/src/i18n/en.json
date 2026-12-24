@@ -1956,7 +1956,7 @@
     "payment_refunds": {
       "title": "Money Genie is returning to you",
       "DUPLICATE_PAYMENT": "You paid {amount} twice (transaction {code}).",
-      "LATE_PAYMENT": "The payment of {amount} (transaction {code}) arrived after the order was cancelled.",
+      "LATE_PAYMENT": "The payment of {amount} (transaction {code}) went to a payment code that was no longer valid.",
       "vnpay": "Genie has sent the refund back to your VNPay payment source.",
       "need_account": "Enter a bank account so Genie can transfer the money back.",
       "transfer_pending": "Genie will transfer it to {account}.",

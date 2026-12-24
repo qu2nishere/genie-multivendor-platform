@@ -35,6 +35,13 @@ class ContentCodeParserTest {
     }
 
     @Test
+    void orderCodeIsNotAPaymentCode() {
+        assertThat(ContentCodeParser.parse("GHN COD TR-20261224-000001", null)).isEmpty();
+        assertThat(ContentCodeParser.parse("Don TR-20261224-000001 ma TR 45", null)).contains(new ParsedCode("TR", 45));
+        assertThat(ContentCodeParser.parse("TR20", null)).contains(new ParsedCode("TR", 20));
+    }
+
+    @Test
     void noCodeGivesEmpty() {
         assertThat(ContentCodeParser.parse("chuyen tien an trua", null)).isEqualTo(Optional.empty());
         assertThat(ContentCodeParser.parse(null, " ")).isEmpty();

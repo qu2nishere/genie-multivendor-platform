@@ -90,7 +90,7 @@ public class CustomerRefunds {
         } catch (DataIntegrityViolationException e) {
             return refunds.findBySourcePaymentTransactionId(tx.getId()).map(x -> view(x, false)).orElseThrow(() -> e);
         }
-        String why = purpose == PaymentRefundPurpose.DUPLICATE_PAYMENT ? "thanh toán trùng" : "thanh toán sau khi đơn đã hủy";
+        String why = purpose == PaymentRefundPurpose.DUPLICATE_PAYMENT ? "thanh toán trùng" : "thanh toán vào mã cũ hoặc đơn đã hủy";
         if (vnpay) {
             events.publishEvent(new GatewayDue(pr.getId()));
             notify(customerId, "Genie đang hoàn khoản " + why, "Khoản " + tx.getAmount().toPlainString()
