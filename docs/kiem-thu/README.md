@@ -5,6 +5,9 @@ Lần chạy trọn hệ thống gần nhất, lỗi tìm được và việc ng
 Muốn kiểm một chức năng: tìm use case ở cột giữa, mở file, làm từ trên xuống. Cột cuối là lần chạy gần nhất **ghi trong file**; "Chưa ghi" nghĩa là
 file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng (test tự động vẫn chạy trong CI).
 
+**Nghiệm thu đủ 87 use case:** [toan-dien/README.md](toan-dien/README.md) — mỗi use case một bảng ca, kèm cách chuẩn bị, tua thời gian và bảng phủ.
+Chưa chạy lần nào; các file bên dưới giữ bước chi tiết của từng chuỗi và kết quả những lần chạy trước.
+
 **Kiểm chuyên sâu, chéo nhiều chức năng** (nên chạy trước)
 
 | File | Phạm vi | Kết quả gần nhất |
@@ -36,8 +39,8 @@ file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng
 | [kich-ban-2026-11-28-c10.md](kich-ban-2026-11-28-c10.md) | C10: UC-VND-08, 19 Báo cáo shop, tạm nghỉ · UC-ADM-06 Tổng quan sàn | 2026-12-06 |
 | [kich-ban-2026-12-06-c11.md](kich-ban-2026-12-06-c11.md) | C11: UC-NOT-03 Email giao dịch | Chưa ghi |
 
-**Chưa có kịch bản riêng:** đăng ký, quên mật khẩu, nhân viên và quyền (UC-ADM-01, 02). Dùng danh sách ca trong plan
-[AUTH](../../plan/2026-11-14/auth.md) và [B1](../../plan/2026-11-19/b1.md).
+Đăng ký, quên mật khẩu (UC-AUTH-01, 04), nhân viên và quyền (UC-ADM-01, 02) không có file theo chuỗi: dùng
+[01-tai-khoan.md](toan-dien/01-tai-khoan.md) và [07-quan-tri.md](toan-dien/07-quan-tri.md).
 
 Việc KYC chưa làm hoặc chưa kiểm thật: [kyc-viec-chua-lam.md](kyc-viec-chua-lam.md).
 
