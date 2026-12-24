@@ -18,6 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -78,6 +79,32 @@ class LedgerReconciliationChecksIT extends RefundTestSupport {
         LedgerReconciliationJob.Report r = job.run();
         assertThat(r.of(LedgerReconciliationJob.STUCK_HELD_ESCROW)).contains(String.valueOf(stuck.orderId()))
                 .doesNotContain(String.valueOf(released.orderId()));
+    }
+
+    /** Khách hủy đơn VietQR đã trả: ký quỹ còn HELD tới khi nhân viên chuyển khoản hoàn xong — đang làm, không phải kẹt. */
+    @Test
+    void heldEscrowWaitingForTheRefundTransferIsNotStuck() throws Exception {
+        long buyer = buyer();
+        long address = data.address(buyer, 79, "26740", true);
+        long shop = data.shop();
+        data.pickup(shop, 79, "26740");
+        long line = addLine(buyer, data.sku(shop, 114_000, 5).variantId(), 1);
+        var placed = place(buyer, address, "VIETQR", line).andExpect(status().isCreated()).andReturn();
+        long session = Long.parseLong(json(placed, "$.data.id"));
+        sepay("in", Long.parseLong(json(placed, "$.data.summary.grand_total")), latestCode(session))
+                .andExpect(status().isOk());
+        long order = jdbc.queryForObject("SELECT id FROM orders WHERE checkout_session_id = ?", Long.class, session);
+        mvc.perform(post("/api/v1/me/orders/" + order + "/cancel").header(HttpHeaders.AUTHORIZATION, auth(buyer))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason_code\":\"CHANGE_OF_MIND\"}"))
+                .andExpect(status().isOk());
+        assertThat(escrow(order)).containsEntry("status", "HELD");
+
+        assertThat(job.run().of(LedgerReconciliationJob.STUCK_HELD_ESCROW)).doesNotContain(String.valueOf(order));
+
+        // lệnh hoàn hỏng thì không còn ai đang xử lý → phải báo
+        jdbc.update("UPDATE payment_refunds SET status = 'FAILED' WHERE refund_request_id IN "
+                + "(SELECT id FROM refund_requests WHERE order_id = ?)", order);
+        assertThat(job.run().of(LedgerReconciliationJob.STUCK_HELD_ESCROW)).contains(String.valueOf(order));
     }
 
     @Test

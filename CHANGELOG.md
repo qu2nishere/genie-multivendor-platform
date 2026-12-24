@@ -49,6 +49,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 - Tải lại trang thật nhanh hoặc mở hai tab cùng lúc không còn bị đẩy ra màn đăng nhập (12-24).
 - Bản production: backend không khởi động được vì không ghi được log; ảnh xem trước, nén ảnh và phiếu giao hàng bị chính sách bảo mật của nginx chặn; container web luôn bị báo hỏng; image web có thể lẫn `web/.env` và thư viện của máy dev (12-24).
 - Hãng tìm lại được kiện báo mất: bấm Bỏ qua khoản đòi mà chưa có tin mới của hãng thì khoản đòi tự mở lại, đơn kẹt (12-24).
+- Đối soát hằng đêm báo nhầm "ký quỹ kẹt" cho đơn đang chờ nhân viên chuyển khoản hoàn (12-24).
 - Kết quả kiểm duyệt của AI đôi khi bị bỏ qua, hàng cấm nằm lại hàng chờ thay vì bị từ chối ngay (12-24).
 - Mô tả API ở `/v3/api-docs` ghi sai tên trường và lẫn thân yêu cầu giữa các API (12-24).
 - Sổ cái và tiền trả shop sai khi ký quỹ đang phong tỏa; khoản hoàn bị trừ hai lần khỏi doanh thu shop (12-23).
