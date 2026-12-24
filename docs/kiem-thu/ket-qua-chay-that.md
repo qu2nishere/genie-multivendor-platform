@@ -61,6 +61,11 @@ Mỗi lỗi có test tự động và một dòng ở [CHANGELOG.md](../../CHANG
 | Ô số lượng không hiện viền khi dùng bàn phím; chữ chân trang Sleeve quá mờ | Khó dùng, khó đọc | `bugfix/focus-and-contrast` |
 | Đối soát báo "ký quỹ kẹt" cho đơn đang chờ chuyển khoản hoàn | Nhân viên tài chính nhận cảnh báo nhầm mỗi đêm | `bugfix/reconciliation-refund-in-progress` |
 | Chuyển khoản lại mã đã trả, hoặc trả vào mã cũ sau khi đổi cách thanh toán | Khách mất tiền, không có lệnh hoàn | `bugfix/repeated-transfer-refund` |
+| Vận đơn GHN không khai giá trị hàng nên mất hàng chỉ được đền mức tối thiểu | Shop thiệt khi hãng làm mất hàng | `bugfix/ghn-shipment-declared-value` |
+| Hồ sơ mở shop kẹt `PENDING` khi backend tắt ngay sau khi nộp | Shop chờ mãi, phải sửa tay trong CSDL | `bugfix/kyc-stuck-pending` |
+| Shop không được báo khi sản phẩm bị khóa, đề xuất danh mục được xử lý | Shop không biết vì sao ngừng bán | `feature/shop-moderation-notifications` |
+| Hoàn tiền VNPay thất bại, VNPay không trả lời truy vấn thì không chuyển khoản tay được | Khách không nhận được tiền hoàn | `feature/verified-manual-refund` |
+| Google gỡ model Gemini đang dùng thì sản phẩm không được sàng lọc | Hàng cấm không bị chặn tự động | `bugfix/gemini-missing-model` |
 
 ## 4. Vẫn giả lập hoặc chưa kiểm được
 
