@@ -175,6 +175,7 @@ genie:
     carrier-mode: ${CARRIER_MODE:stub}   # hãng vận chuyển (plan C4 D5): stub | http (chỉ GHN gọi thật; hãng khác luôn giả lập)
     ghn:
       token: ${GHN_TOKEN:}
+      max-declared-value: ${GHN_MAX_DECLARED_VALUE:5000000}   # trần khai giá của tài khoản GHN; tài khoản mới chỉ 500000
       shop-id: ${GHN_SHOP_ID:}
       pickup-mode: ${GHN_PICKUP_MODE:stub}   # kho lấy hàng shop (UC-VND-05): stub | http (GHN v2/shop/register)
     ghtk-token: ${GHTK_TOKEN:}

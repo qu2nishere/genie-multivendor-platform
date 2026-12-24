@@ -35,7 +35,7 @@ class HttpGhnFeeClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://ghn.test");
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new HttpGhnFeeClient(builder.build(), "tok");
+        client = new HttpGhnFeeClient(builder.build(), "tok", 5_000_000);
     }
 
     @Test
@@ -55,6 +55,16 @@ class HttpGhnFeeClientTest {
                         + "\"fee\":{\"main_service\":53900,\"insurance\":10000}}}", MediaType.APPLICATION_JSON));
         assertThat(client.fee(P)).isEqualTo(63_900);
         server.verify();
+    }
+
+    @Test
+    void declaresNoMoreThanTheAccountLimit() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://ghn.test");
+        MockRestServiceServer newAccount = MockRestServiceServer.bindTo(builder).build();
+        newAccount.expect(once(), requestTo(URL)).andExpect(jsonPath("$.insurance_value").value(500_000))
+                .andRespond(withSuccess("{\"code\":200,\"data\":{\"total_fee\":29001}}", MediaType.APPLICATION_JSON));
+        assertThat(new HttpGhnFeeClient(builder.build(), "tok", 500_000).fee(P)).isEqualTo(29_001);
+        newAccount.verify();
     }
 
     @Test
@@ -136,7 +146,7 @@ class HttpGhnFeeClientTest {
 
     @Test
     void missingTokenFailsFast() {
-        assertThatThrownBy(() -> new HttpGhnFeeClient(RestClient.create(), " ").fee(P))
+        assertThatThrownBy(() -> new HttpGhnFeeClient(RestClient.create(), " ", 5_000_000).fee(P))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
