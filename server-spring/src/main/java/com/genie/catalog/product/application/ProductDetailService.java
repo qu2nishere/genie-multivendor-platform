@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.genie.catalog.attribute.application.ListingAttributes;
 import com.genie.catalog.product.domain.VariantAttributes;
 import com.genie.catalog.product.domain.VariantMatrix;
 import com.genie.catalog.search.domain.SlugUtil;
@@ -45,12 +46,15 @@ public class ProductDetailService {
 
     private final JdbcTemplate jdbc;
     private final JsonCache cache;
+    private final ListingAttributes attributes;
     private final MediaUrls media;
     private final ObjectMapper json;
     private final Clock clock;
     private final JavaType snapshotType;
 
-    public ProductDetailService(JdbcTemplate jdbc, JsonCache cache, MediaUrls media, ObjectMapper json, Clock clock) {
+    public ProductDetailService(JdbcTemplate jdbc, JsonCache cache, ListingAttributes attributes, MediaUrls media,
+                                ObjectMapper json, Clock clock) {
+        this.attributes = attributes;
         this.jdbc = jdbc;
         this.cache = cache;
         this.media = media;
@@ -263,7 +267,7 @@ public class ProductDetailService {
 
     /**
      * {@code specs_json} dạng {@code {"warranty":"12 tháng"}} → {@code [{name: "Bảo hành", value: "12 tháng"}]}:
-     * tên lấy từ {@code category_attributes} của danh mục (theo {@code display_order}), khóa lạ giữ nguyên tên khóa.
+     * tên lấy từ bộ thuộc tính của ngành, <b>gồm cả thuộc tính khai ở ngành cha</b> (UC-CAT-15), khóa lạ giữ nguyên.
      */
     private List<ProductDetailView.Spec> specs(String specsJson, Long categoryId) {
         if (specsJson == null || specsJson.isBlank()) {
@@ -295,11 +299,8 @@ public class ProductDetailService {
         // tên hiển thị của khóa là mã thuộc tính ngành
         Map<String, String> names = new LinkedHashMap<>();
         if (categoryId != null) {
-            jdbc.query("""
-                    SELECT code, name FROM category_attributes WHERE category_id = ? AND is_active = TRUE
-                     ORDER BY display_order, id""", rs -> {
-                names.put(rs.getString("code"), rs.getString("name"));
-            }, categoryId);
+            // xếp từ ngành gốc xuống: trùng mã thì ngành gần sản phẩm nhất ghi đè
+            attributes.effectiveFor(categoryId).forEach(a -> names.put(a.code(), a.name()));
         }
         if (sellerOrder != null && sellerOrder.isArray()) {
             // người bán đã tự sắp thứ tự dòng (plan C1, 2026-11-27) → hiện đúng thứ tự đó

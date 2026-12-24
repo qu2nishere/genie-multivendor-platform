@@ -355,6 +355,26 @@ class ProductScreeningIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$.data.ai_result").isEmpty());
     }
 
+    /** Ký tự đại diện của LIKE là chữ thường; gõ mã thì đúng mã đứng đầu dù tên khác có chứa dãy số (N07.01, N07.02). */
+    @Test
+    void searchTreatsWildcardsLiterallyAndPutsExactIdFirst() throws Exception {
+        setAiEnabled(false);
+        String word = TestDataBuilder.uniqueWord();
+        long target = submitViaApi("SP dich " + word);
+        long decoy = submitViaApi("SP nhieu " + word);
+        jdbc.update("UPDATE products SET name = ?, submitted_at = submitted_at - interval '1 day' WHERE id = ?",
+                "SP chua so " + target + " " + word, decoy);
+        call("GET", "/api/v1/admin/product-moderation?tab=PENDING&q=" + target, adminToken(), null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].product_id").value(target));
+
+        for (String wildcard : new String[] {"%25" + word, "SP_dich", "%5C" + word}) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(java.net.URI.create(
+                            "/api/v1/admin/product-moderation?tab=PENDING&q=" + wildcard))
+                            .header("Authorization", adminToken()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+        }
+    }
+
     @Test
     void case12_approveVerdict_labelsPassed() throws Exception {
         aiScreening.willReturn(new ScreeningVerdict(ModerationDecision.APPROVE, 10, List.of(), "Đạt.", null, "stub"));

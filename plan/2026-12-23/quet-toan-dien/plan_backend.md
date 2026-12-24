@@ -166,7 +166,7 @@ Việc này không đụng tới tiền của đơn. Khách vẫn trả hàng đ
 | QN5 | Tên biến thể lấy từ đâu? | Lưu vào dòng hàng lúc đặt | Tra lúc xem: shop đổi tên thì đơn cũ đổi theo |
 | QN6 | Đơn COD đánh giá khi nào? | Ngay khi khách xác nhận đã nhận | Đợi đối soát: có thể mất nhiều ngày |
 | QN7 | "Cảnh báo" đếm gì? | Đánh giá bị ẩn và khiếu nại shop thua | Lập bảng vi phạm riêng: vượt phạm vi |
-| QN8 | Sửa banner đang chạy có bị chặn ngày bắt đầu đã qua? | Chỉ chặn khi tạo mới hoặc khi đổi chính ngày đó; ngày kết thúc phải ở tương lai | Luôn chặn: không sửa được banner đang chạy |
+| QN8 | Sửa banner đang chạy có bị chặn ngày bắt đầu đã qua? | Chỉ chặn khi tạo mới hoặc khi đổi chính ngày đó. Bắt đầu sớm nhất là hôm nay (không bắt buộc sau giờ hiện tại, để tạo được banner chạy ngay); kết thúc phải ở tương lai | Luôn chặn: không sửa được banner đang chạy |
 
 ## 5. Công việc
 
@@ -262,7 +262,7 @@ Việc này không đụng tới tiền của đơn. Khách vẫn trả hàng đ
 **Nhánh** `bugfix/search-escape-and-labels` · **PR** `fix(catalog): escape search input and resolve attribute names`
 
 - **N07.01** Sửa hai câu tìm ở mục 2.5 theo cách `position(… IN …)`; test với `%`, `_`, `\`.
-- **N07.02** Tìm bằng số thì chỉ khớp mã sản phẩm; chạy `ProductScreeningIT` 20 lần liên tiếp.
+- **N07.02** Gõ mã sản phẩm thì đúng mã đứng đầu, sau đó mới tới tên có chứa dãy số đó; test dựng sẵn ca nhầm thay vì chạy lặp để cầu may.
 - **N07.03** Tên thuộc tính tra ở ngành của sản phẩm trước, rồi lên các ngành cha; nhiều nơi cùng khai thì lấy ngành gần nhất.
 - **N07.04** Khóa không tìm được tên: giữ nguyên chữ shop nhập. Xóa cache trang sản phẩm khi thuộc tính của ngành cha đổi.
 - **N07.05** Luật ngày của banner theo QN8, trả `422` với lý do `IN_PAST`.

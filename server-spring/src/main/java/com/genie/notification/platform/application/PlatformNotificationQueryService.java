@@ -83,9 +83,10 @@ public class PlatformNotificationQueryService {
             where.append(" AND p.target = :target");
         }
         if (q != null && !q.isBlank()) {
-            params.addValue("q", "%" + q.trim().toLowerCase() + "%");
-            where.append(" AND (immutable_unaccent(lower(p.title)) LIKE immutable_unaccent(:q)"
-                    + " OR immutable_unaccent(lower(p.content)) LIKE immutable_unaccent(:q))");
+            // position() thay vì LIKE: ký tự % và _ nhân viên gõ là chữ thường, không phải ký tự đại diện (N07.01)
+            params.addValue("q", q.trim());
+            where.append(" AND (position(immutable_unaccent(lower(:q)) IN immutable_unaccent(lower(p.title))) > 0"
+                    + " OR position(immutable_unaccent(lower(:q)) IN immutable_unaccent(lower(p.content))) > 0)");
         }
         Long total = jdbc.queryForObject("SELECT count(*) FROM platform_notifications p" + where, params, Long.class);
         params.addValue("limit", s).addValue("offset", (long) (p - 1) * s);

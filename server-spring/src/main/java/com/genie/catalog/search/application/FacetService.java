@@ -40,16 +40,21 @@ public class FacetService {
                 vouchers.vendorIdsWithActiveVoucher().isPresent());
     }
 
-    /** Thuộc tính lọc đầu tiên ({@code is_filterable}, theo {@code display_order}) của danh mục đang chọn. */
+    /** Thuộc tính lọc đầu tiên ({@code is_filterable}, theo {@code display_order}) của danh mục đang chọn; ngành không tự khai thì lấy của ngành cha gần nhất. */
     private SearchFacets.AttributeFacet attribute(ProductSearchCriteria c, TextMode mode, Instant now,
                                                  List<Long> voucherVendorIds, List<Long> resultIds) {
         if (c.categoryId() == null) {
             return null;
         }
         List<Map<String, Object>> attr = jdbc.queryForList("""
-                SELECT code, name FROM category_attributes
-                 WHERE category_id = :cid AND is_filterable = TRUE AND is_active = TRUE
-                 ORDER BY display_order, id LIMIT 1""", new MapSqlParameterSource("cid", c.categoryId()));
+                WITH RECURSIVE up (id, parent_id, depth) AS (
+                    SELECT id, parent_id, 0 FROM categories WHERE id = :cid
+                    UNION ALL
+                    SELECT c.id, c.parent_id, up.depth + 1 FROM categories c JOIN up ON c.id = up.parent_id
+                     WHERE up.depth < 10)
+                SELECT a.code, a.name FROM category_attributes a JOIN up ON up.id = a.category_id
+                 WHERE a.is_filterable = TRUE AND a.is_active = TRUE
+                 ORDER BY up.depth, a.display_order, a.id LIMIT 1""", new MapSqlParameterSource("cid", c.categoryId()));
         if (attr.isEmpty()) {
             return null;
         }
