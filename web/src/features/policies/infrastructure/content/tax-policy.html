@@ -1,45 +1,31 @@
-<p><em>Căn cứ: Thông tư 40/2021/TT-BTC ngày 01/06/2021 của Bộ Tài chính hướng dẫn thuế GTGT, thuế TNCN đối với hộ kinh doanh, cá nhân kinh doanh; Nghị định 123/2020/NĐ-CP về hóa đơn, chứng từ. Cập nhật: 01/07/2026.</em></p>
+<p><em>Nội dung tham khảo cho dự án học tập, không thay cho tư vấn thuế. Quy định về thuế thương mại điện tử thay đổi thường xuyên, người bán cần xem văn bản mới nhất của cơ quan thuế. Cập nhật: 24/12/2026.</em></p>
 
 <div class="info-box">
-  <h4>Tại sao Người bán cần hiểu về thuế TMĐT?</h4>
-  <p>Kể từ ngày 01/01/2022, Thông tư 40/2021/TT-BTC quy định rõ: Sàn TMĐT có nghĩa vụ <strong>khai thuế và nộp thuế thay</strong> cho Người bán cá nhân (không đăng ký doanh nghiệp, hộ kinh doanh) có hoạt động bán hàng trên nền tảng. Chức năng khấu trừ và nộp thuế thay <strong>đang được xây dựng</strong>: trong giai đoạn hiện tại Genie chưa trừ thuế vào Ví Người bán, Người bán tự kê khai và nộp thuế. Genie sẽ thông báo trước ít nhất 30 ngày khi bắt đầu khấu trừ.</p>
+  <h4>Genie chưa khấu trừ thuế</h4>
+  <p>Chức năng khấu trừ và nộp thuế thay người bán chưa có. Tiền về ví của shop chưa trừ thuế, và người bán <strong>tự kê khai, tự nộp</strong>.</p>
 </div>
 
-<h3>1. Phân loại Người bán và Nghĩa vụ Thuế</h3>
+<h3>1. Người bán cần làm gì?</h3>
 <table>
-  <thead><tr><th>Loại hình Người bán</th><th>Thuế GTGT</th><th>Thuế TNCN</th><th>Trách nhiệm nộp thuế</th></tr></thead>
+  <thead><tr><th>Bạn là</th><th>Việc cần làm</th></tr></thead>
   <tbody>
-    <tr><td><strong>Cá nhân kinh doanh</strong> (Không có MST cá nhân kinh doanh)</td><td>1% doanh thu</td><td>0,5% doanh thu</td><td>Hiện tại tự kê khai, nộp trực tiếp; khi chức năng khấu trừ ra mắt: Genie khấu trừ và nộp thay</td></tr>
-    <tr><td><strong>Hộ kinh doanh</strong> (Có MST hộ kinh doanh)</td><td>1% doanh thu</td><td>0,5% doanh thu</td><td>Hộ kinh doanh tự kê khai, nộp trực tiếp cho Thuế</td></tr>
-    <tr><td><strong>Doanh nghiệp / Công ty TNHH / Cổ phần</strong></td><td>Theo thuế suất quy định (0%, 5%, 10%)</td><td>Thuế TNDN 20%</td><td>Doanh nghiệp tự kê khai, xuất hóa đơn VAT cho khách</td></tr>
-    <tr><td><strong>Cá nhân có doanh thu ≤ 100 triệu/năm</strong></td><td>Miễn</td><td>Miễn</td><td>Không phát sinh nghĩa vụ</td></tr>
+    <tr><td><strong>Cá nhân, hộ kinh doanh</strong></td><td>Kê khai doanh thu bán hàng với cơ quan thuế nơi bạn đăng ký. Hỏi cơ quan thuế về mức doanh thu phải nộp và tỷ lệ áp dụng cho năm hiện tại.</td></tr>
+    <tr><td><strong>Doanh nghiệp</strong></td><td>Kê khai như doanh thu từ các kênh khác và xuất hóa đơn giá trị gia tăng cho khách.</td></tr>
   </tbody>
 </table>
 
-<h3>2. Quy trình Khấu trừ Thuế của Genie (Người bán cá nhân — áp dụng khi chức năng ra mắt)</h3>
-<p><strong>Hiện tại:</strong> Người bán dùng <strong>Sổ giao dịch ví</strong> trong Seller Center (lọc theo tháng, xuất CSV) làm căn cứ doanh thu thực nhận để tự kê khai. Quy trình dưới đây sẽ áp dụng khi Genie bắt đầu khấu trừ:</p>
-<ol>
-  <li>Hệ thống tổng hợp doanh thu thực nhận của Người bán theo từng tháng dương lịch.</li>
-  <li>Cuối mỗi tháng, Genie tính toán số thuế phải khấu trừ: <strong>Thuế = Doanh thu tháng × 1,5%</strong> (gồm 1% GTGT + 0,5% TNCN).</li>
-  <li>Số tiền khấu trừ được trừ trực tiếp khỏi số dư Ví Người Bán trước khi giải ngân cho Người bán.</li>
-  <li>Genie nộp số thuế đã khấu trừ cho Cơ quan Thuế và cung cấp <strong>Chứng từ khấu trừ thuế</strong> cho Người bán trong vòng 5 ngày làm việc đầu tháng tiếp theo.</li>
-</ol>
+<h3>2. Lấy số liệu ở đâu?</h3>
+<p>Vào <strong>Kênh Người bán</strong>, mở <strong>Ví</strong>, phần <strong>Sổ giao dịch ví</strong>. Bạn lọc theo tháng rồi bấm <strong>Xuất CSV</strong>. Tệp có mã đơn, phí hoa hồng và số tiền về ví của từng đơn.</p>
+<p>Doanh thu để tính thuế có thể khác số tiền về ví, vì ví đã trừ phí hoa hồng và phí ship shop chịu.</p>
 
-<h3>3. Hóa đơn Điện tử (E-Invoice)</h3>
+<h3>3. Hóa đơn cho khách</h3>
 <ul>
-  <li><strong>Doanh nghiệp bán hàng:</strong> Bắt buộc xuất hóa đơn GTGT điện tử (theo Nghị định 123/2020/NĐ-CP) cho từng đơn hàng khi khách yêu cầu. Hóa đơn phải được phát hành trong vòng 24 giờ kể từ khi đơn hàng hoàn tất (trạng thái Đã hoàn thành).</li>
-  <li><strong>Khách hàng yêu cầu hóa đơn:</strong> Nhắn tin cho Shop qua <strong>Chat</strong> kèm thẻ đơn hàng và thông tin doanh nghiệp (Tên, MST, địa chỉ); Người bán xuất hóa đơn từ hệ thống hóa đơn điện tử của mình. Genie chưa có chức năng xuất hóa đơn trong đơn hàng.</li>
-  <li><strong>Hóa đơn từ Shop Chính Hãng:</strong> Shop Chính Hãng là doanh nghiệp / nhà phân phối chính hãng, có nghĩa vụ xuất hóa đơn VAT khi khách yêu cầu.</li>
+  <li>Khách cần hóa đơn thì nhắn cho shop qua mục trò chuyện, kèm tên, mã số thuế và địa chỉ.</li>
+  <li>Shop xuất hóa đơn từ phần mềm hóa đơn điện tử của mình. Genie chưa có chức năng xuất hóa đơn.</li>
 </ul>
 
-<div class="alert-box">
-  <h4>Lưu ý quan trọng cho Người bán</h4>
-  <p>Người bán có trách nhiệm tự khai báo đầy đủ doanh thu từ tất cả kênh bán hàng (không chỉ Genie) với cơ quan Thuế địa phương. Kể cả khi Genie đã khấu trừ và nộp thuế thay, Người bán vẫn phải tự kê khai các nguồn thu nhập khác. Sổ giao dịch ví (xuất CSV) là bảng sao kê doanh thu thực nhận trên Genie để hỗ trợ quyết toán thuế cuối năm.</p>
-</div>
-
-<h3>4. Liên hệ hỗ trợ về Thuế</h3>
+<h3>4. Hỏi thêm</h3>
 <ul>
-  <li><strong>Email:</strong> tax-support@genie.example</li>
-  <li><strong>Cổng thông tin Thuế điện tử:</strong> <a href="#">thuedientu.gdt.gov.vn</a></li>
-  <li><strong>Tổng đài Thuế:</strong> 1900 xxxx (Tổng cục Thuế)</li>
+  <li>Về số liệu trên Genie: <strong>support@genie.example</strong></li>
+  <li>Về quy định thuế: cơ quan thuế nơi bạn đăng ký kinh doanh</li>
 </ul>
