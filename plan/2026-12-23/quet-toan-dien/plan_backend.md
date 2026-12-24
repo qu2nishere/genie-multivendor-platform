@@ -86,12 +86,12 @@ Viết tắt: `BE/` = `server-spring/src/main/java/com/genie/` · `BT/` = `serve
 
 ```
 Trình duyệt → nginx (ghi X-Forwarded-For) → web SSR → backend
-                                             └ gửi tiếp nguyên chuỗi, nối thêm địa chỉ của kết nối vào web
+                                             └ gửi tiếp nguyên chuỗi, không thêm bớt
 ```
 
 - `middleware.ts` mở rộng bộ nhớ theo request đang dùng cho ngôn ngữ: `{ locale, forwardedFor }`.
-- `server-http.ts` tự gắn header. Web **không tự chọn** địa chỉ nào là của khách; backend giữ việc đó để khách không giả được địa chỉ.
-- Lấy danh sách và bộ lọc trong một lượt gọi (`include_facets=true`). Mục tiêu: trang danh mục tối đa 2 lượt gọi tới hai API có hạn mức.
+- `http.ts` tự gắn header khi chạy ở máy chủ, vì nhiều feature không đi qua `server-http.ts`. Không có chuỗi (máy dev, không qua nginx) thì gửi địa chỉ của kết nối. Web **không tự chọn** địa chỉ nào là của khách; backend giữ việc đó để khách không giả được địa chỉ.
+- Trong một lần dựng trang, hai khối gọi cùng một địa chỉ thì chỉ gọi backend một lần. Mục tiêu: trang danh mục tối đa 2 lượt gọi tới hai API có hạn mức.
 
 | Backend trả về | Trang trả về |
 |---|---|

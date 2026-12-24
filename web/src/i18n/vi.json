@@ -354,6 +354,18 @@
       "home": "Về trang chủ",
       "search": "Tìm sản phẩm"
     },
+    "busy": {
+      "title": "Hệ thống đang bận",
+      "text": "Genie chưa tải được trang này. Bạn đợi vài giây rồi thử lại nhé, giỏ hàng và đơn của bạn không bị ảnh hưởng.",
+      "retry": "Thử lại",
+      "home": "Về trang chủ"
+    },
+    "error": {
+      "title": "Có lỗi khi mở trang",
+      "text": "Lỗi này ở phía Genie, không phải do bạn. Bạn thử tải lại trang hoặc quay về trang chủ.",
+      "retry": "Tải lại",
+      "home": "Về trang chủ"
+    },
     "auth": {
       "brand_label": "Cam kết của Genie",
       "promise_1": "Nhận hàng rồi,",

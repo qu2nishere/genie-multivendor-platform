@@ -354,6 +354,18 @@
       "home": "Back to home",
       "search": "Search products"
     },
+    "busy": {
+      "title": "We're a little busy",
+      "text": "Genie couldn't load this page. Please wait a few seconds and try again. Your cart and orders are not affected.",
+      "retry": "Try again",
+      "home": "Go to homepage"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "This is a problem on Genie's side, not yours. Try reloading the page or go back to the homepage.",
+      "retry": "Reload",
+      "home": "Go to homepage"
+    },
     "auth": {
       "brand_label": "Genie's promise",
       "promise_1": "You receive it,",

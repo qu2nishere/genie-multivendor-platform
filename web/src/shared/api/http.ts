@@ -12,6 +12,7 @@ import {
 } from '@/shared/auth/session';
 import { ApiError, toApiError } from './errors';
 import { IDEMPOTENCY_HEADER } from './idempotency';
+import { forwardedHeaders, serverContext } from './server-context';
 import { isPagePagination, type ApiErrorBody, type ApiResponse, type Page } from './types';
 
 export type Query = Record<
@@ -67,6 +68,7 @@ async function send(path: string, o: RequestOptions, token: string | null): Prom
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Accept-Language': currentLocale(),
+    ...forwardedHeaders(),
     ...o.headers,
   };
   if (o.body !== undefined && !(o.body instanceof FormData))
@@ -101,11 +103,23 @@ function finishUnauthorized(hadSession: boolean, redirectOnExpiry: boolean): voi
   }
 }
 
-/** Gọi API và trả nguyên phong bì (khi cần `pagination`, `summary`). Lỗi → ném ApiError. */
-export async function request<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<ApiResponse<T>> {
+/**
+ * Gọi API và trả nguyên phong bì (khi cần `pagination`, `summary`). Lỗi → ném ApiError.
+ * Khi SSR, hai khối của cùng một trang GET cùng một địa chỉ thì chỉ gọi backend một lần (plan 2026-12-23 N01.05).
+ */
+export function request<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  const memo = serverContext()?.memo;
+  if (!memo || (options.method ?? 'GET') !== 'GET' || options.signal)
+    return fetchOnce(path, options);
+  const key = buildUrl(options.baseUrl ?? env.PUBLIC_API_URL, path, options.query);
+  const known = memo.get(key) as Promise<ApiResponse<T>> | undefined;
+  if (known) return known;
+  const call = fetchOnce<T>(path, options);
+  memo.set(key, call);
+  return call;
+}
+
+async function fetchOnce<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
   const auth = options.auth ?? true;
   const redirectOnExpiry = options.redirectOnExpiry ?? true;
   try {

@@ -4,6 +4,8 @@
 declare namespace App {
   interface Locals {
     lang: 'vi' | 'en';
+    /** Trang khách đang mở, để trang 503 có nút thử lại đúng chỗ. */
+    requested?: string;
   }
 }
 

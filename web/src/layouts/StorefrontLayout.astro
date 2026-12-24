@@ -41,7 +41,12 @@ interface Props {
 
 const { variant, task = false, home = false, query, noChat = false, ...seo } = Astro.props;
 // Hàng danh mục header: SSR lấy cây danh mục (gốc + con cho ngăn kéo màn hẹp)
-const categories = buildTree(await listCategories()).map((c) => ({
+// Header chỉ là khung: thiếu cây danh mục thì trang chính sách, đăng nhập… vẫn phải mở được khi backend tắt
+const allCategories = await listCategories().catch((e: unknown) => {
+  console.error('[ssr] không tải được danh mục cho header', e);
+  return [];
+});
+const categories = buildTree(allCategories).map((c) => ({
   slug: c.slug,
   name: c.name,
   icon: c.icon,
