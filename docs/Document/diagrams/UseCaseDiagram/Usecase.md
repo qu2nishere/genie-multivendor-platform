@@ -1787,7 +1787,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Danh sách đơn có tab Tất cả / Mới / Chờ chuẩn bị / Đang giao / Đã giao / Trả hàng, tìm theo mã đơn hoặc tên khách, lọc theo ngày đặt, sắp xếp Mới nhất / Cũ nhất; chi tiết đơn hiển thị **lời nhắn của khách** (`buyerNote`).
 - **Quan hệ Use Case:** Không có.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. API lọc theo ngày đặt có từ 2026-12-24. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
+  - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. Lọc theo ngày đặt (API và màn Đơn hàng) có từ 2026-12-24. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 4 (tuần 7–8) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Order](../ClassDiagram/ENTITY.md#52-order--đơn-hàng-theo-từng-shop), [OrderItem](../ClassDiagram/ENTITY.md#53-orderitem--dòng-sản-phẩm-trong-đơn).
 

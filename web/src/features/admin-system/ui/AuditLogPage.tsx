@@ -2,17 +2,21 @@
 // gian (Hôm nay / 7 ngày / 30 ngày / Tuỳ chọn), nhóm hành động, tìm User / IP / mã; số lần truy cập bị từ
 // chối; bảng Thời gian / User – Vai trò / Hành động / Chi tiết / IP / Kết quả, "Tải thêm" theo con trỏ;
 // Xuất nhật ký CSV (mọi dòng khớp bộ lọc). Mock tính khoảng thời gian từ ngày chốt dữ liệu mẫu 22/06/2026.
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ApiError, errorMessage } from '@/shared/api/errors';
+import { useSearchText, useUrlFilters } from '@/shared/hooks/usePagedQuery';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
+import { dateRangeSpec, spanIssue, spanOf } from '@/shared/lib/dateRange';
 import { formatDateTime } from '@/shared/lib/format';
-import { rangeIssueKey, todayVN } from '@/shared/lib/vnDate';
+import { todayVN } from '@/shared/lib/vnDate';
 import {
   Badge,
   Button,
-  DateRangeField,
+  ClearFilters,
+  DateRangeFilter,
+  EmptyList,
   Icon,
   Input,
   Select,
@@ -21,13 +25,21 @@ import {
   type IconName,
 } from '@/shared/ui';
 import { auditNow, exportAuditLogs, useAuditLogs } from '../application/useSystem';
-import { actionTone, AUDIT_CATEGORIES, rangeOf } from '../domain/system.rules';
-import type { AuditCategory, AuditEntry, AuditRange } from '../domain/system.types';
+import { actionTone, AUDIT_CATEGORIES } from '../domain/system.rules';
+import type { AuditCategory, AuditEntry } from '../domain/system.types';
 import { AuditLogDetail, useAuditLabels } from './AuditLogDetail';
 
 const th =
   'px-3.5 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-3.5 py-3 whitespace-nowrap align-middle';
+
+/** Bộ lọc trên URL; mặc định 7 ngày qua. */
+const FILTERS = {
+  ...dateRangeSpec,
+  range: ['7D', 'TODAY', '30D', 'CUSTOM'],
+  cat: ['', ...AUDIT_CATEGORIES],
+  q: null,
+} as const;
 
 const CAT_TONE: Record<AuditCategory, { fg: string; bg: string; icon: IconName }> = {
   AUTH: { fg: 'var(--blue-600)', bg: 'var(--blue-50)', icon: 'lock' },
@@ -40,25 +52,20 @@ const CAT_TONE: Record<AuditCategory, { fg: string; bg: string; icon: IconName }
 
 export default function AuditLogPage() {
   const { t, locale } = useT();
-  const [range, setRange] = useState<AuditRange>('7D');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [cat, setCat] = useState<AuditCategory | ''>('');
-  const [q, setQ] = useState('');
-  const [term, setTerm] = useState('');
+  const { filters, setFilters, filtered, clearFilters } = useUrlFilters(FILTERS);
+  const [q, setQ] = useSearchText(filters.q, (v) => setFilters({ q: v }));
   const [exporting, setExporting] = useState(false);
   const [opened, setOpened] = useState<AuditEntry | null>(null);
   const label = useAuditLabels();
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(q.trim()), 300);
-    return () => clearTimeout(id);
-  }, [q]);
-  const filter = useMemo(() => {
-    const r = rangeOf(range, auditNow(), { from, to });
-    return { from: r.from, to: r.to, category: cat || null, q: term };
-  }, [range, from, to, cat, term]);
   const today = todayVN(auditNow());
-  const issue = range === 'CUSTOM' ? rangeIssueKey(from, to, today) : null;
+  const span = spanOf(filters, today);
+  const filter = {
+    from: span.from || null,
+    to: span.to || null,
+    category: filters.cat || null,
+    q: filters.q,
+  };
+  const issue = spanIssue(filters, today);
   const logs = useAuditLogs(filter, !issue);
   const rows = logs.data?.pages.flatMap((p) => p.items) ?? [];
   const denied = logs.data?.pages[0]?.deniedCount ?? 0;
@@ -128,40 +135,17 @@ export default function AuditLogPage() {
         </Button>
       </div>
       <div className="flex items-end gap-3 bg-surface-card rounded-lg shadow-sm px-4 py-3.5 mb-4 flex-wrap">
-        <Select<AuditRange>
-          label={t('admin-system.audit.range')}
-          className="w-[200px] max-sm:w-full"
-          value={range}
-          onChange={setRange}
-          options={(['TODAY', '7D', '30D', 'CUSTOM'] as const).map((r) => ({
-            value: r,
-            label: t(`admin-system.audit.ranges.${r}`),
-          }))}
+        <DateRangeFilter
+          any={false}
+          value={filters}
+          today={today}
+          onChange={({ range, ...days }) => setFilters(range ? { ...days, range } : days)}
         />
-        {range === 'CUSTOM' && (
-          <DateRangeField
-            className="max-sm:w-full"
-            error={issue && t(`ui.date.${issue}`)}
-            start={{
-              label: t('admin-system.audit.from'),
-              value: from,
-              max: to && to < today ? to : today,
-              onChange: (e) => setFrom(e.target.value),
-            }}
-            end={{
-              label: t('admin-system.audit.to'),
-              value: to,
-              min: from || undefined,
-              max: today,
-              onChange: (e) => setTo(e.target.value),
-            }}
-          />
-        )}
         <Select<AuditCategory | ''>
           label={t('admin-system.audit.category')}
           className="w-[200px] max-sm:w-full"
-          value={cat}
-          onChange={setCat}
+          value={filters.cat}
+          onChange={(cat) => setFilters({ cat })}
           options={[
             { value: '', label: t('admin-system.audit.all') },
             ...AUDIT_CATEGORIES.map((c) => ({
@@ -182,6 +166,7 @@ export default function AuditLogPage() {
           <Icon name="triangle-alert" size={15} />
           {t('admin-system.audit.denied', { count: denied })}
         </div>
+        <ClearFilters show={filtered} onClick={clearFilters} />
       </div>
       {listError && (
         <p role="alert" className="text-sm text-flash-600 mb-3">
@@ -206,8 +191,12 @@ export default function AuditLogPage() {
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-9 text-center text-base text-muted">
-                    {t('admin-system.audit.empty')}
+                  <td colSpan={6}>
+                    <EmptyList
+                      text={t('admin-system.audit.empty')}
+                      filtered={filtered}
+                      onClear={clearFilters}
+                    />
                   </td>
                 </tr>
               )}

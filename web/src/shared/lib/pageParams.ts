@@ -50,6 +50,20 @@ export function withFilters<S extends FilterSpec>(
   return next;
 }
 
+/** Tab và cách sắp xếp không phải bộ lọc: không tính là "đang lọc", không bị nút "Xóa bộ lọc" đụng tới. */
+const VIEW_KEYS = ['tab', 'sort'];
+const filterKeys = (spec: FilterSpec) => Object.keys(spec).filter((k) => !VIEW_KEYS.includes(k));
+
+/** Có bộ lọc nào khác mặc định. */
+export const isFiltered = <S extends FilterSpec>(filters: FilterValues<S>, spec: S): boolean =>
+  filterKeys(spec).some((k) => filters[k] !== defaultOf(spec[k] ?? null));
+
+/** Đưa mọi bộ lọc về mặc định (giữ tab, cách sắp xếp). */
+export const clearedFilters = <S extends FilterSpec>(spec: S): Partial<FilterValues<S>> =>
+  Object.fromEntries(filterKeys(spec).map((k) => [k, defaultOf(spec[k] ?? null)])) as Partial<
+    FilterValues<S>
+  >;
+
 /** Trang đang xem không còn (vừa duyệt xong dòng cuối) → trang cuối còn dữ liệu; `null` = đang đúng chỗ. */
 export const stepBack = (page: number, totalPages: number): number | null =>
   page > Math.max(1, totalPages) ? Math.max(1, totalPages) : null;

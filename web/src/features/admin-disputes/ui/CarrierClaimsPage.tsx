@@ -8,14 +8,32 @@ import { can } from '@/shared/auth/permissions';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
-import { Badge, Button, Input, Modal, Skeleton, TablePager, Tabs, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  ClearFilters,
+  EmptyList,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  TablePager,
+  Tabs,
+  toast,
+} from '@/shared/ui';
 import {
   useCarrierClaim,
   useCarrierClaims,
   useClaimCommand,
   type ClaimCommand,
 } from '../application/useCarrierClaims';
-import { canReview, CLAIM_STATUSES, CLAIM_TONE } from '../domain/claim.rules';
+import {
+  canReview,
+  CLAIM_CARRIERS,
+  CLAIM_KINDS,
+  CLAIM_STATUSES,
+  CLAIM_TONE,
+} from '../domain/claim.rules';
 
 const th = 'px-3 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-3 py-3 whitespace-nowrap';
@@ -23,7 +41,7 @@ const td = 'px-3 py-3 whitespace-nowrap';
 export default function CarrierClaimsPage() {
   const { t, locale } = useT();
   const [openId, setOpenId] = useState<number | null>(null);
-  const { query: list, filters, setFilters, pager } = useCarrierClaims();
+  const { query: list, filters, setFilters, filtered, clearFilters, pager } = useCarrierClaims();
   const rows = list.data?.items ?? [];
   const counts = list.data?.counts;
   const money = (n: number) => formatVND(n, { locale });
@@ -40,6 +58,29 @@ export default function CarrierClaimsPage() {
           badge: counts?.[s] ? counts[s] : undefined,
         }))}
       />
+      <div className="flex gap-3 mt-3 flex-wrap">
+        <Select
+          className="w-[220px] max-sm:w-full"
+          aria-label={t('admin-disputes.claims.kind_filter')}
+          value={filters.kind}
+          onChange={(kind) => setFilters({ kind })}
+          options={(['', ...CLAIM_KINDS] as const).map((k) => ({
+            value: k,
+            label: t(k ? `admin-disputes.claims.kind.${k}` : 'ui.filter.all_kinds'),
+          }))}
+        />
+        <Select
+          className="w-[200px] max-sm:w-full"
+          aria-label={t('admin-disputes.claims.carrier_filter')}
+          value={filters.carrier}
+          onChange={(carrier) => setFilters({ carrier })}
+          options={[
+            { value: '', label: t('ui.filter.all_carriers') },
+            ...Object.entries(CLAIM_CARRIERS).map(([value, label]) => ({ value, label })),
+          ]}
+        />
+        <ClearFilters show={filtered} onClick={clearFilters} />
+      </div>
       <div className="bg-surface-card rounded-lg shadow-sm mt-3">
         <div className="relative overflow-x-auto">
           {list.isPending ? (
@@ -66,8 +107,12 @@ export default function CarrierClaimsPage() {
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-base text-muted">
-                      {t('admin-disputes.claims.empty')}
+                    <td colSpan={7}>
+                      <EmptyList
+                        text={t('admin-disputes.claims.empty')}
+                        filtered={filtered}
+                        onClear={clearFilters}
+                      />
                     </td>
                   </tr>
                 )}
@@ -90,7 +135,7 @@ export default function CarrierClaimsPage() {
                     </td>
                     <td className={td}>{t(`admin-disputes.claims.kind.${c.kind}`)}</td>
                     <td className={td}>
-                      {c.carrier}
+                      {CLAIM_CARRIERS[c.carrier] ?? c.carrier}
                       {c.trackingCode && (
                         <div className="font-mono text-xs text-subtle">{c.trackingCode}</div>
                       )}
@@ -225,7 +270,7 @@ function ClaimModal({ id, onClose }: { id: number | null; onClose: () => void })
             </Badge>
             <span>{t(`admin-disputes.claims.kind.${c.kind}`)}</span>
             <span className="font-mono text-xs text-muted">
-              {c.orderCode} · {c.carrier} {c.trackingCode ?? ''}
+              {c.orderCode} · {CLAIM_CARRIERS[c.carrier] ?? c.carrier} {c.trackingCode ?? ''}
             </span>
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 m-0 max-sm:grid-cols-1">

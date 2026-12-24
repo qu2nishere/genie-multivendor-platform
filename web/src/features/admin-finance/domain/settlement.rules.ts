@@ -7,6 +7,8 @@ export const SETTLEMENT_KINDS = [
   'CARRIER_COMPENSATION',
 ] as const;
 
+export const SETTLEMENT_STATUSES = ['PENDING', 'POSTED', 'CANCELLED'] as const;
+
 /** Phiếu trả hãng chưa chuyển khoản thì hủy được. */
 export const canCancel = (s: { kind: string; status: string }): boolean =>
   s.kind === 'CARRIER_PAYMENT' && s.status === 'PENDING';

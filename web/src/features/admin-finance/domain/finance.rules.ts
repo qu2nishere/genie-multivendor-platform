@@ -1,5 +1,11 @@
 // Hàm thuần tài chính sàn (API_SPEC 11.6, 11.8, 11.9, 16.4).
-import type { LedgerAccount, LedgerEvent, Withdrawal, WithdrawalSummary } from './finance.types';
+import type {
+  LedgerAccount,
+  LedgerCheck,
+  LedgerEvent,
+  Withdrawal,
+  WithdrawalSummary,
+} from './finance.types';
 
 // ---------- Rút tiền ----------
 /** Lý do từ chối rút tiền (16.4). */
@@ -58,6 +64,27 @@ export function parseRate(raw: string): number | null {
 }
 
 // ---------- Sổ cái ----------
+/** Các phép kiểm của đối soát hằng đêm có nhãn trên giao diện (server: LedgerReconciliationJob). */
+export const LEDGER_CHECKS = [
+  'WALLET_HASH_MISMATCH',
+  'WALLET_SUM_MISMATCH',
+  'UNBALANCED_REFERENCE',
+  'VENDOR_PAYABLE_MISMATCH',
+  'CLOSED_ESCROW_LIABILITY',
+  'STUCK_HELD_ESCROW',
+  'UNMATCHED_OUTGOING',
+  'REFUND_PENDING_TOO_LONG',
+  'LOST_WITHOUT_CLAIM',
+  'CLAIM_LEDGER_MISMATCH',
+  'CUSTOMER_REFUND_MISMATCH',
+] as const;
+
+/** Chỉ giữ phép kiểm có lệch. */
+export const toLedgerChecks = (raw: Record<string, string[]>): LedgerCheck[] =>
+  Object.entries(raw)
+    .filter(([, items]) => items.length > 0)
+    .map(([code, items]) => ({ code, items }));
+
 export const LEDGER_EVENTS: LedgerEvent[] = [
   'ESCROW_IN',
   'COMMISSION',

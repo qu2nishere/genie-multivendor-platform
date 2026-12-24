@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { readFilters, readPage, stepBack, withFilters, withPage } from './pageParams';
+import {
+  clearedFilters,
+  isFiltered,
+  readFilters,
+  readPage,
+  stepBack,
+  withFilters,
+  withPage,
+} from './pageParams';
 
 const spec = { tab: ['PENDING', 'DONE'], q: null } as const;
 const url = (s: string) => new URLSearchParams(s);
@@ -42,6 +50,15 @@ describe('ghi URL', () => {
     withPage(p, 1);
     expect(p.toString()).toBe('page=2');
   });
+});
+
+it('xóa bộ lọc giữ nguyên tab và cách sắp xếp', () => {
+  const s = { ...spec, sort: ['NEWEST', 'OLDEST'], kind: ['', 'A'] } as const;
+  const p = url('tab=DONE&sort=OLDEST&q=x&kind=A&page=3&id=7');
+  expect(isFiltered(readFilters(p, s), s)).toBe(true);
+  const cleared = withFilters(p, s, clearedFilters(s));
+  expect(cleared.toString()).toBe('tab=DONE&sort=OLDEST&id=7');
+  expect(isFiltered(readFilters(cleared, s), s)).toBe(false);
 });
 
 it('duyệt xong dòng cuối của trang cuối thì lùi về trang trước', () => {

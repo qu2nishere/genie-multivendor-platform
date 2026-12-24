@@ -20,10 +20,12 @@ import {
   exportLedger,
   listAllLedger,
   listCodRemittances,
+  ledgerToday,
   listLedger,
   listWithdrawals,
   previewReconciliation,
   rejectWithdrawal,
+  runLedgerCheck,
   saveCategoryRates,
   saveDefaultRate,
   type LedgerQuery,
@@ -69,15 +71,18 @@ export const useSaveCategoryRates = () =>
   useAdminMutation((rows: CommissionSettings['categories']) => saveCategoryRates(rows));
 
 // Sổ cái
-export const useLedger = (f: LedgerQuery) =>
+export const useLedger = (f: LedgerQuery, enabled = true) =>
   useInfiniteQuery({
+    enabled,
     queryKey: [...KEY, 'ledger', f],
     queryFn: ({ pageParam }) => listLedger(f, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.has_more ? last.next_cursor : null),
     placeholderData: keepPreviousData,
   });
-export { exportLedger, listAllLedger };
+export { exportLedger, ledgerToday, listAllLedger };
+/** Chạy tay đối soát hằng đêm: không sửa sổ; có lệch thì server gửi cảnh báo cho nhân viên tài chính. */
+export const useLedgerCheck = () => useMutation({ mutationFn: runLedgerCheck });
 
 // Đối soát COD
 export const useCodRemittances = () =>

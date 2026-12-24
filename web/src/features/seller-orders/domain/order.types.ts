@@ -90,6 +90,9 @@ export interface OrderListQuery {
   tab?: OrderTab;
   q?: string;
   sort?: 'NEWEST' | 'OLDEST';
+  /** Ngày đặt "YYYY-MM-DD" giờ Việt Nam, tính cả hai đầu; trống = không giới hạn. */
+  from?: string;
+  to?: string;
   page?: number;
   size?: number;
 }

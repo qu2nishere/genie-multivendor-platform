@@ -8,6 +8,8 @@ import type {
   Settlement,
   SettlementBalances,
   SettlementInput,
+  SettlementKind,
+  SettlementStatus,
 } from '../domain/settlement.types';
 
 const MOCK = isMocked('settlements');
@@ -77,13 +79,22 @@ export async function getBalances(): Promise<SettlementBalances> {
   };
 }
 
-export async function listSettlements({ page, size }: PageRequest): Promise<Page<Settlement>> {
+export async function listSettlements({
+  page,
+  size,
+  filters: f,
+}: PageRequest & {
+  filters: { kind: SettlementKind | ''; status: SettlementStatus | '' };
+}): Promise<Page<Settlement>> {
   if (MOCK) {
     await mockDelay(100);
-    return paginatePage(historyStore.get().map(toSettlement), { page, size });
+    const rows = historyStore
+      .get()
+      .filter((s) => (!f.kind || s.kind === f.kind) && (!f.status || s.status === f.status));
+    return paginatePage(rows.map(toSettlement), { page, size });
   }
   return getPage<SettlementDto, Settlement>('/admin/settlements', toSettlement, {
-    query: { page, size },
+    query: { kind: f.kind || undefined, status: f.status || undefined, page, size },
   });
 }
 

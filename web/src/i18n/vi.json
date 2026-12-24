@@ -364,6 +364,23 @@
       "voucher": "voucher",
       "banner": "banner",
       "review": "đánh giá"
+    },
+    "filter": {
+      "range": "Khoảng thời gian",
+      "ranges": {
+        "ANY": "Mọi ngày",
+        "TODAY": "Hôm nay",
+        "7D": "7 ngày qua",
+        "30D": "30 ngày qua",
+        "CUSTOM": "Tự chọn ngày"
+      },
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "all_kinds": "Mọi loại",
+      "all_statuses": "Mọi trạng thái",
+      "all_carriers": "Mọi hãng",
+      "clear": "Xóa bộ lọc",
+      "no_match": "Không có kết quả nào khớp bộ lọc."
     }
   },
   "layout": {
@@ -2320,7 +2337,7 @@
       "NEWEST": "Mới nhất",
       "OLDEST": "Cũ nhất"
     },
-    "empty": "Không tìm thấy đơn hàng nào.",
+    "empty": "Chưa có đơn hàng nào ở mục này.",
     "card": {
       "note": "Lời nhắn của khách",
       "rejected": "Shop đã từ chối: {reason}",
@@ -3921,7 +3938,9 @@
       "write_off": "Chấp nhận mất",
       "write_off_sure": "Ghi nhận chấp nhận mất",
       "write_off_reason": "Lý do hãng không đền",
-      "written_off": "Đã ghi nhận chấp nhận mất."
+      "written_off": "Đã ghi nhận chấp nhận mất.",
+      "kind_filter": "Lọc theo loại",
+      "carrier_filter": "Lọc theo hãng vận chuyển"
     },
     "payment_refunds": {
       "title": "Hoàn khoản trả trùng / trả trễ",
@@ -4411,7 +4430,7 @@
         "debit": "Nợ",
         "credit": "Có"
       },
-      "empty": "Không có bút toán nào khớp bộ lọc.",
+      "empty": "Chưa có bút toán nào.",
       "more": "Tải thêm",
       "events": {
         "ESCROW_IN": "Tiền vào ký quỹ",
@@ -4443,7 +4462,26 @@
         "CARRIER_LOSS_EXPENSE": "Lỗ do hãng đền thiếu"
       },
       "account_filter": "Lọc tài khoản",
-      "all_accounts": "Tất cả tài khoản"
+      "all_accounts": "Tất cả tài khoản",
+      "check": {
+        "run": "Chạy đối soát",
+        "title": "Kết quả đối soát",
+        "clean": "Không có lệch. Đã kiểm {count} mục: ví shop, bút toán, ký quỹ, giao dịch ngân hàng, lệnh hoàn và khoản đòi hãng.",
+        "found": "Có chỗ lệch. Genie đã gửi cảnh báo cho nhân viên tài chính; kiểm từng mã dưới đây.",
+        "codes": {
+          "WALLET_HASH_MISMATCH": "Ví shop bị sửa ngoài hệ thống (mã shop)",
+          "WALLET_SUM_MISMATCH": "Số dư ví khác tổng giao dịch ví (mã shop)",
+          "UNBALANCED_REFERENCE": "Bút toán lệch Nợ và Có (mã tham chiếu)",
+          "VENDOR_PAYABLE_MISMATCH": "Số dư ví khác sổ cái (mã shop)",
+          "CLOSED_ESCROW_LIABILITY": "Ký quỹ đã đóng nhưng sổ còn treo tiền (mã đơn)",
+          "STUCK_HELD_ESCROW": "Đơn đã xong nhưng ký quỹ chưa giải ngân (mã đơn)",
+          "UNMATCHED_OUTGOING": "Tiền ra quá 1 giờ chưa khớp lệnh nào (mã giao dịch)",
+          "REFUND_PENDING_TOO_LONG": "Lệnh hoàn chờ quá 3 ngày (mã lệnh)",
+          "LOST_WITHOUT_CLAIM": "Kiện báo mất mà chưa có khoản đòi (mã vận đơn)",
+          "CLAIM_LEDGER_MISMATCH": "Khoản đòi hãng khác sổ cái",
+          "CUSTOMER_REFUND_MISMATCH": "Khoản hoàn trả trùng khác sổ cái"
+        }
+      }
     },
     "cod": {
       "sessions": "Phiên đối soát",
@@ -4570,7 +4608,9 @@
       "alloc_mismatch": "Tổng phân bổ phải bằng đúng số tiền của giao dịch ngân hàng.",
       "reason": "Ghi chú chênh lệch",
       "difference_warning": "Chênh lệch {amount}. Kiểm tra hóa đơn / sao kê trước khi lập phiếu.",
-      "preview": "Bút toán dự kiến (Nợ / Có)"
+      "preview": "Bút toán dự kiến (Nợ / Có)",
+      "kind_filter": "Lọc theo loại",
+      "status_filter": "Lọc theo trạng thái"
     }
   },
   "admin-marketing": {
@@ -5024,15 +5064,6 @@
       "append_only": "Append-only · bất biến",
       "desc": "Nhật ký ghi nhận mọi hành động nhạy cảm. Bản ghi không thể sửa hoặc xoá — phục vụ điều tra & tuân thủ.",
       "export": "Xuất nhật ký",
-      "range": "Khoảng thời gian",
-      "ranges": {
-        "TODAY": "Hôm nay",
-        "7D": "7 ngày qua",
-        "30D": "30 ngày qua",
-        "CUSTOM": "Tuỳ chọn…"
-      },
-      "from": "Từ ngày",
-      "to": "Đến ngày",
       "category": "Loại hành động",
       "all": "Tất cả",
       "cats": {
@@ -5054,7 +5085,7 @@
         "detail": "Chi tiết",
         "result": "Kết quả"
       },
-      "empty": "Không có bản ghi nào khớp bộ lọc.",
+      "empty": "Chưa có hành động nào được ghi.",
       "footnote": "Hiển thị {count} bản ghi gần nhất · lưu trữ tối thiểu 12 tháng theo chính sách.",
       "more": "Tải thêm",
       "actions": {

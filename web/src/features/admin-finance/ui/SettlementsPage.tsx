@@ -12,6 +12,8 @@ import {
   Badge,
   Button,
   Checkbox,
+  ClearFilters,
+  EmptyList,
   Input,
   Modal,
   ModalCancel,
@@ -28,7 +30,13 @@ import {
   useSettlementBalances,
   useSettlements,
 } from '../application/useSettlements';
-import { balanced, canCancel, previewEntries, SETTLEMENT_KINDS } from '../domain/settlement.rules';
+import {
+  balanced,
+  canCancel,
+  previewEntries,
+  SETTLEMENT_KINDS,
+  SETTLEMENT_STATUSES,
+} from '../domain/settlement.rules';
 import type { Settlement, SettlementInput, SettlementKind } from '../domain/settlement.types';
 
 const CARRIERS = ['GHN', 'GHTK', 'VIETTEL_POST', 'JNT_EXPRESS', 'GENIE_EXPRESS'];
@@ -39,7 +47,7 @@ const toNum = (s: string) => Number(s.replace(/\D/g, '') || 0);
 export default function SettlementsPage() {
   const { t, locale } = useT();
   const balances = useSettlementBalances();
-  const { query: list, pager } = useSettlements();
+  const { query: list, filters, setFilters, filtered, clearFilters, pager } = useSettlements();
   const cancel = useCancelSettlement();
   const mayCreate = can(useAdminMe().data?.permissions, 'PROCESS_PAYOUT');
   const [creating, setCreating] = useState(false);
@@ -80,6 +88,29 @@ export default function SettlementsPage() {
               </div>
             ))}
       </div>
+      <div className="flex gap-3 mb-3 flex-wrap">
+        <Select
+          className="w-[240px] max-sm:w-full"
+          aria-label={t('admin-finance.settlement.kind_filter')}
+          value={filters.kind}
+          onChange={(kind) => setFilters({ kind })}
+          options={(['', ...SETTLEMENT_KINDS] as const).map((k) => ({
+            value: k,
+            label: t(k ? `admin-finance.settlement.kind.${k}` : 'ui.filter.all_kinds'),
+          }))}
+        />
+        <Select
+          className="w-[200px] max-sm:w-full"
+          aria-label={t('admin-finance.settlement.status_filter')}
+          value={filters.status}
+          onChange={(status) => setFilters({ status })}
+          options={(['', ...SETTLEMENT_STATUSES] as const).map((s) => ({
+            value: s,
+            label: t(s ? `admin-finance.settlement.status.${s}` : 'ui.filter.all_statuses'),
+          }))}
+        />
+        <ClearFilters show={filtered} onClick={clearFilters} />
+      </div>
       <div className="bg-surface-card rounded-lg shadow-sm">
         <div className="relative overflow-x-auto">
           {list.isPending ? (
@@ -105,8 +136,12 @@ export default function SettlementsPage() {
               <tbody>
                 {(list.data?.items ?? []).length === 0 && (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-base text-muted">
-                      {t('admin-finance.settlement.empty')}
+                    <td colSpan={8}>
+                      <EmptyList
+                        text={t('admin-finance.settlement.empty')}
+                        filtered={filtered}
+                        onClear={clearFilters}
+                      />
                     </td>
                   </tr>
                 )}

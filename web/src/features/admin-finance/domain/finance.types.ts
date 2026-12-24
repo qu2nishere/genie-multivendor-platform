@@ -79,6 +79,12 @@ export interface LedgerEntry {
   credit: number | null;
 }
 
+/** Một phép kiểm có lệch: mã phép kiểm + mã đối tượng (shop, đơn, giao dịch…). */
+export interface LedgerCheck {
+  code: string;
+  items: string[];
+}
+
 // ---------- 11.7 Đối soát COD ----------
 export type Carrier = 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
 

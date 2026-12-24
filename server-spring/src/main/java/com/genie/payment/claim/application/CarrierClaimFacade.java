@@ -195,6 +195,12 @@ public class CarrierClaimFacade {
         return claims.countByStatus(CarrierClaimStatus.valueOf(status));
     }
 
+    /** Số khoản đòi theo trạng thái, trong cùng bộ lọc loại / hãng của danh sách (số trên các tab). */
+    @Transactional(readOnly = true)
+    public long count(String status, String kind, String carrier) {
+        return search(status, kind, carrier, 1, 1).total();
+    }
+
     private static <E extends Enum<E>> E parse(Class<E> type, String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
