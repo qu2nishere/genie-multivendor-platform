@@ -2,12 +2,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { useClickOutside } from '@/shared/hooks/useClickOutside';
+import { createPortal } from 'react-dom';
+import { useFloating } from '@/shared/hooks/useFloating';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { Field, inputClass } from './Field';
@@ -42,6 +44,7 @@ export interface SelectProps<V extends string | number = string> {
 /**
  * Danh sách thả theo kiểu prototype (khung trắng, mục chọn nền brand-50) nhưng đủ bàn phím (G06.08):
  * ↑ ↓ Home End để di chuyển, Enter / Space chọn, Esc đóng, gõ chữ để nhảy, bấm ngoài thì đóng.
+ * Danh sách vẽ vào <body> nên hộp thoại hay khung bảng không cắt được (ADR 0012); con trỏ luôn ở nút.
  */
 export function Select<V extends string | number = string>({
   options,
@@ -64,18 +67,33 @@ export function Select<V extends string | number = string>({
   const current = value !== undefined ? value : inner;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const listId = `${useId().replace(/:/g, '')}-list`;
   const selectedIndex = options.findIndex((o) => o.value === current);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
 
   const close = useCallback(() => setOpen(false), []);
-  useClickOutside(wrap, close, open);
+  const { panel, style } = useFloating<HTMLUListElement>({
+    open,
+    onClose: close,
+    anchor: button,
+    matchWidth: true,
+    maxHeight: 250,
+  });
 
   useEffect(() => {
     if (open) setActive(selectedIndex >= 0 ? selectedIndex : options.findIndex((o) => !o.disabled));
   }, [open, selectedIndex, options]);
+
+  // Mục đang xét luôn nằm trong vùng nhìn thấy; tự cuộn danh sách để trang phía sau không nhảy theo
+  useLayoutEffect(() => {
+    const list = panel.current;
+    const item = open ? (list?.children[active] as HTMLElement | undefined) : undefined;
+    if (!list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+  }, [open, active, style, panel]);
 
   const choose = (i: number) => {
     const o = options[i];
@@ -118,12 +136,6 @@ export function Select<V extends string | number = string>({
         if (open && active >= 0) choose(active);
         else setOpen(true);
         break;
-      case 'Escape':
-        if (open) {
-          e.preventDefault();
-          setOpen(false);
-        }
-        break;
       case 'Tab':
         setOpen(false);
         break;
@@ -154,11 +166,12 @@ export function Select<V extends string | number = string>({
       className={className}
     >
       {({ id: fid, describedBy, invalid }) => (
-        <div ref={wrap} className="relative">
+        <div>
           <button
             ref={button}
             id={fid}
             type="button"
+            role="combobox"
             disabled={disabled}
             aria-haspopup="listbox"
             aria-expanded={open}
@@ -187,38 +200,42 @@ export function Select<V extends string | number = string>({
             />
           </button>
           {name && <input type="hidden" name={name} value={current ?? ''} />}
-          {open && (
-            <ul
-              id={listId}
-              role="listbox"
-              aria-labelledby={fid}
-              className="absolute z-dropdown top-[calc(100%+4px)] left-0 right-0 max-h-[250px] overflow-y-auto p-1 bg-surface-card border border-line rounded-md shadow-md"
-            >
-              {options.map((o, i) => {
-                const isSel = o.value === current;
-                return (
-                  <li
-                    key={String(o.value)}
-                    id={`${listId}-${i}`}
-                    role="option"
-                    aria-selected={isSel}
-                    aria-disabled={o.disabled || undefined}
-                    onMouseEnter={() => setActive(i)}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => choose(i)}
-                    className={cn(
-                      'px-3 py-2 rounded-sm cursor-pointer text-base',
-                      isSel ? 'bg-brand-50 text-brand-600 font-medium' : 'text-body',
-                      i === active && !isSel && 'bg-brand-50 text-brand-600',
-                      o.disabled && 'opacity-[.45] cursor-not-allowed',
-                    )}
-                  >
-                    {o.label}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {open &&
+            createPortal(
+              <ul
+                ref={panel}
+                id={listId}
+                role="listbox"
+                aria-labelledby={fid}
+                style={style}
+                className="z-popover overflow-y-auto m-0 p-1 list-none bg-surface-card border border-solid border-line rounded-md shadow-md"
+              >
+                {options.map((o, i) => {
+                  const isSel = o.value === current;
+                  return (
+                    <li
+                      key={String(o.value)}
+                      id={`${listId}-${i}`}
+                      role="option"
+                      aria-selected={isSel}
+                      aria-disabled={o.disabled || undefined}
+                      onMouseEnter={() => setActive(i)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => choose(i)}
+                      className={cn(
+                        'px-3 py-2 rounded-sm cursor-pointer text-base',
+                        isSel ? 'bg-brand-50 text-brand-600 font-medium' : 'text-body',
+                        i === active && !isSel && 'bg-brand-50 text-brand-600',
+                        o.disabled && 'opacity-[.45] cursor-not-allowed',
+                      )}
+                    >
+                      {o.label}
+                    </li>
+                  );
+                })}
+              </ul>,
+              document.body,
+            )}
         </div>
       )}
     </Field>

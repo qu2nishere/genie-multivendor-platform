@@ -2,19 +2,19 @@
 // áp dụng nhanh, bảng giá / tồn / SKU theo tổ hợp, kiểm giá > 0, ≤ 50 phân loại) và Vận chuyển (G11.29: cân
 // nặng, kích thước, phí ship, đặt trước 7–30 ngày) — prototype VariantSection, GroupNameCombo, TagInput,
 // ShippingInfo.
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { useShopSettings } from '@/features/seller-settings';
 import { errorMessage } from '@/shared/api/errors';
 import { UploadError, uploadFile } from '@/shared/api/upload';
-import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import {
   Badge,
   Button,
   Checkbox,
+  Combobox,
   Icon,
   Input,
   Modal,
@@ -23,6 +23,7 @@ import {
   Spinner,
   Switch,
   toast,
+  type ComboOption,
 } from '@/shared/ui';
 import {
   applyBulk,
@@ -60,64 +61,34 @@ function GroupNameCombo({
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const listId = useId();
-  useClickOutside(box, () => setOpen(false), open);
   const matches = GROUP_NAMES.filter((b) => b.toLowerCase().includes(value.trim().toLowerCase()));
   const exact = GROUP_NAMES.some((b) => b.toLowerCase() === value.trim().toLowerCase());
+  const options: ComboOption[] = matches.map((b) => ({
+    key: b,
+    label: b,
+    selected: value === b,
+    onPick: () => onChange(b),
+  }));
+  if (value.trim() && !exact)
+    options.push({
+      key: 'custom',
+      action: 'pencil',
+      label: t('seller-products.variants.custom_name', { name: value.trim() }),
+      onPick: () => undefined,
+    });
   return (
-    <div ref={box} className="relative flex-1 min-w-[200px] max-sm:w-full">
-      <input
+    <div className="flex-1 min-w-[200px] max-sm:w-full">
+      <Combobox
         value={value}
+        onChange={onChange}
+        options={options}
+        open={open}
+        onOpenChange={setOpen}
         disabled={disabled}
         aria-label={label}
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         placeholder={t('seller-products.variants.group_placeholder')}
-        className="w-full h-10 border-[1.5px] border-solid border-line rounded-md px-3 text-sm text-strong bg-surface-card outline-none focus:border-primary disabled:bg-surface-sunken"
+        inputClassName="w-full h-10 border-[1.5px] border-solid border-line rounded-md px-3 text-sm text-strong bg-surface-card outline-none focus:border-primary disabled:bg-surface-sunken"
       />
-      {open && !disabled && (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute top-[calc(100%+4px)] left-0 right-0 m-0 p-0 list-none bg-surface-card border border-solid border-line rounded-md shadow-lg z-dropdown max-h-[220px] overflow-y-auto"
-        >
-          {matches.map((b) => (
-            <li key={b} role="option" aria-selected={value === b}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(b);
-                  setOpen(false);
-                }}
-                className="flex items-center w-full border-0 bg-transparent px-3 py-2 cursor-pointer text-left text-sm text-body hover:bg-gray-50"
-              >
-                <span className="flex-1">{b}</span>
-                {value === b && <Icon name="check" size={14} className="text-brand-600" />}
-              </button>
-            </li>
-          ))}
-          {value.trim() && !exact && (
-            <li role="option" aria-selected>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-1.5 w-full border-0 border-t border-solid border-line-subtle bg-transparent px-3 py-2 cursor-pointer text-left text-[13px] font-semibold text-brand-600"
-              >
-                <Icon name="pencil" size={13} />
-                {t('seller-products.variants.custom_name', { name: value.trim() })}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
     </div>
   );
 }

@@ -569,6 +569,7 @@
   --z-dropdown: 400; /* @kind other */
   --z-overlay: 800; /* @kind other */
   --z-modal: 900; /* @kind other */
+  --z-popover: 950; /* @kind other */ /* danh sách, bảng nhỏ vẽ vào <body>: trên hộp thoại, dưới thông báo (ADR 0012) */
   --z-toast: 1000; /* @kind other */
 }
 

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) |
-| **Trạng thái** | 3 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U01 (danh sách thả xuống vẽ ra ngoài khung); còn đánh dấu từng dòng của danh sách nơi dùng, làm cùng lượt mở hộp thoại ở U02 |
+| **Trạng thái** | 9 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -13,7 +13,7 @@
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
 | U00 Hiện trạng và ADR | 3 | 3 | | `docs/floating-layer-adr` | Xong |
-| U01 Danh sách thả xuống | 7 | 0 | | `bugfix/floating-select` | Chưa làm |
+| U01 Danh sách thả xuống | 7 | 6 | | `bugfix/floating-select` | Đang làm |
 | U02 Hộp thoại không làm mất dữ liệu | 6 | 0 | | `bugfix/modal-unsaved-changes` | Chưa làm |
 | U03 Ô ngày dùng chung | 5 | 0 | | `feature/date-fields` | Chưa làm |
 | U04 Phân trang | 8 | 0 | | `feature/admin-list-paging` | Chưa làm |
@@ -21,7 +21,7 @@
 | U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
 | U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **3** | | | |
+| **Tổng** | **52** | **9** | | | |
 
 ## Quyết định
 
@@ -44,13 +44,13 @@
 
 ### U01. Danh sách thả xuống
 
-- [ ] U01.01 Hàm thuần tính vị trí và test: đủ chỗ, sát đáy, sát phải, cả hai phía đều chật.
-- [ ] U01.02 Hook `useFloating` và biến `--z-popover`.
-- [ ] U01.03 `Select` dùng hook; giữ nguyên thuộc tính để 33 file đang dùng không phải sửa.
-- [ ] U01.04 Bàn phím và trình đọc màn hình: `aria-controls`, mục đang chọn được cuộn tới, đóng thì trả con trỏ về nút.
-- [ ] U01.05 `Popover` và 5 nơi dùng: chọn địa giới, sản phẩm của shop, đầu trang, chọn theme.
-- [ ] U01.06 Bốn ô `<select>` theo QU3.
-- [ ] U01.07 Kiểm từng dòng trong danh sách U00.02 ở 360 và 1280 px.
+- [x] U01.01 Hàm thuần tính vị trí và test: đủ chỗ, sát đáy, sát phải, cả hai phía đều chật.
+- [x] U01.02 Hook `useFloating` và biến `--z-popover`.
+- [x] U01.03 `Select` dùng hook; giữ nguyên thuộc tính để 33 file đang dùng không phải sửa.
+- [x] U01.04 Bàn phím và trình đọc màn hình: `aria-controls`, mục đang chọn được cuộn tới, đóng thì trả con trỏ về nút.
+- [x] U01.05 `Popover` và 5 nơi dùng: chọn địa giới, sản phẩm của shop, đầu trang, chọn theme.
+- [x] U01.06 Bốn ô `<select>` theo QU3.
+- [~] U01.07 Kiểm từng dòng trong danh sách U00.02 ở 360 và 1280 px.
 
 ### U02. Hộp thoại không làm mất dữ liệu
 
@@ -118,6 +118,7 @@
 ## Ghi chú
 
 - U00.01: có ảnh 360 và 1280 px từ lần quét; khổ 768 không có ảnh trước khi sửa, sẽ kiểm trực tiếp sau khi sửa.
+- U01.05: ngoài 5 nơi trong plan còn đổi chuông Admin, thương hiệu và tên nhóm phân loại (gõ tự do kèm gợi ý, component `Combobox` mới)
 
 ## Nhật ký
 
@@ -125,3 +126,4 @@
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) | |
+| 2026-12-24 | xong U01 (danh sách thả xuống vẽ ra ngoài khung); còn đánh dấu từng dòng của danh sách nơi dùng, làm cùng lượt mở hộp thoại ở U02 | |

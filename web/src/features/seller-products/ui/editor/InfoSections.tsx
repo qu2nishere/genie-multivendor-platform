@@ -6,11 +6,21 @@ import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
 import { UploadError, uploadFile } from '@/shared/api/upload';
-import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatNumber } from '@/shared/lib/format';
-import { Button, Icon, Input, Modal, Select, Skeleton, toast, type IconName } from '@/shared/ui';
+import {
+  Button,
+  Combobox,
+  Icon,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  toast,
+  type ComboOption,
+  type IconName,
+} from '@/shared/ui';
 import {
   useBrandSearch,
   useCategoryTree,
@@ -172,9 +182,7 @@ function BrandCombo({ form, readOnly }: SectionProps) {
   const brand = useWatch({ control: form.control, name: 'brand' });
   const [q, setQ] = useState(brand?.name ?? '');
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const listId = useId();
-  useClickOutside(box, () => setOpen(false), open);
+  const inputId = useId();
   const search = useBrandSearch(q, open);
   const create = useCreateBrand();
   useEffect(() => setQ(brand?.name ?? ''), [brand?.name]);
@@ -185,9 +193,28 @@ function BrandCombo({ form, readOnly }: SectionProps) {
     setQ(b.name);
     setOpen(false);
   };
+  const options: ComboOption[] = matches.map((b) => ({
+    key: b.id,
+    label: b.name,
+    selected: brand?.id === b.id,
+    onPick: () => pick(b),
+  }));
+  if (q.trim() && !exact)
+    options.push({
+      key: 'new',
+      action: 'plus',
+      label: t('seller-products.basic.brand_new', { name: q.trim() }),
+      disabled: create.isPending,
+      keepOpen: true,
+      onPick: () =>
+        create.mutate(q.trim(), {
+          onSuccess: pick,
+          onError: (e) => toast.error(errorMessage(e, t)),
+        }),
+    });
   return (
-    <div ref={box} className="relative">
-      <label htmlFor={`${listId}-in`} className={labCls}>
+    <div>
+      <label htmlFor={inputId} className={labCls}>
         {t('seller-products.basic.brand')}
       </label>
       <div className="relative">
@@ -196,62 +223,18 @@ function BrandCombo({ form, readOnly }: SectionProps) {
           size={15}
           className="absolute left-3 top-[15px] text-subtle pointer-events-none"
         />
-        <input
-          id={`${listId}-in`}
+        <Combobox
+          id={inputId}
           value={q}
+          onChange={setQ}
+          options={options}
+          open={open}
+          onOpenChange={setOpen}
           disabled={readOnly}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          onChange={(e) => {
-            setQ(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           placeholder={t('seller-products.basic.brand_placeholder')}
-          className="w-full h-11 border-[1.5px] border-solid border-line rounded-md pl-[34px] pr-3 text-base text-strong bg-surface-card outline-none focus:border-primary disabled:bg-surface-sunken"
+          inputClassName="w-full h-11 border-[1.5px] border-solid border-line rounded-md pl-[34px] pr-3 text-base text-strong bg-surface-card outline-none focus:border-primary disabled:bg-surface-sunken"
         />
       </div>
-      {open && !readOnly && (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute top-[calc(100%+4px)] left-0 right-0 m-0 p-0 list-none bg-surface-card border border-solid border-line rounded-md shadow-lg z-dropdown max-h-60 overflow-y-auto"
-        >
-          {matches.map((b) => (
-            <li key={b.id} role="option" aria-selected={brand?.id === b.id}>
-              <button
-                type="button"
-                onClick={() => pick(b)}
-                className="flex items-center w-full border-0 bg-transparent px-3.5 py-[9px] cursor-pointer text-left text-sm text-body hover:bg-gray-50"
-              >
-                <span className="flex-1">{b.name}</span>
-                {brand?.id === b.id && <Icon name="check" size={14} className="text-brand-600" />}
-              </button>
-            </li>
-          ))}
-          {q.trim() && !exact && (
-            <li role="option" aria-selected={false}>
-              <button
-                type="button"
-                disabled={create.isPending}
-                onClick={() =>
-                  create.mutate(q.trim(), {
-                    onSuccess: pick,
-                    onError: (e) => toast.error(errorMessage(e, t)),
-                  })
-                }
-                className="flex items-center gap-[7px] w-full border-0 border-t border-solid border-line-subtle bg-transparent px-3.5 py-[9px] cursor-pointer text-left text-sm font-semibold text-brand-600 hover:bg-brand-50"
-              >
-                <Icon name="plus" size={14} />
-                {t('seller-products.basic.brand_new', { name: q.trim() })}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
     </div>
   );
 }

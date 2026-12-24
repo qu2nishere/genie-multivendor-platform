@@ -207,6 +207,7 @@ export default {
         dropdown: v('z-dropdown'),
         overlay: v('z-overlay'),
         modal: v('z-modal'),
+        popover: v('z-popover'),
         toast: v('z-toast'),
       },
     },
