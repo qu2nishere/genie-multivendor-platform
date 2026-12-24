@@ -207,7 +207,7 @@ public class SellerShipments {
         Order order = orders.findById(orderId).orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
         Parcel p = buildParcel(order);
         return new Parcel(p.orderId(), p.vendorId(), p.code(), p.shopId(), p.origin(), p.destination(), p.address(),
-                p.weight(), p.length(), p.width(), p.height(), 0, 0, p.items(), p.from(), p.to());
+                p.weight(), p.length(), p.width(), p.height(), 0, 0, p.goodsValue(), p.items(), p.from(), p.to());
     }
 
     private Parcel buildParcel(Order order) {
@@ -236,7 +236,7 @@ public class SellerShipments {
                 toInt(shop.get("pickup_province_id")), address.path("province_id").asInt(), address,
                 size[0], size[1], size[2], size[3],
                 order.getPaymentMethod() == PaymentMethod.COD ? money(order.getGrandTotal()) : 0,
-                money(order.getShippingFee()), items, null, null);   // TLCN chưa lưu tọa độ → Genie Express bị bỏ qua (D5)
+                money(order.getShippingFee()), money(order.getSubTotal()), items, null, null);   // TLCN chưa lưu tọa độ → Genie Express bị bỏ qua (D5)
     }
 
     private JsonNode readAddress(String snapshot) {

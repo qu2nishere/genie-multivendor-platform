@@ -654,7 +654,7 @@ Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapSt
 | Địa giới hành chính | `master-data/province`, `district`, `ward` | Cache Redis 24 giờ |
 | Đăng ký cửa hàng | `v2/shop/register` | Lưu `vendor_profiles.ghn_shop_id` (UC-VND-05) |
 | Tính phí | `v2/shipping-order/fee` | Timeout 3 s, dự phòng phí cố định (UC-ORD-06) |
-| Tạo vận đơn | `v2/shipping-order/create` | `client_order_code = orders.order_code`, `cod_amount = grandTotal` nếu COD (UC-LOG-02) |
+| Tạo vận đơn | `v2/shipping-order/create` | `client_order_code = orders.order_code`, `cod_amount = grandTotal` nếu COD, `insurance_value` = tiền hàng, tối đa `GHN_MAX_DECLARED_VALUE` (UC-LOG-02) |
 | In phiếu | `v2/a5/gen-token` → URL in | A6 / 80 mm |
 | Webhook | GHN → `POST /api/v1/shipping/ghn/webhook/{secret}` | Idempotent `(trackingCode, status, time)` (UC-LOG-03) |
 

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class CarrierRouterTest {
 
     private static final Parcel P = new Parcel(1, 7, "TR-1", null, 79, 79, null, 500, 20, 15, 10, 0, 30_000,
-            List.of(), null, null);
+            0, List.of(), null, null);
 
     /** Hãng giả: phản hồi theo bảng {@code carrier → hàm}. */
     private static CarrierGateway fake(Map<String, Function<String, Quote>> quotes) {
