@@ -134,7 +134,7 @@
     "GNE-VCH-4093": "This voucher has been used and can't be deleted.",
     "GNE-VCH-4094": "This voucher cannot be changed or deleted in its current state.",
     "GNE-VCH-4221": "This voucher can't be applied to this order.",
-    "GNE-USR-4091": "You have orders in progress, so the account can't be deleted yet.",
+    "GNE-USR-4091": "You have orders in progress or money not yet withdrawn, so the account can't be deleted yet.",
     "GNE-USR-4092": "The default address can't be deleted.",
     "GNE-USR-4093": "This address is already in your address book.",
     "GNE-CAT-4041": "This category doesn't exist or is hidden.",
@@ -1581,7 +1581,10 @@
       "done": "Deletion request received. A confirmation email with the 30-day deadline has been sent.",
       "pending": "Your account will be anonymised on {date}. You can cancel the request until then.",
       "cancel": "Cancel deletion",
-      "cancelled": "Deletion cancelled, your account is back to normal"
+      "cancelled": "Deletion cancelled, your account is back to normal",
+      "blocked_wallet": "Your shop wallet still holds {amount}. Withdraw it before deleting your account.",
+      "blocked_escrow": "Genie is still holding {amount} from your sales. Wait for it to be released, then withdraw it.",
+      "open_wallet": "Open wallet"
     },
     "password": {
       "sub": "Secure your account with a strong password",

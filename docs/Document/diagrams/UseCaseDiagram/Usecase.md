@@ -484,22 +484,23 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** `users.deletionRequestedAt` được ghi; sau 30 ngày tài khoản chuyển `ANONYMIZED`, dữ liệu nhận dạng cá nhân bị xóa / ghi đè.
 - **Luồng sự kiện chính:**
   1. Khách hàng vào Hồ sơ → bấm "Xóa tài khoản"; hệ thống hiển thị cảnh báo "Hành động này không thể hoàn tác sau 30 ngày…".
-  2. Khách bấm "Nhận mã" → `POST /me/otp-challenges` (`purpose = ACCOUNT_DELETION`): hệ thống kiểm điều kiện **trước khi gửi mã** (cổng `AccountDeletionGuard` gộp lý do chặn từ các phân hệ đơn hàng / thanh toán / shop); chưa đủ điều kiện thì liệt kê lý do.
+  2. Khách bấm "Nhận mã" → `POST /me/otp-challenges` (`purpose = ACCOUNT_DELETION`): hệ thống kiểm điều kiện **trước khi gửi mã** (cổng `AccountDeletionGuard` gộp lý do chặn từ đơn hàng và thanh toán); chưa đủ điều kiện thì liệt kê lý do.
   3. Hệ thống gửi OTP email để xác nhận chủ tài khoản.
   4. Khách nhập OTP đúng → `PUT /me/deletion-request` (OTP bước 2) → hệ thống kiểm lại điều kiện, ghi `deletionRequestedAt = now`, ghi `system_logs` `ACCOUNT_DELETION_REQUESTED`, **đăng xuất các thiết bị khác** (giữ phiên hiện tại để khách thấy băng đỏ và nút hủy), gửi email "Tài khoản sẽ được ẩn danh vào ngày …" kèm nút **Giữ lại tài khoản**; trả `{requested_at, anonymize_at}`.
   5. Trong 30 ngày khách vẫn đăng nhập được; Hồ sơ hiện băng đỏ. Bấm "Hủy yêu cầu xóa" → `DELETE /me/deletion-request` → xóa `deletionRequestedAt`, ghi `ACCOUNT_DELETION_CANCELLED` → tài khoản trở lại bình thường.
   6. Cron `AnonymizeAccountsJob` chạy **02:30 hằng ngày** (giờ Việt Nam): lấy tài khoản đã yêu cầu quá 30 ngày (`FOR UPDATE SKIP LOCKED`, tối đa 1.000 tài khoản / lượt, mỗi tài khoản một transaction): `User.anonymize()` (email `deleted_user_{id}@anonymized.local`, xóa mật khẩu, xóa **cả** `oauthProvider` lẫn `oauthProviderId`), `CustomerProfile.anonymize()` (xóa họ tên, SĐT, ảnh, giới thiệu, ngày sinh), xóa mềm sổ địa chỉ, thu hồi mọi refresh token; ghi `system_logs` `PII_ANONYMIZED`; sau commit xóa ảnh đại diện trên Silo.
 - **Luồng thay thế / Ngoại lệ:**
-  - *2a. Còn đơn đang xử lý / số dư ví shop:* `409 GNE-USR-4091` kèm `details` (vd `active_order_codes`) **trước khi** gửi mã; đơn phát sinh trong lúc nhập mã vẫn bị chặn ở bước 4.
+  - *2a. Còn đơn đang xử lý / số dư ví shop:* `409 GNE-USR-4091` kèm `details` (`active_order_codes`, `wallet_balance`, `escrow_held`) **trước khi** gửi mã; đơn phát sinh trong lúc nhập mã vẫn bị chặn ở bước 4.
+  - *6a. Tới hạn 30 ngày mà còn đơn đang xử lý / shop còn tiền* (trong thời gian chờ vẫn mua bán được): bỏ qua lượt này, hôm sau kiểm lại.
   - *3a. Sai OTP 5 lần:* hủy mã xác nhận, giữ nguyên tài khoản.
   - *4a. Đã có yêu cầu xóa:* trả lại yêu cầu cũ (không tính lại 30 ngày). Hủy khi không có yêu cầu → vẫn `204`.
 - **Quan hệ Use Case:** `<<include>>` Gửi mã OTP xác thực — tác nhân phụ: `ACT-EML` Email Service.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - **Giữ nguyên** `orders`, `order_items`, `payment_transactions`, `escrow_ledgers`, `financial_ledger` (chứng từ kế toán lưu tối thiểu 10 năm) — chỉ còn liên kết tới tài khoản đã ẩn danh.
   - Đánh giá đã viết vẫn hiển thị với tên "Người dùng đã xóa". Sau khi ẩn danh, email cũ đăng ký lại được tài khoản mới.
-  - Điều kiện chặn do phân hệ sở hữu dữ liệu cài cổng `AccountDeletionBlocker` (order, payment, vendor); phân hệ chưa làm thì không chặn.
+  - Điều kiện chặn do phân hệ sở hữu dữ liệu cài cổng `AccountDeletionBlocker`: `OrderAccountDeletionBlocker`, `WalletAccountDeletionBlocker` (số dư ví và ký quỹ `HELD` / `FROZEN` / `DISPUTED`).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — backend (yêu cầu / hủy / cron ẩn danh / email) + test `AccountDeletionIT` xong, web nối API thật (cờ `security`). Còn: chạy thật; phân hệ đơn hàng / ví cài cổng chặn.
+  - *Hiện trạng:* **Đang triển khai** — backend (yêu cầu / hủy / cron ẩn danh / email) + test `AccountDeletionIT`, `WalletAccountDeletionIT` xong, web nối API thật (cờ `security`); chặn khi còn đơn hoặc shop còn tiền (2026-12-24). Còn: chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2 (đã làm sớm).
   - *Thực thể CSDL:* [User](../ClassDiagram/ENTITY.md#11-user--tài-khoản-đăng-nhập), [CustomerProfile](../ClassDiagram/ENTITY.md#12-customerprofile--hồ-sơ-khách-hàng), [Address](../ClassDiagram/ENTITY.md#13-address--địa-chỉ-giao-hàng), [RefreshToken](../ClassDiagram/ENTITY.md#17-refreshtoken--phiên-đăng-nhập), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 

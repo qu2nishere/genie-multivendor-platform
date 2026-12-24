@@ -41,9 +41,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             nativeQuery = true)
     List<User> findSuspensionExpired(@Param("now") OffsetDateTime now, @Param("limit") int limit);
 
-    /** Tài khoản đã yêu cầu xóa trước {@code cutoff}, chưa ẩn danh — Cron UC-AUTH-10 (an toàn khi chạy nhiều instance). */
+    /**
+     * Tài khoản đã yêu cầu xóa trước {@code cutoff}, chưa ẩn danh, {@code id > afterId} — Cron UC-AUTH-10 (an toàn khi chạy
+     * nhiều instance). {@code afterId} để lượt chạy đi tiếp qua tài khoản đang bị chặn.
+     */
     @Query(value = "SELECT * FROM users WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at < :cutoff "
-            + "AND status NOT IN ('ANONYMIZED', 'DELETED') ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED",
+            + "AND status NOT IN ('ANONYMIZED', 'DELETED') AND id > :afterId ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED",
             nativeQuery = true)
-    List<User> findDueForAnonymization(@Param("cutoff") OffsetDateTime cutoff, @Param("limit") int limit);
+    List<User> findDueForAnonymization(@Param("cutoff") OffsetDateTime cutoff, @Param("afterId") long afterId,
+                                       @Param("limit") int limit);
 }

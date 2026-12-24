@@ -111,6 +111,28 @@ class AccountDeletionIT extends IntegrationTestBase {
         assertThat(userRepository.findByEmail(email).orElseThrow().getDeletionRequestedAt()).isNull();
     }
 
+    /** Trong 30 ngày chờ vẫn mua bán được: tới hạn mà còn đơn mở thì hoãn, các tài khoản sau vẫn được xử lý. */
+    @Test
+    void orderOpenedDuringGracePeriodPostponesAnonymizationWithoutBlockingOthers() throws Exception {
+        String busy = uniqueEmail();
+        User busyUser = createCustomer(busy, PASSWORD);
+        requestDeletion(busy);
+        String free = uniqueEmail();
+        User freeUser = createCustomer(free, PASSWORD);
+        requestDeletion(free);
+        deletionBlocker.blockWithOrders(busyUser.getId(), "TR-20260620-000001");
+
+        clock.advance(Duration.ofDays(31));
+        job.run();
+
+        assertThat(userRepository.findById(busyUser.getId()).orElseThrow().getStatus()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(userRepository.findById(freeUser.getId()).orElseThrow().getStatus()).isEqualTo(AccountStatus.ANONYMIZED);
+
+        deletionBlocker.clear();
+        job.run();
+        assertThat(userRepository.findById(busyUser.getId()).orElseThrow().getStatus()).isEqualTo(AccountStatus.ANONYMIZED);
+    }
+
     @Test
     void cancelWithinGracePeriodKeepsAccount() throws Exception {
         String email = uniqueEmail();

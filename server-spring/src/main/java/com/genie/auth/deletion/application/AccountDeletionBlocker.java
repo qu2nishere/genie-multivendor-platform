@@ -4,8 +4,8 @@ import java.util.Map;
 
 /**
  * Cổng "chưa được xóa tài khoản" — UC-AUTH-10, FR-AUTH-07 (chặn khi còn đơn chưa hoàn tất / số dư ví shop).
- * Module sở hữu dữ liệu cài đặt: {@code order} trả {@code active_order_codes}, {@code payment} / {@code vendor} trả
- * số dư ví chưa rút… Không có cài đặt nào (module chưa làm) → luôn cho xóa.
+ * Module sở hữu dữ liệu cài đặt: {@code order} trả {@code active_order_codes}, {@code payment} trả
+ * {@code wallet_balance}, {@code escrow_held}.
  */
 public interface AccountDeletionBlocker {
 
