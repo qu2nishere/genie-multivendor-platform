@@ -18,8 +18,7 @@ import {
 } from '@/features/seller-settings';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { LOCALE_LABELS, LOCALES, switchLocale, type Locale } from '@/shared/lib/locale';
-import { Icon, toast, type IconName } from '@/shared/ui';
+import { Icon, LangSwitch, toast, type IconName } from '@/shared/ui';
 import { GenieLogo, ThemePicker } from '@/shared/ui/brand';
 import { AccountMenu, NotifBell, SellerSearch } from './HeaderParts';
 import { KycGate } from './KycGate';
@@ -133,24 +132,6 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
         </button>
       </div>
     </aside>
-  );
-}
-
-function LangSwitch() {
-  const { t, locale } = useT();
-  return (
-    <select
-      aria-label={t('layout.header.language')}
-      value={locale}
-      onChange={(e) => switchLocale(e.target.value as Locale)}
-      className="h-8 border border-solid border-line rounded-sm bg-surface-card text-xs text-body px-1.5 cursor-pointer"
-    >
-      {LOCALES.map((l) => (
-        <option key={l} value={l} lang={l}>
-          {LOCALE_LABELS[l]}
-        </option>
-      ))}
-    </select>
   );
 }
 

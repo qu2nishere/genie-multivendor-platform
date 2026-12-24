@@ -25,6 +25,8 @@ export {
   type SwitchProps,
 } from './Choice';
 export { Select, type SelectProps, type SelectOption } from './Select';
+export { LangSwitch } from './LangSwitch';
+export { Combobox, type ComboboxProps, type ComboOption } from './Combobox';
 export { Tabs, Segmented, type TabItem } from './Tabs';
 export {
   Badge,

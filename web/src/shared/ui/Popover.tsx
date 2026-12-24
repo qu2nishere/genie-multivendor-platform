@@ -8,7 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { useClickOutside } from '@/shared/hooks/useClickOutside';
+import { createPortal } from 'react-dom';
+import { useFloating } from '@/shared/hooks/useFloating';
 import { cn } from '@/shared/lib/cn';
 import { Icon, type IconName } from './icon/Icon';
 
@@ -35,7 +36,7 @@ export interface PopoverProps {
 
 /**
  * Bảng nổi gắn dưới nút (nền cho menu tài khoản, chuông thông báo, mini-cart) — plan G06.13.
- * Esc / bấm ngoài để đóng, trả focus về nút.
+ * Esc / bấm ngoài để đóng, trả focus về nút. Vẽ vào <body> nên không khung nào cắt được (ADR 0012).
  */
 export function Popover({
   trigger,
@@ -57,26 +58,19 @@ export function Popover({
     },
     [controlled, onOpenChange],
   );
-  const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const close = useCallback(() => setOpen(false), [setOpen]);
-  useClickOutside(wrap, close, open);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        btn.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, setOpen]);
+  const { panel, style } = useFloating<HTMLDivElement>({
+    open,
+    onClose: close,
+    anchor: btn,
+    gap: 8,
+    align,
+  });
 
   return (
-    <div ref={wrap} className={cn('relative inline-flex', className)}>
+    <div className={cn('relative inline-flex', className)}>
       {trigger({
         ref: btn,
         'aria-expanded': open,
@@ -84,21 +78,24 @@ export function Popover({
         'aria-haspopup': role,
         onClick: () => setOpen(!open),
       })}
-      {open && (
-        <div
-          id={panelId}
-          role={role}
-          aria-label={ariaLabel}
-          className={cn(
-            'absolute top-[calc(100%+8px)] z-dropdown min-w-[220px] bg-surface-card border border-line-subtle rounded-lg shadow-lg',
-            'animate-[lzSlideDown_.18s_var(--ease-out)]',
-            align === 'end' ? 'right-0' : 'left-0',
-            panelClassName,
-          )}
-        >
-          {typeof children === 'function' ? children(close) : children}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={panel}
+            id={panelId}
+            role={role}
+            aria-label={ariaLabel}
+            style={style}
+            className={cn(
+              'z-popover min-w-[220px] bg-surface-card border border-solid border-line-subtle rounded-lg shadow-lg',
+              'animate-[lzSlideDown_.18s_var(--ease-out)]',
+              panelClassName,
+            )}
+          >
+            {typeof children === 'function' ? children(close) : children}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

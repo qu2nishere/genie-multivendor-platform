@@ -441,20 +441,15 @@ export default function DashboardPage() {
       {seeMoney && (
         <>
           <div className="dash-toolbar">
-            <label>
-              {t('admin-dashboard.period')}
-              <select
-                value={f?.month ?? ''}
-                onChange={(e) => setMonth(e.target.value)}
-                disabled={!f}
-              >
-                {(f?.availableMonths ?? []).map((m) => (
-                  <option key={m} value={m}>
-                    {monthLabel(m)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <span>{t('admin-dashboard.period')}</span>
+            <Select
+              aria-label={t('admin-dashboard.period')}
+              value={f?.month ?? null}
+              onChange={setMonth}
+              disabled={!f}
+              options={(f?.availableMonths ?? []).map((m) => ({ value: m, label: monthLabel(m) }))}
+              className="w-[160px]"
+            />
             <div className="dash-end">
               <Button
                 size="sm"

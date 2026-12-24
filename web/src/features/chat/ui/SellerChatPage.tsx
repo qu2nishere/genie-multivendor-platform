@@ -8,7 +8,7 @@ import { UploadError, uploadFile } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatRelative } from '@/shared/lib/format';
-import { Avatar, Button, Icon, Skeleton, Spinner, toast } from '@/shared/ui';
+import { Avatar, Button, Icon, Popover, Skeleton, Spinner, toast } from '@/shared/ui';
 import { useConversationOrders, useTyping } from '../application/chatThread';
 import {
   useSellerConversations,
@@ -112,41 +112,41 @@ function Thread({ c, onBack }: { c: SellerConversation; onBack: () => void }) {
                 })}
           </div>
         </div>
-        <div className="relative ml-auto">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconLeft="package"
-            aria-expanded={menu}
-            onClick={() => setMenu((o) => !o)}
-          >
-            {t('seller-chat.orders')}
-          </Button>
-          {menu && (
-            <ul className="list-none m-0 absolute right-0 top-[calc(100%+4px)] w-[230px] bg-surface-card border border-solid border-line rounded-md shadow-md z-10 p-1">
-              {theirOrders.length === 0 && (
-                <li className="px-2.5 py-2 text-xs text-muted">{t('seller-chat.no_orders')}</li>
-              )}
-              {theirOrders.map((o) => (
-                <li key={o.id}>
-                  <button
-                    type="button"
-                    className="w-full text-left px-2.5 py-2 rounded-sm font-mono text-xs text-body border-0 bg-transparent cursor-pointer hover:bg-gray-50"
-                    onClick={() => {
-                      void send(
-                        { type: 'ORDER_CARD', orderId: o.id },
-                        { order: { id: o.id, code: o.code } },
-                      );
-                      setMenu(false);
-                    }}
-                  >
-                    {t('seller-chat.send_card', { code: o.code })}
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <Popover
+          className="ml-auto"
+          aria-label={t('seller-chat.orders')}
+          panelClassName="w-[230px]"
+          open={menu}
+          onOpenChange={setMenu}
+          trigger={(p) => (
+            <Button {...p} variant="ghost" size="sm" iconLeft="package">
+              {t('seller-chat.orders')}
+            </Button>
           )}
-        </div>
+        >
+          <ul className="list-none m-0 p-1">
+            {theirOrders.length === 0 && (
+              <li className="px-2.5 py-2 text-xs text-muted">{t('seller-chat.no_orders')}</li>
+            )}
+            {theirOrders.map((o) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  className="w-full text-left px-2.5 py-2 rounded-sm font-mono text-xs text-body border-0 bg-transparent cursor-pointer hover:bg-gray-50"
+                  onClick={() => {
+                    void send(
+                      { type: 'ORDER_CARD', orderId: o.id },
+                      { order: { id: o.id, code: o.code } },
+                    );
+                    setMenu(false);
+                  }}
+                >
+                  {t('seller-chat.send_card', { code: o.code })}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Popover>
       </div>
       <div
         ref={body}
