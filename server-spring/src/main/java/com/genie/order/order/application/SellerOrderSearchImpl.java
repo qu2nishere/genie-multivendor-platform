@@ -17,7 +17,7 @@ public class SellerOrderSearchImpl implements SellerOrderSearch {
 
     @Override
     public List<OrderHit> search(long vendorUserId, String q, int limit) {
-        return orders.list(vendorUserId, "ALL", q, "NEWEST", 1, limit).page().stream()
+        return orders.list(vendorUserId, "ALL", q, SellerOrderQuery.Placed.ANY, "NEWEST", 1, limit).page().stream()
                 .map(o -> new OrderHit(o.path("id").asLong(), o.path("code").asText(),
                         o.path("customer").path("name").asText(null), o.path("status").asText()))
                 .toList();

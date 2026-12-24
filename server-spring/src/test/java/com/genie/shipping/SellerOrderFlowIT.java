@@ -103,6 +103,49 @@ class SellerOrderFlowIT extends PaymentTestSupport {
         return jdbc.queryForObject("SELECT grand_total FROM orders WHERE id = ?", Long.class, order);
     }
 
+    // ===== UC-LOG-01 — lọc theo ngày đặt (plan quét toàn diện N08.01–02) =====
+
+    private org.springframework.test.web.servlet.ResultActions list(long shop, String query) throws Exception {
+        return mvc.perform(get("/api/v1/seller/orders" + query).header("Authorization", seller(shop)));
+    }
+
+    @Test
+    void placedDateFilterUsesVietnameseDaysAndTabCountsFollowIt() throws Exception {
+        Placed p = placeCod(8);
+        String[] times = {"2026-03-09T23:59:59+07:00", "2026-03-10T00:00:00+07:00", "2026-03-10T23:59:59+07:00",
+                "2026-03-11T00:00:00+07:00"};
+        jdbc.update("UPDATE orders SET created_at = CAST(? AS TIMESTAMPTZ) WHERE id = ?", times[0], p.orderId());
+        for (int i = 1; i < times.length; i++) {   // ba đơn nữa của cùng shop
+            long buyer = buyer();
+            long address = data.address(buyer, 79, "26740", true);
+            long session = Long.parseLong(json(place(buyer, address, "COD", addLine(buyer, p.sku().variantId(), 1))
+                    .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+            jdbc.update("UPDATE orders SET created_at = CAST(? AS TIMESTAMPTZ) WHERE checkout_session_id = ?", times[i],
+                    session);
+        }
+
+        list(p.shop(), "?from=2026-03-10&to=2026-03-10").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.summary.counts.ALL").value(2))
+                .andExpect(jsonPath("$.summary.counts.NEW").value(2));
+        list(p.shop(), "?from=2026-03-10").andExpect(jsonPath("$.summary.counts.ALL").value(3));
+        list(p.shop(), "?to=2026-03-10").andExpect(jsonPath("$.summary.counts.ALL").value(3));
+        list(p.shop(), "?from=&to=").andExpect(jsonPath("$.summary.counts.ALL").value(4));   // ô để trống
+        list(p.shop(), "?from=2026-04-01").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0)).andExpect(jsonPath("$.summary.counts.ALL").value(0));
+        list(p.shop(), "?tab=CANCELLED&from=2026-03-10").andExpect(jsonPath("$.data.length()").value(0))
+                .andExpect(jsonPath("$.summary.counts.NEW").value(3));
+    }
+
+    @Test
+    void badDatesAreRejected() throws Exception {
+        long shop = data.shop();
+        list(shop, "?from=2026-03-11&to=2026-03-10").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("GNE-VAL-4220"));
+        list(shop, "?from=10/03/2026").andExpect(status().isUnprocessableEntity());
+        list(shop, "?to=2026-02-30").andExpect(status().isUnprocessableEntity());
+    }
+
     // ===== UC-LOG-16 3a — từ chối =====
 
     @Test

@@ -7,7 +7,7 @@
 @tracking = GHN-TR-20261130-000001
 
 ### Danh sách và số đơn mới
-GET {{base}}/seller/orders?tab=NEW&page=1&size=20
+GET {{base}}/seller/orders?tab=NEW&from=2026-12-01&to=2026-12-31&page=1&size=20
 Authorization: Bearer {{seller}}
 
 ### Chi tiết đơn

@@ -108,6 +108,19 @@ class MailTemplateRenderTest {
     }
 
     @Test
+    void lostParcelMailTellsTheShopWhereItsMoneyIs() {
+        Map<String, Object> vars = new LinkedHashMap<>(MailSamples.of(MailTemplate.LOST_PARCEL_SHOP));
+        MailRenderer.RenderedMail paid = vi(MailTemplate.LOST_PARCEL_SHOP, vars);
+        assertThat(paid.subject()).contains("TR-20261206-000101");
+        assertThat(paid.html()).contains("475.000 ₫").contains("Tiền đã vào ví shop").contains("đường giao tới khách")
+                .doesNotContain("đang được giữ");
+        vars.put("held", true);
+        vars.put("returnLeg", true);
+        assertThat(vi(MailTemplate.LOST_PARCEL_SHOP, vars).html()).contains("đang được giữ").contains("đường về shop")
+                .doesNotContain("Tiền đã vào ví shop").doesNotContain("đường giao tới khách");
+    }
+
+    @Test
     void englishVersionIsTranslated() {
         MailRenderer.RenderedMail mail = RENDERER.render(MailTemplate.REFUND_REQUEST_UPDATE,
                 MailSamples.of(MailTemplate.REFUND_REQUEST_UPDATE), Locale.forLanguageTag("en"));

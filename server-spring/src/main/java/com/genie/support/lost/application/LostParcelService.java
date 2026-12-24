@@ -56,11 +56,14 @@ public class LostParcelService {
     private final Clock clock;
     private final RefundRequestRepository requests;
     private final RefundWorkflow workflow;
+    private final LostParcelMailer mailer;
 
     public LostParcelService(CarrierClaimFacade claims, OrderLifecycleService orders, OrderReturnService orderLocks,
                              OrderRefundFacade orderViews, OrderPaymentFacade orderMoney, EscrowFacade escrow,
                              CarrierWebhookService shipments, NotificationFacade notifications, AdminInboxFacade staff,
-                             AuditLogger audit, Clock clock, RefundRequestRepository requests, RefundWorkflow workflow) {
+                             AuditLogger audit, Clock clock, RefundRequestRepository requests, RefundWorkflow workflow,
+                             LostParcelMailer mailer) {
+        this.mailer = mailer;
         this.requests = requests;
         this.workflow = workflow;
         this.claims = claims;
@@ -150,6 +153,7 @@ public class LostParcelService {
                 : "Đơn vị vận chuyển làm thất lạc hàng. Genie đang hoàn tiền và Điểm cho bạn.");
         notify(o.vendorUserId(), o, "Đơn hàng thất lạc đã được xác nhận",
                 "Đơn vị vận chuyển làm thất lạc hàng. Shop vẫn nhận đủ tiền hàng, Genie đòi hãng bồi thường.");
+        mailer.confirmed(claimId, o.id(), o.code(), o.vendorUserId(), false);
         return claims.find(claimId).orElseThrow();
     }
 
@@ -173,6 +177,7 @@ public class LostParcelService {
                 "Đơn vị vận chuyển làm mất hàng trên đường về shop. Genie đang hoàn tiền yêu cầu " + r.displayCode() + ".");
         notify(o.vendorUserId(), o, "Hàng trả về bị thất lạc đã được xác nhận",
                 "Shop giữ tiền hàng và không chịu phí ship chiều về. Genie đòi hãng bồi thường.");
+        mailer.confirmed(c.id(), o.id(), o.code(), o.vendorUserId(), true);
         return claims.find(c.id()).orElseThrow();
     }
 

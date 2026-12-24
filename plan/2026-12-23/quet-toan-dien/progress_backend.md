@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau |
-| **Trạng thái** | 43 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 |
+| **Trạng thái** | 47 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -20,10 +20,10 @@
 | N05 Cài các cổng còn trống | 6 | 6 | | `feature/account-and-user-counters` | Xong |
 | N06 Đánh giá đơn COD đã nhận | 4 | 4 | | `feature/cod-review-after-receipt` | Xong |
 | N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
-| N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
+| N08 Lọc đơn theo ngày, email mất kiện | 4 | 4 | | `feature/seller-order-dates-and-lost-mail` | Xong |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **43** | | | |
+| **Tổng** | **54** | **47** | | | |
 
 ## Quyết định
 
@@ -109,10 +109,10 @@
 
 ### N08. Lọc đơn theo ngày, email mất kiện
 
-- [ ] N08.01 `GET /seller/orders` nhận `from`, `to` theo ngày Việt Nam; số trên các tab tính cùng khoảng ngày.
-- [ ] N08.02 `to` trước `from` trả `422`; test đơn lúc 23:59 và 00:00.
-- [ ] N08.03 Mẫu thư `lost-parcel-shop`, vi và en, gửi qua `TransactionalMailer` khi kiện được xác nhận thất lạc; nêu mã đơn và số tiền shop vẫn nhận.
-- [ ] N08.04 Test chống gửi trùng; tick L04.07 ở progress sổ cái.
+- [x] N08.01 `GET /seller/orders` nhận `from`, `to` theo ngày Việt Nam; số trên các tab tính cùng khoảng ngày.
+- [x] N08.02 `to` trước `from` trả `422`; test đơn lúc 23:59 và 00:00.
+- [x] N08.03 Mẫu thư `lost-parcel-shop`, vi và en, gửi qua `TransactionalMailer` khi kiện được xác nhận thất lạc; nêu mã đơn và số tiền shop vẫn nhận.
+- [x] N08.04 Test chống gửi trùng; tick L04.07 ở progress sổ cái.
 
 ### N09. Dọn code trống
 
@@ -142,6 +142,7 @@
 - N05.02: khiếu nại chỉ tính khi nhân viên phán quyết người mua đúng; shop tự đồng ý hoàn, shop thắng và lỗi hãng không thành cảnh báo
 - N05.05: thay việc đếm câu SQL bằng kiểm mỗi nguồn chỉ bị gọi một lần với cả trang (UserAdminServiceTest)
 - N06: shop từ chối trả hàng mà khách chưa trả lời thì yêu cầu vẫn đang mở, nên chưa đánh giá được cho tới khi yêu cầu đóng
+- N08.03: thư ghi tiền ròng shop nhận của đơn và nói rõ tiền đã vào ví hay còn bị giữ (ký quỹ đang phong tỏa hoặc đang chờ chuyển khoản hoàn khách)
 
 ## Nhật ký
 
@@ -156,3 +157,4 @@
 | 2026-12-24 | xong N04: đơn lưu tên biến thể lúc đặt (V48), shop, khách, email, phiếu gửi hàng, yêu cầu trả hàng và đánh giá cùng hiện một tên; 64 IT liên quan đạt | |
 | 2026-12-24 | xong N05: trang người dùng có số đơn và cảnh báo thật, banner kiểm và hiện tên danh mục, GET /me trả đủ năm bộ đếm khớp từng màn | |
 | 2026-12-24 | xong N06: khách COD bấm Đã nhận hàng là đánh giá được ngay; nút và API dùng chung một điều kiện; hai ca tiền so đơn có và không đánh giá cho kết quả như nhau | |
+| 2026-12-24 | xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 | |

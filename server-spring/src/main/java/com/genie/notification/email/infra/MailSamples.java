@@ -176,6 +176,14 @@ public final class MailSamples {
                 v.put("completedAt", "15:00 06/12/2026");
                 v.put("walletUrl", WEB + "/seller/wallet");
             }
+            case LOST_PARCEL_SHOP -> {
+                v.put("storeName", "TechZone");
+                v.put("code", "TR-20261206-000101");
+                v.put("returnLeg", false);
+                v.put("amount", "475.000 ₫");
+                v.put("held", false);
+                v.put("orderUrl", WEB + "/seller/orders");
+            }
             default -> {
             }
         }

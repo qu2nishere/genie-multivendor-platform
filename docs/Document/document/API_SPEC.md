@@ -3097,7 +3097,8 @@ Các use case hệ thống không có API gọi từ client nhưng làm thay đ�
 | Shop xử lý yêu cầu trả hàng (bổ sung bằng chứng / đồng ý / từ chối / chuyển sàn / đã nhận hàng hoàn / đóng) | Khách | Bước mới, chi tiết | `REFUND_REQUEST_UPDATE` | Trong transaction đổi bước |
 | Kết quả phân xử | Khách, shop | Quyết định, giải thích | `DISPUTE_RESULT` | Trong transaction phân xử |
 | Đã hoàn tiền | Khách | Số tiền, Điểm hoàn, phương thức, mã giao dịch | `REFUND_COMPLETED` | Khi lệnh hoàn thành công |
-| Lệnh rút tiền được duyệt / từ chối / hoàn tất | Shop | Số tiền, tài khoản nhận (che số), lý do, mã giao dịch ngân hàng | `WITHDRAWAL_APPROVED / REJECTED / COMPLETED` | Mẫu đã có — nối khi chuỗi C9 có sự kiện rút tiền |
+| Lệnh rút tiền được duyệt / từ chối / hoàn tất | Shop | Số tiền, tài khoản nhận (che số), lý do, mã giao dịch ngân hàng | `WITHDRAWAL_APPROVED / REJECTED / COMPLETED` | Trong transaction đổi trạng thái lệnh rút |
+| Kiện hàng được xác nhận thất lạc (chiều đi hoặc hàng khách trả) | Shop | Mã đơn, số tiền shop vẫn nhận, tiền đã vào ví hay còn bị giữ | `LOST_PARCEL_SHOP` | Trong transaction xác nhận; mỗi kiện một thư |
 | Đăng nhập thiết bị lạ, đổi mật khẩu | Người dùng | Thời điểm, thiết bị | `NEW_DEVICE_LOGIN / PASSWORD_CHANGED` | Gửi ngay sau commit + nhật ký |
 | Yêu cầu xóa tài khoản, tài khoản được mở lại | Người dùng | Thời điểm, hạn ẩn danh | `DELETION_SCHEDULED / ACCOUNT_REACTIVATED` | Outbox sau commit |
 | Lời mời nhân viên | Nhân viên mới | Link kích hoạt (`POST /auth/staff-activations`) | `STAFF_INVITATION` | Gửi ngay (link có token — không lưu vào outbox) + nhật ký |

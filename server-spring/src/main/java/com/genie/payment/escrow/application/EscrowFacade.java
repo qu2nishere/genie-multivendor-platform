@@ -255,7 +255,7 @@ public class EscrowFacade {
 
     /** Ký quỹ nhìn từ module support. */
     public record EscrowSnapshot(long id, long orderId, String status, boolean funded, long grossAmount,
-                                 long commissionFee) {
+                                 long commissionFee, long netAmount) {
     }
 
     /** Đơn của một ký quỹ (để người gọi khóa đơn trước — thứ tự khóa đơn → ký quỹ). */
@@ -568,7 +568,8 @@ public class EscrowFacade {
 
     private static EscrowSnapshot snapshotOf(EscrowLedger e) {
         return new EscrowSnapshot(e.getId(), e.getOrderId(), e.getStatus().name(), !e.isUnfunded(),
-                e.getGrossAmount().longValueExact(), e.getCommissionFee().longValueExact());
+                e.getGrossAmount().longValueExact(), e.getCommissionFee().longValueExact(),
+                e.getNetAmount().longValueExact());
     }
 
     /**

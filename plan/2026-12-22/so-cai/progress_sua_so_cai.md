@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_sua_so_cai.md](./plan_sua_so_cai.md) |
-| **Cập nhật gần nhất** | 2026-12-23: LedgerInvariantIT, K9/K10 trong PolicyScenariosIT |
-| **Trạng thái** | 66 / 70 task |
+| **Cập nhật gần nhất** | 2026-12-24: email mất kiện cho shop (L04.07) |
+| **Trạng thái** | 67 / 70 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua có lý do thì `[-]` và ghi vào Ghi chú. Sau mỗi buổi: cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và một dòng Nhật ký có mã commit hoặc số PR.
 
@@ -16,13 +16,13 @@
 | L01 Hoàn tiền không hỏng khi phong tỏa | DB, API, UI, test | 8 | 8 | Claude | `bugfix/refund-while-frozen` | Xong |
 | L02 Tự khớp lại | API, UI, test | 7 | 7 | Claude | `feature/bank-transaction-rematch` | Xong |
 | L03 Thất lạc chiều đi | DB, API, test | 11 | 11 | Claude | `feature/lost-parcel-claims` | Xong |
-| L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 6 | Claude | `feature/lost-parcel-screens` | Xong một phần |
+| L04 Thất lạc chiều về và giao diện | API, UI, test | 8 | 7 | Claude | `feature/lost-parcel-screens` | Xong một phần |
 | L05 Hoàn tiền trả trùng và trả trễ | DB, API, UI, test | 7 | 7 | Claude | `feature/duplicate-payment-refunds` | Xong |
 | L06 Tất toán, backend | DB, API, test | 8 | 8 | Claude | `feature/ledger-settlements` | Xong |
 | L07 Tất toán, giao diện | UI, test | 5 | 4 | Claude | `feature/settlement-screens` | Xong một phần |
 | L08 Đối soát hằng đêm và lỗi nhỏ | API, UI, tài liệu, test | 6 | 6 | Claude | `feature/ledger-reconciliation-checks` | Xong |
 | L09 Nghiệm thu | Test, tài liệu | 5 | 4 | Claude | `feature/ledger-acceptance` | Xong một phần |
-| **Tổng** | | **70** | **66** | | | |
+| **Tổng** | | **70** | **67** | | | |
 
 ## Quyết định
 
@@ -97,7 +97,7 @@
 - [x] L04.04 Trang Admin "Hàng thất lạc và đòi hãng"
 - [x] L04.05 Khách
 - [x] L04.06 Shop
-- [~] L04.07 Thông báo và email
+- [x] L04.07 Thông báo và email
 - [~] L04.08 Giả lập và test
 
 ### L05. Hoàn tiền trả trùng và trả trễ
@@ -159,7 +159,7 @@
 | 2026-12-23 | L06.06 | Thêm mã GNE-PAY-4097 cho phiếu tất toán sai bước (hủy phiếu đã ghi sổ). |
 | 2026-12-23 | L05.01 | Bỏ cột bank_transaction_id trong thiết kế ban đầu: giao dịch VietQR trả trùng cũng là một payment_transactions nên chỉ cần source_payment_transaction_id (ENTITY đã sửa). |
 | 2026-12-23 | L04.08 | Đã có script scripts/webhooks/carrier-journey.mjs, LostReturnIT, test web; chưa viết kịch bản Playwright — làm cùng L09.03 khi thử trên trình duyệt. |
-| 2026-12-23 | L04.07 | Thông báo trong ứng dụng cho khách và shop; khách nhận email hủy đơn có sẵn (lý do CARRIER_LOST). Chưa thêm mẫu email riêng cho shop. |
+| 2026-12-23 | L04.07 | Thông báo trong ứng dụng cho khách và shop; khách nhận email hủy đơn có sẵn (lý do CARRIER_LOST). Mẫu email riêng cho shop thêm ngày 2026-12-24 (`LOST_PARCEL_SHOP`, task N08.03 của plan quét toàn diện). |
 | 2026-12-23 | L03.11 | Ba ví dụ mục 3 kiểm bằng LostParcelIT (đơn trả trước, COD, mất khi đang hoàn về); bài K9 / K10 trong PolicyScenariosIT để L09. |
 | 2026-12-23 | L03.04 | Không mở bảng ALLOWED cho CANCELLED từ trạng thái đang giao; Order.cancelLost() tự kiểm tập trạng thái riêng nên khách / shop vẫn không hủy được đơn đang giao. |
 | 2026-12-23 | L02.05 | Lệnh VNPay PENDING chưa gọi cổng lần nào (mất lượt gọi sau commit) cũng được job gọi lại, không chỉ lệnh đã gọi. |
@@ -182,3 +182,4 @@
 | 2026-12-23 | Xong L08: 8 phép kiểm mới trong đối soát hằng đêm, bản tin gom theo loại (tối đa 10 mã), POST /admin/ledger-reconciliation, scripts/sql/ledger-reconciliation.sql; nhãn Đã đóng, chưa thu tiền; gộp mốc giao thành công; thêm 5 lớp vào XMI; LedgerReconciliationChecksIT 6 ca | nhánh `feature/ledger-reconciliation-checks` |
 | 2026-12-23 | LedgerInvariantIT, K9/K10 trong PolicyScenariosIT; mvnw clean verify 550 unit + 802 IT xanh, web npm run verify xanh (472 test); kịch bản docs/kiem-thu/kich-ban-so-cai.md; cập nhật policy, checklist UC, CLAUDE.md | nhánh `feature/ledger-acceptance` |
 | 2026-12-23 | L09.02: Playwright chạy lại trên dữ liệu mock, 48 qua, 8 bỏ qua | `bugfix/enable-ledger-api-flags` |
+| 2026-12-24 | L04.07: email `LOST_PARCEL_SHOP` cho shop, cả chiều đi và chiều về, mỗi kiện một thư | nhánh `feature/seller-order-dates-and-lost-mail` |
