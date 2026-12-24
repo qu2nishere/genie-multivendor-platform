@@ -923,7 +923,7 @@ Tối thiểu 100.000đ, tối đa số dư khả dụng (`GNE-WAL-4001`); mỗi
 | `SentimentRescanJob` | 15 phút | Đánh giá có chữ trong 24 giờ chưa có kết quả → gửi lại AI Worker | AI-07 |
 | `PlatformNotificationDispatchJob` | 30 giây | Phát thông báo toàn sàn tới giờ, chốt số người nhận | NOT-05 |
 | `EmailRetryJob` | 5 phút | Email lỗi: gửi lại sau 1, 5, 25 phút; lỗi lần thứ 4 thì dừng | NOT-03 |
-| `KycAiTimeoutJob` | 15 giây | AI Worker không trả lời quá 30 giây → duyệt tay | VND-03 |
+| `KycAiTimeoutJob` | 15 giây | AI Worker không trả lời quá 30 giây, hoặc nộp quá 1 phút mà chưa gửi được cho AI Worker → duyệt tay | VND-03 |
 | `KycSupplementExpiryJob` | 01:00 | Yêu cầu bổ sung quá 7 ngày → `REJECTED` | VND-04 |
 | `KycViewCleanupJob` | 1 phút | Xóa bản xem tạm (đã giải mã) của ảnh giấy tờ quá 10 phút | VND-04 |
 | `VacationEndJob` | Phút 0 mỗi giờ | Tới ngày mở lại → tắt chế độ nghỉ | VND-19 |

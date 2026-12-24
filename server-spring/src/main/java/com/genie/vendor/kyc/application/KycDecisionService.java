@@ -135,6 +135,20 @@ public class KycDecisionService {
         return stuck.size();
     }
 
+    /**
+     * Hồ sơ nộp trước {@code now - dispatchTimeout} mà vẫn {@code PENDING}: sự kiện gửi AI chỉ nằm trong bộ nhớ, backend tắt
+     * giữa lúc commit và lúc gửi thì mất. Chuyển nhân viên duyệt thay vì gửi lại, vì hạn chờ AI đã qua từ lúc nộp.
+     */
+    @Transactional
+    public int rescueNeverDispatched(java.time.Duration dispatchTimeout) {
+        List<VendorProfile> lost = profiles.findNeverDispatched(OffsetDateTime.now(clock).minus(dispatchTimeout));
+        lost.forEach(p -> {
+            p.startAiProcessing();
+            failToManual(p, "AI_WORKER_UNAVAILABLE");
+        });
+        return lost.size();
+    }
+
     private KycStatus failToManual(VendorProfile p, String errorCode) {
         if (p.getKycStatus() != KycStatus.AI_PROCESSING) {
             return p.getKycStatus();

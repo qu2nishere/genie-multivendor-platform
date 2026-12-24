@@ -45,6 +45,11 @@ public interface VendorProfileRepository extends JpaRepository<VendorProfile, Lo
     @Query("SELECT v.kycStatus, count(v) FROM VendorProfile v GROUP BY v.kycStatus")
     List<Object[]> countByKycStatus();
 
+    /** Hồ sơ đã nộp mà việc gửi AI bị mất (backend tắt ngay sau commit) nên nằm mãi ở {@code PENDING}. */
+    @Query(value = "SELECT * FROM vendor_profiles WHERE kyc_status = 'PENDING' AND kyc_submitted_at < :before "
+            + "ORDER BY kyc_submitted_at LIMIT 100 FOR UPDATE SKIP LOCKED", nativeQuery = true)
+    List<VendorProfile> findNeverDispatched(@Param("before") OffsetDateTime before);
+
     /** Hồ sơ kẹt {@code AI_PROCESSING} quá hạn (tính từ lúc nộp — nộp xong là gửi AI ngay); khóa bỏ qua dòng đang bận. */
     @Query(value = "SELECT * FROM vendor_profiles WHERE kyc_status = 'AI_PROCESSING' AND kyc_submitted_at < :before "
             + "ORDER BY kyc_submitted_at LIMIT 100 FOR UPDATE SKIP LOCKED", nativeQuery = true)

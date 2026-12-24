@@ -170,6 +170,7 @@ genie:
         DECLARED_DATA_MISMATCH: 20
         UNREADABLE_IMAGE: 30
     ai-timeout: 30s                # AI Worker không gọi lại sau 30 giây → chuyển duyệt tay (LLD 9.6)
+    dispatch-timeout: 1m           # nộp quá 1 phút mà chưa gửi được cho AI Worker (backend tắt giữa chừng) → chuyển duyệt tay
     supplement-days: 7             # hạn bổ sung hồ sơ (UC-VND-04)
   shipping:
     carrier-mode: ${CARRIER_MODE:stub}   # hãng vận chuyển (plan C4 D5): stub | http (chỉ GHN gọi thật; hãng khác luôn giả lập)

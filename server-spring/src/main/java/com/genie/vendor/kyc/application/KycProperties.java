@@ -10,10 +10,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param risk           ngưỡng điểm + tỷ lệ lấy mẫu + bảng điểm tín hiệu
  * @param aiTimeout      AI Worker không gọi lại sau thời gian này → chuyển duyệt tay (30 giây)
+ * @param dispatchTimeout nộp quá thời gian này mà chưa gửi được cho AI Worker → chuyển duyệt tay (1 phút)
  * @param supplementDays hạn bổ sung hồ sơ (7 ngày)
  */
 @ConfigurationProperties(prefix = "genie.kyc")
-public record KycProperties(Risk risk, @DefaultValue("30s") Duration aiTimeout, @DefaultValue("7") int supplementDays) {
+public record KycProperties(Risk risk, @DefaultValue("30s") Duration aiTimeout,
+                            @DefaultValue("1m") Duration dispatchTimeout, @DefaultValue("7") int supplementDays) {
 
     /**
      * @param autoApproveBelow điểm dưới ngưỡng này → tự duyệt (30)

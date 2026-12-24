@@ -286,7 +286,7 @@ khóa dòng hồ sơ; không còn AI_PROCESSING → bỏ qua (callback lặp / �
 thêm tín hiệu phía backend: DUPLICATE_ID, DECLARED_DATA_MISMATCH
 không đồng ý sinh trắc → bỏ tín hiệu khuôn mặt, ép MANUAL_REVIEW
 tính điểm → lưu kyc_results → PASS / PARTIAL / FAIL → đổi kyc_status → gửi email + thông báo
-Nếu AI không gọi lại trong 30 giây → KycAiTimeoutJob chuyển MANUAL_REVIEW
+Nếu AI không gọi lại trong 30 giây, hoặc hồ sơ nằm PENDING quá 1 phút (backend tắt trước khi gửi AI) → KycAiTimeoutJob chuyển MANUAL_REVIEW
 ```
 
 **Bước 6 — Nhân viên duyệt tay (màn `/admin/kyc`)**
