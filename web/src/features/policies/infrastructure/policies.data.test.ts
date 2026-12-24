@@ -16,6 +16,17 @@ describe('nội dung trang chính sách', () => {
     expect(h).not.toContain('24 giờ');
     expect(h).toContain('không phải trả phí gửi hàng trả lại');
     expect(h).toContain('3 - 15 ngày làm việc');
+    expect(h).toContain('chưa hỗ trợ trả hàng vì đổi ý');
+  });
+
+  it('shop không bàn giao hàng: trễ 7 ngày thì đơn tự hủy (policy 10.7)', () => {
+    expect(html('shipping')).toContain('trễ đủ <strong>7 ngày</strong> thì đơn tự hủy');
+    expect(html('help-center')).toContain('trễ đủ 7 ngày');
+  });
+
+  it('hàng giả hoàn 100%, không hứa bồi thường gấp đôi', () => {
+    expect(html('consumer-protection')).toContain('hoàn 100% tiền của phần hàng khiếu nại');
+    expect(html('consumer-protection')).not.toContain('200%');
   });
 
   it('vận chuyển: đủ ba cách miễn ship, không còn giao hỏa tốc', () => {
