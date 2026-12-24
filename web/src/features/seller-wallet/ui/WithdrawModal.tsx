@@ -7,7 +7,7 @@ import { StepUpOtp, useRequestStepUp, type StepUpChallenge } from '@/features/ac
 import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
-import { Badge, Button, Icon, Input, Modal, toast } from '@/shared/ui';
+import { Badge, Button, Icon, Input, Modal, ModalCancel, toast } from '@/shared/ui';
 import { useWithdraw } from '../application/useWallet';
 import { withdrawIssue } from '../domain/wallet.rules';
 import type { Wallet } from '../domain/wallet.types';
@@ -66,17 +66,13 @@ export function WithdrawModal({ wallet, onClose }: { wallet: Wallet; onClose: ()
       onClose={onClose}
       width={460}
       title={t('seller-wallet.withdraw.title')}
-      dismissible={!withdraw.isPending}
+      busy={withdraw.isPending}
       footer={
         !acc?.verified ? (
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
         ) : !challenge ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button loading={stepUp.isPending} disabled={!amount} onClick={next}>
               {t('seller-wallet.withdraw.next')}
             </Button>

@@ -13,6 +13,7 @@ import {
   Button,
   Icon,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   StatusBadge,
@@ -83,9 +84,7 @@ export function RejectModal({
       title={order ? t('seller-orders.reject.title', { code: order.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             loading={reject.isPending}
@@ -474,7 +473,7 @@ export function RouteModal({
     <Modal
       open={!!order}
       onClose={() => !busy && onClose()}
-      dismissible={!busy}
+      busy={busy}
       width={460}
       title={t('seller-orders.route.title')}
       footer={
@@ -577,9 +576,7 @@ export function WaybillModal({ id, onClose }: { id: number | null; onClose: () =
       title={t('seller-orders.waybill.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
           <Button
             iconLeft="printer"
             disabled={!l && !pdfUrl}

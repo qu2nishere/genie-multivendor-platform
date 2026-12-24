@@ -16,6 +16,7 @@ import {
   Input,
   MediaPicker,
   Modal,
+  ModalCancel,
   QuantityStepper,
   Radio,
   Select,
@@ -117,13 +118,11 @@ export function ReturnModal({ open, order, onClose, onDone }: ReturnModalProps) 
       open={open}
       onClose={onClose}
       width={620}
-      dismissible={!create.isPending}
+      busy={create.isPending}
       title={t('refunds.form.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             iconLeft="undo-2"
             loading={create.isPending}

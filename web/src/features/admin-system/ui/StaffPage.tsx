@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Skeleton,
   toast,
 } from '@/shared/ui';
@@ -68,9 +69,7 @@ function LockModal({ s, onClose }: { s: StaffMember | null; onClose: () => void 
       title={s ? t('admin-system.staff.lock_title', { name: s.fullName }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"

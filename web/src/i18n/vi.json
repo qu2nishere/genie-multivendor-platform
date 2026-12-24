@@ -207,6 +207,12 @@
     "GNE-PAY-4222": "Số tất toán vượt số dư hiện có của tài khoản."
   },
   "ui": {
+    "discard": {
+      "title": "Bỏ các thay đổi?",
+      "text": "Phần bạn vừa nhập chưa được lưu.",
+      "keep": "Tiếp tục sửa",
+      "confirm": "Bỏ thay đổi"
+    },
     "close": "Đóng",
     "remove": "Gỡ bỏ",
     "required_mark": "bắt buộc",

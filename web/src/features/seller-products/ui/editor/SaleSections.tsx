@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Radio,
   Select,
   Spinner,
@@ -843,9 +844,7 @@ export function VariantSection({ form, readOnly, issues }: SectionProps) {
                 {t('seller-products.variants.image_remove')}
               </Button>
             )}
-            <Button variant="ghost" onClick={() => setPicker(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
           </>
         }
       >

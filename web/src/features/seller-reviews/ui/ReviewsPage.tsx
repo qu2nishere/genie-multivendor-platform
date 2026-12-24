@@ -13,6 +13,7 @@ import {
   EmptyState,
   Icon,
   Modal,
+  ModalCancel,
   Rating,
   Select,
   Skeleton,
@@ -160,9 +161,7 @@ function ReviewCard({ r }: { r: ShopReview }) {
         title={t('seller-reviews.report_title')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setReportOpen(false)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant="danger"
               loading={report.isPending}

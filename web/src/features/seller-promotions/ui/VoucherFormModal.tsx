@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Radio,
   Skeleton,
   toast,
@@ -194,7 +195,7 @@ export function VoucherEditor({
       open
       onClose={onClose}
       width={580}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={
         <span className="inline-flex items-center gap-2">
           <Icon name="ticket" size={18} className="text-primary" />
@@ -203,9 +204,7 @@ export function VoucherEditor({
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={saving} onClick={() => void submit()}>
             {editing ? t('seller-promotions.form.save') : t('seller-promotions.form.create')}
           </Button>

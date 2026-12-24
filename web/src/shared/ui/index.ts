@@ -42,7 +42,15 @@ export {
 export { Avatar, initialsOf, avatarColor, type AvatarProps } from './Avatar';
 
 // Lớp phủ & phản hồi
-export { Modal, ConfirmDialog, type ModalProps, type ConfirmDialogProps } from './Modal';
+export {
+  Modal,
+  ModalCancel,
+  ConfirmDialog,
+  type ModalProps,
+  type ModalCancelProps,
+  type ConfirmDialogProps,
+} from './Modal';
+export { useModalDirty, useModalField } from './modalContext';
 export {
   Popover,
   Dropdown,

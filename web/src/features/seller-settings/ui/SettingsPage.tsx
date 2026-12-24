@@ -20,6 +20,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   Switch,
@@ -108,9 +109,7 @@ function PayoutModal({ onClose }: { onClose: () => void }) {
       title={t('seller-settings.payout.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           {challenge ? (
             <Button
               iconLeft="check"
@@ -197,9 +196,7 @@ function DeletePayoutModal({ onClose }: { onClose: () => void }) {
       title={t('seller-settings.payout.delete_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             loading={del.isPending}
@@ -261,14 +258,10 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
       title={t('seller-settings.vacation.title')}
       footer={
         pending.length ? (
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
         ) : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               disabled={!valid}
               loading={start.isPending}

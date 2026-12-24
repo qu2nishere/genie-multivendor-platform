@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { Icon } from './icon/Icon';
+import { useModalField } from './modalContext';
 
 export interface QuantityStepperProps {
   value: number;
@@ -30,6 +31,7 @@ export function QuantityStepper({
   className,
 }: QuantityStepperProps) {
   const { t } = useT();
+  const track = useModalField();
   // Chỉ giữ chuỗi tạm trong lúc người dùng đang gõ; nếu cha từ chối đổi (vd hủy xóa ở 0 / vượt tồn) luôn hiện lại đúng `value`.
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
@@ -40,7 +42,10 @@ export function QuantityStepper({
   const set = (v: number) => {
     setEditing(false);
     const next = clampQty(v, min, max);
-    if (next !== value) onChange(next);
+    if (next !== value) {
+      track(value, next);
+      onChange(next);
+    }
   };
   const commitDraft = () => {
     setEditing(false);
@@ -49,7 +54,10 @@ export function QuantityStepper({
     const parsed = parseInt(trimmed, 10);
     if (Number.isNaN(parsed)) return;
     const next = clampQty(parsed, min, max);
-    if (next !== value) onChange(next);
+    if (next !== value) {
+      track(value, next);
+      onChange(next);
+    }
   };
   const h = size === 'sm' ? 'h-9' : 'h-11';
   const btn =

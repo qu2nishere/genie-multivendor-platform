@@ -20,6 +20,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Radio,
   Select,
   Skeleton,
@@ -225,15 +226,13 @@ function ComposeModal({
         open={open}
         onClose={onClose}
         width={560}
-        dismissible={!form.formState.isDirty}
+        dirty={form.formState.isDirty}
         title={
           editing ? t('admin-marketing.notif.edit_title') : t('admin-marketing.notif.compose_title')
         }
         footer={
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button iconLeft="send" disabled={uploading} onClick={() => void ask()}>
               {editing
                 ? t('admin-marketing.notif.update')

@@ -15,6 +15,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   toast,
@@ -730,9 +731,7 @@ export function RichDescription({ form, readOnly, issues }: SectionProps) {
         title={t('seller-products.desc.link')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setLinkOpen(false)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               disabled={!/^https?:\/\/[^\s]+\.[^\s]+/.test(url)}
               onClick={() => {

@@ -51,6 +51,10 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
   await page.getByLabel('Tải lên CCCD mặt trước').setInputFiles(png('cccd-truoc.png'));
   await page.getByLabel('Tải lên CCCD mặt sau').setInputFiles(png('cccd-sau.png'));
   await page.getByLabel(/Tải lên Ảnh chân dung/).setInputFiles(png('selfie.png'));
+  // Chờ tải lên xong: bấm gửi ngay thì hồ sơ còn thiếu ảnh
+  await expect(page.getByRole('img', { name: /Ảnh chân dung/ })).toBeVisible();
+  await expect(page.getByText(/cccd-truoc\.png ·/)).toBeVisible();
+  await expect(page.getByText(/cccd-sau\.png ·/)).toBeVisible();
   await page.getByRole('button', { name: 'Gửi duyệt KYC' }).click();
 
   await expect(page.getByText('Hồ sơ đang chờ duyệt').first()).toBeVisible({ timeout: 15_000 });

@@ -18,6 +18,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   PanelHead,
   Radio,
   Skeleton,
@@ -345,14 +346,10 @@ function DeleteAccountModal({
       width={480}
       footer={
         blocked.length ? (
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
         ) : challenge ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant="danger"
               iconLeft="trash-2"
@@ -365,9 +362,7 @@ function DeleteAccountModal({
           </>
         ) : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button variant="danger" iconLeft="mail" loading={send.isPending} onClick={start}>
               {t('account.delete.send_otp')}
             </Button>

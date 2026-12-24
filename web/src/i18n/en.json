@@ -207,6 +207,12 @@
     "GNE-PAY-4222": "The settlement amount exceeds the account balance."
   },
   "ui": {
+    "discard": {
+      "title": "Discard changes?",
+      "text": "What you just entered has not been saved.",
+      "keep": "Keep editing",
+      "confirm": "Discard"
+    },
     "close": "Close",
     "remove": "Remove",
     "required_mark": "required",

@@ -19,6 +19,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   toast,
@@ -152,13 +153,11 @@ function AttrModal({
       open={open}
       onClose={onClose}
       width={520}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={editing ? t('admin-catalog.attr.edit_title') : t('admin-catalog.attr.add_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={save.isPending} onClick={() => void submit()}>
             {t('admin-catalog.attr.save')}
           </Button>

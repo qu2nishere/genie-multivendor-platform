@@ -19,6 +19,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   Tabs,
@@ -102,9 +103,7 @@ function SuspendModal({ u, onClose }: { u: PlatformUser | null; onClose: () => v
       title={u ? t('admin-system.users.lock_title', { name: nameOf(u) }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"
@@ -189,9 +188,7 @@ function ReactivateModal({ u, onClose }: { u: PlatformUser | null; onClose: () =
       title={u ? t('admin-system.users.unlock_title', { name: nameOf(u) }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={act.isPending} onClick={() => void submit()}>
             {t('admin-system.users.unlock')}
           </Button>

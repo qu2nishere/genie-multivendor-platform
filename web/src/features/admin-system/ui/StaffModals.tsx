@@ -15,7 +15,17 @@ import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Button, Checkbox, Icon, Input, Modal, Select, Spinner, toast } from '@/shared/ui';
+import {
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Modal,
+  ModalCancel,
+  Select,
+  Spinner,
+  toast,
+} from '@/shared/ui';
 import { useInviteStaff, useStaffEmailCheck, useUpdatePermissions } from '../application/useSystem';
 import { EDIT_TITLES, presetOf, STAFF_EMAIL, titleOf, togglePerm } from '../domain/system.rules';
 import { inviteSchema, type InviteValues } from '../domain/system.schema';
@@ -75,7 +85,7 @@ export function InviteStaffModal({ open, onClose }: { open: boolean; onClose: ()
   const e = form.formState.errors;
   const m = (x?: string) => (x ? t(x) : undefined);
   const pickTitle = (x: EditTitle) => {
-    form.setValue('staffTitle', x);
+    form.setValue('staffTitle', x, { shouldDirty: true });
     setPerms((p) => presetOf(x, p));
   };
   const submit = form.handleSubmit((v) =>
@@ -115,13 +125,11 @@ export function InviteStaffModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={onClose}
       width={560}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={t('admin-system.staff.invite_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             iconLeft="send"
             loading={invite.isPending}
@@ -255,9 +263,7 @@ export function RbacEditor({
               </Button>
             )}
             <div className="ml-auto flex gap-2.5">
-              <Button variant="ghost" onClick={onClose}>
-                {t('common.action.cancel')}
-              </Button>
+              <ModalCancel />
               <Button
                 iconLeft="check"
                 loading={save.isPending}

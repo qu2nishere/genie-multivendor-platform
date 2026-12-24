@@ -8,7 +8,17 @@ import { can } from '@/shared/auth/permissions';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
-import { Badge, Button, Checkbox, Input, Modal, Select, Skeleton, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Input,
+  Modal,
+  ModalCancel,
+  Select,
+  Skeleton,
+  toast,
+} from '@/shared/ui';
 import { useUnmatchedBankTransactions } from '../application/useBankTransactions';
 import {
   useCancelSettlement,
@@ -255,9 +265,7 @@ function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           <Button onClick={close}>{t('common.action.close')}</Button>
         ) : (
           <>
-            <Button variant="ghost" onClick={close}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               loading={create.isPending}
               disabled={!input || !balanced(lines) || allocMismatch}
