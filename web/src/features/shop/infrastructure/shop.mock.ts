@@ -10,6 +10,7 @@ export const shopDtos = (): ShopDto[] =>
     ...s,
     cover_image: productImg(cover_image),
     vacation: s.vacation ? { ...s.vacation } : null,
+    online: s.id % 2 === 1,
     followed: followed.has(s.id),
   }));
 

@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (30/48) |
+| Trạng thái | Đang làm (34/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -15,12 +15,12 @@
 | SL00 | Test đỏ trước khi sửa | 3 | 2 | | `bugfix/sync-red-tests` | Đang làm |
 | SL01 | Không bán hàng của shop đã khóa | 9 | 9 | | `bugfix/suspended-shop-purchasable` | Xong |
 | SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 8 | | `bugfix/refund-close-reason` | Xong |
-| SL03 | Trạng thái hoạt động thật của shop | 4 | 0 | | `bugfix/shop-presence` | Chưa làm |
+| SL03 | Trạng thái hoạt động thật của shop | 4 | 4 | | `bugfix/shop-presence` | Xong |
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 0 | | `bugfix/kyc-honest-capture` | Chưa làm |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
 | SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
-| **Tổng** | | **48** | **30** | | | |
+| **Tổng** | | **48** | **34** | | | |
 
 ## Công việc
 
@@ -55,10 +55,10 @@
 
 ### SL03. Trạng thái hoạt động thật của shop
 
-- [ ] **SL03.01** `PublicShopService.shop` và `ProductDetailService` lấy `is_online` từ `OnlineUsers.isOnline(ownerId)` **sau** khi đọc cache, giống cách đang tính tạm nghỉ
-- [ ] **SL03.02** Web: chỉ hiện "Đang hoạt động" khi `is_online = true` và shop không nghỉ; không hoạt động thì không hiện gì, không ghi "Offline"
-- [ ] **SL03.03** Bỏ chữ "Online" ở `shop.head.meta`; `ShopStrip`, trang sản phẩm dùng cùng một hàm quyết định
-- [ ] **SL03.04** Test: chủ shop kết nối, ngắt kết nối, mở hai tab đóng một; cache đang ấm vẫn trả đúng
+- [x] **SL03.01** `PublicShopService.shop` và `ProductDetailService` lấy `is_online` từ `OnlineUsers.isOnline(ownerId)` **sau** khi đọc cache, giống cách đang tính tạm nghỉ
+- [x] **SL03.02** Web: chỉ hiện "Đang hoạt động" khi `is_online = true` và shop không nghỉ; không hoạt động thì không hiện gì, không ghi "Offline"
+- [x] **SL03.03** Bỏ chữ "Online" ở `shop.head.meta`; `ShopStrip`, trang sản phẩm dùng cùng một hàm quyết định
+- [x] **SL03.04** Test: chủ shop kết nối, ngắt kết nối, mở hai tab đóng một; cache đang ấm vẫn trả đúng
 
 ### SL04. Nói đúng việc hệ thống làm khi xác minh
 
@@ -104,3 +104,4 @@
 | 2026-12-25 | SL00, SL01: 7 test đỏ trước khi sửa (đơn của shop bị khóa đặt thành công thật), xanh sau khi sửa. Khối Flash Sale dùng cache 30 giây sẵn có nên không thêm đường xóa cache riêng | |
 | 2026-12-25 | SL02: `RefundClosure` ở `common/domain` dùng chung cho đơn mua và trả hàng (không đặt được ở `support` vì `order` không import). Test IT so hai API ở 5 đường đóng. SL02.08: thông báo và email đã nói đúng lý do, không phải sửa. Nhánh `bugfix/refund-close-reason` | |
 | 2026-12-25 | SL07 xong (V49, OverdueHandoverJob, thư ORDER_HANDOVER_LATE; IT + web xanh). Sửa kèm: đơn đang chờ giao lại không ai hủy được; shop thấy 'Shop đã từ chối' kèm mã khi khách hủy; mã lý do lộ ra ở thông báo và thẻ đơn | |
+| 2026-12-25 | SL03 xong (OnlineUsers sau cache, ShopPresenceIT). Sửa kèm: shop mới hiện 'Phản hồi 0%' và 'Phản hồi' trống | |

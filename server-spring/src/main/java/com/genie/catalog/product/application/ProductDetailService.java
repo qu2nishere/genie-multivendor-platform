@@ -11,6 +11,7 @@ import com.genie.catalog.search.domain.SlugUtil;
 import com.genie.common.cache.JsonCache;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.realtime.OnlineUsers;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -49,16 +50,18 @@ public class ProductDetailService {
     private final ListingAttributes attributes;
     private final MediaUrls media;
     private final ObjectMapper json;
+    private final OnlineUsers online;
     private final Clock clock;
     private final JavaType snapshotType;
 
     public ProductDetailService(JdbcTemplate jdbc, JsonCache cache, ListingAttributes attributes, MediaUrls media,
-                                ObjectMapper json, Clock clock) {
+                                ObjectMapper json, OnlineUsers online, Clock clock) {
         this.attributes = attributes;
         this.jdbc = jdbc;
         this.cache = cache;
         this.media = media;
         this.json = json;
+        this.online = online;
         this.clock = clock;
         this.snapshotType = cache.type(ProductSnapshot.class);
     }
@@ -85,7 +88,7 @@ public class ProductDetailService {
                 .toList();
         ProductSnapshot.Shop sh = s.shop();
         ProductDetailView.ShopInfo shop = new ProductDetailView.ShopInfo(sh.id(), sh.name(), sh.logoUrl(), sh.isMall(),
-                sh.isFavorite(), sh.ratingAvg(), sh.followerCount(), sh.provinceName(), sh.joinedYear(), false, vacation(sh));
+                sh.isFavorite(), sh.ratingAvg(), sh.followerCount(), sh.provinceName(), sh.joinedYear(), online.isOnline(sh.vendorId()), vacation(sh));
         return new ProductDetailView(s.id(), s.slug(), s.name(), s.categoryPath(), s.brand(), s.images(), null, s.price(),
                 s.originalPrice(), s.discountPercent(), s.ratingAvg(), s.ratingCount(), s.soldCount(), s.isPreOrder(),
                 s.preOrderDays(), flashSale(id), s.optionGroups(), variants, s.specs(), s.condition(), s.origin(),

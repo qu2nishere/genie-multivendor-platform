@@ -62,7 +62,7 @@ export function VendorChip({
         </NameTag>
         {(meta || online) && (
           <span className="text-xs text-muted">
-            {online && <span className="text-mint-600">● Online · </span>}
+            {online && <span className="text-mint-600">{t('shop.state.online')} · </span>}
             {meta}
           </span>
         )}

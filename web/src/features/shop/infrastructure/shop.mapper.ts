@@ -20,6 +20,7 @@ export const toShop = (d: ShopDto): Shop => ({
   responseTime: d.response_time,
   description: d.description,
   vacation: d.vacation,
+  online: d.online ?? false,
   followed: d.followed,
 });
 
@@ -45,6 +46,7 @@ export const fromFollowedShop = (d: FollowedShopDto): Shop => ({
   responseTime: '',
   description: '',
   vacation: null,
+  online: false,
   followed: true,
 });
 
@@ -72,6 +74,7 @@ const BASE: Omit<Shop, 'id' | 'slug' | 'name'> = {
   responseTime: '',
   description: '',
   vacation: null,
+  online: false,
   // trạng thái theo dõi lấy từ /me/following/shop-ids (plan Theo dõi gian hàng)
   followed: false,
 };
@@ -88,7 +91,8 @@ export const fromShopPageDto = (d: ShopPageDto): Shop => ({
   location: d.province_name ?? '',
   coverImage: d.cover_url ?? '',
   joinedYear: d.joined_at ? Number(d.joined_at.slice(0, 4)) : 0,
-  responseRate: d.chat_response_rate ?? 0,
+  responseRate: d.chat_response_rate,
+  online: d.is_online,
   description: d.description ?? '',
   vacation: d.vacation
     ? { until: isoToVn(d.vacation.until), message: d.vacation.message ?? '' }

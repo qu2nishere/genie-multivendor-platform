@@ -23,10 +23,13 @@ export interface Shop {
   logoBg: string;
   coverImage: string;
   joinedYear: number;
-  responseRate: number;
+  /** Tỉ lệ phản hồi chat (%); `null` = chưa đủ dữ liệu. */
+  responseRate: number | null;
   responseTime: string;
   description: string;
   vacation: ShopVacation | null;
+  /** Chủ shop đang mở Genie. */
+  online: boolean;
   /** Người dùng hiện tại đang theo dõi. */
   followed: boolean;
   /** API thật: số phút phản hồi chat trung bình — trang tự dịch "trong vài phút / vài giờ" (mock dùng responseTime). */
