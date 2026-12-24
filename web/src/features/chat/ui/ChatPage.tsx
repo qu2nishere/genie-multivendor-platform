@@ -23,13 +23,16 @@ export interface ChatPageProps {
 
 function Screen({ shopId, productId, orderId }: ChatPageProps) {
   const { t, locale } = useT();
-  const q = useConversations();
+  const { query: q, items: loaded, more } = useConversations();
   const open = useOpenConversation();
   const [activeId, setActiveId] = useState<number | null>(null);
   const [response, setResponse] = useState<string | null>(null);
   const started = useRef(false);
-  const items = sortConversations(q.data ?? []);
-  const active: Conversation | null = items.find((c) => c.id === activeId) ?? null;
+  const items = sortConversations(loaded ?? []);
+  // hội thoại vừa mở theo ?shop= có thể nằm ngoài đoạn đã tải
+  const [opened, setOpened] = useState<Conversation | null>(null);
+  const active: Conversation | null =
+    items.find((c) => c.id === activeId) ?? (opened?.id === activeId ? opened : null);
 
   // Mở hội thoại theo ?shop=, gửi thẻ sản phẩm / đơn nếu có, rồi bỏ tham số khỏi URL
   useEffect(() => {
@@ -37,6 +40,7 @@ function Screen({ shopId, productId, orderId }: ChatPageProps) {
     started.current = true;
     open.mutate(shopId, {
       onSuccess: async (r) => {
+        setOpened(r.conversation);
         setActiveId(r.conversation.id);
         if (r.responseRate != null)
           setResponse(
@@ -97,6 +101,7 @@ function Screen({ shopId, productId, orderId }: ChatPageProps) {
           ) : (
             <ConversationList
               items={items}
+              more={more}
               activeId={activeId}
               onOpen={(c) => {
                 setActiveId(c.id);

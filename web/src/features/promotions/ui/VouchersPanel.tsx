@@ -11,13 +11,19 @@ import {
   ConfirmDialog,
   EmptyState,
   Icon,
+  LoadMore,
   Modal,
   PanelHead,
   Skeleton,
   Tabs,
   toast,
 } from '@/shared/ui';
-import { useMyVouchers, useRemoveVoucher, useSaveVoucher } from '../application/useVouchers';
+import {
+  useMyVouchers,
+  useRemoveVoucher,
+  useSaveVoucher,
+  useVoucherHistory,
+} from '../application/useVouchers';
 import type { Voucher } from '../domain/voucher.types';
 
 const STUB: Record<Voucher['kind'], string> = {
@@ -27,6 +33,8 @@ const STUB: Record<Voucher['kind'], string> = {
 };
 const KIND_ICON = { platform: 'ticket', shop: 'store', freeship: 'truck' } as const;
 type Tab = 'all' | Voucher['kind'];
+/** Số voucher hiện mỗi lần. */
+const PAGE = 20;
 
 function usageColor(pct: number) {
   if (pct >= 100) return 'bg-gray-400';
@@ -41,6 +49,8 @@ function Panel() {
   const [mode, setMode] = useState<'live' | 'history'>('live');
   const [tab, setTab] = useState<Tab>('all');
   const [hist, setHist] = useState<'expired' | 'used'>('expired');
+  const old = useVoucherHistory(hist, mode === 'history');
+  const [shown, setShown] = useState(PAGE);
   const [code, setCode] = useState('');
   const [detail, setDetail] = useState<Voucher | null>(null);
   const [del, setDel] = useState<Voucher | null>(null);
@@ -52,15 +62,16 @@ function Panel() {
     (e) => toast.error(errorMessage(e, t)),
   );
   const remove = useRemoveVoucher();
-  const all = q.data ?? [];
-  const live = all.filter((v) => v.status === 'active' || v.status === 'upcoming');
+  const live = q.data ?? [];
   const count = (k: Voucher['kind']) => live.filter((v) => v.kind === k).length;
-  const list =
+  const matching = tab === 'all' ? live : live.filter((v) => v.kind === tab);
+  const list = mode === 'history' ? old.items : matching.slice(0, shown);
+  const pending = mode === 'history' ? old.query.isPending : q.isPending;
+  // voucher còn dùng được đã tải đủ (Giỏ cũng cần) nên "Xem thêm" chỉ mở thêm dòng
+  const more =
     mode === 'history'
-      ? all.filter((v) => v.status === hist)
-      : tab === 'all'
-        ? live
-        : live.filter((v) => v.kind === tab);
+      ? old.more
+      : { has: matching.length > shown, loading: false, load: () => setShown((n) => n + PAGE) };
   const rule = (v: Voucher) =>
     v.categories
       ? {
@@ -142,7 +153,10 @@ function Panel() {
         {mode === 'live' ? (
           <Tabs<Tab>
             value={tab}
-            onChange={setTab}
+            onChange={(k) => {
+              setTab(k);
+              setShown(PAGE);
+            }}
             aria-label={t('account.menu.vouchers')}
             items={[
               { id: 'all', label: `${t('common.action.all')} (${live.length})` },
@@ -166,8 +180,8 @@ function Panel() {
           />
         )}
       </div>
-      {q.isPending && <Skeleton lines={4} className="mt-4" />}
-      {!q.isPending && list.length === 0 && (
+      {pending && <Skeleton lines={4} className="mt-4" />}
+      {!pending && list.length === 0 && (
         <EmptyState icon="ticket" text={t('promotions.wallet.empty')} />
       )}
       <ul className="list-none m-0 p-0 grid grid-cols-2 gap-3.5 mt-4 max-md:grid-cols-1">
@@ -277,6 +291,7 @@ function Panel() {
           );
         })}
       </ul>
+      <LoadMore more={more} />
       <Modal
         open={detail !== null}
         onClose={() => setDetail(null)}

@@ -1,6 +1,7 @@
 // Tất toán (API_SPEC 11.21). Cờ thật: PUBLIC_REAL_API=…,settlements. Mock: số dư cố định + lịch sử trong phiên.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import type {
   CarrierPayable,
@@ -76,16 +77,14 @@ export async function getBalances(): Promise<SettlementBalances> {
   };
 }
 
-export async function listSettlements(): Promise<Settlement[]> {
+export async function listSettlements({ page, size }: PageRequest): Promise<Page<Settlement>> {
   if (MOCK) {
     await mockDelay(100);
-    return historyStore.get().map(toSettlement);
+    return paginatePage(historyStore.get().map(toSettlement), { page, size });
   }
-  return (
-    await getPage<SettlementDto, Settlement>('/admin/settlements', toSettlement, {
-      query: { size: 100 },
-    })
-  ).items;
+  return getPage<SettlementDto, Settlement>('/admin/settlements', toSettlement, {
+    query: { page, size },
+  });
 }
 
 export async function listCarrierPayables(carrier: string): Promise<CarrierPayable[]> {

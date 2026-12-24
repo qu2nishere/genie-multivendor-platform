@@ -1,8 +1,9 @@
 // Chat phía shop (API_SPEC 8 — cùng DTO, đường dẫn /seller/conversations/**; bên kia là CUSTOMER; không có
 // 8.2 "mở hội thoại"). Mock: 3 hội thoại của prototype vendor/Chat.jsx; tin của shop "Đã nhận" rồi "Đã xem"
 // sau ~1,2 s; số chưa đọc ghi vào kho dùng chung để huy hiệu nav + Tổng quan đổi theo.
-import { api } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { api, getCursorPage } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState, paginateCursor } from '@/shared/api/mock';
+import type { CursorPage } from '@/shared/api/types';
 import { sellerChatUnreadStore } from '@/shared/api/mock/seller';
 import { productImg } from '@/shared/lib/assets';
 import type {
@@ -157,10 +158,12 @@ const settle = (d: MessageDto): MessageDto =>
 
 const preview = (d: MessageDto) => (d.type === 'TEXT' ? d.text : null);
 
-export async function listSellerConversations(): Promise<SellerConversation[]> {
+export async function listSellerConversations(
+  cursor: string | null,
+): Promise<CursorPage<SellerConversation>> {
   if (CHAT_MOCKED) {
     await mockDelay(150);
-    return db.get().map((t) => {
+    const rows = db.get().map((t) => {
       const last = t.messages.at(-1);
       return toConversation({
         id: t.id,
@@ -171,10 +174,13 @@ export async function listSellerConversations(): Promise<SellerConversation[]> {
         unread_count: t.unread,
       });
     });
+    return paginateCursor(rows, { cursor });
   }
-  return (
-    await api.get<SellerConversationDto[]>('/seller/conversations', { query: { limit: 50 } })
-  ).map(toConversation);
+  return getCursorPage<SellerConversationDto, SellerConversation>(
+    '/seller/conversations',
+    toConversation,
+    { query: { limit: 20, cursor } },
+  );
 }
 
 /** 8.3 phía shop — một trang tin (cũ → mới). */

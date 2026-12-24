@@ -2609,7 +2609,7 @@ UC-LOG-03, UC-PAY-05 · `PROCESS_PAYOUT` · **Màn hình:** danh sách phiên (m
 ```json
 [ { "id": 20260612, "code": "COD-20260612", "carrier": "GHN", "received_amount": 1075000, "received_at": "2026-06-12T09:12:00+07:00", "bank_reference": "FT26163881021", "status": "WAITING" } ]
 ```
-Một phiên = một khoản tiền thu hộ hãng vận chuyển chuyển về tài khoản sàn (SePay báo). `status` ∈ `WAITING, DONE`.
+Một phiên = một khoản tiền thu hộ hãng vận chuyển chuyển về tài khoản sàn (SePay báo). `status` ∈ `WAITING, DONE`, bỏ trống = mọi phiên. `summary`: `{ "waiting_count": 2, "waiting_amount": 1575000 }` — số phiên và tổng tiền còn chờ bảng kê trên **mọi trang**.
 
 #### `GET /admin/cod-remittances/{id}` — Phiên đã xác nhận
 `200` → phiên + `statement_file_name` + `lines` (như phản hồi preview bên dưới).

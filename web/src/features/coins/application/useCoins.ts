@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCursorList } from '@/shared/hooks/useCursorList';
 import {
   checkIn,
   getCoins,
@@ -13,7 +14,7 @@ export function useCoins(enabled = true) {
   return useQuery({ queryKey: COINS_KEY, queryFn: getCoins, enabled });
 }
 export const useCoinTxns = () =>
-  useQuery({ queryKey: [...COINS_KEY, 'txns'], queryFn: listCoinTxns });
+  useCursorList({ queryKey: [...COINS_KEY, 'txns'], queryFn: listCoinTxns });
 export const useCoinRewards = () =>
   useQuery({ queryKey: ['coin-rewards'], queryFn: listCoinRewards, staleTime: 3_600_000 });
 

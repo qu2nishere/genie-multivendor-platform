@@ -67,6 +67,7 @@ export { OtpInput, type OtpInputProps } from './OtpInput';
 export { Countdown, type CountdownProps } from './Countdown';
 export { Pagination, pageList, type PaginationProps } from './Pagination';
 export { TablePager, type TablePagerProps } from './TablePager';
+export { LoadMore } from './LoadMore';
 export {
   Card,
   PanelHead,

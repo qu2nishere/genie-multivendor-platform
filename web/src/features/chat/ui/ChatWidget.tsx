@@ -18,7 +18,7 @@ import {
   type ChatProductAttachment,
 } from '../application/chatWidget.store';
 import { useConversations, useOpenConversation } from '../application/useChat';
-import { sortConversations, totalUnread } from '../domain/chat.rules';
+import { sortConversations } from '../domain/chat.rules';
 import type { Conversation } from '../domain/chat.types';
 import { ConversationList, presenceText, Thread } from './ChatParts';
 
@@ -51,12 +51,12 @@ function Widget() {
   const [opening, setOpening] = useState(false);
   const [responseLine, setResponseLine] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<ChatProductAttachment[]>([]);
-  const q = useConversations(authed && !internal);
+  const { items: loaded, first, more } = useConversations(authed && !internal);
   const openConv = useOpenConversation();
-  const items = sortConversations(q.data ?? []);
+  const items = sortConversations(loaded ?? []);
   const itemsRef = useRef(items);
   itemsRef.current = items;
-  const unread = totalUnread(items);
+  const unread = first?.unreadTotal ?? 0;
   const lastSeq = useRef(0);
 
   const closeWidget = useCallback(() => {
@@ -220,6 +220,7 @@ function Widget() {
                   </div>
                 ) : (
                   <ConversationList
+                    more={more}
                     items={items}
                     onOpen={(c) => {
                       setActive(c);

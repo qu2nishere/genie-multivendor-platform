@@ -1,9 +1,9 @@
 // Marketing sàn (TanStack Query). Mỗi thao tác làm mới mọi truy vấn ['admin', …].
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { VoucherTab } from '../domain/marketing.rules';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
+import { BANNER_POSITIONS, VOUCHER_TABS } from '../domain/marketing.rules';
 import type {
   BannerInput,
-  BannerPosition,
   FlashCampaignInput,
   NotificationInput,
   NotificationTarget,
@@ -19,6 +19,7 @@ import {
   getCampaign,
   getPlatformNotification,
   getPlatformVoucher,
+  listAllBanners,
   listBanners,
   listCampaigns,
   listPlatformNotifications,
@@ -43,11 +44,11 @@ function useAdminMutation<A, R>(fn: (a: A) => Promise<R>) {
 }
 
 // Voucher sàn
-export const usePlatformVouchers = (tab: VoucherTab) =>
-  useQuery({
-    queryKey: [...KEY, 'vouchers', tab],
-    queryFn: () => listPlatformVouchers(tab),
-    placeholderData: keepPreviousData,
+export const usePlatformVouchers = () =>
+  usePagedQuery({
+    queryKey: [...KEY, 'vouchers'],
+    queryFn: ({ page, size, filters }) => listPlatformVouchers(filters.tab, { page, size }),
+    filters: { tab: VOUCHER_TABS },
   });
 export const usePlatformVoucher = (id: number | null) =>
   useQuery({
@@ -85,12 +86,15 @@ export const useReviewFlashItem = () =>
   );
 
 // Banner
-export const useBanners = (position: BannerPosition | null) =>
-  useQuery({
-    queryKey: [...KEY, 'banners', position],
-    queryFn: () => listBanners(position),
-    placeholderData: keepPreviousData,
+export const useBanners = () =>
+  usePagedQuery({
+    queryKey: [...KEY, 'banners', 'list'],
+    queryFn: ({ page, size, filters }) => listBanners(filters.position || null, { page, size }),
+    filters: { position: ['', ...BANNER_POSITIONS] },
   });
+/** Mọi banner — form thêm / sửa đếm số banner cùng vị trí và gợi ý thứ tự. */
+export const useAllBanners = () =>
+  useQuery({ queryKey: [...KEY, 'banners', 'all'], queryFn: listAllBanners });
 export const useSaveBanner = () =>
   useAdminMutation(
     (a: {

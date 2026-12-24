@@ -1,5 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LedgerQuery } from '../domain/wallet.types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
+import { TX_TYPES } from '../domain/wallet.rules';
 import {
   createWithdrawal,
   exportTransactions,
@@ -14,12 +15,18 @@ const KEY = ['seller', 'wallet'] as const;
 
 export const useWallet = () => useQuery({ queryKey: KEY, queryFn: getWallet });
 
-export const useLedger = (q: LedgerQuery) =>
-  useQuery({
-    queryKey: [...KEY, 'tx', q],
-    queryFn: () => listTransactions(q),
-    placeholderData: keepPreviousData,
+export const useLedger = () => {
+  const month = initialLedgerMonth();
+  return usePagedQuery({
+    queryKey: [...KEY, 'tx', month],
+    queryFn: ({ page, size, filters }) =>
+      listTransactions(
+        { month: filters.month || month, type: filters.type || null, q: filters.q },
+        { page, size },
+      ),
+    filters: { month: null, type: ['', ...TX_TYPES], q: null },
   });
+};
 
 /** Rút tiền xong làm mới ví + Tổng quan (Tiền của shop). */
 export function useWithdraw() {

@@ -1,6 +1,7 @@
 // Hàng thất lạc & đòi hãng (API_SPEC 11.19). Cờ thật: PUBLIC_REAL_API=…,carrier-claims.
-import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { api, getAllPages, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { adminCarrierClaimsStore, type MockCarrierClaim } from '@/shared/api/mock/admin';
 import { isMocked } from '@/shared/config/env';
 import { countClaims, emptyCounts } from '../domain/claim.rules';
@@ -15,27 +16,43 @@ import { toCarrierClaim, toCarrierClaimDetail } from './claim.mapper';
 
 const MOCK = isMocked('carrier-claims');
 
-export interface ClaimList {
-  items: CarrierClaim[];
+export interface ClaimList extends Page<CarrierClaim> {
   counts: ClaimCounts;
 }
 
-export async function listClaims(status?: ClaimStatus): Promise<ClaimList> {
+const mockClaims = (status: ClaimStatus) =>
+  adminCarrierClaimsStore
+    .get()
+    .filter((c) => c.claim.status === status)
+    .map(toCarrierClaim);
+
+/** Mọi khoản đòi còn mở — phân bổ tiền đền khi lập phiếu tất toán. */
+export async function listOpenClaims(): Promise<CarrierClaim[]> {
+  if (MOCK) return mockClaims('OPEN');
+  return getAllPages<CarrierClaimRowDto, CarrierClaim>('/admin/carrier-claims', toCarrierClaim, {
+    query: { status: 'OPEN' },
+  });
+}
+
+export async function listClaims(
+  status: ClaimStatus,
+  { page, size }: PageRequest,
+): Promise<ClaimList> {
   if (MOCK) {
     await mockDelay(150);
     const all = adminCarrierClaimsStore.get();
     return {
-      items: all.filter((c) => !status || c.claim.status === status).map(toCarrierClaim),
+      ...paginatePage(mockClaims(status), { page, size }),
       counts: countClaims(all.map((c) => ({ status: c.claim.status }))),
     };
   }
   const res = await getPage<CarrierClaimRowDto, CarrierClaim>(
     '/admin/carrier-claims',
     toCarrierClaim,
-    { query: { status, size: 100 } },
+    { query: { status, page, size } },
   );
   const counts = (res.summary as { counts?: Partial<ClaimCounts> } | undefined)?.counts;
-  return { items: res.items, counts: { ...emptyCounts(), ...counts } };
+  return { ...res, counts: { ...emptyCounts(), ...counts } };
 }
 
 export async function getClaim(id: number): Promise<CarrierClaimDetail> {

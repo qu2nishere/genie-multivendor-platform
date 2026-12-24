@@ -13,7 +13,14 @@ import {
 import { ApiError, toApiError } from './errors';
 import { IDEMPOTENCY_HEADER } from './idempotency';
 import { forwardedHeaders, serverContext } from './server-context';
-import { isPagePagination, type ApiErrorBody, type ApiResponse, type Page } from './types';
+import {
+  isCursorPagination,
+  isPagePagination,
+  type ApiErrorBody,
+  type ApiResponse,
+  type CursorPage,
+  type Page,
+} from './types';
 
 export type Query = Record<
   string,
@@ -248,6 +255,44 @@ export async function getPage<D, T>(
     size: p?.size ?? items.length,
     total_items: p?.total_items ?? items.length,
     total_pages: p?.total_pages ?? 1,
+    summary: res.summary ?? {},
+  };
+}
+
+/**
+ * Mọi trang của một danh sách — CHỈ cho ô chọn cần đủ lựa chọn (khoản đòi còn mở, sản phẩm của shop…); bảng dùng
+ * `getPage`. Dừng ở `MAX_PAGES` trang để lỗi phân trang của server không làm lặp mãi.
+ */
+const MAX_PAGES = 50;
+export async function getAllPages<D, T>(
+  path: string,
+  map: (d: D) => T,
+  o?: Omit<RequestOptions, 'method' | 'body'> & { size?: number },
+): Promise<T[]> {
+  const { size = 100, ...rest } = o ?? {};
+  const out: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const res = await getPage<D, T>(path, map, { ...rest, query: { ...rest.query, page, size } });
+    out.push(...res.items);
+    if (page >= res.total_pages || res.items.length === 0) break;
+  }
+  return out;
+}
+
+/** GET danh sách con trỏ (API_SPEC 0.4) kèm `summary` — danh sách của khách, nút "Xem thêm". */
+export async function getCursorPage<D, T>(
+  path: string,
+  map: (d: D) => T,
+  o?: Omit<RequestOptions, 'method' | 'body'>,
+): Promise<CursorPage<T> & { summary: Record<string, unknown> }> {
+  const res = await request<D[]>(path, { ...o, method: 'GET' });
+  const p = isCursorPagination(res.pagination) ? res.pagination : null;
+  const items = (res.data ?? []).map(map);
+  return {
+    items,
+    limit: p?.limit ?? items.length,
+    has_more: p?.has_more ?? false,
+    next_cursor: p?.next_cursor ?? null,
     summary: res.summary ?? {},
   };
 }

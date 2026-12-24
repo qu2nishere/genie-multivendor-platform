@@ -1,9 +1,10 @@
 // Voucher của người dùng: kho voucher, lưu voucher, vé "Lưu" ở trang chủ / shop / chiến dịch. Nối thật theo cờ `vouchers`
 // (plan 2026-11-26 voucher V08, D21 — API_SPEC 3.14, 5.13). Voucher Picker (6.9) nối thật theo cờ `checkout-vouchers`
 // (plan C6 D7, X08.01).
-import { api, request } from '@/shared/api/http';
+import { api, getAllPages, getPage, request } from '@/shared/api/http';
 import { env, isMocked } from '@/shared/config/env';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page } from '@/shared/api/types';
 import { activityStore } from '@/shared/api/mock/activity';
 import { formatNumber, formatVND } from '@/shared/lib/format';
 import type { ApplicableVoucher, PickerScope, Voucher } from '../domain/voucher.types';
@@ -59,20 +60,38 @@ function redeemedDtos(): VoucherDto[] {
   }));
 }
 
-/** Kho Voucher — gộp 3 trạng thái (UI tự chia tab Dùng được / Hết hiệu lực / Đã dùng). */
+const mockWallet = () =>
+  [...redeemedDtos(), ...VOUCHER_DTOS.map(withSaved).filter((v) => v.saved)].map(toVoucher);
+
+/** Kho Voucher: MỌI voucher còn dùng được — Giỏ và Thanh toán cần đủ để chọn mã tốt nhất. */
 export async function listMyVouchers(): Promise<Voucher[]> {
   if (VOUCHERS_MOCKED) {
     await mockDelay();
-    return [...redeemedDtos(), ...VOUCHER_DTOS.map(withSaved).filter((v) => v.saved)].map(
-      toVoucher,
+    return mockWallet().filter((v) => v.status === 'active' || v.status === 'upcoming');
+  }
+  return getAllPages<ApiVoucherDto, Voucher>('/me/vouchers', fromApiVoucher, {
+    query: { state: 'AVAILABLE' },
+    size: 50,
+  });
+}
+
+export type VoucherHistoryState = 'expired' | 'used';
+
+/** Lịch sử voucher (Hết hiệu lực / Đã dùng) — mỗi lần 20 mã, nút "Xem thêm". */
+export async function listVoucherHistory(
+  state: VoucherHistoryState,
+  page: number,
+): Promise<Page<Voucher>> {
+  if (VOUCHERS_MOCKED) {
+    await mockDelay();
+    return paginatePage(
+      mockWallet().filter((v) => v.status === state),
+      { page },
     );
   }
-  const pages = await Promise.all(
-    (['AVAILABLE', 'USED', 'EXPIRED'] as const).map((state) =>
-      api.get<ApiVoucherDto[]>('/me/vouchers', { query: { state, size: 50 } }),
-    ),
-  );
-  return pages.flat().map(fromApiVoucher);
+  return getPage<ApiVoucherDto, Voucher>('/me/vouchers', fromApiVoucher, {
+    query: { state: state.toUpperCase(), page, size: 20 },
+  });
 }
 
 /** Voucher theo mã (để hiện trạng thái đã lưu của ticket trên trang chủ / shop / chiến dịch). */

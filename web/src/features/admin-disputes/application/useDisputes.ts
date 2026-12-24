@@ -1,6 +1,7 @@
 // Danh sách + thao tác phân xử (TanStack Query). Mỗi thao tác làm mới mọi truy vấn ['admin', …].
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { DisputeOutcome, TransferAccount } from '../domain/dispute.types';
 import {
   confirmReturnReceived,
@@ -18,7 +19,7 @@ import {
 const ADMIN = ['admin'] as const;
 
 export const useDisputes = () =>
-  useQuery({ queryKey: [...ADMIN, 'disputes'], queryFn: listDisputes });
+  usePagedQuery({ queryKey: [...ADMIN, 'disputes'], queryFn: listDisputes });
 
 export type DisputeCommand =
   | { kind: 'resolve'; id: number; outcome: DisputeOutcome; verdict: string }

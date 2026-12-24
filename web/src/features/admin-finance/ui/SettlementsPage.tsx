@@ -1,7 +1,7 @@
 // Tất toán (API_SPEC 11.21; policy 9.4; plan sửa sổ cái L07.01–L07.02): bốn ô số dư cần đưa về 0, lịch sử phiếu, hộp lập
 // phiếu cho ba loại (VNPay chuyển về, trả hãng, hãng đền) — chọn giao dịch ngân hàng, xem trước bút toán, cảnh báo chênh lệch.
 import { useMemo, useState } from 'react';
-import { useCarrierClaims } from '@/features/admin-disputes';
+import { useOpenCarrierClaims } from '@/features/admin-disputes';
 import { useAdminMe } from '@/features/admin-system';
 import { errorMessage } from '@/shared/api/errors';
 import { can } from '@/shared/auth/permissions';
@@ -17,9 +17,10 @@ import {
   ModalCancel,
   Select,
   Skeleton,
+  TablePager,
   toast,
 } from '@/shared/ui';
-import { useUnmatchedBankTransactions } from '../application/useBankTransactions';
+import { useIncomingBankTransactions } from '../application/useBankTransactions';
 import {
   useCancelSettlement,
   useCarrierPayables,
@@ -38,7 +39,7 @@ const toNum = (s: string) => Number(s.replace(/\D/g, '') || 0);
 export default function SettlementsPage() {
   const { t, locale } = useT();
   const balances = useSettlementBalances();
-  const list = useSettlements();
+  const { query: list, pager } = useSettlements();
   const cancel = useCancelSettlement();
   const mayCreate = can(useAdminMe().data?.permissions, 'PROCESS_PAYOUT');
   const [creating, setCreating] = useState(false);
@@ -79,94 +80,99 @@ export default function SettlementsPage() {
               </div>
             ))}
       </div>
-      <div className="bg-surface-card rounded-lg shadow-sm overflow-x-auto">
-        {list.isPending ? (
-          <Skeleton lines={5} className="m-5" />
-        ) : (
-          <table className="w-full min-w-[860px] border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th className={th}>{t('admin-finance.settlement.col.code')}</th>
-                <th className={th}>{t('admin-finance.settlement.col.kind')}</th>
-                <th className={th}>{t('admin-finance.settlement.col.counterparty')}</th>
-                <th className={cn(th, 'text-right')}>
-                  {t('admin-finance.settlement.col.settled')}
-                </th>
-                <th className={cn(th, 'text-right')}>{t('admin-finance.settlement.col.bank')}</th>
-                <th className={cn(th, 'text-right')}>
-                  {t('admin-finance.settlement.col.difference')}
-                </th>
-                <th className={th}>{t('admin-finance.settlement.col.status')}</th>
-                <th className={th} aria-label={t('admin-finance.settlement.col.action')} />
-              </tr>
-            </thead>
-            <tbody>
-              {(list.data ?? []).length === 0 && (
+      <div className="bg-surface-card rounded-lg shadow-sm">
+        <div className="relative overflow-x-auto">
+          {list.isPending ? (
+            <Skeleton lines={5} className="m-5" />
+          ) : (
+            <table className="w-full min-w-[860px] border-collapse tabular-nums">
+              <thead>
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-base text-muted">
-                    {t('admin-finance.settlement.empty')}
-                  </td>
+                  <th className={th}>{t('admin-finance.settlement.col.code')}</th>
+                  <th className={th}>{t('admin-finance.settlement.col.kind')}</th>
+                  <th className={th}>{t('admin-finance.settlement.col.counterparty')}</th>
+                  <th className={cn(th, 'text-right')}>
+                    {t('admin-finance.settlement.col.settled')}
+                  </th>
+                  <th className={cn(th, 'text-right')}>{t('admin-finance.settlement.col.bank')}</th>
+                  <th className={cn(th, 'text-right')}>
+                    {t('admin-finance.settlement.col.difference')}
+                  </th>
+                  <th className={th}>{t('admin-finance.settlement.col.status')}</th>
+                  <th className={th} aria-label={t('admin-finance.settlement.col.action')} />
                 </tr>
-              )}
-              {(list.data ?? []).map((s) => (
-                <tr
-                  key={s.id}
-                  className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
-                >
-                  <td className={cn(td, 'font-mono text-xs')}>
-                    {s.code}
-                    <div className="text-subtle">{formatDateTime(s.createdAt, { locale })}</div>
-                  </td>
-                  <td className={td}>{t(`admin-finance.settlement.kind.${s.kind}`)}</td>
-                  <td className={td}>{s.counterparty}</td>
-                  <td className={cn(td, 'text-right')}>{money(s.settledAmount)}</td>
-                  <td className={cn(td, 'text-right')}>{money(s.bankAmount)}</td>
-                  <td className={cn(td, 'text-right', s.differenceAmount !== 0 && 'text-red-600')}>
-                    {money(s.differenceAmount)}
-                  </td>
-                  <td className={td}>
-                    <Badge
-                      variant={
-                        s.status === 'POSTED'
-                          ? 'success'
-                          : s.status === 'PENDING'
-                            ? 'warning'
-                            : 'neutral'
-                      }
+              </thead>
+              <tbody>
+                {(list.data?.items ?? []).length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-base text-muted">
+                      {t('admin-finance.settlement.empty')}
+                    </td>
+                  </tr>
+                )}
+                {(list.data?.items ?? []).map((s) => (
+                  <tr
+                    key={s.id}
+                    className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                  >
+                    <td className={cn(td, 'font-mono text-xs')}>
+                      {s.code}
+                      <div className="text-subtle">{formatDateTime(s.createdAt, { locale })}</div>
+                    </td>
+                    <td className={td}>{t(`admin-finance.settlement.kind.${s.kind}`)}</td>
+                    <td className={td}>{s.counterparty}</td>
+                    <td className={cn(td, 'text-right')}>{money(s.settledAmount)}</td>
+                    <td className={cn(td, 'text-right')}>{money(s.bankAmount)}</td>
+                    <td
+                      className={cn(td, 'text-right', s.differenceAmount !== 0 && 'text-red-600')}
                     >
-                      {t(`admin-finance.settlement.status.${s.status}`)}
-                    </Badge>
-                    {s.transfer && (
-                      <div className="text-xs text-muted mt-1">
-                        {t('admin-finance.settlement.transfer', {
-                          content: s.transfer.content,
-                          amount: money(s.transfer.amount),
-                        })}
-                      </div>
-                    )}
-                  </td>
-                  <td className={cn(td, 'text-right')}>
-                    {mayCreate && canCancel(s) && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        loading={cancel.isPending}
-                        onClick={() =>
-                          void cancel
-                            .mutateAsync(s.id)
-                            .then(() => toast.success(t('admin-finance.settlement.cancelled')))
-                            .catch((e: unknown) => toast.error(errorMessage(e, t)))
+                      {money(s.differenceAmount)}
+                    </td>
+                    <td className={td}>
+                      <Badge
+                        variant={
+                          s.status === 'POSTED'
+                            ? 'success'
+                            : s.status === 'PENDING'
+                              ? 'warning'
+                              : 'neutral'
                         }
                       >
-                        {t('common.action.cancel')}
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+                        {t(`admin-finance.settlement.status.${s.status}`)}
+                      </Badge>
+                      {s.transfer && (
+                        <div className="text-xs text-muted mt-1">
+                          {t('admin-finance.settlement.transfer', {
+                            content: s.transfer.content,
+                            amount: money(s.transfer.amount),
+                          })}
+                        </div>
+                      )}
+                    </td>
+                    <td className={cn(td, 'text-right')}>
+                      {mayCreate && canCancel(s) && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          loading={cancel.isPending}
+                          onClick={() =>
+                            void cancel
+                              .mutateAsync(s.id)
+                              .then(() => toast.success(t('admin-finance.settlement.cancelled')))
+                              .catch((e: unknown) => toast.error(errorMessage(e, t)))
+                          }
+                        >
+                          {t('common.action.cancel')}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.slip')} />}
       </div>
       <CreateModal open={creating} onClose={() => setCreating(false)} />
     </div>
@@ -187,15 +193,15 @@ function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) 
   const [reason, setReason] = useState('');
   const [created, setCreated] = useState<Settlement | null>(null);
   const create = useCreateSettlement();
-  const incoming = useUnmatchedBankTransactions({ type: 'IN' });
+  const incoming = useIncomingBankTransactions(open);
   const payables = useCarrierPayables(open && kind === 'CARRIER_PAYMENT' ? carrier : null);
-  const claims = useCarrierClaims('OPEN');
+  const claims = useOpenCarrierClaims(open);
   const bankTx = (incoming.data ?? []).find((x) => x.id === bankId) ?? null;
   const owedTotal = (payables.data ?? [])
     .filter((p) => picked.includes(p.orderId))
     .reduce((n, p) => n + p.owed, 0);
   const outstanding = Object.fromEntries(
-    (claims.data?.items ?? []).map((c) => [c.id, c.outstandingAmount]),
+    (claims.data ?? []).map((c) => [c.id, c.outstandingAmount]),
   );
 
   const input: SettlementInput | null = useMemo(() => {
@@ -367,7 +373,7 @@ function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) 
                 <legend className="text-xs text-muted mb-1">
                   {t('admin-finance.settlement.claims')}
                 </legend>
-                {(claims.data?.items ?? []).map((c) => (
+                {(claims.data ?? []).map((c) => (
                   <div key={c.id} className="grid grid-cols-[1fr_160px] gap-2 items-center">
                     <span>
                       #{c.id} · {c.carrier} · {c.orderCode} ·{' '}

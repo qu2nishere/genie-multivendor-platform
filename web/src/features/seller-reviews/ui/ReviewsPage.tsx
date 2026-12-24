@@ -17,6 +17,7 @@ import {
   Rating,
   Select,
   Skeleton,
+  TablePager,
   Tabs,
   Textarea,
   toast,
@@ -210,8 +211,7 @@ function ReviewCard({ r }: { r: ShopReview }) {
 
 export default function ReviewsPage() {
   const { t, locale } = useT();
-  const [tab, setTab] = useState<ReviewTab>('ALL');
-  const q = useShopReviews(tab);
+  const { query: q, filters, setFilters, pager } = useShopReviews();
   const s = q.data?.stats;
   return (
     <div className="max-w-[1180px]">
@@ -269,8 +269,8 @@ export default function ReviewsPage() {
           <div className="bg-surface-card rounded-t-lg shadow-sm px-4 pt-1">
             <Tabs<ReviewTab>
               aria-label={t('seller-reviews.tabs')}
-              value={tab}
-              onChange={setTab}
+              value={filters.tab}
+              onChange={(tab) => setFilters({ tab })}
               items={[
                 { id: 'ALL', label: t('seller-reviews.tab.ALL', { count: s?.counts.ALL ?? 0 }) },
                 {
@@ -291,6 +291,13 @@ export default function ReviewsPage() {
               <EmptyState icon="star" text={t('seller-reviews.empty')} compact />
             ) : (
               q.data.items.map((r) => <ReviewCard key={r.id} r={r} />)
+            )}
+            {pager && (
+              <TablePager
+                {...pager}
+                className="bg-surface-card rounded-lg shadow-sm"
+                unit={t('ui.unit.review')}
+              />
             )}
           </div>
         </section>

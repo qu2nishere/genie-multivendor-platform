@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { UploadError, uploadFile } from '@/shared/api/upload';
+import type { MoreState } from '@/shared/hooks/useCursorList';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatRelative, formatVND } from '@/shared/lib/format';
-import { Icon, Seal, Spinner, toast } from '@/shared/ui';
+import { Icon, LoadMore, Seal, Spinner, toast } from '@/shared/ui';
 import { useConversationOrders, useTyping } from '../application/chatThread';
 import type { ChatProductAttachment } from '../application/chatWidget.store';
 import { useMarkRead, useMessages, useSendMessage } from '../application/useChat';
@@ -35,10 +36,12 @@ export function presenceText(
 
 export function ConversationList({
   items,
+  more,
   activeId,
   onOpen,
 }: {
   items: Conversation[];
+  more: MoreState;
   activeId?: number | null;
   onOpen: (c: Conversation) => void;
 }) {
@@ -105,6 +108,11 @@ export function ConversationList({
           </li>
         );
       })}
+      {more.has && (
+        <li>
+          <LoadMore more={more} className="my-3" />
+        </li>
+      )}
     </ul>
   );
 }

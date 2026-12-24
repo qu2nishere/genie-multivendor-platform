@@ -4,7 +4,7 @@
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
-import { Badge, Button, toast } from '@/shared/ui';
+import { Badge, Button, TablePager, toast } from '@/shared/ui';
 import {
   usePaymentRefundAction,
   usePendingPaymentRefunds,
@@ -13,9 +13,9 @@ import type { AdminPaymentRefund } from '../domain/paymentRefund.types';
 
 export function PaymentRefundsSection() {
   const { t, locale } = useT();
-  const list = usePendingPaymentRefunds();
+  const { query: list, pager } = usePendingPaymentRefunds();
   const act = usePaymentRefundAction();
-  const rows = list.data ?? [];
+  const rows = list.data?.items ?? [];
   if (rows.length === 0) return null;
 
   const run = async (kind: 'execute' | 'transferred', r: AdminPaymentRefund) => {
@@ -66,6 +66,9 @@ export function PaymentRefundsSection() {
           </li>
         ))}
       </ul>
+      {pager && pager.totalPages > 1 && (
+        <TablePager {...pager} unit={t('ui.unit.refund')} className="mt-3 px-0" />
+      )}
     </section>
   );
 }

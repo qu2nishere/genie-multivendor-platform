@@ -20,6 +20,7 @@ import {
   ModalCancel,
   Select,
   Skeleton,
+  TablePager,
   StatusBadge,
   Textarea,
   toast,
@@ -631,7 +632,7 @@ const COUNT_TONE = { OPEN: 'warning', REFUNDED: 'success', DENIED: 'danger' } as
 
 export default function RefundsPage() {
   const { t } = useT();
-  const q = useDisputes();
+  const { query: q, pager } = useDisputes();
   const [resolving, setResolving] = useState<Dispute | null>(null);
   const [freezing, setFreezing] = useState<Dispute | null>(null);
   if (q.isPending) return <Skeleton lines={10} />;
@@ -665,6 +666,13 @@ export default function RefundsPage() {
             onFreeze={() => setFreezing(d)}
           />
         ))
+      )}
+      {pager && (
+        <TablePager
+          {...pager}
+          className="bg-surface-card rounded-lg shadow-sm"
+          unit={t('ui.unit.dispute')}
+        />
       )}
       <ResolveModal d={resolving} onClose={() => setResolving(null)} />
       <FreezeModal d={freezing} onClose={() => setFreezing(null)} />

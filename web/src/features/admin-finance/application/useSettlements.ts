@@ -1,6 +1,7 @@
 // Tất toán (TanStack Query) — lập / hủy phiếu xong làm mới mọi truy vấn ['admin', …].
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { SettlementInput } from '../domain/settlement.types';
 import {
   cancelSettlement,
@@ -16,7 +17,7 @@ export const useSettlementBalances = () =>
   useQuery({ queryKey: [...KEY, 'balances'], queryFn: getBalances });
 
 export const useSettlements = () =>
-  useQuery({ queryKey: [...KEY, 'list'], queryFn: listSettlements });
+  usePagedQuery({ queryKey: [...KEY, 'list'], queryFn: listSettlements });
 
 export const useCarrierPayables = (carrier: string | null) =>
   useQuery({

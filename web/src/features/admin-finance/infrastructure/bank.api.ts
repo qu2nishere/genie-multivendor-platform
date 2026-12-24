@@ -1,6 +1,7 @@
 // Giao dịch ngân hàng chưa khớp (API_SPEC 11.20). Cờ thật: PUBLIC_REAL_API=…,bank-transactions.
-import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { api, getAllPages, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import type { BankTransaction, BankTransferType } from '../domain/bank.types';
 import type { BankTransactionDto } from './bank.dto';
@@ -13,20 +14,32 @@ export interface BankQuery {
   type?: BankTransferType;
 }
 
-export async function listUnmatched(q: BankQuery = {}): Promise<BankTransaction[]> {
+const mockUnmatched = (q: BankQuery) =>
+  bankTransactionsStore
+    .get()
+    .filter((b) => b.status === 'UNMATCHED' && (!q.type || b.transfer_type === q.type))
+    .map(toBankTransaction);
+
+export async function listUnmatched(q: BankQuery & PageRequest): Promise<Page<BankTransaction>> {
   if (MOCK) {
     await mockDelay(150);
-    return bankTransactionsStore
-      .get()
-      .filter((b) => b.status === 'UNMATCHED' && (!q.type || b.transfer_type === q.type))
-      .map(toBankTransaction);
+    return paginatePage(mockUnmatched(q), q);
   }
-  const res = await getPage<BankTransactionDto, BankTransaction>(
+  return getPage<BankTransactionDto, BankTransaction>(
     '/admin/bank-transactions',
     toBankTransaction,
-    { query: { status: 'UNMATCHED', type: q.type, size: 100 } },
+    { query: { status: 'UNMATCHED', type: q.type, page: q.page, size: q.size } },
   );
-  return res.items;
+}
+
+/** Mọi giao dịch chưa khớp — ô chọn giao dịch khi lập phiếu tất toán. */
+export async function listAllUnmatched(q: BankQuery): Promise<BankTransaction[]> {
+  if (MOCK) return mockUnmatched(q);
+  return getAllPages<BankTransactionDto, BankTransaction>(
+    '/admin/bank-transactions',
+    toBankTransaction,
+    { query: { status: 'UNMATCHED', type: q.type } },
+  );
 }
 
 export async function rematch(id: number, idempotencyKey: string): Promise<BankTransaction> {

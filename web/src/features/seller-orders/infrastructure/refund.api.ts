@@ -1,6 +1,7 @@
 // Trả hàng phía shop (API_SPEC 10.4). Mock ghi kho dùng chung (Tổng quan đếm yêu cầu đang chờ).
-import { api } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { api, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { sellerRefundsStore, type MockSellerRefund } from '@/shared/api/mock/seller';
 import { nextStatus, refundActions } from '../domain/refund.rules';
@@ -39,14 +40,14 @@ const toRefund = (d: RefundDto): SellerRefund => ({
     : null,
 });
 
-export async function listSellerRefunds(): Promise<SellerRefund[]> {
+export async function listSellerRefunds({ page, size }: PageRequest): Promise<Page<SellerRefund>> {
   if (USE_MOCK) {
     await mockDelay(200);
-    return sellerRefundsStore.get().map(toRefund);
+    return paginatePage(sellerRefundsStore.get().map(toRefund), { page, size });
   }
-  return (await api.get<RefundDto[]>('/seller/refund-requests', { query: { size: 50 } })).map(
-    toRefund,
-  );
+  return getPage<RefundDto, SellerRefund>('/seller/refund-requests', toRefund, {
+    query: { page, size },
+  });
 }
 
 const PATH: Record<SellerRefundAction, string> = {

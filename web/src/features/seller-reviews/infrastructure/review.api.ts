@@ -1,7 +1,8 @@
 // Đánh giá phía shop (API_SPEC 10.8): GET /seller/reviews (+ summary), PUT /seller/reviews/{id}/reply.
 // Báo cáo vi phạm dùng chung POST /reviews/{id}/reports (feature reviews). Mock: prototype REVIEWS, DIST.
-import { request, api } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { api, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { productImg } from '@/shared/lib/assets';
 import { hasPhone, inTab } from '../domain/review.rules';
@@ -117,14 +118,18 @@ const DIST = { 5: 842, 4: 196, 3: 48, 2: 14, 1: 9 } as const;
 
 export async function listShopReviews(
   tab: ReviewTab,
-): Promise<{ items: ShopReview[]; stats: ReviewStats }> {
+  { page, size }: PageRequest,
+): Promise<Page<ShopReview> & { stats: ReviewStats }> {
   if (MOCK) {
     await mockDelay(200);
     const all = db.get().map(toReview);
     const count = Object.values(DIST).reduce((n, v) => n + v, 0);
     const sum = Object.entries(DIST).reduce((n, [s, v]) => n + Number(s) * v, 0);
     return {
-      items: all.filter((r) => inTab(r, tab)),
+      ...paginatePage(
+        all.filter((r) => inTab(r, tab)),
+        { page, size },
+      ),
       stats: {
         avg: Math.round((sum / count) * 10) / 10,
         count,
@@ -137,8 +142,10 @@ export async function listShopReviews(
       },
     };
   }
-  const res = await request<ReviewDto[]>('/seller/reviews', { query: { filter: tab, size: 50 } });
-  const s = (res.summary ?? {}) as {
+  const res = await getPage<ReviewDto, ShopReview>('/seller/reviews', toReview, {
+    query: { filter: tab, page, size },
+  });
+  const s = res.summary as {
     rating_avg?: number;
     rating_count?: number;
     distribution?: Record<string, number>;
@@ -146,7 +153,7 @@ export async function listShopReviews(
   };
   const d = s.distribution ?? {};
   return {
-    items: res.data.map(toReview),
+    ...res,
     stats: {
       avg: s.rating_avg ?? 0,
       count: s.rating_count ?? 0,

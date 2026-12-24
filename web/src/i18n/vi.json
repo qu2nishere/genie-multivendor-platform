@@ -340,7 +340,8 @@
       "showing": "Hiển thị {from} - {to} trong tổng số {total} {unit}",
       "prev": "Trước",
       "next": "Sau",
-      "page": "Trang {page} / {pages}"
+      "page": "Trang {page} / {pages}",
+      "more": "Xem thêm"
     },
     "date": {
       "past": "Chọn thời điểm từ hiện tại trở đi",
@@ -348,6 +349,21 @@
       "order": "Thời điểm kết thúc phải sau thời điểm bắt đầu",
       "range": "“Đến ngày” không được trước “Từ ngày”",
       "too_soon": "Giờ gửi phải sau hiện tại ít nhất 1 phút"
+    },
+    "unit": {
+      "request": "yêu cầu",
+      "session": "phiên",
+      "transaction": "giao dịch",
+      "slip": "phiếu",
+      "dispute": "khiếu nại",
+      "claim": "khoản đòi",
+      "refund": "lệnh hoàn",
+      "report": "đánh giá",
+      "staff": "nhân viên",
+      "user": "người dùng",
+      "voucher": "voucher",
+      "banner": "banner",
+      "review": "đánh giá"
     }
   },
   "layout": {

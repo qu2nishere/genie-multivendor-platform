@@ -54,9 +54,10 @@ public class AdminCodRemittanceController {
 
     @Operation(summary = "UC-LOG-03 — Danh sách phiên đối soát COD")
     @GetMapping
-    public ResponseEntity<ApiListResponse<Map<String, Object>>> list(@RequestParam(defaultValue = "1") int page,
-                                                                     @RequestParam(defaultValue = "50") int size) {
-        return responses.page(service.list(page, size), Map.of());
+    public ResponseEntity<ApiListResponse<Map<String, Object>>> list(
+            @RequestParam(required = false) CodReconciliationService.RemittanceFilter status,
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "50") int size) {
+        return responses.page(service.list(status, page, size), service.waitingSummary());
     }
 
     @Operation(summary = "UC-LOG-03 — Chi tiết phiên đối soát COD")

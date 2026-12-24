@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { WithdrawRejectReason } from '../domain/finance.rules';
 import type { CommissionSettings, StatementLine } from '../domain/finance.types';
 import {
@@ -43,7 +44,7 @@ function useAdminMutation<A, R>(fn: (a: A) => Promise<R>) {
 
 // Rút tiền
 export const useWithdrawals = () =>
-  useQuery({ queryKey: [...KEY, 'withdrawals'], queryFn: listWithdrawals });
+  usePagedQuery({ queryKey: [...KEY, 'withdrawals'], queryFn: listWithdrawals });
 export const useWithdrawalTransfer = (id: number | null) =>
   useQuery({
     queryKey: [...KEY, 'transfer', id],
@@ -80,7 +81,7 @@ export { exportLedger, listAllLedger };
 
 // Đối soát COD
 export const useCodRemittances = () =>
-  useQuery({ queryKey: [...KEY, 'cod'], queryFn: listCodRemittances });
+  usePagedQuery({ queryKey: [...KEY, 'cod', 'list'], queryFn: listCodRemittances });
 export const useCodRemittance = (id: number | null) =>
   useQuery({
     queryKey: [...KEY, 'cod', id],

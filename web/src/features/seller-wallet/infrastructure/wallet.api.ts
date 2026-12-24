@@ -1,9 +1,10 @@
 // Ví & Escrow (API_SPEC 10.10): GET /seller/wallet, sổ giao dịch (+ xuất CSV), POST /seller/withdrawals 🔁 🔐
 // (OTP bước 2 `WITHDRAWAL`, header X-OTP-*). Mock: số liệu bản mẫu (vendor/data.jsx WALLET, LEDGER, BANK),
 // lệnh rút giữ trong phiên tab; mã OTP 123456. API thật khi `PUBLIC_REAL_API` có `seller-wallet` (plan C9 D14).
-import { api, request, requestBlob } from '@/shared/api/http';
+import { api, getPage, requestBlob } from '@/shared/api/http';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { sellerMoneyStore } from '@/shared/api/mock/seller';
 import { isMocked } from '@/shared/config/env';
 import {
@@ -265,19 +266,20 @@ export async function getWallet(): Promise<Wallet> {
 
 export async function listTransactions(
   q: LedgerQuery,
-): Promise<{ items: LedgerEntry[]; months: string[] }> {
+  { page, size }: PageRequest,
+): Promise<Page<LedgerEntry> & { months: string[] }> {
   if (MOCK) {
     await mockDelay(180);
     const all = db.get().ledger.map(toEntry);
     const months = [...new Set(all.map((r) => r.createdAt.slice(0, 7)))].sort().reverse();
-    return { items: filterLedger(all, q), months };
+    return { ...paginatePage(filterLedger(all, q), { page, size }), months };
   }
-  const res = await request<TxDto[]>('/seller/wallet/transactions', {
-    query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined, size: 100 },
+  const res = await getPage<TxDto, LedgerEntry>('/seller/wallet/transactions', toEntry, {
+    query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined, page, size },
   });
   return {
-    items: res.data.map(toEntry),
-    months: (res.summary?.available_months as string[] | undefined) ?? [q.month],
+    ...res,
+    months: (res.summary.available_months as string[] | undefined) ?? [q.month],
   };
 }
 
@@ -288,12 +290,12 @@ export function initialLedgerMonth(now: Date = new Date()): string {
 
 /**
  * Xuất sổ giao dịch: API thật trả CSV do server sinh (UTF-8 có BOM, tối đa 10.000 dòng — cùng bộ lọc tháng / loại / mã);
- * mock trả `null` để màn tự dựng CSV từ các dòng đang hiện.
+ * mock trả mọi dòng khớp bộ lọc để màn tự dựng CSV.
  */
 export async function exportTransactions(
   q: LedgerQuery,
-): Promise<{ blob: Blob; fileName: string } | null> {
-  if (MOCK) return null;
+): Promise<{ blob: Blob; fileName: string } | { rows: LedgerEntry[] }> {
+  if (MOCK) return { rows: filterLedger(db.get().ledger.map(toEntry), q) };
   const file = await requestBlob('/seller/wallet/transactions/export', {
     query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined },
     timeout: 60_000,

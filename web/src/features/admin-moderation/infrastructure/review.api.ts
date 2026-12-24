@@ -1,6 +1,7 @@
 // Kiểm duyệt đánh giá (API_SPEC 11.5): GET /admin/review-reports, PATCH /admin/reviews/{id}.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 
 /** Cờ `review-moderation` (plan 2026-11-28 C7 R07.03). */
@@ -24,30 +25,33 @@ export const toReviewReport = (d: ReviewReportDto): ReviewReport => ({
   sentiment: d.sentiment,
 });
 
-export interface ReportList {
-  items: ReviewReport[];
+export interface ReportList extends Page<ReviewReport> {
   counts: ReportCounts;
 }
 
-export async function listReviewReports(state: ReportState): Promise<ReportList> {
+export async function listReviewReports(
+  state: ReportState,
+  { page, size }: PageRequest,
+): Promise<ReportList> {
   if (MOCK) {
     await mockDelay(180);
     const all = reviewReportsStore.get().map(toReviewReport);
     const counts = Object.fromEntries(
       REPORT_STATES.map((s) => [s, all.filter((r) => r.state === s).length]),
     ) as ReportCounts;
-    return { items: sortReports(all.filter((r) => r.state === state)), counts };
+    const rows = sortReports(all.filter((r) => r.state === state));
+    return { ...paginatePage(rows, { page, size }), counts };
   }
   const res = await getPage<ReviewReportDto, ReviewReport>(
     '/admin/review-reports',
     toReviewReport,
     {
-      query: { state, size: 50 },
+      query: { state, page, size },
     },
   );
   const c = (res.summary.counts ?? {}) as Partial<ReportCounts>;
   return {
-    items: res.items,
+    ...res,
     counts: { PENDING: c.PENDING ?? 0, HIDDEN: c.HIDDEN ?? 0, RESOLVED: c.RESOLVED ?? 0 },
   };
 }
