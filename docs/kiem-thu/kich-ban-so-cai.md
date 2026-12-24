@@ -54,7 +54,6 @@ Mỗi màn mới (Giao dịch ngân hàng, Khoản đòi hãng, Tất toán) ki�
 |---|---|
 | VNPay sandbox thật, VietQR 1.000đ thật (L09.04, P10.03) | Cần khóa sandbox và địa chỉ nhận IPN công khai — dùng bản triển khai AWS |
 | Đếm dữ liệu kẹt trên AWS (`ledger-reconciliation.sql`) | Chạy trên RDS khi được cấp quyền đọc |
-| Email báo shop khi hàng thất lạc (L04.07) | Mới có thông báo trong ứng dụng |
 | Playwright cho luồng thất lạc (L04.08) | Mới có script webhook và test tích hợp |
 | Kiểm tay 9 theme cho màn Tất toán (L07.05) | Cần người xem |
 | Chạy Playwright (L09.02) | Xong 2026-12-23: 48 qua, 8 bỏ qua (các spec cần backend thật). `playwright.config.ts` nay luôn dùng dữ liệu mock nên không phụ thuộc `web/.env` |

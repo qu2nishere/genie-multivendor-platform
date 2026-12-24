@@ -175,7 +175,7 @@ khung `layout.*`. Thêm khóa ở `vi.json` **phải** thêm ở `en.json` (chec
 màu / px cứng. Lớp `tr-*` (storefront, `styles/storefront/*.css`, `@layer components`) và `dash-*` (`styles/dash.css`) giữ CSS.
 `themes.css` không bọc `@layer`. Mọi màn mới kiểm tương phản ở **cả 9 theme** (ADR 0001).
 Icon: `shared/ui/icon` (`<Icon name=…>`, kiểu `IconName`) — **không** thêm thư viện icon (ADR 0004).
-UI kit: `shared/ui` (Button, Input, DateField / DateTimeField / DateRangeField, Modal, DataTable, Price, ProductCard, Voucher, Tabs…), `shared/ui/dash` (StatTile, TimeChart…), Danh sách dài: bảng dùng `usePagedQuery` + `TablePager` (trang và bộ lọc nằm trên URL), danh sách của khách dùng `useCursorList` + `LoadMore`; không gọi `size: 50` rồi bỏ các trang sau.
+UI kit: `shared/ui` (Button, Input, DateField / DateTimeField / DateRangeField, Modal, DataTable, Price, ProductCard, Voucher, Tabs…), `shared/ui/dash` (StatTile, TimeChart…), Danh sách dài: bảng dùng `usePagedQuery` + `TablePager` (trang và bộ lọc nằm trên URL), danh sách của khách dùng `useCursorList` + `LoadMore`; không gọi `size: 50` rồi bỏ các trang sau. Màn có bộ lọc: `useUrlFilters`, `DateRangeFilter`, `ClearFilters`, `EmptyList` (câu báo "chưa có" khác "lọc không ra"). Khung Seller / Admin: `app/SideNav.tsx`, màn ≤ 768 px là ngăn kéo. ESLint chặn `<select>` và ô ngày thô ngoài `shared/ui`; trang mới thêm đường dẫn vào `tests/e2e/pages.spec.ts`.
 `shared/ui/brand` (GenieLogo, GenieCoin, ThemePicker).
 
 **SEO / HTML (R14–R19):** link thật `<a href>` (không onClick điều hướng); nội dung cần index phải có trong HTML SSR;
