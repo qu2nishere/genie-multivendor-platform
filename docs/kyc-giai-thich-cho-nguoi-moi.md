@@ -145,7 +145,7 @@ AI Worker **không quyết định** duyệt hay từ chối. Nó chỉ trả v�
 | `FACE_DUPLICATE` | Khuôn mặt trùng người đã đăng ký *(chưa làm — DATN, xem [kiem-thu/kyc-viec-chua-lam.md](kiem-thu/kyc-viec-chua-lam.md))* | 70 |
 | `FACE_SCORE_BORDERLINE` | Selfie hơi giống ảnh CCCD nhưng chưa chắc | 25 |
 | `FACE_SCORE_LOW` | Selfie **không giống** ảnh trên CCCD | 60 |
-| `LIVENESS_SUSPECT` | Selfie có dấu hiệu chụp lại màn hình / ảnh in, không có mặt, nhiều mặt | 40 |
+| `LIVENESS_SUSPECT` | Ảnh chân dung mờ, mặt quá nhỏ, không có mặt, nhiều mặt hoặc có vân màn hình | 40 |
 | `LEGACY_CARD` | Thẻ không có QR (thẻ đời cũ) → khó kiểm tự động | 30 |
 | `DECLARED_DATA_MISMATCH` | Số CCCD / họ tên **khai** khác dữ liệu **đọc từ thẻ** *(backend tự kiểm)* | 20 |
 | `UNREADABLE_IMAGE` | Ảnh mờ, nhỏ, hỏng, không đọc được | 30 |
@@ -173,7 +173,7 @@ CCCD gắn chip có 2 nguồn dữ liệu máy đọc được:
 
 Thêm:
 - **Khuôn mặt:** YuNet tìm mặt trong ảnh, SFace biến khuôn mặt thành vector số, so độ giống (cosine) giữa selfie và ảnh trên CCCD.
-- **Liveness thụ động:** đoán selfie có phải người thật trước camera (không phải chụp lại màn hình / ảnh in).
+- **Chất lượng ảnh chân dung** (trường `liveness_score`): độ nét, cỡ mặt, chỉ một mặt, có vân màn hình không. Đây là phép đo trên một ảnh, **chưa** khẳng định được có người thật trước camera.
 - **Luật CCCD:** 3 số đầu = mã tỉnh, số thứ 4 = giới tính + thế kỷ sinh, số 5–6 = 2 số cuối năm sinh; hạn thẻ theo mốc 25 / 40 / 60 tuổi.
 
 Code: `server-python/app/kyc/` (`qr.py`, `mrz.py`, `face.py`, `rules…`, `scoring.py` gom tín hiệu — **không tính điểm**).
@@ -273,7 +273,7 @@ không tồn tại. Gửi sau commit thì luôn an toàn.
 AI Worker (server-python):
     tải 3 ảnh qua link 5 phút (chỉ từ host được phép — chống SSRF) → kiểm chất lượng ảnh
     → đọc QR mặt trước → đọc MRZ mặt sau → so QR ↔ MRZ → luật số CCCD, hạn thẻ
-    → (nếu đồng ý sinh trắc) so khuôn mặt + liveness
+    → (nếu đồng ý sinh trắc) so khuôn mặt + chất lượng ảnh
     → gom thành { checks, signals, extracted, face_match_score, … }   (KHÔNG tính điểm)
     → PATCH {BACKEND_URL}/api/v1/internal/kyc/{id}/result   (header X-Internal-Token; lỗi thì thử lại sau 1 / 2 / 4 giây)
 ```
@@ -398,7 +398,7 @@ Cách bật: [huong-dan-chay-local.md](huong-dan-chay-local.md) mục **6.2** (b
 | QR | Mã vuông mặt trước CCCD, chứa thông tin cá nhân |
 | MRZ | 3 dòng chữ máy đọc ở mặt sau, có chữ số kiểm tra |
 | OCR | Máy nhận dạng chữ trong ảnh (Tesseract đọc MRZ) |
-| Liveness | Kiểm tra ảnh mặt là người thật, không phải ảnh chụp lại |
+| Liveness | Kiểm tra có người thật trước máy quay. TLCN chưa làm; `liveness_score` chỉ là điểm chất lượng ảnh |
 | Signal (tín hiệu) | Một dấu hiệu đáng ngờ do AI / backend phát hiện |
 | Risk score | Tổng điểm rủi ro từ các tín hiệu |
 | Stub | Bản giả đóng thế một dịch vụ thật để test |

@@ -2403,7 +2403,7 @@ Body như 10.12 submit nhưng mọi trường tùy chọn. `200`.
 ```
 - `identity_number` đúng 12 chữ số; `tax_code` bắt buộc với `HOUSEHOLD`, `BUSINESS`; `BUSINESS_LICENSE` bắt buộc với `HOUSEHOLD`, `BUSINESS`; `SELFIE` luôn bắt buộc. Giấy tờ đã có từ lần trước có thể bỏ (giữ bản cũ).
 - `biometric_consent = false` → bỏ qua so khớp khuôn mặt tự động, chuyển nhân viên đối chiếu.
-- `202` `{ "status": "PENDING" }` — gọi AI Worker bất đồng bộ (QR → MRZ → khuôn mặt + liveness → điểm rủi ro).
+- `202` `{ "status": "PENDING" }` — gọi AI Worker bất đồng bộ (QR → MRZ → khuôn mặt + chất lượng ảnh chân dung → điểm rủi ro).
 - `422 GNE-VND-4223` thiếu giấy tờ (`details.missing: ["SELFIE"]`); `409 GNE-VND-4095` hồ sơ đang `PENDING / AI_PROCESSING / MANUAL_REVIEW` hoặc đã `VERIFIED`.
 
 #### `POST /seller/kyc/manual-review-requests` — "Yêu cầu nhân viên xem xét"
@@ -2499,7 +2499,7 @@ Tệp `bao-cao-06-2026.csv`: chỉ số kỳ, điểm biểu đồ, bảng shop,
 Cache Redis 5 phút (`dashboard:admin:…`) cho `finance`, `gmv-chart`, `operations`, `growing-shops`; CSV và sổ cái không cache.
 
 ### 11.3 Duyệt KYC
-UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Chờ bổ sung / Đã duyệt / Từ chối / Tất cả), chi tiết (mức rủi ro, "Hậu kiểm ngẫu nhiên", hồ sơ đã tải + trình xem phóng to/xoay/lật, Kết quả xác thực tự động: QR Code / Quốc huy / MRZ / Vân tay / Khớp khuôn mặt, so sánh khuôn mặt, dữ liệu kê khai, hoa hồng riêng của shop, lỗi phát hiện), Từ chối (lý do), Phê duyệt, Yêu cầu bổ sung (chọn giấy tờ + ghi chú, 7 ngày), Đưa lại vào hàng chờ
+UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Chờ bổ sung / Đã duyệt / Từ chối / Tất cả), chi tiết (mức rủi ro, "Hậu kiểm ngẫu nhiên", hồ sơ đã tải + trình xem phóng to/xoay/lật, Kết quả xác thực tự động: QR Code / MRZ / Khớp khuôn mặt (`national_emblem`, `fingerprint` luôn `null` ở TLCN, màn không hiện khi trống), so sánh khuôn mặt, dữ liệu kê khai, hoa hồng riêng của shop, lỗi phát hiện), Từ chối (lý do), Phê duyệt, Yêu cầu bổ sung (chọn giấy tờ + ghi chú, 7 ngày), Đưa lại vào hàng chờ
 
 #### `GET /admin/kyc-submissions?status=PENDING&page&size`
 `status` ∈ `PENDING` (gồm `AI_PROCESSING`, `MANUAL_REVIEW`), `SUPPLEMENT_REQUESTED`, `VERIFIED`, `REJECTED` (bỏ trống = tất cả).
@@ -2518,7 +2518,7 @@ UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Ch
   "documents": [ { "type": "ID_FRONT", "url": "https://s3.genie.vn/kyc-dossiers/...?X-Amz-Expires=300", "content_type": "image/jpeg" } ],
   "ai_result": {
     "overall": "PARTIAL",
-    "checks": { "qr_code": true, "national_emblem": true, "mrz": false, "fingerprint": true, "face_match": true },
+    "checks": { "qr_code": true, "national_emblem": null, "mrz": false, "fingerprint": null, "face_match": true },
     "face_match_score": 0.91,
     "errors": ["MRZ mờ, không đọc được 2 ký tự cuối."]
   },

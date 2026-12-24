@@ -1153,7 +1153,7 @@ public class KycResult {
     private BigDecimal faceMatchScore;        // NULLABLE — Điểm tương đồng cosine 0.0000 → 1.0000 (YuNet + SFace)
 
     @Column(precision = 5, scale = 4)
-    private BigDecimal livenessScore;         // NULLABLE — Điểm người thật 0.0000 → 1.0000 (thử thách nháy mắt/quay đầu phía client + anti-spoof thụ động)
+    private BigDecimal livenessScore;         // NULLABLE — Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật
 
     private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB)
 
@@ -1235,7 +1235,7 @@ Dù lấy dữ liệu chính từ QR (không có lỗi OCR), MRZ vẫn là OCR v
 | Tầng | Kiểm tra | Chi phí |
 |:---:|---|---|
 | 0 | Giải mã QR mặt trước; đọc MRZ mặt sau + check digit; QR khớp MRZ; số CCCD khớp ngày sinh & giới tính; hạn thẻ khớp quy tắc tuổi; trùng CCCD | vài chục ms |
-| 1 | Khớp khuôn mặt (selfie ↔ ảnh chân dung trên thẻ) + liveness + trùng khuôn mặt | ~1 giây |
+| 1 | Khớp khuôn mặt (selfie ↔ ảnh chân dung trên thẻ) + chất lượng ảnh chân dung (trùng khuôn mặt: DATN) | ~1 giây |
 | 2 | Tên chủ tài khoản ngân hàng khớp họ tên KYC (`VendorProfile.verifyPayoutAccount()`); MST với hộ KD/doanh nghiệp | gọi API ngoài, **trước lần rút tiền đầu tiên** |
 | 3 | Người duyệt: chỉ hồ sơ điểm trung bình hoặc bị lấy mẫu ngẫu nhiên | tốn người |
 
@@ -1250,7 +1250,7 @@ Mỗi tín hiệu **cộng điểm** vào `riskScore` thay vì chặn cứng (b�
 | `FACE_DUPLICATE` — khuôn mặt trùng hồ sơ CCCD khác | +70 |
 | `FACE_SCORE_BORDERLINE` — điểm khớp mặt 0,60–0,85 | +25 |
 | `FACE_SCORE_LOW` — điểm khớp mặt < 0,60 | +60 |
-| `LIVENESS_SUSPECT` — nghi ảnh in / chụp màn hình | +40 |
+| `LIVENESS_SUSPECT` — ảnh chân dung mờ, mặt quá nhỏ, nhiều mặt hoặc có vân màn hình | +40 |
 | `LEGACY_CARD` — thẻ không có QR/MRZ (CMND, CCCD mã vạch) | +30 |
 | `DECLARED_DATA_MISMATCH` — thông tin shop tự khai lệch QR | +20 |
 | `UNREADABLE_IMAGE` — không đọc được QR/MRZ sau khi đã chụp lại (chuyển người duyệt) | +30 |
@@ -7961,7 +7961,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
    CustomerProfile    VendorProfile       AdminProfile        Address         RefreshToken
    (Hồ sơ mua, Điểm)    (Shop, KYC, kho,    (3 chức danh) ──► StaffPermission
                        chỉ số, tạm nghỉ)
-                            ├──► KycResult (AI Worker: QR + MRZ + quốc huy + vân tay + Face Match)
+                            ├──► KycResult (AI Worker: QR + MRZ + Face Match)
                             ├──► Product ──► ProductVariant · ProductImage · ProductDocument · ProductModerationResult (Gemini)
                             │       └──► Brand · Category ◄── CategoryAttribute · CategoryProposal
                             └──► VendorWallet ──► WalletTransaction · WithdrawalRequest

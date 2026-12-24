@@ -68,7 +68,7 @@ các biến thể xoay / thu nhỏ / tối / mờ. Không đưa giấy tờ th�
 ## Giới hạn đã biết
 
 - `face_duplicate` luôn `null` (cần kho vector mặt — Y-D4); `national_emblem`, `fingerprint` luôn `null` (Y-D5).
-- Liveness chỉ thụ động trên 1 ảnh selfie (Y-D7) — chớp mắt / quay đầu làm ở trình duyệt.
+- `liveness_score` là điểm chất lượng của một ảnh selfie (Y-D7), không chứng minh có người thật trước máy quay. Trình duyệt chỉ hướng dẫn chụp cho rõ; kiểm người thật bằng nhiều khung hình để cho DATN.
 - Tỷ lệ đọc QR / MRZ 100% đo trên **thẻ mẫu tự dựng** (MRZ vẽ bằng DejaVu Sans Mono, không phải OCR-B); ảnh chụp điện thoại
   thật cần đo lại. Ngưỡng mặt SFace chưa hiệu chỉnh vì chưa có bộ ảnh mặt được phép dùng — chỉnh qua `KYC_FACE_*`.
 

@@ -7,6 +7,7 @@ import {
   parseShopRate,
   riskOf,
   statusKey,
+  visibleChecks,
 } from './kyc.rules';
 import { rejectSchema, supplementSchema } from './kyc.schema';
 
@@ -17,6 +18,17 @@ describe('kyc.rules', () => {
     expect(inTab('SUPPLEMENT_REQUESTED', 'PENDING')).toBe(false);
     expect(inTab('REJECTED', 'ALL')).toBe(true);
     expect(statusKey('AI_PROCESSING')).toBe('PENDING');
+  });
+  it('bảng kiểm tra bỏ quốc huy, vân tay khi chưa có kết quả', () => {
+    const base = { qr_code: true, mrz: null, face_match: false } as const;
+    expect(visibleChecks({ ...base, national_emblem: null, fingerprint: null })).toEqual([
+      'qr_code',
+      'mrz',
+      'face_match',
+    ]);
+    expect(visibleChecks({ ...base, national_emblem: false, fingerprint: null })).toContain(
+      'national_emblem',
+    );
   });
   it('mức rủi ro theo điểm', () => {
     expect(riskOf(12)).toBe('LOW');

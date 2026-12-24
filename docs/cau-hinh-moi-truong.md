@@ -274,7 +274,7 @@ docker compose up -d                                     # nginx, frontend, back
 | `MODELS_DIR` | `models` | Chứa `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` (KYC) và `phobert-sentiment-v1.onnx`, `phobert-sentiment-v1-tokenizer/`, `phobert-sentiment-v1-labels.json` (cảm xúc) — `scripts/fetch-models.sh` |
 | `STORAGE_ALLOWED_HOSTS` | `localhost:9000` (prod `*.s3.ap-southeast-1.amazonaws.com`) | Host được tải ảnh KYC, cách nhau dấu phẩy |
 | `KYC_FACE_MATCH_THRESHOLD` / `KYC_FACE_LOW_THRESHOLD` | `0.363` / `0.25` | Ngưỡng cosine SFace: khớp / dưới mức này `FACE_SCORE_LOW`, ở giữa `FACE_SCORE_BORDERLINE` |
-| `KYC_LIVENESS_THRESHOLD` | `0.5` | `liveness_score` dưới ngưỡng → `LIVENESS_SUSPECT` |
+| `KYC_LIVENESS_THRESHOLD` | `0.5` | `liveness_score` (chất lượng ảnh chân dung) dưới ngưỡng → `LIVENESS_SUSPECT` |
 | `KYC_MIN_IMAGE_SIDE` / `KYC_BLUR_THRESHOLD` | `600` / `60` | Ảnh giấy tờ nhỏ hơn / mờ hơn → `UNREADABLE_IMAGE` |
 | `KYC_DOWNLOAD_MAX_BYTES` / `KYC_DOWNLOAD_TIMEOUT_S` | `12582912` / `5` | Giới hạn tải một ảnh |
 | `KYC_MAX_CONCURRENCY` / `KYC_PIPELINE_TIMEOUT_S` | `1` / `20` | Số hồ sơ xử lý cùng lúc; quá thời gian → gửi phần đã có + `PIPELINE_TIMEOUT` |
