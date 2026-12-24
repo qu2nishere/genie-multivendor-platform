@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.kyc import qr, service
 from app.kyc.schemas import VerifyRequest
 from tests.fixtures import build_card as card
+from tests.kyc.test_mrz import needs_tesseract
 
 S = Settings(storage_allowed_hosts="silo:9000", kyc_max_concurrency=1, pipeline_version="test")
 BASE = "http://silo:9000/kyc-dossiers/tmp/view"
@@ -37,6 +38,7 @@ def _serve(back_status: int = 200) -> None:
     respx.get(f"{BASE}/s.jpg").respond(200, content=card.jpeg(card.front()), headers=jpg)
 
 
+@needs_tesseract
 @respx.mock
 async def test_sample_card_passes_tier_one_without_models():
     _serve()
@@ -65,6 +67,7 @@ async def test_failed_download_still_produces_a_result():
     assert "ID_BACK_HTTP_404" in p.errors
 
 
+@needs_tesseract
 @respx.mock
 async def test_one_step_crashing_does_not_stop_the_others(monkeypatch):
     _serve()
