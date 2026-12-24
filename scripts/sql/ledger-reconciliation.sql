@@ -35,10 +35,14 @@ SELECT s.id, s.order_id, s.direction, s.tracking_code FROM shipment_trackings s
 WHERE s.status = 'LOST' AND NOT EXISTS (SELECT 1 FROM carrier_claims c WHERE c.shipment_id = s.id);
 
 -- 7. Khoản đòi hãng đang mở khác số dư CARRIER_CLAIM_RECEIVABLE
-SELECT (SELECT coalesce(sum(debit) - sum(credit), 0) FROM financial_ledger WHERE account = 'CARRIER_CLAIM_RECEIVABLE') AS ledger,
-       (SELECT coalesce(sum(greatest(advanced_amount - compensated_amount, 0)), 0) FROM carrier_claims WHERE status = 'OPEN') AS docs;
+SELECT ledger, docs FROM (SELECT
+       (SELECT coalesce(sum(debit) - sum(credit), 0) FROM financial_ledger WHERE account = 'CARRIER_CLAIM_RECEIVABLE') AS ledger,
+       (SELECT coalesce(sum(greatest(advanced_amount - compensated_amount, 0)), 0) FROM carrier_claims WHERE status = 'OPEN') AS docs) t
+WHERE ledger <> docs;
 
 -- 8. Lệnh hoàn trả trùng / trả trễ còn chờ khác số dư CUSTOMER_REFUND_PAYABLE
-SELECT (SELECT coalesce(sum(credit) - sum(debit), 0) FROM financial_ledger WHERE account = 'CUSTOMER_REFUND_PAYABLE') AS ledger,
+SELECT ledger, docs FROM (SELECT
+       (SELECT coalesce(sum(credit) - sum(debit), 0) FROM financial_ledger WHERE account = 'CUSTOMER_REFUND_PAYABLE') AS ledger,
        (SELECT coalesce(sum(amount), 0) FROM payment_refunds
-        WHERE purpose <> 'REFUND_REQUEST' AND status IN ('PENDING', 'FAILED')) AS docs;
+        WHERE purpose <> 'REFUND_REQUEST' AND status IN ('PENDING', 'FAILED')) AS docs) t
+WHERE ledger <> docs;
