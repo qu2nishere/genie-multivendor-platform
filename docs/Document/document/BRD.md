@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-BRD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.2 (đồng bộ policy tiền 2.2, 2026-12-22) |
+| Phiên bản | 1.3 (đồng bộ mã nguồn, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -21,6 +21,7 @@
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
 | 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
+| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: quy tắc hàng thất lạc, trả trùng, tất toán theo policy 2.4; hoa hồng riêng 0–8%; bỏ số bảng |
 ## Mục lục
 
 1. Tóm tắt điều hành
@@ -43,7 +44,7 @@
 
 **Genie** là sàn thương mại điện tử đa người bán tại Việt Nam. Điểm khác biệt không nằm ở giá rẻ mà ở **an tâm về tiền**: sàn giữ tiền của người mua trong tài khoản ký quỹ (Escrow) và chỉ chuyển cho shop khi người mua xác nhận đã nhận hàng hoặc hết 7 ngày bảo vệ — áp dụng cho cả VNPay, chuyển khoản VietQR (SePay) và COD. Người bán phải qua xác minh danh tính (KYC) tự động bằng AI mới được bán; sản phẩm được Gemini sàng lọc và nhân viên kiểm duyệt duyệt cuối.
 
-Bản **TLCN** là MVP khép kín, do nhóm 4 người xây trong 16 tuần (8 sprint): **87 use case / 11 phân hệ / 16 tác nhân / 71 bảng**, chạy trên 1 máy chủ (~50 người dùng đồng thời). Bản hoàn chỉnh (206 use case) là kế hoạch Đồ án tốt nghiệp (DATN); mọi tên và mã ở TLCN trùng DATN để chỉ cần mở rộng, không phải viết lại.
+Bản **TLCN** là MVP khép kín, do nhóm 4 người xây trong 16 tuần (8 sprint): **87 use case / 11 phân hệ / 16 tác nhân**, chạy trên 1 máy chủ (~50 người dùng đồng thời). Bản hoàn chỉnh (206 use case) là kế hoạch Đồ án tốt nghiệp (DATN); mọi tên và mã ở TLCN trùng DATN để chỉ cần mở rộng, không phải viết lại.
 
 ## 2. Bối cảnh & vấn đề kinh doanh
 
@@ -67,7 +68,7 @@ Bản **TLCN** là MVP khép kín, do nhóm 4 người xây trong 16 tuần (8 s
 | BO-06 | Kiểm soát tranh chấp và rủi ro COD | Tỷ lệ khiếu nại; tỷ lệ hoàn hàng COD | ≤ 5%; ≤ 10% |
 | BO-07 | Chạy được với chi phí sinh viên | Chi phí hạ tầng + dịch vụ / tháng | ≤ 1,5 triệu (demo), ≤ 2,9 triệu (chạy thử) |
 
-Bảng KPI đầy đủ (15 chỉ số, công thức trên 71 bảng): BAO_CAO_KIEN_THUC_KINH_DOANH_KINH_TE_v1.0.md, Phần 8.
+Bảng KPI đầy đủ (15 chỉ số, công thức trên bảng CSDL): BAO_CAO_KIEN_THUC_KINH_DOANH_KINH_TE_v1.0.md, Phần 8.
 
 ## 4. Phạm vi
 
@@ -160,7 +161,7 @@ Ví khách hàng & mã PIN, MoMo / ZaloPay / thẻ quốc tế / BNPL, hóa đơ
 | Nhóm | Tham số | Entity / Use case |
 |---|---|---|
 | Hoa hồng ngành hàng | 3,5% – 8,0% (Điện tử 3,5%, Bách hóa 4,5%, Mẹ & Bé / Gia dụng 5,5%, Mỹ phẩm 7,0%, Thời trang 8,0%); mặc định 5% nếu ngành chưa cấu hình | `Category.commissionRate` — UC-CAT-14 |
-| Hoa hồng riêng của shop | Ghi đè tỷ lệ ngành nếu Admin thỏa thuận (`VendorProfile.commissionRate`) | UC-PAY-05 |
+| Hoa hồng riêng của shop | Ghi đè tỷ lệ ngành theo thỏa thuận, từ 0% tới 8% (`VendorProfile.commissionRate`) | UC-PAY-05, UC-CAT-14 |
 | Voucher | Shop tự miễn ship xét trước, trên tiền gốc của shop; rồi **3 tầng**: Shop Voucher (shop chịu, mỗi shop 1) → Platform Voucher (sàn chịu 100%) → Freeship Voucher (sàn chịu 100%). Shop + Platform ≤ 85% tiền gốc **từng dòng**; tiền hàng còn lại của cả phiên sau voucher và Điểm ≥ 1.000đ, không gồm ship | `Voucher`, `OrderDiscount` — UC-PRO-01…04 |
 | Shop tự miễn ship | Ngưỡng của shop (Freeship Threshold, tính trước voucher) hoặc cài theo sản phẩm (Seller-paid Shipping); shop chịu phí, tối đa bằng tiền còn lại sau hoa hồng. Shop không tạo được voucher freeship | `VendorShippingConfig.freeshipThreshold`, `Product.shippingPayer` — UC-VND-21, UC-CAT-09 |
 | Mức tối thiểu của cổng | Tổng khách trả dưới 5.000đ thì khóa VNPay (giới hạn của VNPay); VietQR từ 1.000đ; COD không giới hạn | UC-PAY-01 — Policy_Thanh_Toan_Toi_Thieu.md |
@@ -168,6 +169,9 @@ Ví khách hàng & mã PIN, MoMo / ZaloPay / thẻ quốc tế / BNPL, hóa đơ
 | Escrow (ký quỹ) | Giữ tiền đến 7 ngày sau `DELIVERED` hoặc khi khách xác nhận rồi Release (giải ngân) vào ví shop, đã trừ hoa hồng và ship shop chịu; khiếu nại → `DISPUTED` | `EscrowLedger` — UC-PAY-05, UC-PAY-07 |
 | Khiếu nại | Khách gửi trong 7 ngày; shop phản hồi 48 giờ (quá hạn → tự chấp thuận; riêng lý do lỗi hãng vận chuyển chuyển nhân viên sàn xác nhận); shop từ chối → khách có 48 giờ khiếu nại lên sàn | `RefundRequest` — UC-SUP-01…04 |
 | Ship khi trả hàng | Khách không trả ship chiều về. Bên có lỗi chịu: shop (trừ ký quỹ còn lại → ví → ghi nợ) hoặc hãng (sàn ứng trước). Trả hết đơn thì hoàn cả ship khách đã trả | `RefundRequest`, `VendorDebt` — UC-SUP-04 |
+| Hàng thất lạc | Sàn xác minh rồi mới hoàn. Xác nhận mất: khách nhận lại đủ, shop nhận đủ, sàn ứng trước và đòi hãng | `CarrierClaim` — UC-LOG-03 |
+| Trả trùng, trả trễ | Khách được hoàn đủ khoản thừa bằng lệnh hoàn riêng | `PaymentRefund.purpose` — UC-PAY-03 |
+| Tất toán | Tiền cổng, cước hãng, tiền hãng đền chỉ xóa nợ khi có giao dịch ngân hàng thật | `LedgerSettlement` — UC-PAY-06 |
 | Giữ chỗ tồn kho | 15 phút chờ thanh toán | `StockReservation` — UC-ORD-07, UC-ORD-08 |
 | KYC người bán | Điểm rủi ro < 30 tự duyệt · 30–69 người duyệt · ≥ 70 từ chối; lấy mẫu 5% | `KycResult` — UC-VND-03 |
 | Rút tiền | Tối thiểu 100.000đ; chỉ về tài khoản ngân hàng đúng tên trên CCCD; duyệt một bước | `WithdrawalRequest` — UC-ADM-04, UC-ADM-05 |

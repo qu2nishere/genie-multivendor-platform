@@ -5,7 +5,7 @@
 //   node scripts/check-docs.mjs --write   sinh lại khối số liệu ở docs/Document/README.md
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { basename, dirname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -305,6 +305,31 @@ function run() {
     return;
   }
 
+  // LLD và Document_Vi chép lại danh sách bảng, mã lỗi (LLD thêm tác vụ nền) để đọc rời: phải khớp tuyệt đối
+  const jobs = new Set(
+    java.filter(([, s]) => /^\s*@Scheduled\(/m.test(s)).map(([f]) => basename(f, '.java')),
+  );
+  const designDiff = ['LLD.md', 'Document_Vi.md'].flatMap((name) => {
+    const text = read(`docs/Document/document/${name}`);
+    const rowKeys = (re) => new Set([...text.matchAll(re)].map((m) => m[1]));
+    const lists = [
+      ['bảng', new Set(tables.keys()), rowKeys(/^\| \d+ \| `([a-z_]+)` \| `\w+` \|/gm)],
+      ['mã lỗi', backendErrors, rowKeys(/^\| `(GNE-[A-Z]{3,4}-\d{4})` \|/gm)],
+    ];
+    if (name === 'LLD.md')
+      lists.push(['tác vụ', jobs, rowKeys(/^\| `(\w+(?:Job|Sweeper|Service))` \|/gm)]);
+    return lists.flatMap(([what, inCode, inDoc]) => [
+      ...minus(inCode, inDoc).map((k) => ({
+        key: `${name}:${k}`,
+        message: `${name} thiếu ${what} ${k}`,
+      })),
+      ...minus(inDoc, inCode).map((k) => ({
+        key: `${name}:${k}`,
+        message: `${name} thừa ${what} ${k}`,
+      })),
+    ]);
+  });
+
   const item = (hint) => (key) => ({ key, message: `${key}: ${hint}` });
   const enumDiff = persisted.flatMap((e) => {
     const doc = docEnums.get(e);
@@ -312,7 +337,12 @@ function run() {
     const a = minus(codeEnums.get(e), new Set(doc));
     const b = minus(doc, new Set(codeEnums.get(e)));
     return a.length || b.length
-      ? [{ key: e, message: `${e}: ENTITY thiếu [${a}]${b.length ? `, thừa [${b}]` : ''}` }]
+      ? [
+          {
+            key: e,
+            message: `${e}: ENTITY thiếu [${a}]${b.length ? `, thừa [${b}]` : ''}`,
+          },
+        ]
       : [];
   });
   const links = tracked
@@ -324,7 +354,10 @@ function run() {
         .filter(
           (h) => !existsSync(join(ROOT, h.startsWith('/') ? h : normalize(join(dirname(f), h)))),
         )
-        .map((h) => ({ key: `${f} → ${h}`, message: `${f}: liên kết hỏng ${h}` })),
+        .map((h) => ({
+          key: `${f} → ${h}`,
+          message: `${f}: liên kết hỏng ${h}`,
+        })),
     );
   const checks = {
     'API có trong code, thiếu ở API_SPEC': [
@@ -335,7 +368,10 @@ function run() {
       'apiDocOnly',
       minus(defined.keys(), code)
         .filter((k) => !k.includes(' /dev/'))
-        .map((k) => ({ key: k, message: `${API_SPEC}:${defined.get(k)} ${k}: bỏ hoặc sửa` })),
+        .map((k) => ({
+          key: k,
+          message: `${API_SPEC}:${defined.get(k)} ${k}: bỏ hoặc sửa`,
+        })),
     ],
     'Bảng thiếu ở ENTITY': [
       'table',
@@ -360,6 +396,7 @@ function run() {
       'errorDocOnly',
       minus(specErrors, backendErrors).map(item('bỏ khỏi API_SPEC mục 15')),
     ],
+    'Tài liệu thiết kế lệch code (bảng, mã lỗi, tác vụ nền)': ['design', designDiff],
     'Mã lỗi thiếu ở web': [
       'errorWeb',
       minus(backendErrors, webErrors).map(item('thêm vào error-codes.ts, vi.json, en.json')),
@@ -376,7 +413,12 @@ function run() {
       'stats',
       STATS.exec(index)?.[0] === stats
         ? []
-        : [{ key: 'stats', message: `${INDEX} đã cũ, chạy: node scripts/check-docs.mjs --write` }],
+        : [
+            {
+              key: 'stats',
+              message: `${INDEX} đã cũ, chạy: node scripts/check-docs.mjs --write`,
+            },
+          ],
     ],
   };
   let failed = 0;

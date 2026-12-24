@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py |
-| **Trạng thái** | 24 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi |
+| **Trạng thái** | 29 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -17,12 +17,12 @@
 | T02 API_SPEC và mã lỗi | 6 | 6 | | `docs/api-spec-sync` | Xong |
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 5 | | `docs/entity-sync` | Xong |
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 5 | | `docs/use-case-status-sync` | Xong |
-| T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 0 | | `docs/core-documents-sync` | Chưa làm |
+| T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 5 | | `docs/core-documents-sync` | Xong |
 | T06 Thư mục `kien-thuc` | 5 | 0 | | `docs/knowledge-base-sync` | Chưa làm |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **24** | | | |
+| **Tổng** | **46** | **29** | | | |
 
 ## Quyết định
 
@@ -77,11 +77,11 @@
 
 ### T05. Document_Vi, SRS, HLD, LLD, BRD, PRD
 
-- [ ] T05.01 Bỏ hoặc cập nhật số bảng theo QT1.
-- [ ] T05.02 HLD: sơ đồ phụ thuộc module theo code, đường đi của địa chỉ khách, danh sách dịch vụ thật và giả lập.
-- [ ] T05.03 LLD: máy trạng thái đơn, trả hàng, khoản đòi hãng; danh sách tác vụ nền so với `@Scheduled`; mã lỗi.
-- [ ] T05.04 SRS, BRD, PRD: yêu cầu đã đổi do policy 2.3 và bộ plan này.
-- [ ] T05.05 Tăng phiên bản, ghi lịch sử từng file.
+- [x] T05.01 Bỏ hoặc cập nhật số bảng theo QT1.
+- [x] T05.02 HLD: sơ đồ phụ thuộc module theo code, đường đi của địa chỉ khách, danh sách dịch vụ thật và giả lập.
+- [x] T05.03 LLD: máy trạng thái đơn, trả hàng, khoản đòi hãng; danh sách tác vụ nền so với `@Scheduled`; mã lỗi.
+- [x] T05.04 SRS, BRD, PRD: yêu cầu đã đổi do policy 2.3 và bộ plan này.
+- [x] T05.05 Tăng phiên bản, ghi lịch sử từng file.
 
 ### T06. Thư mục `kien-thuc`
 
@@ -120,6 +120,7 @@
 - XMI dừng ở V45, thiếu 4 lớp; đã ghi rõ trong ENTITY C.4, muốn mới thì nhập lại java-code vào EA.
 - Phát hiện hai chỗ thiếu so với đặc tả, chưa làm: thông báo khi sàn khóa sản phẩm (UC-CAT-11), khi duyệt / từ chối đề xuất danh mục (UC-CAT-17).
 - Phát hiện và đã sửa ở nhánh bugfix/deletion-with-wallet-balance: shop còn tiền vẫn xóa được tài khoản (UC-AUTH-10).
+- Bảng mã lỗi và bảng CSDL trong LLD, Document_Vi giữ lại để đọc rời; CI chặn khi hai bảng này lệch code
 
 ## Nhật ký
 
@@ -131,3 +132,4 @@
 | 2026-12-24 | Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn | |
 | 2026-12-24 | T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 | |
 | 2026-12-24 | T04: 87 use case khớp ở checklist, Usecase.md, Excel; thêm scripts/sync-usecase-status.py | |
+| 2026-12-24 | T05: SRS 1.3, BRD 1.3, PRD 1.3, HLD 1.3, LLD 1.5, Document_Vi 1.6 khớp mã nguồn; check-docs đối chiếu thêm bảng, mã lỗi, tác vụ nền trong LLD và Document_Vi | |
