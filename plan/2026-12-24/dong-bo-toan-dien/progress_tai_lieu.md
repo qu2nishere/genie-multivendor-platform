@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (31/49) |
+| Trạng thái | Đang làm (33/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -15,12 +15,12 @@
 | TL01 | Đường dẫn và mục lục | 3 | 3 | | `docs/fix-index-paths` | Xong |
 | TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 5 | | `docs/oauth-google-zalo` | Xong |
 | TL03 | Usecase.md khớp với API và hành vi thật | 12 | 12 | | `docs/usecase-api-sync` | Xong |
-| TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
+| TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **31** | | | |
+| **Tổng** | | **49** | **33** | | | |
 
 ## Công việc
 
@@ -55,8 +55,8 @@
 
 ### TL04. Xác minh danh tính
 
-- [ ] **TL04.01** Vector khuôn mặt chưa được lưu: sửa ENTITY:1158, GIAI_NGHIA_ENTITY:331, Usecase:1527 và 1535, SRS:372, DU_TOAN_AI:145, Kien_Thuc:214 và 218, LUU_TRU:484 và 494, TECH_STACK:615. Cột có sẵn trong CSDL giữ nguyên, ghi "chưa dùng"
-- [ ] **TL04.02** `liveness_score` là điểm chất lượng ảnh; quốc huy, vân tay và khuôn mặt trùng (`FACE_DUPLICATE`) chưa kiểm
+- [x] **TL04.01** Vector khuôn mặt chưa được lưu: sửa ENTITY:1158, GIAI_NGHIA_ENTITY:331, Usecase:1527 và 1535, SRS:372, DU_TOAN_AI:145, Kien_Thuc:214 và 218, LUU_TRU:484 và 494, TECH_STACK:615. Cột có sẵn trong CSDL giữ nguyên, ghi "chưa dùng"
+- [x] **TL04.02** `liveness_score` là điểm chất lượng ảnh; quốc huy, vân tay và khuôn mặt trùng (`FACE_DUPLICATE`) chưa kiểm
 
 ### TL05. Ghi chú đã cũ
 
@@ -112,3 +112,4 @@
 | 2026-12-25 | TL01: sửa đường dẫn Usecase.md, thêm bộ plan và bộ kịch bản vào CLAUDE.md; check-docs kiểm đường dẫn trong dấu nháy ngược của CLAUDE.md | |
 | 2026-12-25 | TL02: Google / Zalo ở mọi tài liệu, sơ đồ, java-code, Excel (sửa trong zip để giữ định dạng); bỏ biến APPLE_* ở deploy/.env.example; lịch sử phiên bản và ADR 0007 giữ nguyên | |
 | 2026-12-25 | TL03: sửa 12 chỗ lệch ở Usecase.md; thêm mã lỗi đúng cho UC-ADM-04 khi rút quá số dư | |
+| 2026-12-25 | TL04: ghi đúng việc AI không lưu vector khuôn mặt; sửa thêm ngưỡng khớp mặt cũ (0,60 / 0,85) ở ENTITY và Kien_Thuc | |

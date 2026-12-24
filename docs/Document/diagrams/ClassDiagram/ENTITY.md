@@ -1155,7 +1155,7 @@ public class KycResult {
     @Column(precision = 5, scale = 4)
     private BigDecimal livenessScore;         // NULLABLE — Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật
 
-    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB)
+    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn NULL vì hệ thống không lưu vector khuôn mặt (để DATN)
 
     // ===== Điểm rủi ro tổng hợp =====
     private Integer riskScore;                // NULLABLE — Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng
@@ -1247,9 +1247,9 @@ Mỗi tín hiệu **cộng điểm** vào `riskScore` thay vì chặn cứng (b�
 | `ID_STRUCTURE_MISMATCH` — số CCCD không khớp ngày sinh / giới tính | +40 |
 | `EXPIRY_RULE_MISMATCH` — hạn thẻ sai quy tắc tuổi | +30 |
 | `DUPLICATE_ID` — CCCD đã gắn shop khác đang hoạt động | +50 |
-| `FACE_DUPLICATE` — khuôn mặt trùng hồ sơ CCCD khác | +70 |
-| `FACE_SCORE_BORDERLINE` — điểm khớp mặt 0,60–0,85 | +25 |
-| `FACE_SCORE_LOW` — điểm khớp mặt < 0,60 | +60 |
+| `FACE_DUPLICATE` — khuôn mặt trùng hồ sơ CCCD khác (chưa dùng, để DATN) | +70 |
+| `FACE_SCORE_BORDERLINE` — điểm khớp mặt 0,25–0,363 | +25 |
+| `FACE_SCORE_LOW` — điểm khớp mặt < 0,25 | +60 |
 | `LIVENESS_SUSPECT` — ảnh chân dung mờ, mặt quá nhỏ, nhiều mặt hoặc có vân màn hình | +40 |
 | `LEGACY_CARD` — thẻ không có QR/MRZ (CMND, CCCD mã vạch) | +30 |
 | `DECLARED_DATA_MISMATCH` — thông tin shop tự khai lệch QR | +20 |

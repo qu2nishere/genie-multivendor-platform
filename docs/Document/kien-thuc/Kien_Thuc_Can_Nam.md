@@ -211,11 +211,11 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | Ảnh | OpenCV đọc / xoay / cắt, phát hiện mờ (phương sai Laplacian), lóa (tỷ lệ điểm ảnh bão hòa) |
 | QR CCCD | Chuỗi phân tách bằng `|`: số CCCD, số CMND cũ, họ tên, ngày sinh, giới tính, địa chỉ, ngày cấp |
 | MRZ (TD1 – 3 dòng × 30 ký tự) | Cấu trúc, check digit (trọng số 7-3-1), đối chiếu với QR |
-| Nhận diện khuôn mặt | **YuNet** phát hiện mặt + 5 điểm mốc; **SFace** sinh embedding 128 chiều; so **cosine similarity** (ngưỡng ~0,85 — hiệu chỉnh trên tập thử) |
+| Nhận diện khuôn mặt | **YuNet** phát hiện mặt + 5 điểm mốc; **SFace** sinh embedding 128 chiều; so **cosine similarity** (≥ 0,363 là khớp; 0,25–0,363 là chưa chắc) |
 | Ảnh chân dung | Chấm độ nét, cỡ mặt, số mặt, vân màn hình trên **một** ảnh. Chưa kiểm được người thật trước máy quay (cần nhiều khung hình, để DATN) |
 | ONNX Runtime | Nạp mô hình một lần, chạy CPU; đo thời gian suy luận |
 | Đánh giá | FAR (chấp nhận nhầm) vs FRR (từ chối nhầm); chọn ngưỡng theo mục tiêu an toàn |
-| Dữ liệu sinh trắc | Chỉ xử lý khi có đồng ý riêng; không lưu ảnh ở AI Worker; xóa embedding khi xóa hồ sơ |
+| Dữ liệu sinh trắc | Chỉ xử lý khi có đồng ý riêng; không lưu ảnh và không lưu vector khuôn mặt ở AI Worker |
 
 **Câu hỏi bảo vệ:** *Có chặn được CCCD giả không?* → Không tuyệt đối (không đọc chip NFC / C06); rủi ro khống chế bằng tầng 2: tiền chỉ rút về tài khoản ngân hàng đúng tên — ngân hàng đã xác thực sinh trắc chủ tài khoản.
 

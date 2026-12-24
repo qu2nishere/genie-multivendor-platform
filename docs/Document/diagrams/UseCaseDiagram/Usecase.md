@@ -1528,7 +1528,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân phụ:** —
 - **Mục đích nghiệp vụ:** Thẩm định hồ sơ định danh người bán bằng pipeline **theo tầng**: tầng rẻ chạy trước và dừng sớm, tầng nặng chỉ chạy khi cần; mỗi tín hiệu cộng vào điểm rủi ro thay vì chặn cứng, để nhân viên chỉ phải xem số ít hồ sơ.
 - **Tiền điều kiện:** AI Worker nhận request `POST /kyc/verify` từ Backend (`UC-VND-02`).
-- **Hậu điều kiện:** Tạo bản ghi trong `kyc_results` (cờ kiểm tra, `riskScore`, `riskSignalsJson`, `sampledForReview`); `vendor_profiles.kycStatus` chuyển theo kết luận; embedding khuôn mặt lưu trong CSDL riêng của AI Worker (SQLite / file `.npy`) để kiểm tra trùng.
+- **Hậu điều kiện:** Tạo bản ghi trong `kyc_results` (cờ kiểm tra, `riskScore`, `riskSignalsJson`, `sampledForReview`); `vendor_profiles.kycStatus` chuyển theo kết luận. AI Worker không lưu ảnh và không lưu vector khuôn mặt.
 - **Luồng sự kiện chính:**
   1. AI Worker (Python, `onnxruntime` + OpenCV, không dùng PyTorch/TensorFlow) nhận message, gọi `startAiProcessing()` (`PENDING` → `AI_PROCESSING`), tải ảnh mã hóa từ Silo bucket `kyc-dossiers` và giải mã.
   2. **Tầng 0 — dữ liệu (vài chục ms):**
@@ -1537,7 +1537,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Đối chiếu chéo: QR khớp MRZ về số thẻ, ngày sinh, giới tính, họ tên đã bỏ dấu (`mrzQrMatch`); số CCCD đúng cấu trúc — 3 số mã tỉnh, 1 số thế kỷ + giới tính, 2 số năm sinh — và khớp ngày sinh, giới tính (`cccdNumberValid`); ngày hết hạn khớp quy tắc tuổi đổi thẻ 14 / 25 / 40 / 60 (`expiryRuleValid`); số CCCD chưa gắn shop khác đang hoạt động (`duplicateIdFound`); thông tin shop tự khai ở UC-VND-02 khớp QR.
      - **Không đọc được** QR/MRZ dù client đã cho chụp lại (ảnh mờ, lóa) → tín hiệu `UNREADABLE_IMAGE` (+30, chỉ để chuyển người duyệt, không coi là gian lận); tại UC-VND-04 nhân viên `requestSupplement()` yêu cầu chụp lại. Thẻ không có QR/MRZ (CMND 9 số, CCCD mã vạch) → tín hiệu `LEGACY_CARD`.
   3. **Tầng 1 — sinh trắc (~1 giây):** YuNet phát hiện khuôn mặt + SFace sinh embedding cho ảnh chân dung trên thẻ và khung hình selfie → cosine `faceMatchScore`, `faceMatchResult` (≥ 0,363 là khớp; 0,25–0,363 là chưa chắc); `livenessScore` là **điểm chất lượng của một ảnh** (độ nét, cỡ mặt, một mặt, vân màn hình), chưa phải phép kiểm người thật trước máy quay. Tìm khuôn mặt trùng (`faceDuplicateFound`) để cho DATN: TLCN không lưu vector khuôn mặt. Tầng 1 vẫn chạy khi Tầng 0 đã có tín hiệu, để người duyệt có đủ dữ liệu.
-  4. **Chấm điểm** theo bảng tín hiệu tại ENTITY.md mục 1.6 (vd. `QR_MRZ_MISMATCH` +60, `FACE_DUPLICATE` +70, `FACE_SCORE_BORDERLINE` +25, `LIVENESS_SUSPECT` +40) rồi gọi `KycResult.applyRiskScore(score, signals, sampled, 30, 70, now)`; `sampled` = ngẫu nhiên 5% (`genie.kyc.risk.sample-rate`).
+  4. **Chấm điểm** theo bảng tín hiệu tại ENTITY.md mục 1.6 (vd. `QR_MRZ_MISMATCH` +60, `FACE_SCORE_BORDERLINE` +25, `LIVENESS_SUSPECT` +40) rồi gọi `KycResult.applyRiskScore(score, signals, sampled, 30, 70, now)`; `sampled` = ngẫu nhiên 5% (`genie.kyc.risk.sample-rate`).
   5. Kết luận (`overallStatus`):
      - **PASS** (`riskScore` < 30, không bị lấy mẫu) ➔ `approveKyc(…, OCR_AUTO)`, shop được đăng bán.
      - **PARTIAL** (30 ≤ `riskScore` < 70, hoặc bị lấy mẫu) ➔ `routeToManualReview()`, chuyển `UC-VND-04` kèm danh sách tín hiệu.
@@ -1550,7 +1550,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Ngưỡng điểm, bảng điểm và tỷ lệ lấy mẫu nằm trong cấu hình, không hard-code.
   - **Không để quyết định bất lợi hoàn toàn tự động:** hồ sơ bị `FAIL` hiển thị lý do theo tín hiệu và nút "Yêu cầu nhân viên xem xét" (1 lần/hồ sơ); hồ sơ nộp lại kèm yêu cầu này vẫn được AI chấm điểm nhưng Spring Boot luôn gọi `routeToManualReview()` thay vì `rejectKyc()`.
   - **Giới hạn:** thẻ giả in QR/MRZ nhất quán với chính khuôn mặt kẻ gian vẫn có thể qua Tầng 0–1; chỉ đọc chữ ký số chip NFC hoặc xác thực C06 / VNeID chặn được triệt để (ngoài phạm vi đồ án). Rủi ro còn lại được khống chế bằng Tầng 2.
-  - Embedding khuôn mặt là dữ liệu sinh trắc học: chỉ lưu vector (không lưu ảnh), xóa cùng hồ sơ KYC theo thời hạn lưu trữ, chỉ chạy khi người bán đã tích đồng ý ở `UC-VND-02`.
+  - Vector khuôn mặt là dữ liệu sinh trắc học: chỉ tính trong bộ nhớ lúc so khớp rồi bỏ, không lưu; chỉ chạy khi người bán đã tích đồng ý ở `UC-VND-02`.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đã triển khai** (chạy thật 2026-11-25 bằng Chromium / Playwright trên hệ thống thật, AI Worker thật + ảnh CCCD thật) — backend (gửi hồ sơ, chấm điểm tín hiệu, duyệt tay khi AI lỗi / quá 30 giây) và **AI Worker** (`server-python/app/kyc`: QR, MRZ + số kiểm tra, luật số CCCD / hạn thẻ / QR↔MRZ, YuNet + SFace, liveness thụ động; chỉ trả tín hiệu, không kết luận) + test xanh; đã chạy hai phía với thẻ mẫu (lệch QR/MRZ → REJECTED, selfie không mặt → MANUAL_REVIEW, worker tắt → MANUAL_REVIEW). Chưa có: ca VERIFIED qua mặt thật (chưa có ảnh mặt được phép dùng), trùng khuôn mặt (Y-D4), chạy thật trên giao diện.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
