@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N02 (đổi email đăng nhập) |
-| **Trạng thái** | 23 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N03 (39 chỉ mục khóa ngoại, V47) |
+| **Trạng thái** | 28 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -15,7 +15,7 @@
 | N00 Sửa tài liệu cho các quyết định | 4 | 4 | | `docs/full-scan-decisions` | Xong |
 | N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 7 | | `bugfix/ssr-client-address` | Xong |
 | N02 Đổi email đăng nhập | 7 | 7 | | `feature/email-change` | Xong |
-| N03 Chỉ mục khóa ngoại | 5 | 0 | | `feature/foreign-key-indexes` | Chưa làm |
+| N03 Chỉ mục khóa ngoại | 5 | 5 | | `feature/foreign-key-indexes` | Xong |
 | N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
 | N05 Cài các cổng còn trống | 6 | 0 | | `feature/account-and-user-counters` | Chưa làm |
 | N06 Đánh giá đơn COD đã nhận | 4 | 0 | | `feature/cod-review-after-receipt` | Chưa làm |
@@ -23,7 +23,7 @@
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **23** | | | |
+| **Tổng** | **54** | **28** | | | |
 
 ## Quyết định
 
@@ -69,11 +69,11 @@
 
 ### N03. Chỉ mục khóa ngoại
 
-- [ ] N03.01 Đo `EXPLAIN (ANALYZE)` trước khi sửa trên CSDL tạm có ít nhất 100.000 dòng hàng: chi tiết đơn, danh sách đơn shop, ảnh sản phẩm, sổ cái theo đơn, lịch sử Điểm.
-- [ ] N03.02 Viết `V47__foreign_key_indexes.sql`.
-- [ ] N03.03 IT: khóa ngoại nào không có chỉ mục và không nằm trong danh sách bỏ qua có lý do thì báo đỏ.
-- [ ] N03.04 Đo lại, ghi số trước và sau vào progress; so thời gian tạo đơn để chắc việc ghi không chậm đi.
-- [ ] N03.05 Đối chiếu ENTITY 13.1 với danh sách cuối.
+- [x] N03.01 Đo `EXPLAIN (ANALYZE)` trước khi sửa trên CSDL tạm có ít nhất 100.000 dòng hàng: chi tiết đơn, danh sách đơn shop, ảnh sản phẩm, sổ cái theo đơn, lịch sử Điểm.
+- [x] N03.02 Viết `V47__foreign_key_indexes.sql`.
+- [x] N03.03 IT: khóa ngoại nào không có chỉ mục và không nằm trong danh sách bỏ qua có lý do thì báo đỏ.
+- [x] N03.04 Đo lại, ghi số trước và sau vào progress; so thời gian tạo đơn để chắc việc ghi không chậm đi.
+- [x] N03.05 Đối chiếu ENTITY 13.1 với danh sách cuối.
 
 ### N04. Tên biến thể cho shop
 
@@ -136,6 +136,8 @@
 - N01.07 đo với backend giả có hạn mức 60 lượt/phút: 30 lần mở `/c/dien-tu` đều 200; lần 31 trả 503 kèm `Retry-After`, khách khác vẫn 200. Tắt backend: 7 trang có dữ liệu trả 503, trang chính sách và đăng nhập vẫn mở được. Đo lại với backend thật ở K00.
 - N02.05: nơi giữ bản sao email — thư chờ gửi (`notifications.recipient_email`) chuyển sang email mới trong cùng transaction; email liên hệ của shop là thông tin riêng, không đổi theo; JWT không chứa email; nhật ký giữ email lúc ghi, địa chỉ cũ và mới ở `EMAIL_CHANGED` đều che bớt; mã đăng nhập / đặt lại mật khẩu đã gửi tới email cũ bị vô hiệu
 - N02: tài khoản nội bộ bị chặn (403) vì email do quản trị viên cấp và giới hạn tên miền
+- N03.01, N03.04: đo trên 100.000 đơn, 150.000 dòng hàng, 300.000 bút toán, 100.000 ảnh, 200.000 dòng Điểm (trước → sau, ms): chi tiết đơn 11,1 → 0,07; danh sách 20 đơn của shop 187 → 0,75; ảnh 20 sản phẩm 9,2 → 0,07; sổ cái theo đơn 13,0 → 0,02; lịch sử Điểm 8,7 → 0,07. Ghi 2.000 đơn kèm dòng hàng và bút toán: 52 → 66 ms
+- N03.02: thêm `product_view_stats (vendor_id, stat_date)` ngoài danh sách ở mục 3.3 vì báo cáo của shop lọc theo hai cột này
 
 ## Nhật ký
 
@@ -146,3 +148,4 @@
 | 2026-12-24 | xong N00 (ghi quyết định vào tài liệu) | |
 | 2026-12-24 | xong N01 (hạn mức theo từng khách, trang 503 và 500) | |
 | 2026-12-24 | xong N02 (đổi email đăng nhập) | |
+| 2026-12-24 | xong N03 (39 chỉ mục khóa ngoại, V47) | |

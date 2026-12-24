@@ -7438,8 +7438,39 @@ Mọi lần đổi ghi `SystemLog COMMISSION_UPDATED` (`reference_id = "DEFAULT"
 | `vendor_profiles` | `uk_vendor_profiles_shop_name_lower` UNIQUE `(lower(shop_name))` *(V20)* | UC-VND-01 / UC-VND-21 tên shop không trùng (không phân biệt hoa thường) |
 | `vendor_profiles` | `idx_vendor_profiles_kyc_status (kyc_status, kyc_submitted_at)` *(V20)* | UC-VND-04 hàng chờ KYC theo trạng thái |
 | `vendor_profiles` | `idx_vendor_profiles_supplement_deadline (kyc_supplement_deadline_at)` partial `WHERE kyc_status = 'SUPPLEMENT_REQUESTED'` *(V20)* | UC-VND-04 job hết hạn bổ sung hồ sơ |
+| `order_items` | `idx_order_items_order (order_id)`, `idx_order_items_product_variant (product_variant_id)` *(V47)* | Dòng hàng của đơn, đơn còn mở của biến thể (UC-ORD-09, UC-CAT-11) |
+| `orders` | `idx_orders_checkout_session (checkout_session_id)` partial `WHERE checkout_session_id IS NOT NULL` *(V47)* | Các đơn cùng phiên đặt hàng (UC-ORD-06) |
+| `checkout_sessions` | `idx_checkout_sessions_user (user_id)` *(V47)* | Phiên đặt hàng của khách (UC-ORD-08) |
+| `stock_reservations` | `idx_stock_reservations_order (order_id)`, `idx_stock_reservations_product_variant (product_variant_id)` *(V47)* | Giữ hàng theo đơn, theo biến thể (UC-ORD-07) |
+| `cart_items` | `idx_cart_items_product_variant (product_variant_id)` *(V47)* | Giỏ đang chứa biến thể vừa đổi giá / xóa (UC-ORD-02) |
+| `order_discounts` | `idx_order_discounts_voucher (voucher_id)` partial `WHERE voucher_id IS NOT NULL` *(V47)* | Đơn đã dùng một voucher (UC-PRO-01) |
+| `financial_ledger` | `idx_financial_ledger_order (order_id)` partial `WHERE order_id IS NOT NULL`, `idx_financial_ledger_vendor (vendor_id)` partial `WHERE vendor_id IS NOT NULL` *(V47)* | Bút toán của đơn, của shop (UC-PAY-14) |
+| `payment_transactions` | `idx_payment_transactions_order (order_id)` partial `WHERE order_id IS NOT NULL` *(V47)* | Lượt thanh toán của đơn (UC-PAY-03) |
+| `payment_refunds` | `idx_payment_refunds_payment_transaction (payment_transaction_id)` partial `WHERE payment_transaction_id IS NOT NULL`, `idx_payment_refunds_customer (customer_id)` partial `WHERE customer_id IS NOT NULL` *(V47)* | Lệnh hoàn theo giao dịch gốc, theo khách (UC-PAY-05) |
+| `coin_transactions` | `idx_coin_transactions_user (user_id)` *(V47)* | Lịch sử Điểm của khách (UC-PRO-08) |
+| `withdrawal_requests` | `idx_withdrawal_requests_wallet_transaction (wallet_transaction_id)` partial `WHERE wallet_transaction_id IS NOT NULL` *(V47)* | Lệnh rút của một dòng ví (UC-ADM-05) |
+| `product_images` | `idx_product_images_product (product_id)`, `idx_product_images_variant (variant_id)` partial `WHERE variant_id IS NOT NULL` *(V47)* | Ảnh của sản phẩm, của biến thể (UC-CAT-08) |
+| `products` | `idx_products_brand (brand_id)` partial `WHERE brand_id IS NOT NULL` *(V47)* | Sản phẩm theo thương hiệu |
+| `categories` | `idx_categories_parent (parent_id)` partial `WHERE parent_id IS NOT NULL` *(V47)* | Ngành con (UC-CAT-01) |
+| `user_wishlists` | `idx_user_wishlists_product (product_id)` *(V47)* | Người đã thích sản phẩm (UC-SOC-03) |
+| `product_view_stats` | `idx_product_view_stats_vendor_stat_date (vendor_id, stat_date)` *(V47)* | Lượt xem của shop theo khoảng ngày (UC-VND-08) |
+| `voucher_usages` | `idx_voucher_usages_order (order_id)` partial `WHERE order_id IS NOT NULL`, `idx_voucher_usages_user (user_id)` *(V47)* | Voucher đã dùng của đơn, của khách (UC-PRO-04) |
+| `user_vouchers` | `idx_user_vouchers_voucher (voucher_id)` *(V47)* | Khách đã lưu voucher (UC-PRO-03) |
+| `voucher_products` | `idx_voucher_products_product (product_id)` *(V47)* | Voucher áp cho sản phẩm |
+| `voucher_categories` | `idx_voucher_categories_category (category_id)` *(V47)* | Voucher áp cho ngành |
+| `voucher_excluded_products` | `idx_voucher_excluded_products_product (product_id)` *(V47)* | Voucher loại trừ sản phẩm |
+| `voucher_excluded_categories` | `idx_voucher_excluded_categories_category (category_id)` *(V47)* | Voucher loại trừ ngành |
+| `flash_sale_items` | `idx_flash_sale_items_product (product_id)` *(V47)* | Sản phẩm đang có Flash Sale (UC-PRO-06) |
+| `flash_sale_purchases` | `idx_flash_sale_purchases_campaign (campaign_id)`, `idx_flash_sale_purchases_product_variant (product_variant_id)`, `idx_flash_sale_purchases_user (user_id)` *(V47)* | Đếm lượt mua Flash Sale theo chiến dịch, biến thể, khách (UC-PRO-06) |
+| `shop_follows` | `idx_shop_follows_vendor (vendor_id)` *(V47)* | Người theo dõi shop (UC-SOC-04) |
+| `messages` | `idx_messages_sender (sender_id)` *(V47)* | Tin nhắn của một người |
+| `product_reviews` | `idx_product_reviews_customer (customer_id)` *(V47)* | Đánh giá của khách (UC-SOC-02) |
+| `review_reports` | `idx_review_reports_reporter (reporter_id)` *(V47)* | Báo cáo của một người (UC-SOC-05) |
+| `refund_request_items` | `idx_refund_request_items_order_item (order_item_id)` *(V47)* | Dòng hàng đã yêu cầu trả (UC-ORD-10) |
+| `refund_requests` | `idx_refund_requests_requested_by_user (requested_by_user_id)` *(V47)* | Yêu cầu trả hàng của khách (UC-ORD-10) |
+| `staff_permissions` | `idx_staff_permissions_staff_user (staff_user_id)` *(V47)* | Quyền của nhân viên (UC-ADM-02) |
 
-> PostgreSQL **không** tự tạo index cho cột khóa ngoại — 5 index *(V14)* ở trên được thêm khi hiện thực AUTH (plan AUTH D21, D22; ADR 0007 trong repo).
+> PostgreSQL **không** tự tạo index cho cột khóa ngoại. `V14` thêm cho AUTH, `V47` thêm cho mọi khóa ngoại có câu truy vấn cần tới; 16 khóa cố ý bỏ qua được ghi kèm lý do trong `ForeignKeyIndexIT`, test này báo đỏ khi thêm khóa ngoại mới mà quên index.
 
 ## 13.2. Quy ước migration & dữ liệu
 
@@ -8758,3 +8789,6 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ### Bổ sung plan sửa lỗi rà soát — Flyway V46 (2026-12-23 — plan `plan/2026-12-23/ra-soat/plan_sua_loi_ra_soat.md`)
 - **V46 — 12.1 system_logs**: trigger `tg_system_logs_append_only` chặn `UPDATE` / `DELETE` (như `financial_ledger` ở V28). `AuditAction` + `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_ACTIVATED`, `CATEGORY_DEACTIVATED`, `CATEGORY_DELETED`, `CATEGORY_ATTRIBUTE_CHANGED`, `CATEGORY_PROPOSAL_REVIEWED`, `WITHDRAWAL_REQUESTED`.
 - **1.4 VendorProfile.commissionRate**: thỏa thuận riêng trong khoảng 0–0.0800 (policy mục 7); không đổi cột.
+
+### Bổ sung plan sau quét toàn diện — Flyway V47 (2026-12-24 — plan `plan/2026-12-23/quet-toan-dien/plan_backend.md` N03)
+- **V47** — 39 chỉ mục cho khóa ngoại (mục 13.1). Không đổi bảng, cột.
