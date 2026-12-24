@@ -1,0 +1,59 @@
+---
+// Khung trang lỗi 500 / 503 (plan 2026-12-23 N01.06). KHÔNG gọi API nào: backend có thể đang tắt, gọi nữa là lỗi chồng lỗi.
+import SeoHead from './SeoHead.astro';
+import ThemeBoot from './ThemeBoot.astro';
+import { createT } from '@/shared/lib/i18n';
+import { buttonClass } from '@/shared/ui/Button';
+import { GenieMark, GenieWordmark } from '@/shared/ui/brand';
+import { Icon } from '@/shared/ui/icon/Icon';
+import '@/styles/global.css';
+
+interface Props {
+  code: 500 | 503;
+  /** Nhóm chữ trong layout.*: busy | error. */
+  kind: 'busy' | 'error';
+}
+
+const { code, kind } = Astro.props;
+const lang = Astro.locals.lang ?? 'vi';
+const t = createT(lang);
+// Trang 503 được dựng bằng rewrite nên Astro.url đã thành /503 — middleware ghi lại địa chỉ khách đang mở
+const retry = Astro.locals.requested ?? Astro.url.pathname + Astro.url.search;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <SeoHead title={t(`layout.${kind}.title`)} noindex />
+    <ThemeBoot />
+  </head>
+  <body class="tr">
+    <div class="tr-root">
+      <div class="tr-sky" aria-hidden="true"></div>
+      <main
+        id="main"
+        class="relative min-h-screen max-w-[640px] mx-auto px-4 py-16 text-center flex flex-col items-center justify-center gap-4"
+      >
+        <a href="/" class="inline-flex items-center gap-2 no-underline" aria-label="Genie">
+          <GenieMark size={34} /><GenieWordmark fontPx={34} />
+        </a>
+        <section
+          class="w-full rounded-xl bg-surface-card shadow-sm px-5 py-10 flex flex-col items-center gap-4"
+        >
+          <span class="w-16 h-16 rounded-full bg-brand-50 grid place-items-center text-brand-500">
+            <Icon name="circle-alert" size={30} />
+          </span>
+          <p class="code text-sm text-muted m-0">{code}</p>
+          <h1 class="m-0 font-extrabold text-2xl md:text-3xl text-strong tracking-tight">
+            {t(`layout.${kind}.title`)}
+          </h1>
+          <p class="m-0 text-md text-muted max-w-[46ch]">{t(`layout.${kind}.text`)}</p>
+          <div class="flex flex-wrap justify-center gap-2.5 mt-2">
+            <a href={retry} class={buttonClass()}>{t(`layout.${kind}.retry`)}</a>
+            <a href="/" class={buttonClass({ variant: 'outline' })}>{t(`layout.${kind}.home`)}</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

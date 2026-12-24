@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N00 (ghi quyết định vào tài liệu) |
-| **Trạng thái** | 9 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N01 (hạn mức theo từng khách, trang 503 và 500) |
+| **Trạng thái** | 16 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -13,7 +13,7 @@
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
 | N00 Sửa tài liệu cho các quyết định | 4 | 4 | | `docs/full-scan-decisions` | Xong |
-| N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 0 | | `bugfix/ssr-client-address` | Chưa làm |
+| N01 Hạn mức theo từng khách, trang lỗi đúng nghĩa | 7 | 7 | | `bugfix/ssr-client-address` | Xong |
 | N02 Đổi email đăng nhập | 7 | 0 | | `feature/email-change` | Chưa làm |
 | N03 Chỉ mục khóa ngoại | 5 | 0 | | `feature/foreign-key-indexes` | Chưa làm |
 | N04 Tên biến thể cho shop | 5 | 0 | | `bugfix/seller-variant-name` | Chưa làm |
@@ -23,7 +23,7 @@
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 0 | | `feature/seller-order-dates-and-lost-mail` | Chưa làm |
 | N09 Dọn code trống | 3 | 0 | | `chore/remove-empty-skeletons` | Chưa làm |
 | N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **9** | | | |
+| **Tổng** | **54** | **16** | | | |
 
 ## Quyết định
 
@@ -49,13 +49,13 @@
 
 ### N01. Hạn mức theo từng khách, trang lỗi đúng nghĩa
 
-- [ ] N01.01 Test đỏ: hai khách khác địa chỉ, một người dùng hết 60 lượt thì người kia vẫn xem được.
-- [ ] N01.02 `middleware.ts` giữ `{ locale, forwardedFor }`; test hai request song song không lẫn nhau.
-- [ ] N01.03 `server-http.ts` gắn `X-Forwarded-For`. Trình duyệt không bao giờ gửi header này.
-- [ ] N01.04 Test backend: chuỗi nhiều địa chỉ, khách tự khai địa chỉ giả, người gọi ngoài mạng tin cậy.
-- [ ] N01.05 Gộp danh sách và bộ lọc vào một lượt gọi; đo lại số lượt gọi của 6 trang ở mục 2.1.
-- [ ] N01.06 Hàm dùng chung phân loại lỗi, áp dụng cho mọi trang SSR có gọi API; thêm `500.astro` và trang 503.
-- [ ] N01.07 Chạy lại phép đo: 30 lần mở `/c/dien-tu`; tắt backend rồi mở 6 trang.
+- [x] N01.01 Test đỏ: hai khách khác địa chỉ, một người dùng hết 60 lượt thì người kia vẫn xem được.
+- [x] N01.02 `middleware.ts` giữ `{ locale, forwardedFor }`; test hai request song song không lẫn nhau.
+- [x] N01.03 `server-http.ts` gắn `X-Forwarded-For`. Trình duyệt không bao giờ gửi header này.
+- [x] N01.04 Test backend: chuỗi nhiều địa chỉ, khách tự khai địa chỉ giả, người gọi ngoài mạng tin cậy.
+- [x] N01.05 Gộp danh sách và bộ lọc vào một lượt gọi; đo lại số lượt gọi của 6 trang ở mục 2.1.
+- [x] N01.06 Hàm dùng chung phân loại lỗi, áp dụng cho mọi trang SSR có gọi API; thêm `500.astro` và trang 503.
+- [x] N01.07 Chạy lại phép đo: 30 lần mở `/c/dien-tu`; tắt backend rồi mở 6 trang.
 
 ### N02. Đổi email đăng nhập
 
@@ -132,6 +132,8 @@
 - N07.02: nguyên nhân test lúc xanh lúc đỏ là id trùng với số trong tên sản phẩm khác. Sản phẩm trùng mã giờ luôn đứng đầu và có ca kiểm riêng, nên không chạy lặp 20 lần.
 - N07 làm trước N00 vì lỗi N07.02 đang làm CI của `develop` đỏ.
 - N00.02: danh sách chỉ mục V47 ghi vào ENTITY ở nhánh N03, cùng lúc với migration, vì N03.01 đo xong mới chốt danh sách.
+- N01.05 số lượt gọi có hạn mức cho mỗi lần mở trang: `/` 1, `/c/dien-tu` 2 (trước 3), `/c/dien-tu?brand=Sony` 2 (trước 4), `/search` 2, khi không ra kết quả nào là 3.
+- N01.07 đo với backend giả có hạn mức 60 lượt/phút: 30 lần mở `/c/dien-tu` đều 200; lần 31 trả 503 kèm `Retry-After`, khách khác vẫn 200. Tắt backend: 7 trang có dữ liệu trả 503, trang chính sách và đăng nhập vẫn mở được. Đo lại với backend thật ở K00.
 
 ## Nhật ký
 
@@ -140,3 +142,4 @@
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong N07 (tìm kiếm, tên thuộc tính, ngày banner) | |
 | 2026-12-24 | xong N00 (ghi quyết định vào tài liệu) | |
+| 2026-12-24 | xong N01 (hạn mức theo từng khách, trang 503 và 500) | |

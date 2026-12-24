@@ -27,6 +27,7 @@ import {
 } from '@/features/product/server';
 import { isReviewFilter, listReviews, ReviewList } from '@/features/reviews';
 import { getShop, shopHref, ShopStrip } from '@/features/shop';
+import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { createT } from '@/shared/lib/i18n';
 import { breadcrumbLd, productLd } from '@/shared/lib/seo';
@@ -41,14 +42,7 @@ const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 const segment = decodeURIComponent(Astro.url.pathname.replace(/^\/p\//, '').replace(/\/$/, ''));
 const parsed = splitSlugId(segment);
 
-let product: Product | null = null;
-if (parsed) {
-  try {
-    product = await getProduct(parsed.id);
-  } catch {
-    product = null;
-  }
-}
+const product: Product | null = parsed ? await orNull(getProduct(parsed.id)) : null;
 
 if (product && parsed && needsCanonicalRedirect(parsed.slug, product)) {
   return Astro.redirect(productHref(product) + Astro.url.search, 301);

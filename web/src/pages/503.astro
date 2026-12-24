@@ -1,0 +1,10 @@
+---
+// Backend quá hạn mức, lỗi hoặc không kết nối được (middleware rewrite tới đây — plan 2026-12-23 N01.06).
+import ErrorPage from '@/layouts/partials/ErrorPage.astro';
+
+Astro.response.status = 503;
+Astro.response.headers.set('Retry-After', '15');
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<ErrorPage code={503} kind="busy" />

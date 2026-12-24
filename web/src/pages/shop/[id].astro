@@ -7,6 +7,7 @@ import { listRootCategories } from '@/features/catalog';
 import { listProducts, ProductGrid, productHref, type ProductSort } from '@/features/product';
 import { listShopVouchers, SaveVoucher } from '@/features/promotions';
 import { getShop, ShopActions, shopHref, type Shop } from '@/features/shop';
+import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { formatCompact, formatNumber } from '@/shared/lib/format';
 import { createT } from '@/shared/lib/i18n';
@@ -20,14 +21,7 @@ const t = createT(lang);
 const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 
 const id = Number(Astro.params.id);
-let shop: Shop | null = null;
-if (Number.isSafeInteger(id) && id > 0) {
-  try {
-    shop = await getShop(id);
-  } catch {
-    shop = null;
-  }
-}
+const shop: Shop | null = Number.isSafeInteger(id) && id > 0 ? await orNull(getShop(id)) : null;
 if (!shop) return Astro.rewrite('/404');
 
 const path = shopHref(shop.id);

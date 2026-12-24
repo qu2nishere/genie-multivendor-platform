@@ -4,6 +4,7 @@
 import StorefrontLayout from '@/layouts/StorefrontLayout.astro';
 import { listProducts, ProductGrid, productHref } from '@/features/product';
 import { getCampaign, SaveVoucher, type Campaign } from '@/features/promotions';
+import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { createT } from '@/shared/lib/i18n';
 import { breadcrumbLd, itemListLd } from '@/shared/lib/seo';
@@ -14,12 +15,7 @@ const t = createT(lang);
 const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 const slug = Astro.params.slug ?? '';
 
-let campaign: Campaign | null = null;
-try {
-  campaign = await getCampaign(slug);
-} catch {
-  campaign = null;
-}
+const campaign: Campaign | null = await orNull(getCampaign(slug));
 if (!campaign) Astro.response.status = 404;
 
 const products = campaign

@@ -177,7 +177,7 @@ Mỗi endpoint `/admin/**` ghi mã quyền cần có (13 mã của `StaffPermiss
 
 Vượt → `429 GNE-RAT-4290`, header `Retry-After`.
 
-**"IP" là địa chỉ của khách, kể cả khi web gọi thay khách lúc dựng trang (SSR).** nginx ghi `X-Forwarded-For`; web gửi tiếp nguyên chuỗi, không tự chọn địa chỉ. Backend chỉ đọc header này khi người gọi nằm trong mạng tin cậy (`TRUSTED_PROXY_CIDRS`), đọc từ phải sang và lấy địa chỉ đầu tiên không thuộc mạng đó, nên khách tự khai header cũng không né được hạn mức. Trang SSR gặp `429`, `5xx` hoặc mất kết nối thì trả HTTP `503` kèm `Retry-After`, không trả `404`.
+**"IP" là địa chỉ của khách, kể cả khi web gọi thay khách lúc dựng trang (SSR).** nginx ghi `X-Forwarded-For`; web gửi tiếp nguyên chuỗi, không tự chọn địa chỉ. Backend chỉ đọc header này khi người gọi nằm trong mạng tin cậy (`genie.security.trusted-proxies`, mặc định là các dải mạng nội bộ), đọc từ phải sang và lấy địa chỉ đầu tiên không thuộc mạng đó, nên khách tự khai header cũng không né được hạn mức. Trang SSR gặp `429`, `5xx` hoặc mất kết nối thì trả HTTP `503` kèm `Retry-After`, không trả `404`.
 
 ### 0.12 Cache phía máy chủ / CDN
 

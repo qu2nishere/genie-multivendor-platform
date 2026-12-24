@@ -22,6 +22,7 @@ import {
   sortParam,
 } from '@/features/search';
 import { FilterChips, ResultGrid } from '@/features/search/server';
+import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { formatNumber } from '@/shared/lib/format';
 import { createT } from '@/shared/lib/i18n';
@@ -34,12 +35,9 @@ const t = createT(lang);
 const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 const slug = Astro.params.slug ?? '';
 
-let category;
-try {
-  category = await getCategoryBySlug(slug);
-} catch {
-  return Astro.rewrite('/404');
-}
+// Danh mục lạ → 404; backend lỗi thì ném tiếp để middleware trả 503
+const category = await orNull(getCategoryBySlug(slug));
+if (!category) return Astro.rewrite('/404');
 
 const all = await listCategories();
 if (category.parentId !== null) {
