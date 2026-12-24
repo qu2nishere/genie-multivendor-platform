@@ -16,8 +16,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "verify": "npm run lint && npm run check && npm run test && npm run build && node ../scripts/check-i18n.mjs && npm run check:flags",
+    "verify": "npm run lint && npm run check && npm run test && npm run build && node ../scripts/check-i18n.mjs && npm run check:flags && npm run check:wording",
     "check:flags": "node --test ../scripts/check-api-flags.test.mjs && node ../scripts/check-api-flags.mjs",
+    "check:wording": "node --test ../scripts/check-wording.test.mjs && node ../scripts/check-wording.mjs",
     "format:check": "prettier --check ."
   },
   "dependencies": {

@@ -73,7 +73,7 @@ docker compose --env-file .env -f deploy/docker-compose.local.yml up -d   # post
 
 # web/ (Node 22)
 npm run dev          # http://localhost:4321 ; /dev/ui = thư viện component (chỉ dev)
-npm run verify       # CỔNG BẮT BUỘC trước commit: lint → astro check + tsc → vitest → build → check-i18n
+npm run verify       # CỔNG BẮT BUỘC trước commit: lint → astro check + tsc → vitest → build → check-i18n → cờ API → chữ trên giao diện
 npm run test         # vitest (src/**/*.test.ts)
 npm run test:e2e     # playwright trên bản build cổng 4322 (E2E_DEV=1 chạy trên dev server)
 node ../scripts/i18n-lookup.mjs   # tra bản dịch
@@ -174,7 +174,7 @@ Tải tệp: `shared/api/upload.ts` (presigned PUT → Silo → gửi `object_ke
 
 **i18n:** mọi chuỗi qua `t()` (`useT()` trong island, `createT(Astro.locals.lang)` trong .astro). Khóa
 `<feature>.<màn>.<ý nghĩa>`; dùng chung `common.action.*`, `common.state.*`, `common.label.*`; lỗi `errors.GNE-*`;
-khung `layout.*`. Thêm khóa ở `vi.json` **phải** thêm ở `en.json` (check-i18n chặn). Tiền / ngày qua `shared/lib/format.ts`.
+khung `layout.*`. Thêm khóa ở `vi.json` **phải** thêm ở `en.json` (check-i18n chặn). Từ kỹ thuật và viết tắt bị `scripts/check-wording.mjs` chặn: dùng tên trong `docs/tu-dien-giao-dien.md`, thật cần thì khai `ALLOWED` kèm lý do. Tiền / ngày qua `shared/lib/format.ts`.
 
 **CSS (ADR 0002):** component mới viết **utility Tailwind** theo token (`styles/tokens.css` → `tailwind.config.ts`), không
 màu / px cứng. Lớp `tr-*` (storefront, `styles/storefront/*.css`, `@layer components`) và `dash-*` (`styles/dash.css`) giữ CSS.

@@ -1055,7 +1055,7 @@
       "title": "Thanh toán thành công!",
       "title_cod": "Đặt hàng thành công!",
       "text": "Cảm ơn bạn đã mua sắm tại Genie.",
-      "text_split": "Đơn hàng đã được tách theo từng nhà bán hàng.",
+      "text_split": "Đơn hàng đã được tách theo từng shop.",
       "text_cod": "Bạn thanh toán tiền mặt cho nhân viên giao hàng khi nhận hàng.",
       "code": "Mã giao dịch",
       "date": "Ngày đặt",
@@ -1354,7 +1354,7 @@
       "carrier_cheapest": "Tiết kiệm",
       "carrier_fastest": "Nhanh nhất",
       "freeship": "Freeship −{amount}",
-      "total": "Tổng đơn ({count} SP):",
+      "total": "Tổng đơn ({count} sản phẩm):",
       "flash": "Flash Sale · 1 sản phẩm giá {price}"
     },
     "voucher": {
@@ -1452,7 +1452,7 @@
       "phone": "Số điện thoại",
       "line": "Địa chỉ cụ thể (số nhà, tên đường)",
       "note": "Ghi chú cho người giao hàng (không bắt buộc)",
-      "note_placeholder": "VD: Gần cổng ĐH NEU, gửi phòng bảo vệ tòa B",
+      "note_placeholder": "VD: Gần cổng trường đại học, gửi phòng bảo vệ tòa B",
       "note_hint": "Người giao hàng sẽ thấy ghi chú này. Đừng ghi mã cửa hay mật khẩu.",
       "label_type": "Loại địa chỉ",
       "label": {
@@ -2066,7 +2066,7 @@
   "seller-onboarding": {
     "landing": {
       "page_title": "Trở thành Người bán",
-      "meta_description": "Mở Shop miễn phí trên Genie: thanh toán bảo chứng, vận chuyển tích hợp, công cụ marketing và báo cáo bán hàng.",
+      "meta_description": "Mở shop miễn phí trên Genie: Genie giữ tiền tới khi giao xong, vận chuyển tích hợp, công cụ khuyến mãi và báo cáo bán hàng.",
       "badge": "Kênh người bán Genie",
       "title": "Mở shop và bán hàng trên Genie",
       "lead": "Mở Shop miễn phí, quản lý đơn hàng, ví tiền của shop và rút tiền — tất cả trong một nơi.",
@@ -2367,7 +2367,7 @@
       "CANCELLED": "Đã hủy"
     },
     "search": "Tìm mã đơn, khách hàng",
-    "search_placeholder": "Tìm mã đơn, KH...",
+    "search_placeholder": "Tìm mã đơn, tên khách...",
     "sort": {
       "label": "Sắp xếp",
       "NEWEST": "Mới nhất",
@@ -2633,7 +2633,7 @@
       "title": "Đơn hàng gần đây",
       "code": "Mã đơn",
       "customer": "Khách hàng",
-      "items": "Số SP",
+      "items": "Số sản phẩm",
       "total": "Giá trị",
       "time": "Thời gian",
       "status": "Trạng thái",
@@ -3037,7 +3037,7 @@
     "catalog": {
       "tree": "Cây danh mục",
       "tree_hint": "Danh mục cuối cùng của sản phẩm quyết định phí hoa hồng và thông số gợi ý.",
-      "count": "{count} SP",
+      "count": "{count} sản phẩm",
       "rate": "Phí hoa hồng {rate}%",
       "proposals": "Đề xuất của Shop",
       "propose": "Đề xuất danh mục mới",
@@ -3267,7 +3267,7 @@
       "banner": "{name} — Đăng ký gian hàng",
       "banner_sub": "Hạn đăng ký: {date} · Chọn tối đa {max} sản phẩm tham gia khung giờ vàng.",
       "register": "Đăng ký ngay",
-      "registered_n": "Đã đăng ký {count} SP",
+      "registered_n": "Đã đăng ký {count} sản phẩm",
       "title": "Đăng ký {name}",
       "product": "Sản phẩm",
       "price": "Giá Flash Sale (₫)",
@@ -4250,7 +4250,7 @@
     "tree": {
       "title": "Cây danh mục",
       "add": "Thêm",
-      "meta": "{subs} mục con · {products} SP",
+      "meta": "{subs} mục con · {products} sản phẩm",
       "hidden": "Ẩn"
     },
     "detail": {
@@ -4264,7 +4264,7 @@
       "products": "Sản phẩm",
       "rate": "Phí hoa hồng",
       "action": "Thao tác",
-      "view_products": "Xem SP",
+      "view_products": "Xem sản phẩm",
       "no_sub": "Danh mục này chưa có danh mục con."
     },
     "proposals": {

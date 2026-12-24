@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (38/49) |
+| Trạng thái | Đang làm (39/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
 | TL05 | Ghi chú đã cũ | 5 | 4 | | `docs/stale-notes` | Đang làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 12 | | — | Đang làm |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 13 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **38** | | | |
+| **Tổng** | | **49** | **39** | | | |
 
 ## Công việc
 
@@ -87,7 +87,7 @@
 - [x] **TL08.09** SL07 → ENTITY, GIAI_NGHIA_ENTITY: `orders.shipping_expected_at`
 - [x] **TL08.10** SL07 → `docs/cau-hinh-moi-truong.md`, `.env.example`, `deploy/.env.example`
 - [x] **TL08.11** SL07 → Trang chính sách `help-center`, `shipping`, `seller-terms`
-- [ ] **TL08.12** CU01 đến CU07 → `docs/tu-dien-giao-dien.md`, mục lục tài liệu, CLAUDE.md mục 5
+- [x] **TL08.12** CU01 đến CU07 → `docs/tu-dien-giao-dien.md`, mục lục tài liệu, CLAUDE.md mục 5
 - [x] **TL08.13** CS02 → Sơ đồ trang, BAO_CAO_DOI_CHIEU_GIAO_DIEN
 - [ ] **TL08.14** Mọi giai đoạn → `docs/kiem-thu/toan-dien/`, CHECKLIST_TIEN_DO_UC, file tiến độ
 
@@ -115,3 +115,4 @@
 | 2026-12-25 | TL04: ghi đúng việc AI không lưu vector khuôn mặt; sửa thêm ngưỡng khớp mặt cũ (0,60 / 0,85) ở ENTITY và Kien_Thuc | |
 | 2026-12-25 | TL05: sửa ghi chú cũ; tài liệu bàn giao web đã ghi là lưu trữ; dòng 'Chưa ghi' chờ kết quả nghiệm thu | |
 | 2026-12-25 | TL08.05: CLAUDE.md mục 9 ghi cách thêm nhãn cho enum mới | |
+| 2026-12-25 | TL08.12: từ điển và CLAUDE.md mục 5 trỏ tới phép kiểm | |
