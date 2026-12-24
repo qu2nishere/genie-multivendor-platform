@@ -340,7 +340,8 @@
       "showing": "Showing {from} - {to} of {total} {unit}",
       "prev": "Previous",
       "next": "Next",
-      "page": "Page {page} / {pages}"
+      "page": "Page {page} / {pages}",
+      "more": "Show more"
     },
     "date": {
       "past": "Choose a time from now on",
@@ -348,6 +349,21 @@
       "order": "The end must be after the start",
       "range": "“To” can't be before “From”",
       "too_soon": "The send time must be at least 1 minute from now"
+    },
+    "unit": {
+      "request": "requests",
+      "session": "sessions",
+      "transaction": "transactions",
+      "slip": "slips",
+      "dispute": "disputes",
+      "claim": "claims",
+      "refund": "refunds",
+      "report": "reviews",
+      "staff": "staff",
+      "user": "users",
+      "voucher": "vouchers",
+      "banner": "banners",
+      "review": "reviews"
     }
   },
   "layout": {

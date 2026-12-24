@@ -1,6 +1,7 @@
 // Chat phía khách (TanStack Query): hộp thư, mở hội thoại, luồng tin realtime qua hub WebSocket (API_SPEC 13;
 // plan 2026-11-26 chat M06) — hỏi lại dự phòng khi mất kết nối, bong bóng "Đang gửi…", đã xem, đang gõ.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCursorList } from '@/shared/hooks/useCursorList';
 import type { ChatMessage, OutgoingMessage } from '../domain/chat.types';
 import {
   listConversations,
@@ -49,7 +50,7 @@ export const BUYER_CHAT: ChatSideApi = {
 export function useConversations(enabled = true) {
   const connected = useChatInboxSync(BUYER_CHAT);
   const poll = pollInterval(connected);
-  return useQuery({
+  return useCursorList({
     queryKey: CONVERSATIONS_KEY,
     queryFn: listConversations,
     enabled,

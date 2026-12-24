@@ -1,6 +1,7 @@
 // Lệnh hoàn khoản trả trùng / trả trễ — Admin (API_SPEC 11.22). Cờ thật: PUBLIC_REAL_API=…,payment-refunds; mock rỗng.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay } from '@/shared/api/mock';
+import { mockDelay, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import type { AdminPaymentRefund } from '../domain/paymentRefund.types';
 
@@ -42,15 +43,17 @@ const toRow = (d: Dto): AdminPaymentRefund => ({
     : null,
 });
 
-export async function listPendingPaymentRefunds(): Promise<AdminPaymentRefund[]> {
+export async function listPendingPaymentRefunds({
+  page,
+  size,
+}: PageRequest): Promise<Page<AdminPaymentRefund>> {
   if (MOCK) {
     await mockDelay(80);
-    return [];
+    return paginatePage<AdminPaymentRefund>([], { page, size });
   }
-  const res = await getPage<Dto, AdminPaymentRefund>('/admin/payment-refunds', toRow, {
-    query: { status: 'PENDING', size: 100 },
+  return getPage<Dto, AdminPaymentRefund>('/admin/payment-refunds', toRow, {
+    query: { status: 'PENDING', page, size },
   });
-  return res.items;
 }
 
 export async function executePaymentRefund(id: number): Promise<void> {

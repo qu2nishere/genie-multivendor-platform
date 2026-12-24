@@ -4,11 +4,22 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
+import { useSearchText } from '@/shared/hooks/usePagedQuery';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { downloadBlob, downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime, formatNumber, formatVND } from '@/shared/lib/format';
-import { Badge, Button, Icon, Input, Select, Skeleton, StatusBadge, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Icon,
+  Input,
+  Select,
+  Skeleton,
+  TablePager,
+  StatusBadge,
+  toast,
+} from '@/shared/ui';
 import { Delta } from '@/shared/ui/dash';
 import {
   exportTransactions,
@@ -17,7 +28,7 @@ import {
   useWallet,
 } from '../application/useWallet';
 import { csvName, monthLabel, STATE_VIEW, TX_TYPES, TYPE_TONE } from '../domain/wallet.rules';
-import type { TxType } from '../domain/wallet.types';
+import type { LedgerEntry, TxType } from '../domain/wallet.types';
 import { WithdrawModal } from './WithdrawModal';
 
 const bal = 'rounded-lg px-5 py-[18px] shadow-sm';
@@ -54,15 +65,22 @@ export default function WalletPage() {
   const wallet = useWallet();
   const [open, setOpen] = useState(params.get('withdraw') === '1');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [month, setMonth] = useState(() => initialLedgerMonth());
-  const [type, setType] = useState<TxType | null>(null);
-  const [q, setQ] = useState('');
   const [exporting, setExporting] = useState(false);
-  const ledger = useLedger({ month, type, q });
+  const { query: ledger, filters, setFilters, pager } = useLedger();
+  const month = filters.month || initialLedgerMonth();
+  const type: TxType | null = filters.type || null;
+  const [q, setQ] = useSearchText(filters.q, (text) => setFilters({ q: text }));
   const vnd = (n: number) => formatVND(n, { locale });
 
   useEffect(() => {
-    if (params.get('withdraw')) setParams({}, { replace: true });
+    if (params.get('withdraw'))
+      setParams(
+        (p) => {
+          p.delete('withdraw');
+          return p;
+        },
+        { replace: true },
+      );
   }, [params, setParams]);
 
   const w = wallet.data;
@@ -76,18 +94,15 @@ export default function WalletPage() {
     setExporting(true);
     try {
       const file = await exportTransactions({ month, type, q });
-      if (file) {
-        downloadBlob(file.fileName, file.blob);
-        return;
-      }
-      exportLocalCsv();
+      if ('blob' in file) downloadBlob(file.fileName, file.blob);
+      else exportLocalCsv(file.rows);
     } catch (e) {
       toast.error(errorMessage(e, t));
     } finally {
       setExporting(false);
     }
   };
-  const exportLocalCsv = () =>
+  const exportLocalCsv = (all: LedgerEntry[]) =>
     downloadCsv(csvName(month), [
       [
         t('seller-wallet.ledger.col.time'),
@@ -98,7 +113,7 @@ export default function WalletPage() {
         t('seller-wallet.ledger.col.commission'),
         'Net',
       ],
-      ...rows.map((r) => [
+      ...all.map((r) => [
         formatDateTime(r.createdAt, { locale }),
         r.reference,
         t(`seller-wallet.type.${r.type}`),
@@ -285,7 +300,7 @@ export default function WalletPage() {
               <Select
                 aria-label={t('seller-wallet.ledger.month')}
                 value={month}
-                onChange={setMonth}
+                onChange={(m) => setFilters({ month: m === initialLedgerMonth() ? '' : m })}
                 options={months.map((m) => ({ value: m, label: monthLabel(m) }))}
               />
             </div>
@@ -293,7 +308,7 @@ export default function WalletPage() {
               <Select
                 aria-label={t('seller-wallet.ledger.type')}
                 value={type ?? 'ALL'}
-                onChange={(v) => setType(v === 'ALL' ? null : (v as TxType))}
+                onChange={(v) => setFilters({ type: v === 'ALL' ? '' : (v as TxType) })}
                 options={[
                   { value: 'ALL', label: t('seller-wallet.ledger.all') },
                   ...TX_TYPES.map((x) => ({ value: x, label: t(`seller-wallet.type.${x}`) })),
@@ -311,7 +326,7 @@ export default function WalletPage() {
             </div>
           </div>
         )}
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[880px] border-collapse tabular-nums">
             <thead>
               <tr className="text-xs font-semibold text-muted text-left bg-gray-25">
@@ -409,6 +424,7 @@ export default function WalletPage() {
             </tbody>
           </table>
         </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.transaction')} />}
       </section>
       {open && <WithdrawModal wallet={w} onClose={() => setOpen(false)} />}
     </div>

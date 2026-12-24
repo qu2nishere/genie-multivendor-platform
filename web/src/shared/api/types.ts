@@ -63,6 +63,12 @@ export interface Page<T> {
   total_pages: number;
 }
 
+/** Trang cần tải của danh sách có số trang. */
+export interface PageRequest {
+  page: number;
+  size: number;
+}
+
 /** Kết quả đã bóc phong bì cho danh sách con trỏ. */
 export interface CursorPage<T> {
   items: T[];

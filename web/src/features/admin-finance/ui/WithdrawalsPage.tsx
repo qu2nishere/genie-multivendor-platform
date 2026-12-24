@@ -19,6 +19,7 @@ import {
   QrPlaceholder,
   Select,
   Skeleton,
+  TablePager,
   StatusBadge,
   Textarea,
   toast,
@@ -227,7 +228,7 @@ function RejectModal({ w, onClose }: { w: Withdrawal | null; onClose: () => void
 
 export default function WithdrawalsPage() {
   const { t, locale } = useT();
-  const q = useWithdrawals();
+  const { query: q, pager } = useWithdrawals();
   const approve = useApproveWithdrawal();
   const [asking, setAsking] = useState<Withdrawal | null>(null);
   const [rejecting, setRejecting] = useState<Withdrawal | null>(null);
@@ -259,98 +260,105 @@ export default function WithdrawalsPage() {
           value={formatVND(summary.blockedAmount, { locale })}
         />
       </div>
-      <div className="bg-surface-card rounded-lg shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse tabular-nums">
-          <thead>
-            <tr>
-              <th className={th}>{t('admin-finance.withdrawals.col.code')}</th>
-              <th className={th}>{t('admin-finance.withdrawals.col.shop')}</th>
-              <th className={th}>{t('admin-finance.withdrawals.col.account')}</th>
-              <th className={cn(th, 'text-right')}>{t('admin-finance.withdrawals.col.amount')}</th>
-              <th className={th}>KYC</th>
-              <th className={th}>{t('admin-finance.withdrawals.col.requested')}</th>
-              <th className={cn(th, 'text-right')}>{t('admin-finance.withdrawals.col.action')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((w) => {
-              const view = withdrawalView(w);
-              return (
-                <tr
-                  key={w.id}
-                  className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
-                >
-                  <td className={cn(td, 'font-mono text-xs')}>{w.code}</td>
-                  <td className={td}>
-                    <span className="flex items-center gap-2">
-                      <Avatar name={w.shop.name} size={26} square />
-                      {w.shop.name}
-                    </span>
-                  </td>
-                  <td className={cn(td, 'font-mono text-muted')}>
-                    <span className="inline-flex items-center gap-1">
-                      {w.bankAccountMasked}
-                      {w.accountVerified && (
-                        <Icon
-                          name="badge-check"
-                          size={13}
-                          className="text-mint-600"
-                          aria-label={t('admin-finance.withdrawals.verified_account')}
-                        />
+      <div className="bg-surface-card rounded-lg shadow-sm">
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse tabular-nums">
+            <thead>
+              <tr>
+                <th className={th}>{t('admin-finance.withdrawals.col.code')}</th>
+                <th className={th}>{t('admin-finance.withdrawals.col.shop')}</th>
+                <th className={th}>{t('admin-finance.withdrawals.col.account')}</th>
+                <th className={cn(th, 'text-right')}>
+                  {t('admin-finance.withdrawals.col.amount')}
+                </th>
+                <th className={th}>KYC</th>
+                <th className={th}>{t('admin-finance.withdrawals.col.requested')}</th>
+                <th className={cn(th, 'text-right')}>
+                  {t('admin-finance.withdrawals.col.action')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((w) => {
+                const view = withdrawalView(w);
+                return (
+                  <tr
+                    key={w.id}
+                    className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                  >
+                    <td className={cn(td, 'font-mono text-xs')}>{w.code}</td>
+                    <td className={td}>
+                      <span className="flex items-center gap-2">
+                        <Avatar name={w.shop.name} size={26} square />
+                        {w.shop.name}
+                      </span>
+                    </td>
+                    <td className={cn(td, 'font-mono text-muted')}>
+                      <span className="inline-flex items-center gap-1">
+                        {w.bankAccountMasked}
+                        {w.accountVerified && (
+                          <Icon
+                            name="badge-check"
+                            size={13}
+                            className="text-mint-600"
+                            aria-label={t('admin-finance.withdrawals.verified_account')}
+                          />
+                        )}
+                      </span>
+                    </td>
+                    <td className={cn(td, 'text-right font-bold')}>
+                      {formatVND(w.amount, { locale })}
+                    </td>
+                    <td className={td}>
+                      <StatusBadge
+                        status={w.shopKycStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING'}
+                        label={kycLabel(w.shopKycStatus)}
+                        dot={false}
+                      />
+                    </td>
+                    <td className={cn(td, 'text-muted text-xs')}>
+                      {formatDateTime(w.requestedAt, { locale })}
+                    </td>
+                    <td className={cn(td, 'text-right')}>
+                      {view === 'completed' ? (
+                        <Badge variant="success" icon="circle-check">
+                          {t('admin-finance.withdrawals.state.completed')}
+                        </Badge>
+                      ) : view === 'rejected' ? (
+                        <Badge variant="danger" icon="ban">
+                          {t('admin-finance.withdrawals.state.rejected')}
+                        </Badge>
+                      ) : view === 'awaiting_transfer' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          iconLeft="clock"
+                          onClick={() => setPaying(w)}
+                        >
+                          {t('admin-finance.withdrawals.state.awaiting')}
+                        </Button>
+                      ) : view === 'blocked' ? (
+                        <Badge variant="danger" icon="lock">
+                          {t('admin-finance.withdrawals.state.blocked')}
+                        </Badge>
+                      ) : (
+                        <div className="flex gap-1.5 justify-end">
+                          <Button variant="ghost" size="sm" onClick={() => setRejecting(w)}>
+                            {t('admin-finance.withdrawals.reject')}
+                          </Button>
+                          <Button size="sm" iconLeft="check" onClick={() => setAsking(w)}>
+                            {t('admin-finance.withdrawals.approve')}
+                          </Button>
+                        </div>
                       )}
-                    </span>
-                  </td>
-                  <td className={cn(td, 'text-right font-bold')}>
-                    {formatVND(w.amount, { locale })}
-                  </td>
-                  <td className={td}>
-                    <StatusBadge
-                      status={w.shopKycStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING'}
-                      label={kycLabel(w.shopKycStatus)}
-                      dot={false}
-                    />
-                  </td>
-                  <td className={cn(td, 'text-muted text-xs')}>
-                    {formatDateTime(w.requestedAt, { locale })}
-                  </td>
-                  <td className={cn(td, 'text-right')}>
-                    {view === 'completed' ? (
-                      <Badge variant="success" icon="circle-check">
-                        {t('admin-finance.withdrawals.state.completed')}
-                      </Badge>
-                    ) : view === 'rejected' ? (
-                      <Badge variant="danger" icon="ban">
-                        {t('admin-finance.withdrawals.state.rejected')}
-                      </Badge>
-                    ) : view === 'awaiting_transfer' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        iconLeft="clock"
-                        onClick={() => setPaying(w)}
-                      >
-                        {t('admin-finance.withdrawals.state.awaiting')}
-                      </Button>
-                    ) : view === 'blocked' ? (
-                      <Badge variant="danger" icon="lock">
-                        {t('admin-finance.withdrawals.state.blocked')}
-                      </Badge>
-                    ) : (
-                      <div className="flex gap-1.5 justify-end">
-                        <Button variant="ghost" size="sm" onClick={() => setRejecting(w)}>
-                          {t('admin-finance.withdrawals.reject')}
-                        </Button>
-                        <Button size="sm" iconLeft="check" onClick={() => setAsking(w)}>
-                          {t('admin-finance.withdrawals.approve')}
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.request')} />}
       </div>
 
       <Modal

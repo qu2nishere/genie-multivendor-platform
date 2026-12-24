@@ -8,7 +8,7 @@ import { UploadError, uploadFile } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatRelative } from '@/shared/lib/format';
-import { Avatar, Button, Icon, Popover, Skeleton, Spinner, toast } from '@/shared/ui';
+import { Avatar, Button, Icon, LoadMore, Popover, Skeleton, Spinner, toast } from '@/shared/ui';
 import { useConversationOrders, useTyping } from '../application/chatThread';
 import {
   useSellerConversations,
@@ -237,8 +237,8 @@ function Thread({ c, onBack }: { c: SellerConversation; onBack: () => void }) {
 
 export default function SellerChatPage() {
   const { t, locale } = useT();
-  const q = useSellerConversations();
-  const items = useMemo(() => q.data ?? [], [q.data]);
+  const { query: q, items: loaded, more } = useSellerConversations();
+  const items = useMemo(() => loaded ?? [], [loaded]);
   const [activeId, setActiveId] = useState<number | null>(null);
   // Màn rộng mở sẵn hội thoại đầu (như prototype); màn hẹp chờ chọn
   useEffect(() => {
@@ -310,6 +310,11 @@ export default function SellerChatPage() {
                 </li>
               );
             })}
+            {more.has && (
+              <li>
+                <LoadMore more={more} className="my-3" />
+              </li>
+            )}
           </ul>
         )}
       </div>

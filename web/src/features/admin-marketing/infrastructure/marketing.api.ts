@@ -1,11 +1,11 @@
 // Marketing sàn (API_SPEC 11.14–11.17). Mock giữ dữ liệu trong phiên tab và báo lỗi như server
 // (trùng mã voucher, xóa voucher đã dùng, lên lịch chưa có SP duyệt, banner đủ 8 / ngoài miền,
 // email người nhận không tồn tại).
-import { api, getPage, request } from '@/shared/api/http';
+import { api, getAllPages, getPage, request } from '@/shared/api/http';
 import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import { SEED_SHOPS } from '@/shared/api/mock/seed';
 import { isMocked } from '@/shared/config/env';
-import type { Page } from '@/shared/api/types';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { dayEndIso, dayStartIso, localToIso, todayVN } from '@/shared/lib/vnDate';
 import {
   bannerStateOf,
@@ -71,17 +71,20 @@ export const ADMIN_VOUCHERS_MOCKED = isMocked('admin-vouchers');
 export const ADMIN_FLASH_MOCKED = isMocked('admin-flash-sales');
 
 // ---------- 11.14 Voucher sàn ----------
-export interface VoucherList {
-  items: PlatformVoucher[];
+export interface VoucherList extends Page<PlatformVoucher> {
   summary: PlatformVoucherSummary;
 }
 
-export async function listPlatformVouchers(tab: VoucherTab): Promise<VoucherList> {
+export async function listPlatformVouchers(
+  tab: VoucherTab,
+  { page, size }: PageRequest,
+): Promise<VoucherList> {
+  const req = { page, size };
   if (ADMIN_VOUCHERS_MOCKED) {
     await mockDelay(180);
     const rows = vouchersStore.get();
     return {
-      items: rows.filter((v) => inVoucherTab(v.status, tab)).map(toVoucher),
+      ...paginatePage(rows.filter((v) => inVoucherTab(v.status, tab)).map(toVoucher), req),
       summary: {
         activeCount: rows.filter((v) => v.status === 'ACTIVE').length,
         totalUsage: rows.reduce((n, v) => n + v.usage.used, 0),
@@ -92,11 +95,11 @@ export async function listPlatformVouchers(tab: VoucherTab): Promise<VoucherList
     };
   }
   const res = await getPage<PlatformVoucherDto, PlatformVoucher>('/admin/vouchers', toVoucher, {
-    query: { status: tab === 'ALL' ? undefined : tab, size: 50 },
+    query: { status: tab === 'ALL' ? undefined : tab, ...req },
   });
   const s = res.summary as Record<string, number | undefined>;
   return {
-    items: res.items,
+    ...res,
     summary: {
       activeCount: s.active_count ?? 0,
       totalUsage: s.total_usage ?? 0,
@@ -304,19 +307,32 @@ const withState = (b: BannerRow): AdminBannerDto => ({
   ),
 });
 
-export async function listBanners(position: BannerPosition | null): Promise<AdminBanner[]> {
+/** Cùng thứ tự với API: vị trí, thứ tự hiển thị, mới trước. */
+const mockBanners = (position: BannerPosition | null) =>
+  bannersStore
+    .get()
+    .filter((b) => !position || b.position === position)
+    .sort((a, b) => a.position.localeCompare(b.position) || a.sort_order - b.sort_order)
+    .map(withState)
+    .map(toBanner);
+
+export async function listBanners(
+  position: BannerPosition | null,
+  { page, size }: PageRequest,
+): Promise<Page<AdminBanner>> {
   if (BANNER_MOCK) {
     await mockDelay(180);
-    return bannersStore
-      .get()
-      .filter((b) => !position || b.position === position)
-      .map(withState)
-      .map(toBanner);
+    return paginatePage(mockBanners(position), { page, size });
   }
-  const res = await getPage<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, {
-    query: { position: position ?? undefined, size: 60 },
+  return getPage<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, {
+    query: { position: position ?? undefined, page, size },
   });
-  return res.items;
+}
+
+/** Mọi banner — form thêm / sửa đếm số banner cùng vị trí và gợi ý thứ tự kế tiếp. */
+export async function listAllBanners(): Promise<AdminBanner[]> {
+  if (BANNER_MOCK) return mockBanners(null);
+  return getAllPages<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, { size: 60 });
 }
 
 /** Danh mục (cho "Đầu trang danh mục") — mock cần slug để dựng trang xem. */

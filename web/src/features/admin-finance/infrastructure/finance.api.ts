@@ -2,7 +2,7 @@
 // Tổng quan đổi theo); duyệt chi xong ghi bút toán PAYOUT_SETTLE, đối soát xong ghi ESCROW_IN vào sổ cái.
 import { ApiError } from '@/shared/api/errors';
 import { api, getPage, request, requestBlob } from '@/shared/api/http';
-import { mockDelay, mockFail, paginateCursor } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginateCursor, paginatePage } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import {
   adminCodStore,
@@ -10,7 +10,7 @@ import {
   COD_SHIPMENTS,
   type MockAdminWithdrawal,
 } from '@/shared/api/mock/admin';
-import type { CursorPage } from '@/shared/api/types';
+import type { CursorPage, Page, PageRequest } from '@/shared/api/types';
 import { canConfirm, reconcile } from '../domain/cod.rules';
 import {
   payoutTransferContent,
@@ -61,19 +61,18 @@ const WITHDRAWALS_MOCK = isMocked('admin-withdrawals');
  */
 export const withdrawalsAutoConfirm = (): boolean => !WITHDRAWALS_MOCK;
 
-export interface WithdrawalList {
-  items: Withdrawal[];
+export interface WithdrawalList extends Page<Withdrawal> {
   summary: WithdrawalSummary;
 }
 
-export async function listWithdrawals(): Promise<WithdrawalList> {
+export async function listWithdrawals({ page, size }: PageRequest): Promise<WithdrawalList> {
   if (WITHDRAWALS_MOCK) {
     await mockDelay(200);
     const items = adminWithdrawalsStore.get().map(toWithdrawal);
-    return { items, summary: withdrawalSummary(items) };
+    return { ...paginatePage(items, { page, size }), summary: withdrawalSummary(items) };
   }
   const res = await getPage<WithdrawalDto, Withdrawal>('/admin/withdrawals', toWithdrawal, {
-    query: { size: 50 },
+    query: { page, size },
   });
   const s = res.summary as {
     pending_count?: number;
@@ -81,7 +80,7 @@ export async function listWithdrawals(): Promise<WithdrawalList> {
     blocked_amount?: number;
   };
   return {
-    items: res.items,
+    ...res,
     summary: {
       pendingCount: s.pending_count ?? 0,
       payableAmount: s.payable_amount ?? 0,
@@ -305,19 +304,33 @@ export async function exportLedger(
 }
 
 // ---------- 11.7 Đối soát COD ----------
-export async function listCodRemittances(): Promise<CodRemittance[]> {
+export interface CodRemittanceList extends Page<CodRemittance> {
+  /** Phiên còn chờ đối soát trên TOÀN danh sách (không chỉ trang đang xem). */
+  waiting: { count: number; amount: number };
+}
+
+export async function listCodRemittances({ page, size }: PageRequest): Promise<CodRemittanceList> {
   if (isMocked('cod-remittances')) {
     await mockDelay(180);
-    return adminCodStore.get().map(toCodRemittance);
+    const all = adminCodStore.get().map(toCodRemittance);
+    const open = all.filter((s) => s.status === 'WAITING');
+    return {
+      ...paginatePage(all, { page, size }),
+      waiting: { count: open.length, amount: open.reduce((n, s) => n + s.receivedAmount, 0) },
+    };
   }
   const res = await getPage<CodRemittanceDto, CodRemittance>(
     '/admin/cod-remittances',
     toCodRemittance,
-    {
-      query: { size: 50 },
-    },
+    { query: { page, size } },
   );
-  return res.items;
+  return {
+    ...res,
+    waiting: {
+      count: Number(res.summary.waiting_count ?? 0),
+      amount: Number(res.summary.waiting_amount ?? 0),
+    },
+  };
 }
 
 const codLookup = (code: string) => {

@@ -1,6 +1,7 @@
 // Chat phía shop (TanStack Query) — cùng hook luồng tin realtime với phía khách (plan 2026-11-26 chat M06);
 // đọc xong làm mới huy hiệu nav + Tổng quan (['seller', …]).
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCursorList } from '@/shared/hooks/useCursorList';
 import { useEffect } from 'react';
 import {
   listSellerConversations,
@@ -31,7 +32,7 @@ export const SELLER_CHAT: ChatSideApi = {
 export function useSellerConversations() {
   const connected = useChatInboxSync(SELLER_CHAT);
   const poll = pollInterval(connected);
-  return useQuery({
+  return useCursorList({
     queryKey: KEY,
     queryFn: listSellerConversations,
     refetchInterval: poll ? Math.max(poll, 15_000) : false,

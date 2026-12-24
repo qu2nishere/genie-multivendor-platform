@@ -4,7 +4,6 @@
 // lại `VoucherEditor` của seller-promotions ở chế độ `platform` (G11.40 đã chốt dùng chung).
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { listCategories } from '@/features/catalog';
 import { EMPTY_VOUCHER, VoucherEditor, type VoucherValues } from '@/features/seller-promotions';
 import { errorMessage } from '@/shared/api/errors';
@@ -17,6 +16,7 @@ import {
   ConfirmDialog,
   EmptyState,
   Skeleton,
+  TablePager,
   Tabs,
   toast,
   type BadgeVariant,
@@ -30,13 +30,7 @@ import {
   usePlatformVouchers,
   useSavePlatformVoucher,
 } from '../application/useMarketing';
-import {
-  inVoucherTab,
-  usagePercent,
-  voucherActions,
-  VOUCHER_TABS,
-  type VoucherTab,
-} from '../domain/marketing.rules';
+import { usagePercent, voucherActions, VOUCHER_TABS } from '../domain/marketing.rules';
 import type { PlatformVoucher, PlatformVoucherInput } from '../domain/marketing.types';
 
 const th =
@@ -136,10 +130,7 @@ function VoucherForm({ target, onClose }: { target: FormTarget; onClose: () => v
 
 export default function PlatformVouchersPage() {
   const { t, locale } = useT();
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('tab') as VoucherTab | null;
-  const tab: VoucherTab = raw && VOUCHER_TABS.includes(raw) ? raw : 'ALL';
-  const q = usePlatformVouchers(tab);
+  const { query: q, filters, setFilters, pager } = usePlatformVouchers();
   const disable = useDisablePlatformVoucher();
   const del = useDeletePlatformVoucher();
   const [form, setForm] = useState<FormTarget | null>(null);
@@ -164,7 +155,7 @@ export default function PlatformVouchersPage() {
       />
     );
   const s = q.data?.summary;
-  const items = (q.data?.items ?? []).filter((v) => inVoucherTab(v.status, tab));
+  const items = q.data?.items ?? [];
   const done = (key: string, after: () => void) => ({
     onSuccess: () => {
       toast.success(t(key));
@@ -210,8 +201,8 @@ export default function PlatformVouchersPage() {
       <div className="flex items-center gap-3 mb-3.5 flex-wrap">
         <div className="flex-1 min-w-0 overflow-x-auto">
           <Tabs
-            value={tab}
-            onChange={(v) => setParams({ tab: v }, { replace: true })}
+            value={filters.tab}
+            onChange={(tab) => setFilters({ tab })}
             aria-label={t('admin-marketing.vouchers.tabs_label')}
             items={VOUCHER_TABS.map((x) => ({
               id: x,
@@ -223,146 +214,151 @@ export default function PlatformVouchersPage() {
           {t('admin-marketing.vouchers.create')}
         </Button>
       </div>
-      <div className="bg-surface-card rounded-lg shadow-sm overflow-x-auto">
-        {!q.data ? (
-          <Skeleton lines={5} className="m-5" />
-        ) : (
-          <table className="w-full min-w-[1040px] border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th className={th}>{t('admin-marketing.vouchers.col.code')}</th>
-                <th className={th}>{t('admin-marketing.vouchers.col.kind')}</th>
-                <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.value')}</th>
-                <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.min')}</th>
-                <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.cap')}</th>
-                <th className={th}>{t('admin-marketing.vouchers.col.usage')}</th>
-                <th className={th}>{t('admin-marketing.vouchers.col.period')}</th>
-                <th className={th}>{t('admin-marketing.vouchers.col.status')}</th>
-                <th
-                  className={cn(
-                    th,
-                    'text-right sticky right-0 shadow-[-6px_0_8px_-6px_rgba(0,0,0,.12)]',
-                  )}
-                >
-                  {t('admin-marketing.vouchers.col.action')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 && (
+      <div className="bg-surface-card rounded-lg shadow-sm">
+        <div className="relative overflow-x-auto">
+          {!q.data ? (
+            <Skeleton lines={5} className="m-5" />
+          ) : (
+            <table className="w-full min-w-[1040px] border-collapse tabular-nums">
+              <thead>
                 <tr>
-                  <td colSpan={10} className="p-9 text-center text-base text-muted">
-                    {t('admin-marketing.vouchers.empty')}
-                  </td>
-                </tr>
-              )}
-              {items.map((v) => {
-                const pct = usagePercent(v.usage);
-                const acts = voucherActions(v);
-                return (
-                  <tr
-                    key={v.id}
-                    className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                  <th className={th}>{t('admin-marketing.vouchers.col.code')}</th>
+                  <th className={th}>{t('admin-marketing.vouchers.col.kind')}</th>
+                  <th className={cn(th, 'text-right')}>
+                    {t('admin-marketing.vouchers.col.value')}
+                  </th>
+                  <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.min')}</th>
+                  <th className={cn(th, 'text-right')}>{t('admin-marketing.vouchers.col.cap')}</th>
+                  <th className={th}>{t('admin-marketing.vouchers.col.usage')}</th>
+                  <th className={th}>{t('admin-marketing.vouchers.col.period')}</th>
+                  <th className={th}>{t('admin-marketing.vouchers.col.status')}</th>
+                  <th
+                    className={cn(
+                      th,
+                      'text-right sticky right-0 shadow-[-6px_0_8px_-6px_rgba(0,0,0,.12)]',
+                    )}
                   >
-                    <td className={td}>
-                      <span className="font-mono font-semibold text-brand-600">{v.code}</span>
-                      {v.isCoinReward && (
-                        <Badge variant="neutral" className="ml-1.5">
-                          {t('admin-marketing.vouchers.coin_reward')}
-                        </Badge>
-                      )}
-                      <span className="block text-xs text-muted max-w-[180px] truncate">
-                        {v.title}
-                      </span>
-                    </td>
-                    <td className={td}>{t(`admin-marketing.vouchers.kind.${v.discountType}`)}</td>
-                    <td className={cn(td, 'text-right font-semibold')}>{valueLabel(v)}</td>
-                    <td className={cn(td, 'text-right')}>{vnd(v.minOrderValue)}</td>
-                    <td className={cn(td, 'text-right')}>
-                      {v.maxDiscount ? vnd(v.maxDiscount) : '—'}
-                    </td>
-                    <td className={td}>
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-14 h-1.5 rounded-[3px] bg-gray-200 overflow-hidden"
-                          role="progressbar"
-                          aria-valuenow={pct}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-label={t('admin-marketing.vouchers.col.usage')}
-                        >
-                          <div
-                            className={cn('h-full', pct >= 100 ? 'bg-gray-400' : 'bg-brand-500')}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-muted">
-                          {k(v.usage.used)}/{k(v.usage.limit)}
-                        </span>
-                      </div>
-                    </td>
-                    <td className={cn(td, 'text-muted text-xs')}>
-                      {formatDate(v.validFrom, { locale })}
-                      <br />→ {formatDate(v.validTo, { locale })}
-                    </td>
-                    <td className={td}>
-                      <Badge variant={STATUS[v.status]}>
-                        {t(`admin-marketing.vouchers.status.${v.status}`)}
-                      </Badge>
-                    </td>
-                    <td
-                      className={cn(
-                        td,
-                        'text-right sticky right-0 bg-surface-card shadow-[-6px_0_8px_-6px_rgba(0,0,0,.12)]',
-                      )}
-                    >
-                      <div className="flex gap-1 justify-end">
-                        {acts.includes('duplicate') && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setForm({ id: v.id, duplicate: true })}
-                          >
-                            {t('admin-marketing.vouchers.duplicate')}
-                          </Button>
-                        )}
-                        {acts.includes('edit') && (
-                          <Button size="sm" variant="ghost" onClick={() => setForm({ id: v.id })}>
-                            {t('admin-marketing.vouchers.edit')}
-                          </Button>
-                        )}
-                        {(acts.includes('disable') || acts.includes('cancel')) && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="!text-red-600"
-                            onClick={() => setDisabling(v)}
-                          >
-                            {t(
-                              acts.includes('cancel')
-                                ? 'admin-marketing.vouchers.cancel'
-                                : 'admin-marketing.vouchers.disable',
-                            )}
-                          </Button>
-                        )}
-                        {acts.includes('delete') && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="!text-red-600"
-                            onClick={() => setDeleting(v)}
-                          >
-                            {t('admin-marketing.vouchers.delete')}
-                          </Button>
-                        )}
-                      </div>
+                    {t('admin-marketing.vouchers.col.action')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.length === 0 && (
+                  <tr>
+                    <td colSpan={10} className="p-9 text-center text-base text-muted">
+                      {t('admin-marketing.vouchers.empty')}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+                )}
+                {items.map((v) => {
+                  const pct = usagePercent(v.usage);
+                  const acts = voucherActions(v);
+                  return (
+                    <tr
+                      key={v.id}
+                      className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                    >
+                      <td className={td}>
+                        <span className="font-mono font-semibold text-brand-600">{v.code}</span>
+                        {v.isCoinReward && (
+                          <Badge variant="neutral" className="ml-1.5">
+                            {t('admin-marketing.vouchers.coin_reward')}
+                          </Badge>
+                        )}
+                        <span className="block text-xs text-muted max-w-[180px] truncate">
+                          {v.title}
+                        </span>
+                      </td>
+                      <td className={td}>{t(`admin-marketing.vouchers.kind.${v.discountType}`)}</td>
+                      <td className={cn(td, 'text-right font-semibold')}>{valueLabel(v)}</td>
+                      <td className={cn(td, 'text-right')}>{vnd(v.minOrderValue)}</td>
+                      <td className={cn(td, 'text-right')}>
+                        {v.maxDiscount ? vnd(v.maxDiscount) : '—'}
+                      </td>
+                      <td className={td}>
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="w-14 h-1.5 rounded-[3px] bg-gray-200 overflow-hidden"
+                            role="progressbar"
+                            aria-valuenow={pct}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={t('admin-marketing.vouchers.col.usage')}
+                          >
+                            <div
+                              className={cn('h-full', pct >= 100 ? 'bg-gray-400' : 'bg-brand-500')}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-muted">
+                            {k(v.usage.used)}/{k(v.usage.limit)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className={cn(td, 'text-muted text-xs')}>
+                        {formatDate(v.validFrom, { locale })}
+                        <br />→ {formatDate(v.validTo, { locale })}
+                      </td>
+                      <td className={td}>
+                        <Badge variant={STATUS[v.status]}>
+                          {t(`admin-marketing.vouchers.status.${v.status}`)}
+                        </Badge>
+                      </td>
+                      <td
+                        className={cn(
+                          td,
+                          'text-right sticky right-0 bg-surface-card shadow-[-6px_0_8px_-6px_rgba(0,0,0,.12)]',
+                        )}
+                      >
+                        <div className="flex gap-1 justify-end">
+                          {acts.includes('duplicate') && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setForm({ id: v.id, duplicate: true })}
+                            >
+                              {t('admin-marketing.vouchers.duplicate')}
+                            </Button>
+                          )}
+                          {acts.includes('edit') && (
+                            <Button size="sm" variant="ghost" onClick={() => setForm({ id: v.id })}>
+                              {t('admin-marketing.vouchers.edit')}
+                            </Button>
+                          )}
+                          {(acts.includes('disable') || acts.includes('cancel')) && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="!text-red-600"
+                              onClick={() => setDisabling(v)}
+                            >
+                              {t(
+                                acts.includes('cancel')
+                                  ? 'admin-marketing.vouchers.cancel'
+                                  : 'admin-marketing.vouchers.disable',
+                              )}
+                            </Button>
+                          )}
+                          {acts.includes('delete') && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="!text-red-600"
+                              onClick={() => setDeleting(v)}
+                            >
+                              {t('admin-marketing.vouchers.delete')}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.voucher')} />}
       </div>
 
       {form && <VoucherForm target={form} onClose={() => setForm(null)} />}

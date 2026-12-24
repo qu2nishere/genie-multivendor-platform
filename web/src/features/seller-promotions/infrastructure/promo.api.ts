@@ -2,8 +2,9 @@
 // Flash Sale. Voucher nối thật theo cờ `seller-vouchers` (plan 2026-11-26 voucher V06, D21); Flash Sale nối thật theo cờ
 // `seller-flash-sales` (plan C6 D13, X09.02 — đăng ký theo BIẾN THỂ: ở chế độ thật `productId` của UI là id biến thể).
 // Mock: dữ liệu prototype VendorPages.jsx VOUCHERS, FLASH_PRODUCTS; giữ trong phiên tab.
-import { api, request } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { api, getAllPages, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { dayEndIso, dayOfIso, dayStartIso, startIsoOf } from '@/shared/lib/vnDate';
 import type { PickCategory } from '../domain/category.rules';
@@ -186,12 +187,15 @@ const toListDto = (v: MockVoucher): VoucherDto => ({
   valid_to: v.valid_to,
 });
 
-export async function listVouchers(): Promise<{ items: ShopVoucher[]; summary: VoucherSummary }> {
+export async function listVouchers({
+  page,
+  size,
+}: PageRequest): Promise<Page<ShopVoucher> & { summary: VoucherSummary }> {
   if (SELLER_VOUCHERS_MOCKED) {
     await mockDelay(180);
     const all = db.get().vouchers;
     return {
-      items: all.map(toListDto).map(toVoucher),
+      ...paginatePage(all.map(toListDto).map(toVoucher), { page, size }),
       summary: {
         activeCount: all.filter((v) => v.status === 'ACTIVE').length,
         usageThisMonth: 522,
@@ -199,10 +203,12 @@ export async function listVouchers(): Promise<{ items: ShopVoucher[]; summary: V
       },
     };
   }
-  const res = await request<VoucherDto[]>('/seller/vouchers', { query: { size: 50 } });
-  const s = res.summary ?? {};
+  const res = await getPage<VoucherDto, ShopVoucher>('/seller/vouchers', toVoucher, {
+    query: { page, size },
+  });
+  const s = res.summary;
   return {
-    items: res.data.map(toVoucher),
+    ...res,
     summary: {
       activeCount: Number(s.active_count ?? 0),
       usageThisMonth: Number(s.usage_this_month ?? 0),
@@ -304,14 +310,18 @@ export async function listVoucherTargets(): Promise<{
   }
   const [cats, prods] = await Promise.all([
     api.get<CategoryNodeDto[]>('/seller/categories'),
-    // sản phẩm đang bán của chính shop (C1 — `GET /seller/products`, tối đa 100 / trang)
-    api.get<{ id: number; name: string }[]>('/seller/products', {
-      query: { status: 'PUBLISHED', size: 100 },
-    }),
+    // mọi sản phẩm đang bán của chính shop (C1 — `GET /seller/products`)
+    getAllPages(
+      '/seller/products',
+      ({ id, name }: { id: number; name: string }) => ({ id, name }),
+      {
+        query: { status: 'PUBLISHED' },
+      },
+    ),
   ]);
   return {
     categories: flattenCategories(cats),
-    products: prods.map(({ id, name }) => ({ id, name })),
+    products: prods,
   };
 }
 

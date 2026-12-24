@@ -2,7 +2,8 @@
 // nav, "Tiền chờ hoàn cho khách" ở Tổng quan đổi theo) và mô phỏng phía server: tạo lệnh hoàn VNPay
 // (đồng bộ → SUCCESS) hoặc chuyển khoản tay TRRF… cho đơn VietQR / COD.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 
 /** Cờ PUBLIC_REAL_API `admin-disputes` (plan C8 D21). */
@@ -23,23 +24,25 @@ import type {
 import type { DisputeDto, RefundDto } from './dispute.dto';
 import { toDispute, toRefund } from './dispute.mapper';
 
-export interface DisputeList {
-  items: Dispute[];
+export interface DisputeList extends Page<Dispute> {
   counts: DisputeCounts;
 }
 
-export async function listDisputes(): Promise<DisputeList> {
+export async function listDisputes({ page, size }: PageRequest): Promise<DisputeList> {
   if (USE_MOCK) {
     await mockDelay(200);
     const rows = adminDisputesStore.get();
-    return { items: rows.map(toDispute), counts: countByStatus(rows) };
+    return {
+      ...paginatePage(rows.map(toDispute), { page, size }),
+      counts: countByStatus(rows),
+    };
   }
   const res = await getPage<DisputeDto, Dispute>('/admin/disputes', toDispute, {
-    query: { size: 50 },
+    query: { page, size },
   });
   const c = (res.summary.counts ?? {}) as Partial<DisputeCounts>;
   return {
-    items: res.items,
+    ...res,
     counts: {
       OPEN: c.OPEN ?? 0,
       AWAITING_RETURN: c.AWAITING_RETURN ?? 0,

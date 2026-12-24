@@ -8,7 +8,7 @@ import { can } from '@/shared/auth/permissions';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
-import { Badge, Button, Input, Modal, Skeleton, Tabs, toast } from '@/shared/ui';
+import { Badge, Button, Input, Modal, Skeleton, TablePager, Tabs, toast } from '@/shared/ui';
 import {
   useCarrierClaim,
   useCarrierClaims,
@@ -16,16 +16,14 @@ import {
   type ClaimCommand,
 } from '../application/useCarrierClaims';
 import { canReview, CLAIM_STATUSES, CLAIM_TONE } from '../domain/claim.rules';
-import type { ClaimStatus } from '../domain/claim.types';
 
 const th = 'px-3 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-3 py-3 whitespace-nowrap';
 
 export default function CarrierClaimsPage() {
   const { t, locale } = useT();
-  const [status, setStatus] = useState<ClaimStatus>('PENDING_REVIEW');
   const [openId, setOpenId] = useState<number | null>(null);
-  const list = useCarrierClaims(status);
+  const { query: list, filters, setFilters, pager } = useCarrierClaims();
   const rows = list.data?.items ?? [];
   const counts = list.data?.counts;
   const money = (n: number) => formatVND(n, { locale });
@@ -34,72 +32,81 @@ export default function CarrierClaimsPage() {
     <div className="max-w-[1180px]">
       <p className="text-sm text-muted mt-0 mb-3.5">{t('admin-disputes.claims.desc')}</p>
       <Tabs
-        value={status}
-        onChange={setStatus}
+        value={filters.tab}
+        onChange={(tab) => setFilters({ tab })}
         items={CLAIM_STATUSES.map((s) => ({
           id: s,
           label: t(`admin-disputes.claims.status.${s}`),
           badge: counts?.[s] ? counts[s] : undefined,
         }))}
       />
-      <div className="bg-surface-card rounded-lg shadow-sm overflow-x-auto mt-3">
-        {list.isPending ? (
-          <Skeleton lines={5} className="m-5" />
-        ) : list.isError ? (
-          <p className="p-8 text-center text-base text-red-600">{errorMessage(list.error, t)}</p>
-        ) : (
-          <table className="w-full min-w-[880px] border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th className={th}>{t('admin-disputes.claims.col.claim')}</th>
-                <th className={th}>{t('admin-disputes.claims.col.order')}</th>
-                <th className={th}>{t('admin-disputes.claims.col.kind')}</th>
-                <th className={th}>{t('admin-disputes.claims.col.carrier')}</th>
-                <th className={cn(th, 'text-right')}>{t('admin-disputes.claims.col.advanced')}</th>
-                <th className={cn(th, 'text-right')}>{t('admin-disputes.claims.col.suggested')}</th>
-                <th className={th}>{t('admin-disputes.claims.col.created')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 && (
+      <div className="bg-surface-card rounded-lg shadow-sm mt-3">
+        <div className="relative overflow-x-auto">
+          {list.isPending ? (
+            <Skeleton lines={5} className="m-5" />
+          ) : list.isError ? (
+            <p className="p-8 text-center text-base text-red-600">{errorMessage(list.error, t)}</p>
+          ) : (
+            <table className="w-full min-w-[880px] border-collapse tabular-nums">
+              <thead>
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-base text-muted">
-                    {t('admin-disputes.claims.empty')}
-                  </td>
+                  <th className={th}>{t('admin-disputes.claims.col.claim')}</th>
+                  <th className={th}>{t('admin-disputes.claims.col.order')}</th>
+                  <th className={th}>{t('admin-disputes.claims.col.kind')}</th>
+                  <th className={th}>{t('admin-disputes.claims.col.carrier')}</th>
+                  <th className={cn(th, 'text-right')}>
+                    {t('admin-disputes.claims.col.advanced')}
+                  </th>
+                  <th className={cn(th, 'text-right')}>
+                    {t('admin-disputes.claims.col.suggested')}
+                  </th>
+                  <th className={th}>{t('admin-disputes.claims.col.created')}</th>
                 </tr>
-              )}
-              {rows.map((c) => (
-                <tr
-                  key={c.id}
-                  className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
-                >
-                  <td className={td}>
-                    <button
-                      type="button"
-                      className="font-mono text-xs text-primary underline bg-transparent border-0 p-0 cursor-pointer"
-                      onClick={() => setOpenId(c.id)}
-                    >
-                      #{c.id}
-                    </button>
-                  </td>
-                  <td className={cn(td, 'font-mono text-xs')}>{c.orderCode ?? `#${c.orderId}`}</td>
-                  <td className={td}>{t(`admin-disputes.claims.kind.${c.kind}`)}</td>
-                  <td className={td}>
-                    {c.carrier}
-                    {c.trackingCode && (
-                      <div className="font-mono text-xs text-subtle">{c.trackingCode}</div>
-                    )}
-                  </td>
-                  <td className={cn(td, 'text-right')}>{money(c.advancedAmount)}</td>
-                  <td className={cn(td, 'text-right text-muted')}>{money(c.suggestedAmount)}</td>
-                  <td className={cn(td, 'font-mono text-xs text-muted')}>
-                    {formatDateTime(c.createdAt, { locale })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-base text-muted">
+                      {t('admin-disputes.claims.empty')}
+                    </td>
+                  </tr>
+                )}
+                {rows.map((c) => (
+                  <tr
+                    key={c.id}
+                    className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                  >
+                    <td className={td}>
+                      <button
+                        type="button"
+                        className="font-mono text-xs text-primary underline bg-transparent border-0 p-0 cursor-pointer"
+                        onClick={() => setOpenId(c.id)}
+                      >
+                        #{c.id}
+                      </button>
+                    </td>
+                    <td className={cn(td, 'font-mono text-xs')}>
+                      {c.orderCode ?? `#${c.orderId}`}
+                    </td>
+                    <td className={td}>{t(`admin-disputes.claims.kind.${c.kind}`)}</td>
+                    <td className={td}>
+                      {c.carrier}
+                      {c.trackingCode && (
+                        <div className="font-mono text-xs text-subtle">{c.trackingCode}</div>
+                      )}
+                    </td>
+                    <td className={cn(td, 'text-right')}>{money(c.advancedAmount)}</td>
+                    <td className={cn(td, 'text-right text-muted')}>{money(c.suggestedAmount)}</td>
+                    <td className={cn(td, 'font-mono text-xs text-muted')}>
+                      {formatDateTime(c.createdAt, { locale })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.claim')} />}
       </div>
       <ClaimModal id={openId} onClose={() => setOpenId(null)} />
     </div>

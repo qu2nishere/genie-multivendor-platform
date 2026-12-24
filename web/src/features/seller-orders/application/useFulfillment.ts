@@ -1,6 +1,7 @@
 // Thao tác đơn + trả hàng phía shop. Xong mỗi thao tác làm mới mọi truy vấn ['seller', …] (danh sách đơn,
 // Tổng quan, huy hiệu nav, tìm nhanh) vì một thay đổi đơn kéo theo cả các số đó.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { RejectReason } from '../domain/fulfillment.rules';
 import type { SellerRefundAction } from '../domain/refund.types';
 import {
@@ -60,7 +61,7 @@ export const useShippingLabel = (id: number | null) =>
   });
 
 export const useSellerRefunds = () =>
-  useQuery({ queryKey: [...SELLER, 'refunds'], queryFn: listSellerRefunds });
+  usePagedQuery({ queryKey: [...SELLER, 'refunds'], queryFn: listSellerRefunds });
 
 export const useRefundAction = () =>
   useSellerMutation((v: { id: number; action: SellerRefundAction; text?: string }) =>

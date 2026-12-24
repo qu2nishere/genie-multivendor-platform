@@ -1,7 +1,6 @@
 // Kiểm duyệt đánh giá (prototype admin/Disputes.jsx Reviews) — plan G12.16: đánh giá bị báo cáo, tiêu
 // cực mạnh (PhoBERT ≥ 0,85) lên đầu rồi theo số báo cáo; Giữ hiển thị / Ẩn đánh giá / Hiện lại.
 // Thêm tab Chờ xử lý / Đã ẩn / Đã xử lý theo `state` của API 11.5 (prototype gộp một danh sách).
-import { useSearchParams } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
@@ -14,13 +13,14 @@ import {
   Icon,
   Rating,
   Skeleton,
+  TablePager,
   StatusBadge,
   Tabs,
   toast,
 } from '@/shared/ui';
 import { useReviewReports, useReviewVisibility } from '../application/useModeration';
 import { REPORT_STATES, reportActions } from '../domain/review.rules';
-import type { ReportState, ReviewReport } from '../domain/review.types';
+import type { ReviewReport } from '../domain/review.types';
 
 function ReportCard({ r }: { r: ReviewReport }) {
   const { t, locale } = useT();
@@ -134,10 +134,7 @@ function ReportCard({ r }: { r: ReviewReport }) {
 
 export default function ReviewModerationPage() {
   const { t } = useT();
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('tab') as ReportState | null;
-  const tab: ReportState = raw && REPORT_STATES.includes(raw) ? raw : 'PENDING';
-  const q = useReviewReports(tab);
+  const { query: q, filters, setFilters, pager } = useReviewReports();
   const counts = q.data?.counts;
   return (
     <div className="max-w-[1180px]">
@@ -148,8 +145,8 @@ export default function ReviewModerationPage() {
       <Tabs
         size="sm"
         className="mb-4"
-        value={tab}
-        onChange={(v) => setParams({ tab: v }, { replace: true })}
+        value={filters.tab}
+        onChange={(tab) => setFilters({ tab })}
         aria-label={t('admin-moderation.reviews.tabs_label')}
         items={REPORT_STATES.map((s) => ({
           id: s,
@@ -169,6 +166,13 @@ export default function ReviewModerationPage() {
         <EmptyState icon="star" title={t('admin-moderation.reviews.empty')} />
       ) : (
         q.data.items.map((r) => <ReportCard key={r.reviewId} r={r} />)
+      )}
+      {pager && (
+        <TablePager
+          {...pager}
+          className="bg-surface-card rounded-lg shadow-sm"
+          unit={t('ui.unit.report')}
+        />
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { listCategories } from '@/features/catalog';
-import { listProducts, productHref } from '@/features/product';
+import { listProducts, listProductsByIds, productHref } from '@/features/product';
 import { listShops } from '@/features/shop';
 import { errorMessage, isApiError } from '@/shared/api/errors';
 import { uploadFile, UploadError } from '@/shared/api/upload';
@@ -76,8 +76,7 @@ function ProductPicker({ value, onChange }: { value: string; onChange: (href: st
   const chosenId = value ? Number(value) : null;
   const chosen = useQuery({
     queryKey: ['admin', 'banner-product', chosenId],
-    queryFn: () =>
-      listProducts({ size: 60 }).then((p) => p.items.find((x) => x.id === chosenId) ?? null),
+    queryFn: () => listProductsByIds([chosenId!]).then((found) => found[0] ?? null),
     enabled: chosenId != null,
   });
   if (chosenId != null) {

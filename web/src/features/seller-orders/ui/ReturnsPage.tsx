@@ -5,7 +5,17 @@ import { useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
-import { Badge, Button, EmptyState, Icon, Modal, Skeleton, Textarea, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Icon,
+  Modal,
+  Skeleton,
+  TablePager,
+  Textarea,
+  toast,
+} from '@/shared/ui';
 import { useRefundAction, useSellerRefunds } from '../application/useFulfillment';
 import { sellerNow } from '../application/useSellerOrders';
 import {
@@ -158,7 +168,7 @@ function RefundCard({ r, onAct }: { r: SellerRefund; onAct: (a: SellerRefundActi
 
 export default function ReturnsPage() {
   const { t, locale } = useT();
-  const q = useSellerRefunds();
+  const { query: q, pager } = useSellerRefunds();
   const act = useRefundAction();
   const [cur, setCur] = useState<{ r: SellerRefund; a: SellerRefundAction } | null>(null);
   const [text, setText] = useState('');
@@ -194,12 +204,12 @@ export default function ReturnsPage() {
         </div>
         {!q.data ? (
           <Skeleton lines={8} />
-        ) : q.data.length === 0 ? (
+        ) : q.data.items.length === 0 ? (
           <div className="bg-surface-card rounded-lg py-14">
             <EmptyState icon="refresh-cw" text={t('seller-orders.returns.empty')} />
           </div>
         ) : (
-          q.data.map((r) => (
+          q.data.items.map((r) => (
             <RefundCard
               key={r.id}
               r={r}
@@ -209,6 +219,13 @@ export default function ReturnsPage() {
               }}
             />
           ))
+        )}
+        {pager && (
+          <TablePager
+            {...pager}
+            className="bg-surface-card rounded-lg shadow-sm"
+            unit={t('ui.unit.request')}
+          />
         )}
       </div>
       <Modal

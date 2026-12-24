@@ -53,6 +53,9 @@ public class CodReconciliationService {
             FROM cod_remittances
             """;
 
+    /** Bộ lọc danh sách — cùng giá trị với cột {@code cod_remittances.status}. */
+    public enum RemittanceFilter { WAITING, DONE }
+
     public record Checked(String trackingCode, long amount, long fee, long statementAmount, Long orderId,
                           String orderCode, Long orderAmount, String result) {
     }
@@ -63,14 +66,30 @@ public class CodReconciliationService {
     public record Preview(List<Checked> lines, Totals totals) {
     }
 
+    /** {@code status} null = mọi phiên. */
     @Transactional(readOnly = true)
-    public Page<Map<String, Object>> list(int page, int size) {
+    public Page<Map<String, Object>> list(RemittanceFilter status, int page, int size) {
         PageRequest paging = PageRequest.of(Math.max(page, 1) - 1, Math.clamp(size, 1, 100));
-        List<Map<String, Object>> rows = jdbc.queryForList(SELECT + " ORDER BY received_at DESC, id DESC LIMIT ? OFFSET ?",
-                paging.getPageSize(), paging.getOffset());
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                SELECT + " WHERE (?::text IS NULL OR status = ?) ORDER BY received_at DESC, id DESC LIMIT ? OFFSET ?",
+                name(status), name(status), paging.getPageSize(), paging.getOffset());
         rows.forEach(row -> row.remove("statement"));
-        Long total = jdbc.queryForObject("SELECT count(*) FROM cod_remittances", Long.class);
+        Long total = jdbc.queryForObject("SELECT count(*) FROM cod_remittances WHERE (?::text IS NULL OR status = ?)",
+                Long.class, name(status), name(status));
         return new PageImpl<>(rows, paging, total == null ? 0 : total);
+    }
+
+    /** Số phiên và số tiền còn chờ bảng kê, tính trên mọi trang chứ không chỉ trang đang xem. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> waitingSummary() {
+        return jdbc.queryForMap("""
+                SELECT count(*) AS waiting_count, COALESCE(sum(received_amount), 0) AS waiting_amount
+                FROM cod_remittances WHERE status = 'WAITING'
+                """);
+    }
+
+    private static String name(RemittanceFilter status) {
+        return status == null ? null : status.name();
     }
 
     /** Chi tiết phiên; phiên đã đối soát kèm {@code lines} + {@code totals} đã lưu. */

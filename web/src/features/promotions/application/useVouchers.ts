@@ -1,13 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PickerScope } from '../domain/voucher.types';
 import {
   findVoucherByCode,
   getVouchersByCodes,
   listApplicableVouchers,
   listMyVouchers,
+  listVoucherHistory,
   removeVoucher,
   saveVoucher,
   type PickerSelection,
+  type VoucherHistoryState,
 } from '../infrastructure/voucher.api';
 
 export const vouchersByCodeKey = (codes: string[]) =>
@@ -25,6 +27,26 @@ export function useVouchersByCodes(codes: string[], enabled = true) {
 
 export function useMyVouchers(enabled = true) {
   return useQuery({ queryKey: MY_VOUCHERS_KEY, queryFn: listMyVouchers, enabled });
+}
+
+/** Lịch sử voucher (Hết hiệu lực / Đã dùng), tải thêm từng trang. */
+export function useVoucherHistory(state: VoucherHistoryState, enabled: boolean) {
+  const query = useInfiniteQuery({
+    queryKey: [...MY_VOUCHERS_KEY, 'history', state],
+    queryFn: ({ pageParam }) => listVoucherHistory(state, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.total_pages ? last.page + 1 : null),
+    enabled,
+  });
+  return {
+    query,
+    items: query.data?.pages.flatMap((p) => p.items) ?? [],
+    more: {
+      has: query.hasNextPage,
+      loading: query.isFetchingNextPage,
+      load: () => void query.fetchNextPage(),
+    },
+  };
 }
 
 /** Lưu voucher vào Kho Voucher, làm mới các truy vấn voucher. */

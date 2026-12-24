@@ -1,5 +1,6 @@
 // Lệnh hoàn trả trùng / trả trễ còn chờ (TanStack Query) — thao tác xong làm mới mọi truy vấn ['admin', …].
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import {
   executePaymentRefund,
   listPendingPaymentRefunds,
@@ -7,7 +8,11 @@ import {
 } from '../infrastructure/paymentRefund.api';
 
 export const usePendingPaymentRefunds = () =>
-  useQuery({ queryKey: ['admin', 'payment-refunds'], queryFn: listPendingPaymentRefunds });
+  usePagedQuery({
+    queryKey: ['admin', 'payment-refunds'],
+    queryFn: listPendingPaymentRefunds,
+    pageKey: 'rpage',
+  });
 
 export function usePaymentRefundAction() {
   const qc = useQueryClient();
