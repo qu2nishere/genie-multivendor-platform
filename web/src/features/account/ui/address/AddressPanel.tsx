@@ -50,7 +50,6 @@ export function AddressPanel() {
       <PanelHead
         id="addr-title"
         icon="map-pin"
-        iconTile
         title={t('account.address.book')}
         sub={t('account.address.book_sub')}
         action={
@@ -72,7 +71,7 @@ export function AddressPanel() {
             )}
           >
             <span
-              className="flex-none grid place-items-center w-9 h-9 rounded-full bg-surface-sunken text-subtle"
+              className="flex-none grid place-items-center w-9 h-9 rounded-full bg-surface-sunken text-subtle max-sm:hidden"
               aria-hidden="true"
             >
               <Icon name="map-pin" size={17} />

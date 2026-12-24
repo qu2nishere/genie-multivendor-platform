@@ -11,7 +11,7 @@ export interface SpinnerProps {
 export function Spinner({ size = 18, className, label }: SpinnerProps) {
   return (
     <svg
-      className={cn('lz-spin animate-spin', className)}
+      className={cn('animate-spin', className)}
       width={size}
       height={size}
       viewBox="0 0 24 24"

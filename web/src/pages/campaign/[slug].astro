@@ -45,14 +45,14 @@ const path = `/campaign/${slug}`;
         ),
       ]}
     >
-      <div class="tr-section tr-camp pb-14">
+      <div class="tr-section pb-14">
         <nav class="tr-camp__crumb" aria-label={t('ui.breadcrumb.label')}>
           <a href="/">{t('layout.nav.home')}</a>
           <Icon name="chevron-right" size={14} />
           <span aria-current="page">{campaign.title}</span>
         </nav>
         <header class="tr-camp__head" style={`background:${campaign.colour}`}>
-          <div class="tr-camp__text">
+          <div>
             <h1>{campaign.title}</h1>
             <p>{campaign.intro}</p>
             {campaign.voucher && <SaveVoucher client:idle items={[campaign.voucher]} />}

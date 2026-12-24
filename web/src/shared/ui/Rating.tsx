@@ -34,7 +34,7 @@ export function Rating({
   const full = Math.floor(value);
   const half = value - full >= 0.5;
   return (
-    <span className={cn('lz-rating inline-flex items-center gap-[3px]', className)}>
+    <span className={cn('inline-flex items-center gap-[3px]', className)}>
       <span className="sr-only">{t('ui.rating.value', { value: value.toFixed(1) })}</span>
       <span className="inline-flex" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => {

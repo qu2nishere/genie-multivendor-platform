@@ -1,8 +1,8 @@
 // Khung Admin Portal (prototype AdminShell.jsx) — plan G12.03: thanh bên tối 18 mục lọc theo quyền,
 // huy hiệu hàng chờ (G12.05), chip quyền; thanh trên (tiêu đề, "Staff RBAC", ngôn ngữ, theme, chuông, menu tài khoản
-// ảnh + tên — plan B1 2026-11-20, thay thẻ tài khoản ở đáy thanh bên). Màn hẹp: thanh bên thành dải trên, nav cuộn ngang.
+// ảnh + tên — plan B1 2026-11-20, thay thẻ tài khoản ở đáy thanh bên). Màn hẹp: đầu trang một dòng, thanh bên thành ngăn kéo (SideNav).
 // Bỏ ô "Xem với vai trò" (PREVIEW_ROLES — D5).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { badgeLabel, useAdminQueues } from '@/features/admin-dashboard';
 import type { AdminMe } from '@/features/admin-system';
@@ -10,6 +10,14 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { Badge, Icon, LangSwitch } from '@/shared/ui';
 import { GenieLogo, ThemePicker } from '@/shared/ui/brand';
+import {
+  shellHeaderClass,
+  shellTitleClass,
+  SideNav,
+  SideNavButton,
+  useSideNav,
+  type SideNavState,
+} from '../SideNav';
 import { AdminAccountMenu } from './AdminAccountMenu';
 import { AdminBell } from './AdminBell';
 import { groupedNav, navOf, type AdminNavGroupId, type AdminNavItem } from './nav';
@@ -40,12 +48,19 @@ function useRoleLabel(me: AdminMe): string {
     : t(`admin.perm.title.${me.staffTitle ?? 'CUSTOM'}`);
 }
 
-function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
+function Sidebar({
+  me,
+  active,
+  nav,
+}: {
+  me: AdminMe;
+  active: AdminNavItem | null;
+  nav: SideNavState;
+}) {
   const { t } = useT();
   const queues = useAdminQueues();
   const role = useRoleLabel(me);
   const groups = groupedNav(me.permissions);
-  const navRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState<Partial<Record<AdminNavGroupId, boolean>>>(() =>
     readCollapsedGroups(),
   );
@@ -78,14 +93,6 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
     });
   };
 
-  // Màn hẹp: nav là dải cuộn ngang → đưa mục đang mở vào khung nhìn
-  useEffect(() => {
-    if (!window.matchMedia('(max-width: 768px)').matches) return;
-    navRef.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [active?.section]);
-
   const renderItem = (n: AdminNavItem) => {
     const on = n.section === active?.section;
     const badge = n.badge ? badgeLabel(queues.data?.[n.badge]) : null;
@@ -103,9 +110,7 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
         )}
       >
         <Icon name={n.icon} size={17} className={on ? 'text-accent' : undefined} />
-        <span className="flex-1 truncate max-md:whitespace-nowrap">
-          {t(`admin.shell.nav.${n.section}`)}
-        </span>
+        <span className="flex-1 truncate">{t(`admin.shell.nav.${n.section}`)}</span>
         {badge && (
           <span
             className="bg-accent text-accent-on text-[11px] font-bold min-w-[18px] h-[18px] rounded-[9px] grid place-items-center px-[5px]"
@@ -119,7 +124,11 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
   };
 
   return (
-    <aside className="bg-[var(--side-bg,var(--ink-950))] flex flex-col sticky top-0 h-screen max-md:static max-md:h-auto">
+    <SideNav
+      nav={nav}
+      label={t('admin.shell.nav_label')}
+      className="bg-[var(--side-bg,var(--ink-950))]"
+    >
       <div className="px-[18px] pt-4 pb-3.5">
         <Link to="/" aria-label={t('admin.shell.home')} className="inline-flex no-underline">
           <GenieLogo size={34} tone="light" sub="Admin Console" />
@@ -132,14 +141,13 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
         </span>
       </div>
       <nav
-        ref={navRef}
         aria-label={t('admin.shell.nav_label')}
-        className="flex-1 min-h-0 px-3 pt-1 pb-4 flex flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin] max-md:flex-row max-md:flex-none max-md:py-1 max-md:overflow-x-auto"
+        className="flex-1 min-h-0 px-3 pt-1 pb-4 flex flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin]"
       >
         {groups.map((group, idx) => {
           if (!group.id) {
             return (
-              <div key="pinned" className="flex flex-col gap-0.5 max-md:contents">
+              <div key="pinned" className="flex flex-col gap-0.5">
                 {group.items.map(renderItem)}
               </div>
             );
@@ -155,7 +163,7 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
             <div
               key={groupId}
               className={cn(
-                'flex flex-col gap-0.5 max-md:contents',
+                'flex flex-col gap-0.5',
                 idx > 0 && 'mt-2.5 pt-2.5 border-0 border-t border-solid border-white/[.08]',
               )}
             >
@@ -163,7 +171,7 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
                 type="button"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggleGroup(groupId)}
-                className="w-full flex items-center gap-1.5 px-3 py-1 mb-0.5 bg-transparent border-0 rounded cursor-pointer text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45 hover:text-white/75 transition-colors max-md:hidden"
+                className="w-full flex items-center gap-1.5 px-3 py-1 mb-0.5 bg-transparent border-0 rounded cursor-pointer text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45 hover:text-white/75 transition-colors"
               >
                 <span className="flex-1 truncate">{t(`admin.shell.nav_groups.${groupId}`)}</span>
                 {groupBadge && (
@@ -183,25 +191,27 @@ function Sidebar({ me, active }: { me: AdminMe; active: AdminNavItem | null }) {
                   )}
                 />
               </button>
-              <div
-                className={cn(
-                  'flex flex-col gap-0.5 max-md:contents',
-                  isCollapsed && 'hidden max-md:contents',
-                )}
-              >
+              <div className={cn('flex flex-col gap-0.5', isCollapsed && 'hidden')}>
                 {group.items.map(renderItem)}
               </div>
             </div>
           );
         })}
       </nav>
-    </aside>
+      {nav.narrow && (
+        <div className="mx-3 py-3 flex items-center gap-2 border-0 border-t border-solid border-white/10">
+          <LangSwitch />
+          <ThemePicker className="gn-iconbtn !text-white/70" />
+        </div>
+      )}
+    </SideNav>
   );
 }
 
 export function AdminLayout({ me, children }: { me: AdminMe; children: ReactNode }) {
   const { t } = useT();
   const { pathname } = useLocation();
+  const nav = useSideNav();
   const active = navOf(pathname);
   const roleLabel = useRoleLabel(me);
   const title = active ? t(`admin.shell.nav.${active.section}`) : t('admin.shell.not_found.title');
@@ -212,17 +222,24 @@ export function AdminLayout({ me, children }: { me: AdminMe; children: ReactNode
   }, [title, pathname]);
 
   return (
-    <div className="grid grid-cols-[236px_minmax(0,1fr)] min-h-screen bg-surface-page max-md:grid-cols-1 max-md:grid-rows-[auto_1fr]">
-      <Sidebar me={me} active={active} />
+    <div className="grid grid-cols-[236px_minmax(0,1fr)] min-h-screen bg-surface-page max-md:grid-cols-1">
+      <Sidebar me={me} active={active} nav={nav} />
       <div className="flex flex-col min-w-0">
-        <header className="h-16 bg-surface-card border-0 border-b border-solid border-line flex items-center gap-4 px-7 sticky top-0 z-sticky max-md:static max-md:h-auto max-md:flex-wrap max-md:px-3 max-md:py-2.5 max-md:gap-2.5">
-          <h1 className="gn-page-title m-0 text-2xl font-bold text-strong">{title}</h1>
-          <Badge variant="outline" className="ml-1">
-            Staff RBAC
-          </Badge>
-          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:w-full">
-            <LangSwitch />
-            <ThemePicker className="gn-iconbtn" />
+        <header className={shellHeaderClass}>
+          <SideNavButton nav={nav} label={t('admin.shell.open_nav')} />
+          <h1 className={shellTitleClass}>{title}</h1>
+          {!nav.narrow && (
+            <Badge variant="outline" className="ml-1">
+              Staff RBAC
+            </Badge>
+          )}
+          <div className="ml-auto flex items-center gap-2 max-md:flex-none max-md:pr-1.5">
+            {!nav.narrow && (
+              <>
+                <LangSwitch />
+                <ThemePicker className="gn-iconbtn" />
+              </>
+            )}
             <AdminBell />
             <AdminAccountMenu me={me} roleLabel={roleLabel} />
           </div>

@@ -2,6 +2,7 @@
 // Mock: sessionStorage `genie.mock.staff_title` đăng nhập /admin bằng nhân viên theo chức danh
 // (shared/auth/session.ts) — không có nút đổi vai trên giao diện (D5).
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { openSideNav } from './support/nav';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -25,6 +26,7 @@ test('Kiểm duyệt viên (MODERATOR) chỉ thấy 4 mục được cấp; mở
 }) => {
   await asStaff(context, baseURL!, 'MODERATOR');
   await page.goto('/admin', { waitUntil: 'networkidle' });
+  await openSideNav(page);
   const nav = page.getByRole('navigation', { name: NAV });
   for (const name of ['Tổng quan', 'Duyệt KYC', 'Kiểm duyệt đánh giá', 'Danh mục toàn sàn'])
     await expect(nav.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
@@ -42,6 +44,7 @@ test('Chuyên viên tài chính (FINANCE_OFFICER) thấy mục tài chính, khô
 }) => {
   await asStaff(context, baseURL!, 'FINANCE_OFFICER');
   await page.goto('/admin', { waitUntil: 'networkidle' });
+  await openSideNav(page);
   const nav = page.getByRole('navigation', { name: NAV });
   await expect(nav.getByRole('link', { name: /^Xử lý rút tiền/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: /^Duyệt KYC/ })).toHaveCount(0);
@@ -78,12 +81,11 @@ test('Chuyên viên tài chính tắt / bật lại / xóa banner trang chủ (U
 }) => {
   await asStaff(context, baseURL!, 'FINANCE_OFFICER');
   await page.goto('/admin/banners', { waitUntil: 'networkidle' });
-  const row = page
-    .getByRole('row')
-    .filter({ has: page.getByRole('button', { name: 'Tắt ngay' }) })
-    .first();
-  const title = (await row.locator('td').first().locator('.font-semibold').innerText()).trim();
-  const target = page.getByRole('row').filter({ hasText: title }).first();
+  // Màn rộng là dòng bảng, màn hẹp là thẻ trong danh sách
+  const rows = page.getByRole('main').locator('tbody tr, ul > li');
+  const row = rows.filter({ has: page.getByRole('button', { name: 'Tắt ngay' }) }).first();
+  const title = (await row.locator('.font-semibold').first().innerText()).trim();
+  const target = rows.filter({ hasText: title }).first();
 
   await target.getByRole('button', { name: 'Tắt ngay' }).click();
   await expect(page.getByText('Đã tắt banner.')).toBeVisible();

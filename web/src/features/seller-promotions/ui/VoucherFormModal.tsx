@@ -254,7 +254,7 @@ export function VoucherEditor({
         </div>
         <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.kind')}</legend>
-          <div className="flex gap-2 mt-2 max-sm:flex-col">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 mt-2">
             {KINDS.filter(([id]) => platform || id !== 'FREESHIP').map(([id, icon]) => {
               const on = v.discountType === id;
               return (
@@ -265,7 +265,7 @@ export function VoucherEditor({
                   disabled={lk('discountType')}
                   onClick={() => set('discountType', id)}
                   className={cn(
-                    'flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-md border-[1.5px] border-solid font-semibold text-[13px] cursor-pointer',
+                    'inline-flex items-center justify-center gap-1.5 min-h-10 px-2 py-1.5 leading-tight rounded-md border-[1.5px] border-solid font-semibold text-[13px] cursor-pointer',
                     on
                       ? 'border-primary bg-primary text-white'
                       : 'border-line bg-surface-card text-body',

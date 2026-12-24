@@ -2287,7 +2287,8 @@
         "title": "Tài khoản chưa có Shop",
         "desc": "Mở Shop miễn phí để dùng Seller Center.",
         "cta": "Đăng ký mở Shop"
-      }
+      },
+      "open_nav": "Mở menu"
     }
   },
   "seller-orders": {
@@ -3467,7 +3468,8 @@
         "cta": "Về trang chủ Genie"
       },
       "permissions_changed": "Quyền truy cập của bạn vừa được cập nhật.",
-      "permissions_lost": "Bạn không còn quyền xem mục {screen} — đã chuyển về trang chính."
+      "permissions_lost": "Bạn không còn quyền xem mục {screen} — đã chuyển về trang chính.",
+      "open_nav": "Mở menu"
     },
     "perm": {
       "VIEW_DASHBOARD": "Xem trang Tổng quan",

@@ -369,7 +369,7 @@ export function Thread({
               {[0, 1, 2].map((n) => (
                 <span
                   key={n}
-                  className="lz-typing-dot w-1.5 h-1.5 rounded-full bg-gray-400"
+                  className="w-1.5 h-1.5 rounded-full bg-gray-400"
                   style={{ animationDelay: `${n * 0.15}s` }}
                 />
               ))}

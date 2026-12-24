@@ -2287,7 +2287,8 @@
         "title": "This account has no shop",
         "desc": "Open a free shop to use Seller Center.",
         "cta": "Open a shop"
-      }
+      },
+      "open_nav": "Open menu"
     }
   },
   "seller-orders": {
@@ -3467,7 +3468,8 @@
         "cta": "Back to Genie"
       },
       "permissions_changed": "Your access has just been updated.",
-      "permissions_lost": "You no longer have access to {screen} — moved to your home page."
+      "permissions_lost": "You no longer have access to {screen} — moved to your home page.",
+      "open_nav": "Open menu"
     },
     "perm": {
       "VIEW_DASHBOARD": "View the Overview page",
