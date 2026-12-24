@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (8/28) |
+| Trạng thái | Đang làm (11/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -15,11 +15,11 @@
 | CU01 | Từ điển chuẩn | 2 | 2 | | `docs/ui-glossary` | Xong |
 | CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 2 | | `chore/i18n-apply-script` | Đang làm |
 | CU03 | Người mua | 4 | 4 | | `bugfix/buyer-wording` | Xong |
-| CU04 | Kênh Người bán | 4 | 0 | | `bugfix/seller-wording` | Chưa làm |
+| CU04 | Kênh Người bán | 4 | 3 | | `bugfix/seller-wording` | Đang làm |
 | CU05 | Admin và mã thô trong code | 9 | 0 | | `bugfix/admin-wording` | Chưa làm |
 | CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **8** | | | |
+| **Tổng** | | **28** | **11** | | | |
 
 ## Công việc
 
@@ -43,10 +43,10 @@
 
 ### CU04. Kênh Người bán
 
-- [ ] **CU04.01** Áp bảng CU04
-- [ ] **CU04.02** Ví và báo cáo: mỗi con số có chú thích ngắn cách tính
-- [ ] **CU04.03** Menu, tiêu đề trang, đường dẫn phân cấp dùng cùng một tên
-- [ ] **CU04.04** Soát chữ dài làm vỡ nút và bảng ở 360 px
+- [x] **CU04.01** Áp bảng CU04
+- [x] **CU04.02** Ví và báo cáo: mỗi con số có chú thích ngắn cách tính
+- [x] **CU04.03** Menu, tiêu đề trang, đường dẫn phân cấp dùng cùng một tên
+- [~] **CU04.04** Soát chữ dài làm vỡ nút và bảng ở 360 px *(soát 360 px gộp vào lượt Playwright NT)*
 
 ### CU05. Admin và mã thô trong code
 
@@ -79,3 +79,4 @@
 | 2026-12-24 | Lập plan, chưa sửa code | |
 | 2026-12-25 | CU01 xong (docs/tu-dien-giao-dien.md); thêm hàng Seller Center, Admin Console, webhook | |
 | 2026-12-25 | CU02, CU03 xong. Script áp bảng để ngoài repo vì chỉ dùng một lần. Thêm ngoài bảng: 16 khóa, 'Voucher Sàn' thành 'Voucher Genie', câu lỗi thanh toán nói cách làm tiếp | |
+| 2026-12-25 | CU04 xong; thêm 51 khóa ngoài bảng (giải ngân, ký quỹ, hãng, OTP) | |

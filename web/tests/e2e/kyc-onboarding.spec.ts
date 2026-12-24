@@ -44,7 +44,7 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
   await otp.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(page).toHaveURL(/\/seller\/kyc$/, { timeout: 15_000 });
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Chưa nộp hồ sơ KYC')).toBeVisible();
+  await expect(page.getByText('Bạn chưa nộp hồ sơ xác minh')).toBeVisible();
 
   // Thông tin + giấy tờ (Cá nhân: CCCD 2 mặt + selfie)
   await page.getByLabel('Số CCCD').fill('079123456789');
@@ -56,7 +56,7 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
   await expect(page.getByRole('img', { name: /Ảnh chân dung/ })).toBeVisible();
   await expect(page.getByText(/cccd-truoc\.png ·/)).toBeVisible();
   await expect(page.getByText(/cccd-sau\.png ·/)).toBeVisible();
-  await page.getByRole('button', { name: 'Gửi duyệt KYC' }).click();
+  await page.getByRole('button', { name: 'Gửi hồ sơ' }).click();
 
   await expect(page.getByText('Hồ sơ đang chờ duyệt').first()).toBeVisible({ timeout: 15_000 });
   // Chưa VERIFIED → các mục khác của Seller Center bị khóa (API 0.9)
