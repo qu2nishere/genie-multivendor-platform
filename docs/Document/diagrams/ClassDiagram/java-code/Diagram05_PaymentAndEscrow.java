@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 05: Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 06. NHÓM THANH TOÁN & KÝ QUỸ
- * Thành phần     : 8 @Entity, 0 @IdClass, 8 enum, 88 thuộc tính, 32 phương thức nghiệp vụ
- * Entity         : PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance
- * Enum           : PaymentRefundStatus, FundingSource, EscrowStatus, WalletTransactionType, WalletReferenceType, WithdrawalStatus, FinancialEventType, CodRemittanceStatus
+ * Thành phần     : 13 @Entity, 0 @IdClass, 18 enum, 172 thuộc tính, 46 phương thức nghiệp vụ
+ * Entity         : PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance, VendorDebt, BankTransaction, CarrierClaim, LedgerSettlement, LedgerSettlementItem
+ * Enum           : PaymentRefundStatus, FundingSource, EscrowStatus, WalletTransactionType, WalletReferenceType, WithdrawalStatus, CodRemittanceStatus, FinancialEventType, VendorDebtStatus, PaymentRefundMethod, PaymentRefundPurpose, CarrierClaimKind, CarrierClaimStatus, SettlementKind, SettlementStatus, BankTransactionStatus, BankTransferMatchType, TransferType
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -107,6 +107,10 @@ public class PaymentTransaction {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm khởi tạo giao dịch
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 500)
+    private String returnUrl;                 // NULLABLE — trang kết quả của web mà Return URL VNPay chuyển về (plan C3 D3; V28), giữ nguyên để đối soát
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -164,6 +168,50 @@ public class PaymentRefund {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentRefundStatus status;       // PENDING / SUCCESS / FAILED
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private PaymentRefundPurpose purpose = PaymentRefundPurpose.REFUND_REQUEST;
+
+    private Long sourcePaymentTransactionId;  // NULLABLE — giao dịch trả trùng / trả trễ cần hoàn (UNIQUE)
+
+    private Long customerId;                  // NULLABLE — chủ khoản tiền (chỉ người này nhập tài khoản nhận tiền)
+
+    @Column(columnDefinition = "TEXT")
+    private String payoutAccountEncrypted;    // NULLABLE — tài khoản nhận tiền VietQR, mã hóa AES-GCM
+
+    @Column(length = 64)
+    private String payoutAccountMasked;       // NULLABLE — bản che số để hiển thị
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean autoExecute = Boolean.TRUE; // false: lệnh cho dữ liệu cũ — nhân viên bấm mới gọi cổng
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private PaymentRefundMethod method = PaymentRefundMethod.VNPAY_API; // VNPAY_API (gọi API hoàn) | MANUAL_TRANSFER (Staff chuyển khoản, SePay xác nhận) — plan C8 D10, D11
+
+    @Column(length = 100)
+    private String bankReference;             // NULLABLE — mã giao dịch ngân hàng của lệnh chuyển tay (SePay referenceCode / Staff nhập)
+
+    @Column(length = 64)
+    private String requestId;                 // NULLABLE — vnp_RequestId của lần gọi API hoàn gần nhất
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer attempts = 0;             // Số lần đã gọi API hoàn
+
+    @Column(length = 255)
+    private String failureReason;             // NULLABLE — mã / lời nhắn lỗi gần nhất của cổng
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm tạo lệnh hoàn
+
+    private OffsetDateTime completedAt;        // NULLABLE — Thời điểm hoàn xong (SUCCESS)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -248,6 +296,13 @@ public class EscrowLedger {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo bút toán ký quỹ
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private EscrowStatus statusBeforeFreeze;  // NULLABLE — trạng thái trước khi Admin phong tỏa, gỡ phong tỏa thì trả về (V32 — plan C8 D13)
+
+    private OffsetDateTime vendorEntitledAt;  // NULLABLE — shop được quyền nhận phần còn lại dù đơn không COMPLETED (V42 — plan sửa sổ cái L01)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -506,6 +561,17 @@ public class WithdrawalRequest {
 
     private OffsetDateTime processedAt;        // NULLABLE — Thời điểm admin xử lý xong
 
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    private OffsetDateTime approvedAt;         // NULLABLE — Thời điểm "Duyệt chi" (V35 — plan C9 D8)
+
+    private Long approvedByAdminId;           // NULLABLE — FK → users.id, người duyệt chi (V35)
+
+    @Column(length = 100)
+    private String bankReference;             // NULLABLE — Mã giao dịch ngân hàng: SePay referenceCode hoặc nhập tay (V35)
+
+    @Column(length = 30)
+    private String rejectionCode;             // NULLABLE — ACCOUNT_MISMATCH / OPEN_DISPUTE / SUSPICIOUS / OTHER (API 16.4, V35)
+
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -692,4 +758,382 @@ class VendorDebt {
         }
         return paid;
     }
+}
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Enum PaymentRefundMethod — cách hoàn tiền của một lệnh ({@code payment_refunds.method}, V32 — plan C8 D10, D11).
+ */
+public enum PaymentRefundMethod { VNPAY_API, MANUAL_TRANSFER }
+
+/** ← PaymentRefund.purpose (ENTITY Phụ lục A, V44). */
+public enum PaymentRefundPurpose {
+    /** Hoàn theo yêu cầu trả hàng / hủy đơn (có refund_request_id). */
+    REFUND_REQUEST,
+    /** Khách trả lần hai cho phiên đã thanh toán. */
+    DUPLICATE_PAYMENT,
+    /** Tiền về sau khi phiên đã hết hạn và đơn đã tự hủy. */
+    LATE_PAYMENT
+}
+
+/** ← CarrierClaim.kind (ENTITY Phụ lục A, V43). */
+public enum CarrierClaimKind {
+    /** Hãng làm mất kiện khi đi giao. */
+    LOST_OUTBOUND,
+    /** Hãng làm mất hàng khách trả trên đường về shop. */
+    LOST_RETURN,
+    /** Hàng vỡ khi khách nhận, sàn kết luận lỗi hãng (plan C8 D14). */
+    DELIVERED_DAMAGED
+}
+
+/** ← CarrierClaim.status (ENTITY Phụ lục A, V43): PENDING_REVIEW → OPEN → SETTLED | WRITTEN_OFF; PENDING_REVIEW → DISMISSED. */
+public enum CarrierClaimStatus { PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED }
+
+/** ← LedgerSettlement.kind (ENTITY Phụ lục A, V45). */
+public enum SettlementKind {
+    /** VNPay chuyển tiền về ngân hàng của sàn: tất toán GATEWAY_CLEARING, phần chênh là phí cổng. */
+    GATEWAY_PAYOUT,
+    /** Sàn trả phí ship cho hãng: tất toán SHIPPING_PAYABLE, chênh hóa đơn vào MARKETING_EXPENSE. */
+    CARRIER_PAYMENT,
+    /** Hãng đền: tất toán CARRIER_CLAIM_RECEIVABLE, đền thiếu / dư vào CARRIER_LOSS_EXPENSE. */
+    CARRIER_COMPENSATION
+}
+
+/** ← LedgerSettlement.status (ENTITY Phụ lục A, V45). */
+public enum SettlementStatus { PENDING, POSTED, CANCELLED }
+
+/** MATCHED = đã khớp nghiệp vụ; UNMATCHED = chờ Staff xử lý tay; IGNORED = trùng / không liên quan (ENTITY 6.9). */
+public enum BankTransactionStatus { MATCHED, UNMATCHED, IGNORED }
+
+/**
+ * Loại đối tượng một giao dịch ngân hàng đã khớp: thanh toán VietQR (C3), đối soát COD (C4), hoàn tiền (C8), rút tiền (C9),
+ * hoàn khoản trả trùng / trả trễ {@code TRDP} (V44), phiếu tất toán (V45).
+ */
+public enum BankTransferMatchType { PAYMENT, COD_REMITTANCE, REFUND, WITHDRAWAL, CUSTOMER_REFUND, SETTLEMENT }
+
+/** Chiều biến động tài khoản ngân hàng của sàn — SePay {@code transferType} {@code in / out} (ENTITY 6.9). */
+public enum TransferType { IN, OUT }
+
+/**
+ * BankTransaction — sổ giao dịch ngân hàng của sàn do webhook SePay báo về (ENTITY 6.9; plan C3 D8, V28). Mỗi webhook một
+ * dòng, ghi TRƯỚC khi khớp nghiệp vụ; {@code sepayId} UNIQUE chống webhook gửi lại.
+ */
+@Entity
+@Table(name = "bank_transactions")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class BankTransaction {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private Long sepayId;                     // `id` của SePay
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private TransferType transferType;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;                // transferAmount
+
+    @Column(length = 1000)
+    private String content;                   // NULLABLE — nội dung chuyển khoản
+
+    @Column(length = 100)
+    private String code;                      // NULLABLE — mã SePay tự nhận diện
+
+    @Column(length = 100)
+    private String referenceCode;             // NULLABLE — mã giao dịch ngân hàng
+
+    @Column(length = 50)
+    private String accountNumber;             // NULLABLE
+
+    @Column(length = 100)
+    private String gateway;                   // NULLABLE — tên ngân hàng
+
+    private OffsetDateTime transactionDate;   // NULLABLE
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private BankTransferMatchType matchedType; // NULLABLE
+
+    private Long matchedId;                   // NULLABLE
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private BankTransactionStatus status;
+
+    @Column(length = 500)
+    private String note;                      // NULLABLE — lý do không khớp
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private String rawJson;                   // body webhook nguyên văn
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;
+
+    /** Đã khớp với một đối tượng nghiệp vụ — ENTITY 6.9 */
+    public void matched(BankTransferMatchType type, long id) {
+        this.matchedType = type;
+        this.matchedId = id;
+        this.status = BankTransactionStatus.MATCHED;
+        this.note = null;
+    }
+
+    /** Không khớp được — chờ Staff (ghi lý do) — ENTITY 6.9 */
+    public void unmatched(String note) {
+        this.status = BankTransactionStatus.UNMATCHED;
+        this.note = note == null || note.length() <= 500 ? note : note.substring(0, 500);
+    }
+
+    /** Không liên quan nghiệp vụ nào (vd tiền ra không mang mã của sàn) — ENTITY 6.9 */
+    public void ignored(String note) {
+        this.status = BankTransactionStatus.IGNORED;
+        this.note = note;
+    }
+}
+
+/**
+ * Khoản đòi hãng vận chuyển — chứng từ của {@code CARRIER_CLAIM_RECEIVABLE} (ENTITY 6.11; V43; policy 10.6). Ghi sổ đúng số sàn
+ * đã ứng ({@code advancedAmount}, S6); {@code suggestedAmount} chỉ để gợi ý mức nên đòi.
+ */
+@Entity
+@Table(name = "carrier_claims")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class CarrierClaim {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long orderId;                     // FK → orders.id
+
+    private Long shipmentId;                  // NULLABLE — vận đơn bị mất (bắt buộc với LOST_*)
+
+    private Long refundRequestId;             // NULLABLE — yêu cầu trả hàng (vỡ khi giao / mất chiều về / yêu cầu hệ thống)
+
+    @Column(nullable = false, length = 30)
+    private String carrierType;               // hãng phải đền (tên CarrierType — payment không import shipping..domain)
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private CarrierClaimKind kind;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CarrierClaimStatus status;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal advancedAmount = BigDecimal.ZERO;     // sàn đã ứng = số ghi Nợ CARRIER_CLAIM_RECEIVABLE
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal suggestedAmount = BigDecimal.ZERO;    // mức nên đòi (tiền hàng + ship) — không ghi sổ
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal compensatedAmount = BigDecimal.ZERO;  // hãng đã đền
+
+    private Long reviewedBy;                  // NULLABLE
+
+    private OffsetDateTime reviewedAt;        // NULLABLE
+
+    @Column(length = 500)
+    private String note;                      // NULLABLE
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer remindersSent = 0;        // đã nhắc mốc 24 / 48 giờ
+
+    @Column(length = 30)
+    private String shipmentStatusBefore;      // NULLABLE — trạng thái vận đơn trước khi LOST
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    /** Nhân viên xác nhận hàng mất thật: chờ xác minh → đang đòi */
+    public void confirm(long staffId, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.PENDING_REVIEW);
+        this.status = CarrierClaimStatus.OPEN;
+        this.reviewedBy = staffId;
+        this.reviewedAt = now;
+    }
+
+    /** Hãng tìm lại được hàng: chờ xác minh → bỏ qua */
+    public void dismiss(long staffId, String note, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.PENDING_REVIEW);
+        this.status = CarrierClaimStatus.DISMISSED;
+        this.reviewedBy = staffId;
+        this.reviewedAt = now;
+        this.note = note;
+    }
+
+    /** Sàn ứng thêm tiền thay hãng (hoàn khách / nạp ký quỹ) */
+    public void addAdvance(BigDecimal amount) {
+        if (amount.signum() <= 0) return;
+        if (this.status != CarrierClaimStatus.OPEN) throw new IllegalStateException("Khoản đòi " + this.id + " đang " + this.status);
+        this.advancedAmount = this.advancedAmount.add(amount);
+    }
+
+    /** Kết quả một lần hãng đền: phần giảm khoản đòi, phần đền dư, phần đền thiếu sàn chấp nhận (policy 9.4). */
+    public record Compensation(BigDecimal reduction, BigDecimal excess, BigDecimal shortfall) {
+    }
+
+    /**
+     * Hãng đền {@code amount} (V45): giảm khoản đòi tối đa bằng phần còn chờ; dư thì ghi nhận dư. Còn thiếu: chấp nhận →
+     * {@code SETTLED} (phần thiếu vào Carrier Loss), chờ thêm → giữ {@code OPEN} — UC-PAY-06
+     */
+    public Compensation compensate(BigDecimal amount, boolean acceptShortfall, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.OPEN);
+        if (amount.signum() <= 0) throw new IllegalArgumentException("Số tiền đền phải > 0");
+        BigDecimal out = outstanding();
+        BigDecimal reduction = amount.min(out);
+        BigDecimal excess = amount.subtract(reduction);
+        BigDecimal remaining = out.subtract(reduction);
+        BigDecimal shortfall = BigDecimal.ZERO;
+        this.compensatedAmount = this.compensatedAmount.add(amount);
+        if (remaining.signum() == 0) {
+            this.status = CarrierClaimStatus.SETTLED;
+        } else if (acceptShortfall) {
+            shortfall = remaining;
+            this.status = CarrierClaimStatus.SETTLED;
+        }
+        if (this.status == CarrierClaimStatus.SETTLED) this.reviewedAt = now;
+        return new Compensation(reduction, excess, shortfall);
+    }
+
+    /** Hãng không đền, sàn chấp nhận mất phần còn lại (V45): {@code OPEN → WRITTEN_OFF}; trả số phải ghi Carrier Loss — UC-PAY-06 */
+    public BigDecimal writeOff(String reason, OffsetDateTime now) {
+        requireStatus(CarrierClaimStatus.OPEN);
+        BigDecimal out = outstanding();
+        this.status = CarrierClaimStatus.WRITTEN_OFF;
+        this.note = reason;
+        this.reviewedAt = now;
+        return out;
+    }
+
+    /** Phần sàn còn chờ hãng đền */
+    public BigDecimal outstanding() {
+        return this.advancedAmount.subtract(this.compensatedAmount).max(BigDecimal.ZERO);
+    }
+
+    public boolean isPendingReview() {
+        return this.status == CarrierClaimStatus.PENDING_REVIEW;
+    }
+
+    private void requireStatus(CarrierClaimStatus expected) {
+        if (this.status != expected) throw new IllegalStateException("Khoản đòi " + this.id + " đang " + this.status);
+    }
+}
+
+/**
+ * Phiếu tất toán (ENTITY 6.12; V45; policy 9.4): gắn đúng một giao dịch ngân hàng thật, ghi một nhóm bút toán {@code SETTLEMENT}
+ * có {@code order_id = NULL}. Phiếu trả hãng chờ chuyển khoản {@code TRST{id}} ở {@code PENDING}.
+ */
+@Entity
+@Table(name = "ledger_settlements")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class LedgerSettlement {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 40)
+    private String code;                      // STL-yyyyMMdd-{id}
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private SettlementKind kind;
+
+    @Column(nullable = false, length = 30)
+    private String counterparty;              // VNPAY | GHN | GHTK | …
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal settledAmount;         // số trừ khỏi tài khoản trung gian
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal bankAmount;            // tiền ngân hàng thực nhận / thực chi
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal differenceAmount = BigDecimal.ZERO;   // bankAmount − settledAmount
+
+    @Column(length = 500)
+    private String differenceReason;          // NULLABLE
+
+    @Column(unique = true)
+    private Long bankTransactionId;           // NULLABLE tới khi POSTED
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private SettlementStatus status;
+
+    @Column(nullable = false)
+    private Long createdBy;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    private OffsetDateTime postedAt;          // NULLABLE
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    /** Đã ghi sổ với giao dịch ngân hàng thật */
+    public void post(long bankTransactionId, OffsetDateTime now) {
+        if (this.status != SettlementStatus.PENDING) throw new IllegalStateException("Phiếu " + this.code + " đang " + this.status);
+        this.bankTransactionId = bankTransactionId;
+        this.status = SettlementStatus.POSTED;
+        this.postedAt = now;
+    }
+
+    /** Hủy phiếu chưa chuyển khoản */
+    public void cancel() {
+        if (this.status != SettlementStatus.PENDING) throw new IllegalStateException("Phiếu " + this.code + " đang " + this.status);
+        this.status = SettlementStatus.CANCELLED;
+    }
+
+    /** Nội dung chuyển khoản trả hãng */
+    public String transferCode() {
+        return "TRST" + this.id;
+    }
+}
+
+/** Dòng chi tiết phiếu tất toán: một đơn được trả phí ship hoặc một khoản đòi được đền (ENTITY 6.12; V45). */
+@Entity
+@Table(name = "ledger_settlement_items")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class LedgerSettlementItem {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long settlementId;
+
+    private Long orderId;                     // NULLABLE — CARRIER_PAYMENT
+
+    private Long carrierClaimId;              // NULLABLE — CARRIER_COMPENSATION
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
 }

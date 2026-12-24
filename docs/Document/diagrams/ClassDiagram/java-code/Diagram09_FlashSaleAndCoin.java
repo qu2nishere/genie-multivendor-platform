@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 09: Flash Sale, Điểm Genie & Điểm danh (Nhóm 4)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 
- * Thành phần     : 5 @Entity, 0 @IdClass, 3 enum, 35 thuộc tính, 15 phương thức nghiệp vụ
- * Entity         : FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin
- * Enum           : FlashSaleStatus, CoinTransactionType, FlashSaleItemStatus
+ * Thành phần     : 6 @Entity, 0 @IdClass, 4 enum, 50 thuộc tính, 16 phương thức nghiệp vụ
+ * Entity         : FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin, FlashSalePurchase
+ * Enum           : FlashSaleStatus, FlashSaleItemStatus, CoinTransactionType, FlashSalePurchaseStatus
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -17,6 +17,7 @@ package com.genie.platform.d09_flashsale_coin;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.UpdateTimestamp;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -70,6 +71,13 @@ public class FlashSaleCampaign {
     @OneToMany
     @JoinColumn(name = "campaign_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua FlashSaleItem.campaignId
     private List<FlashSaleItem> items;        // Danh sách sản phẩm trong chiến dịch
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    private LocalDate registrationDeadline;   // NULLABLE (bản ghi cũ) — hạn shop đăng ký, hết ngày đó (giờ VN) là đóng — V30, plan C6 D12
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer maxItemsPerShop = 20;     // Số sản phẩm tối đa MỖI SHOP được đăng ký (API 11.15) — V30, plan C6 D12
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -135,6 +143,14 @@ public class FlashSaleItem {
     @Version
     @Column(nullable = false)
     private Long version;                     // Optimistic Lock — chống race condition khi trừ tồn kho Flash Sale đồng thời
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    private Long productVariantId;            // NULLABLE (bản ghi cũ trước V30) — FK → product_variants.id — biến thể được giá Flash (plan C6 D14)
+
+    private Long vendorId;                    // NULLABLE (bản ghi cũ) — FK → users.id — chủ shop đăng ký (plan C6 D13)
+
+    @Column(length = 500)
+    private String reviewNote;                // NULLABLE — ghi chú của sàn khi duyệt / từ chối (plan C6 D12)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -297,4 +313,55 @@ public class DailyCheckin {
         this.lastCheckinAt = now;
         return this.streakCount % 7 == 0 ? 1000 : 100;   // ngày thứ 7 liên tiếp: 1.000 Điểm
     }
+}
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Trạng thái một suất Flash Sale của người mua (ENTITY 4.10 — plan C6 D14, V30): {@code RESERVED} đơn chờ thanh toán,
+ * {@code SOLD} đã trả tiền / COD, {@code RELEASED} phiên hết hạn / đơn bị hủy (suất trả lại chiến dịch).
+ */
+public enum FlashSalePurchaseStatus { RESERVED, SOLD, RELEASED }
+
+/**
+ * FlashSalePurchase — suất Flash Sale đã giữ / đã mua của một người (ENTITY 4.10 mới — plan C6 D14, V30). UNIQUE một phần
+ * {@code (flash_sale_item_id, user_id) WHERE status <> 'RELEASED'}: tối đa 1 suất / người / sản phẩm / chiến dịch.
+ */
+@Entity
+@Table(name = "flash_sale_purchases")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class FlashSalePurchase {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;                          // Khoá chính
+
+    @Column(nullable = false)
+    private Long campaignId;                  // FK → flash_sale_campaigns.id
+
+    @Column(name = "flash_sale_item_id", nullable = false)
+    private Long flashSaleItemId;             // FK → flash_sale_items.id — suất thuộc item nào
+
+    @Column(nullable = false)
+    private Long productVariantId;            // FK → product_variants.id
+
+    @Column(nullable = false)
+    private Long userId;                      // FK → users.id — người mua
+
+    @Column(nullable = false)
+    private Long checkoutSessionId;           // FK → checkout_sessions.id — phiên đặt hàng giữ suất
+
+    @Column(nullable = false)
+    private Long orderId;                     // FK → orders.id — đơn con chứa dòng giá Flash
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private FlashSalePurchaseStatus status;   // RESERVED / SOLD / RELEASED
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;
 }

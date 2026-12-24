@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 01: Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 01. NHÓM NGƯỜI DÙNG & ĐỊNH DANH
- * Thành phần     : 8 @Entity, 0 @IdClass, 10 enum, 154 thuộc tính, 35 phương thức nghiệp vụ
+ * Thành phần     : 8 @Entity, 0 @IdClass, 10 enum, 168 thuộc tính, 65 phương thức nghiệp vụ
  * Entity         : User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission
- * Enum           : UserRole, AccountStatus, Gender, BusinessType, KycStatus, KycVerificationMethod, KycOverallResult, StaffPermissionEnum, StaffTitle, AddressLabel
+ * Enum           : UserRole, AccountStatus, Gender, AddressLabel, BusinessType, KycStatus, KycVerificationMethod, KycOverallResult, StaffPermissionEnum, StaffTitle
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -18,6 +18,8 @@ package com.genie.platform.d01_identity;
 import jakarta.persistence.*;
 import lombok.*;
 import com.genie.platform.common.util.NameNormalizer;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -344,6 +346,10 @@ public class Address {
     @UpdateTimestamp
     @Column(nullable = false)
     private OffsetDateTime updatedAt;          // Thời điểm cập nhật gần nhất
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 200)
+    private String deliveryNote;              // NULLABLE — ghi chú cho người giao hàng ("Gần cổng ĐH NEU, gửi phòng bảo vệ") — UC-AUTH-09, plan AUTH D27 (V17)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
