@@ -10,7 +10,7 @@ Khối số liệu dưới đây do script sinh, không sửa tay. Các tài li�
 | Enum lưu xuống CSDL | 71 | [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) Phụ lục A |
 | Chỉ mục tạo riêng | 92 | [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) mục 13.1 |
 | Migration mới nhất | V46 | `server-spring/src/main/resources/db/migration` |
-| API | 315 | [API_SPEC.md](document/API_SPEC.md) |
+| API | 317 | [API_SPEC.md](document/API_SPEC.md) |
 | Mã lỗi | 135 | [API_SPEC.md](document/API_SPEC.md) mục 15 |
 <!-- so-lieu:cuoi -->
 

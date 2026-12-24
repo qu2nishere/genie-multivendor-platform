@@ -540,6 +540,7 @@ Gửi trường nào cập nhật trường đó.
 | `409 GNE-AUTH-4094` | Email mới đã thuộc tài khoản khác |
 | `422 GNE-AUTH-4224` | Email mới trùng email hiện tại |
 | `409 GNE-AUTH-4095` | Tài khoản chỉ có Google, chưa có mật khẩu → phải "Thiết lập mật khẩu" trước (giao diện hiện gợi ý thay vì mở modal) |
+| `403 GNE-SEC-4030` | Tài khoản nội bộ (STAFF / ADMIN): email do quản trị viên cấp (mục 11.18), không tự đổi |
 
 #### `POST /me/email-change-requests/{challenge_id}/confirm`
 `{ "otp": "123456" }` → `200` `{ "email": "mai.tran.work@gmail.com", "email_verified": true }`. Email lưu dạng chữ thường. Trong cùng transaction: ghi `EMAIL_CHANGED` (địa chỉ cũ và mới đều che bớt), **thu hồi mọi phiên khác, giữ phiên đang dùng**. Sau commit: gửi email báo tới địa chỉ cũ. Hai người cùng xác nhận một email thì người sau nhận `409 GNE-AUTH-4094`. Liên kết Google giữ nguyên (nhận diện bằng `sub` — `users.oauth_provider_id`). Sai mã theo luật mục 0.7.

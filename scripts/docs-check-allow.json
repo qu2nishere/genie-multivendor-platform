@@ -4,10 +4,7 @@
     "POST /admin/ledger-reconciliation": "Lệch từ trước 2026-12-24, xử lý ở T02.01",
     "POST /auth/oauth/{}/signup": "Lệch từ trước 2026-12-24, xử lý ở T02.01"
   },
-  "apiDocOnly": {
-    "POST /me/email-change-requests": "Chưa có backend, xử lý ở N02",
-    "POST /me/email-change-requests/{}/confirm": "Chưa có backend, xử lý ở N02"
-  },
+  "apiDocOnly": {},
   "column": {
     "products.search_vector": "Lệch từ trước 2026-12-24, xử lý ở T03.01",
     "orders.auto_confirmed": "Lệch từ trước 2026-12-24, xử lý ở T03.01",
@@ -94,10 +91,6 @@
     "GNE-LOG-4092": "Lệch từ trước 2026-12-24, xử lý ở T02.03"
   },
   "errorWeb": {
-    "GNE-AUTH-4095": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
-    "GNE-AUTH-4096": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
-    "GNE-AUTH-4097": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
-    "GNE-AUTH-4224": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
     "GNE-SYS-4040": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
     "GNE-SYS-4050": "Lệch từ trước 2026-12-24, xử lý ở T02.05",
     "GNE-SYS-5000": "Lệch từ trước 2026-12-24, xử lý ở T02.05"

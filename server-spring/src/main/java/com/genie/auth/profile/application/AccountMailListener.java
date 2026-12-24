@@ -1,8 +1,10 @@
 package com.genie.auth.profile.application;
 
 import com.genie.auth.login.event.NewDeviceLoginEvent;
+import com.genie.auth.otp.application.OtpChallengeService;
 import com.genie.auth.password.event.PasswordChangedEvent;
 import com.genie.auth.profile.event.AccountReactivatedEvent;
+import com.genie.auth.profile.event.EmailChangedEvent;
 import com.genie.auth.token.application.UserAgentParser;
 import com.genie.common.mail.EmailSender;
 import com.genie.common.mail.MailQueue;
@@ -22,7 +24,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Email cảnh báo bảo mật gửi SAU khi transaction chính commit, chạy nền (TS 4.5): đổi / đặt lại mật khẩu (UC-AUTH-04, 06),
+ * Email cảnh báo bảo mật gửi SAU khi transaction chính commit, chạy nền (TS 4.5): đổi / đặt lại mật khẩu (UC-AUTH-04, 06), đổi email (UC-AUTH-08),
  * đăng nhập từ thiết bị lạ (UC-AUTH-02 luồng 8a), tài khoản được mở lại (UC-ADM-03 — cron hết hạn đình chỉ hoặc Admin mở
  * thủ công, plan 2026-11-24 D2). Gửi lỗi chỉ ghi log — không ảnh hưởng thao tác của người dùng.
  */
@@ -54,6 +56,20 @@ public class AccountMailListener {
         vars.put("device", event.userAgent() == null ? "" : UserAgentParser.parse(event.userAgent()).name());
         vars.put("ip", event.ipAddress() == null ? "" : event.ipAddress());
         send(event.userId(), event.email(), MailTemplate.PASSWORD_CHANGED, vars);
+    }
+
+    /** Báo về địa chỉ CŨ; địa chỉ mới che bớt vì hộp thư cũ có thể đang do người khác giữ. */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEmailChanged(EmailChangedEvent event) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("name", nameOf(event.userId(), event.oldEmail()));
+        vars.put("email", event.oldEmail());
+        vars.put("newEmail", OtpChallengeService.mask(event.newEmail()));
+        vars.put("changedAt", format(event.changedAt()));
+        vars.put("device", event.userAgent() == null ? "" : UserAgentParser.parse(event.userAgent()).name());
+        vars.put("ip", event.ipAddress() == null ? "" : event.ipAddress());
+        send(event.userId(), event.oldEmail(), MailTemplate.EMAIL_CHANGED, vars);
     }
 
     /** Tên hiển thị trong lời chào: họ tên hồ sơ, không có thì phần trước @ của email. */

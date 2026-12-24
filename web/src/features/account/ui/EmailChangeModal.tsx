@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { errorMessage, isApiError } from '@/shared/api/errors';
+import { isMocked } from '@/shared/config/env';
 import { useT } from '@/shared/hooks/useT';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import { Button, Input, Modal, ModalCancel, toast } from '@/shared/ui';
@@ -10,6 +11,8 @@ import { useConfirmEmailChange, useRequestEmailChange } from '../application/use
 import { emailChangeSchema } from '../domain/account.schema';
 import type { StepUpChallenge } from '../domain/account.types';
 import { StepUpOtp } from './StepUpOtp';
+
+const EMAIL_CHANGE_RESTART = ['GNE-AUTH-4221', 'GNE-AUTH-4101', 'GNE-AUTH-4094'];
 
 export interface EmailChangeModalProps {
   open: boolean;
@@ -41,13 +44,7 @@ export function EmailChangeModal({ open, current, onClose }: EmailChangeModalPro
   const send = form.handleSubmit((v) =>
     request.mutate(v.email, {
       onSuccess: setChallenge,
-      onError: (e) =>
-        form.setError('email', {
-          message:
-            isApiError(e) && ['GNE-AUTH-4094', 'GNE-AUTH-4224', 'GNE-AUTH-4095'].includes(e.code)
-              ? errorMessage(e, t)
-              : errorMessage(e, t),
-        }),
+      onError: (e) => form.setError('email', { message: errorMessage(e, t) }),
     }),
   );
   const ok = () =>
@@ -60,9 +57,11 @@ export function EmailChangeModal({ open, current, onClose }: EmailChangeModalPro
           onClose();
         },
         onError: (e) => {
-          if (isApiError(e) && e.code === 'GNE-AUTH-4221') {
+          // Mã đã bị hủy hoặc email vừa bị người khác lấy: phải xin mã mới
+          if (isApiError(e) && EMAIL_CHANGE_RESTART.includes(e.code)) {
             toast.error(errorMessage(e, t));
-            onClose();
+            setChallenge(null);
+            setCode('');
             return;
           }
           setOtpErr(errorMessage(e, t));
@@ -110,6 +109,7 @@ export function EmailChangeModal({ open, current, onClose }: EmailChangeModalPro
           onChange={setCode}
           error={otpErr}
           resendable={false}
+          demo={isMocked('profile')}
         />
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e) => void send(e)} noValidate>
