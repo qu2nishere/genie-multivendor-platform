@@ -186,7 +186,11 @@ export function allowedActions(o: {
   if (delivered) {
     if (o.openRefund) return ['VIEW_RETURN', 'TRACK', 'CHAT'];
     return [
-      ...(o.customerConfirmedAt ? [] : (['CONFIRM_RECEIPT'] as const)),
+      ...(!o.customerConfirmedAt
+        ? (['CONFIRM_RECEIPT'] as const)
+        : o.reviewed
+          ? []
+          : (['REVIEW'] as const)),
       ...(o.returnWindowClosed ? [] : (['REQUEST_RETURN'] as const)),
       'TRACK',
       'CHAT',

@@ -12,11 +12,11 @@ public interface ReviewEligibility {
     /**
      * Một dòng hàng đã đặt.
      *
-     * @param vendorUserId   {@code users.id} của chủ shop bán dòng này
-     * @param orderCompleted đơn đang {@code COMPLETED}
+     * @param vendorUserId {@code users.id} của chủ shop bán dòng này
+     * @param reviewable   đơn hoàn tất, hoặc khách đã bấm "Đã nhận hàng" và không có yêu cầu trả hàng đang mở
      */
     record PurchasedLine(long orderItemId, long orderId, long customerId, long productId, long vendorUserId,
-                         boolean orderCompleted) {
+                         boolean reviewable) {
     }
 
     /** Dòng hàng theo id — người gọi tự kiểm {@code customerId} (IDOR). */

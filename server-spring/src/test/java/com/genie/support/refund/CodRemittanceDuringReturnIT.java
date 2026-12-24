@@ -4,31 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.genie.support.OrderTestData;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** Đơn COD đang trả hàng vẫn đối soát được; hoàn tiền mở sau khi tiền về (plan C8 D11, D23, U02.05). */
 class CodRemittanceDuringReturnIT extends RefundTestSupport {
-
-    /** Phiên đối soát chỉ có một đơn (thay webhook SePay của hãng) rồi Staff xác nhận bảng kê qua API C4. */
-    void remit(long orderId) throws Exception {
-        long total = grandTotal(orderId);
-        String code = "COD-" + orderId + "-" + System.nanoTime();
-        Long id = jdbc.queryForObject("""
-                INSERT INTO cod_remittances (remittance_code, carrier_type, received_amount, bank_reference, received_at,
-                                             status, created_at)
-                VALUES (?, 'GHN', ?, ?, now(), 'WAITING', now()) RETURNING id""", Long.class, code, total, code);
-        String body = "{\"statement_file_name\":\"bang-ke.csv\",\"lines\":[{\"tracking_code\":\"GHN" + orderId
-                + "\",\"amount\":" + total + ",\"fee\":0}]}";
-        mvc.perform(MockMvcRequestBuilders.post("/api/v1/admin/cod-remittances/" + id + "/confirm")
-                        .header(HttpHeaders.AUTHORIZATION, staffToken("PROCESS_PAYOUT"))
-                        .header("Idempotency-Key", OrderTestData.key()).contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isOk());
-    }
 
     @Test
     void approvedRefundWaitsForCodMoneyThenOpensManualTransfer() throws Exception {

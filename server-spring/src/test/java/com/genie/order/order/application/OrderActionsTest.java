@@ -59,7 +59,14 @@ class OrderActionsTest {
                 .containsExactly("CONFIRM_RECEIPT", "TRACK", "CHAT");
         // COD đã xác nhận, chờ đối soát
         assertThat(of(new OrderActions.Facts("DELIVERED", "COD", twoDays, NOW.minusDays(1), false, true, false, false)))
+                .containsExactly("REVIEW", "REQUEST_RETURN", "TRACK", "CHAT");
+        assertThat(of(new OrderActions.Facts("PAID", "COD", eightDays, NOW.minusDays(1), false, true, false, false)))
+                .containsExactly("REVIEW", "TRACK", "CHAT");
+        // đã đánh giá, hoặc đang có yêu cầu trả hàng → không còn nút
+        assertThat(of(new OrderActions.Facts("DELIVERED", "COD", twoDays, NOW.minusDays(1), true, true, false, false)))
                 .containsExactly("REQUEST_RETURN", "TRACK", "CHAT");
+        assertThat(of(new OrderActions.Facts("DELIVERED", "COD", twoDays, NOW.minusDays(1), false, true, true, true)))
+                .containsExactly("VIEW_RETURN", "TRACK", "CHAT");
         // COD đã đối soát (PAID + delivered_at)
         assertThat(of(new OrderActions.Facts("PAID", "COD", twoDays, null, false, true, false, false)))
                 .containsExactly("CONFIRM_RECEIPT", "REQUEST_RETURN", "TRACK", "CHAT");

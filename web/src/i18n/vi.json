@@ -164,7 +164,7 @@
     "GNE-SUP-4222": "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn.",
     "GNE-SOC-4031": "Thẻ đơn hàng hoặc sản phẩm không thuộc cuộc trò chuyện này.",
     "GNE-SOC-4091": "Bạn đã đánh giá sản phẩm này.",
-    "GNE-SOC-4092": "Đơn chưa hoàn thành, chưa thể đánh giá.",
+    "GNE-SOC-4092": "Bấm “Đã nhận hàng” trước khi đánh giá. Đơn đang trả hàng hoặc đã hủy thì không đánh giá được.",
     "GNE-SOC-4093": "Bạn đã báo cáo đánh giá này.",
     "GNE-SOC-4094": "Shop đã phản hồi đánh giá này.",
     "GNE-SOC-4095": "Không thể theo dõi shop của chính mình.",
@@ -1754,7 +1754,7 @@
       "delivered": "Genie đang giữ tiền của bạn. Bấm \"Đã nhận hàng\" để Genie chuyển tiền cho shop, hoặc tiền tự chuyển sau 7 ngày (vào {date}) nếu không có yêu cầu trả hàng.",
       "after_7": "sau 7 ngày",
       "holding": "Genie đang giữ tiền của bạn và chỉ chuyển cho shop sau khi bạn xác nhận đã nhận hàng.",
-      "cod_confirmed": "Bạn đã xác nhận nhận hàng. Đơn vị vận chuyển đang chuyển tiền thu hộ về Genie — đơn tự hoàn thành và Genie trả tiền cho shop ngay khi đối soát xong."
+      "cod_confirmed": "Bạn đã xác nhận nhận hàng. Bạn đánh giá sản phẩm được ngay bây giờ. Đơn vị vận chuyển đang chuyển tiền thu hộ về Genie — đơn tự hoàn thành và Genie trả tiền cho shop ngay khi đối soát xong."
     },
     "carrier": {
       "label": "Đơn vị vận chuyển",

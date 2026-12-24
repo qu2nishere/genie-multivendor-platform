@@ -44,6 +44,15 @@ public final class OrderActions {
         boolean delivered() {
             return "DELIVERED".equals(status) || ("PAID".equals(status) && cod() && deliveredAt != null);
         }
+
+        /**
+         * Đánh giá được: đơn hoàn tất, hoặc đã giao và khách tự xác nhận đã nhận (COD chờ đối soát vẫn còn {@code DELIVERED})
+         * mà không có yêu cầu trả hàng đang mở — plan 2026-12-23 N06, bảng 3.6. Nút {@code REVIEW} và API đánh giá cùng hỏi
+         * ở đây nên nút hiện ra thì bấm được.
+         */
+        boolean reviewable() {
+            return "COMPLETED".equals(status) || (delivered() && customerConfirmedAt != null && !hasOpenRefund);
+        }
     }
 
     public static boolean returnWindowOpen(OffsetDateTime deliveredAt, OffsetDateTime now) {
@@ -77,6 +86,8 @@ public final class OrderActions {
             }
             if (f.customerConfirmedAt() == null) {
                 out.add("CONFIRM_RECEIPT");
+            } else if (f.reviewable() && !f.reviewed()) {
+                out.add("REVIEW");
             }
             if (returnWindowOpen(f.deliveredAt(), now)) {
                 out.add("REQUEST_RETURN");
@@ -97,7 +108,7 @@ public final class OrderActions {
             return List.of("TRACK", "CHAT");
         }
         if ("COMPLETED".equals(s)) {
-            if (!f.reviewed()) {
+            if (f.reviewable() && !f.reviewed()) {
                 out.add("REVIEW");
             }
             out.add("BUY_AGAIN");

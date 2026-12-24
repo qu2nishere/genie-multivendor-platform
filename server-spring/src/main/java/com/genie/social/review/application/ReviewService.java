@@ -82,11 +82,11 @@ public class ReviewService {
         }
         String videoKey = cmd.videoKey() == null || cmd.videoKey().isBlank() ? null : cmd.videoKey();
 
-        // D2 — dòng hàng phải của chính người gọi (IDOR → 404), đơn COMPLETED, chưa đánh giá
+        // D2 — dòng hàng phải của chính người gọi (IDOR → 404), đơn đánh giá được (ReviewEligibility), chưa đánh giá
         ReviewEligibility.PurchasedLine line = eligibility.line(cmd.orderItemId())
                 .filter(l -> l.customerId() == userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
-        if (!line.orderCompleted()) {
+        if (!line.reviewable()) {
             throw new BusinessException(ErrorCode.REVIEW_ORDER_NOT_COMPLETED);
         }
         if (reviews.existsByOrderItemId(line.orderItemId())) {

@@ -147,7 +147,17 @@ describe('order.rules', () => {
         deliveredAt: '2026-06-01T10:00:00+07:00',
         customerConfirmedAt: '2026-06-01T12:00:00+07:00',
       }),
-    ).toEqual(['REQUEST_RETURN', 'TRACK', 'CHAT']);
+    ).toEqual(['REVIEW', 'REQUEST_RETURN', 'TRACK', 'CHAT']);
+    // đã đánh giá, hoặc đang trả hàng → không còn nút đánh giá
+    const confirmed = {
+      status: 'DELIVERED',
+      paymentMethod: 'COD',
+      deliveredAt: '2026-06-01T10:00:00+07:00',
+      customerConfirmedAt: '2026-06-01T12:00:00+07:00',
+    } as const;
+    expect(a({ ...confirmed, reviewed: true })).toEqual(['REQUEST_RETURN', 'TRACK', 'CHAT']);
+    expect(a({ ...confirmed, openRefund: true })).not.toContain('REVIEW');
+    expect(a({ ...confirmed, returnWindowClosed: true })).toEqual(['REVIEW', 'TRACK', 'CHAT']);
     // COD đã đối soát (PAID + đã giao)
     expect(
       a({ status: 'PAID', paymentMethod: 'COD', deliveredAt: '2026-06-01T10:00:00+07:00' }),

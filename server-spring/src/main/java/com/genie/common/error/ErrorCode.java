@@ -94,7 +94,7 @@ public enum ErrorCode {
     // ===== Tương tác — đánh giá (API_SPEC 7.9, 7.10, 10.8, 15 — UC-SOC-03/04/05; plan 2026-11-28 C7 R02.03) =====
     REVIEW_ALREADY_EXISTS("GNE-SOC-4091", HttpStatus.CONFLICT, "Bạn đã đánh giá sản phẩm này trong đơn hàng."),
     REVIEW_ORDER_NOT_COMPLETED("GNE-SOC-4092", HttpStatus.CONFLICT,
-            "Đơn hàng chưa hoàn tất, chưa đánh giá được sản phẩm."),
+            "Bấm “Đã nhận hàng” trước khi đánh giá. Đơn đang trả hàng hoặc đã hủy thì không đánh giá được."),
     REVIEW_ALREADY_REPORTED("GNE-SOC-4093", HttpStatus.CONFLICT, "Bạn đã báo cáo đánh giá này."),
     REVIEW_ALREADY_REPLIED("GNE-SOC-4094", HttpStatus.CONFLICT, "Shop đã phản hồi đánh giá này."),
     REVIEW_REPLY_HAS_PHONE("GNE-SOC-4221", HttpStatus.UNPROCESSABLE_ENTITY,

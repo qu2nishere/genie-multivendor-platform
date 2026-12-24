@@ -53,7 +53,7 @@ class ReviewPortsIT extends ReviewTestSupport {
         assertThat(line.customerId()).isEqualTo(b.buyer());
         assertThat(line.productId()).isEqualTo(b.product());
         assertThat(line.vendorUserId()).isEqualTo(vendor);
-        assertThat(line.orderCompleted()).isTrue();
+        assertThat(line.reviewable()).isTrue();
         assertThat(eligibility.line(Long.MAX_VALUE)).isEmpty();
 
         insertReview(b, b.itemIds().get(0), b.productIds().get(0), 5, true);
@@ -69,7 +69,7 @@ class ReviewPortsIT extends ReviewTestSupport {
     void deliveredOrderIsNotCompleted() {
         long vendor = shop();
         Bought b = order(customer(), vendor, "DELIVERED", sku(vendor));
-        assertThat(eligibility.line(b.item()).orElseThrow().orderCompleted()).isFalse();
+        assertThat(eligibility.line(b.item()).orElseThrow().reviewable()).isFalse();
     }
 
     @Test
