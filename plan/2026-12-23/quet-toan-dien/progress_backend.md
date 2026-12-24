@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_backend.md](./plan_backend.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong N09: xóa 7 lớp rỗng và một test rỗng, sửa tài liệu nhắc tới chúng |
-| **Trạng thái** | 50 / 54 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong N10: 570 unit, 865 IT (1 bỏ qua), 574 test web đạt; V46–V48 trên bản sao 200–300 nghìn dòng mất 4 giây, lược đồ khớp CSDL mới; `scripts/dev/real-run.mjs` 55/55, 8 khối đối soát 0 dòng |
+| **Trạng thái** | 54 / 54 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -22,8 +22,8 @@
 | N07 Tìm kiếm, tên thuộc tính, ngày banner | 5 | 5 | | `bugfix/search-escape-and-labels` | Xong |
 | N08 Lọc đơn theo ngày, email mất kiện | 4 | 4 | | `feature/seller-order-dates-and-lost-mail` | Xong |
 | N09 Dọn code trống | 3 | 3 | | `chore/remove-empty-skeletons` | Xong |
-| N10 Nghiệm thu | 4 | 0 | | `feature/backend-scan-acceptance` | Chưa làm |
-| **Tổng** | **54** | **50** | | | |
+| N10 Nghiệm thu | 4 | 4 | | `feature/backend-scan-acceptance` | Xong |
+| **Tổng** | **54** | **54** | | | |
 
 ## Quyết định
 
@@ -122,10 +122,10 @@
 
 ### N10. Nghiệm thu
 
-- [ ] N10.01 `./mvnw clean verify`, chia nhóm chạy song song; `npm run verify`.
-- [ ] N10.02 Chạy V47, V48 trên bản sao CSDL có dữ liệu mẫu.
-- [ ] N10.03 Đi trọn một đơn COD và một đơn VietQR trên CSDL tạm, rồi chạy `ledger-reconciliation.sql`: phải 0 dòng lệch.
-- [ ] N10.04 Viết `docs/kiem-thu/kich-ban-quet-toan-dien.md`, phần backend.
+- [x] N10.01 `./mvnw clean verify`, chia nhóm chạy song song; `npm run verify`.
+- [x] N10.02 Chạy V47, V48 trên bản sao CSDL có dữ liệu mẫu.
+- [x] N10.03 Đi trọn một đơn COD và một đơn VietQR trên CSDL tạm, rồi chạy `ledger-reconciliation.sql`: phải 0 dòng lệch.
+- [x] N10.04 Viết `docs/kiem-thu/kich-ban-quet-toan-dien.md`, phần backend.
 
 ## Ghi chú
 
@@ -145,6 +145,7 @@
 - N08.03: thư ghi tiền ròng shop nhận của đơn và nói rõ tiền đã vào ví hay còn bị giữ (ký quỹ đang phong tỏa hoặc đang chờ chuyển khoản hoàn khách)
 - N09.02: Swagger chạy bằng cấu hình springdoc trong application.yml nên không cần OpenApiConfig
 - N09.03: ca IPN gửi lại và gửi đồng thời đã có ở VnpayIpnIT và VnpayIpnConcurrencyIT
+- N10.03 thêm VNPay, trả hàng, thất lạc, rút tiền ngoài hai đơn theo plan
 
 ## Nhật ký
 
@@ -162,3 +163,4 @@
 | 2026-12-24 | xong N08: lọc đơn của shop theo ngày đặt giờ Việt Nam, số trên tab theo cùng khoảng ngày; email mất kiện cho shop cả chiều đi và chiều về, mỗi kiện một thư; tick L04.07 | |
 | 2026-12-24 | xong N09: xóa 7 lớp rỗng và một test rỗng, sửa tài liệu nhắc tới chúng | |
 | 2026-12-24 | ngoài plan, tìm ra khi chạy thật N10.03: chuyển khoản lại mã VietQR đã trả hoặc trả vào mã cũ sau khi đổi cách thanh toán thì tiền kẹt `UNMATCHED`, không hoàn được; nay tự mở lệnh hoàn (policy 9.4), 67 IT thanh toán và hoàn tiền đạt | |
+| 2026-12-24 | xong N10: 570 unit, 865 IT (1 bỏ qua), 574 test web đạt; V46–V48 trên bản sao 200–300 nghìn dòng mất 4 giây, lược đồ khớp CSDL mới; `scripts/dev/real-run.mjs` 55/55, 8 khối đối soát 0 dòng | |

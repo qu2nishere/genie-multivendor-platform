@@ -32,7 +32,7 @@ Ba vai: khách `mai.tran@gmail.com`, chủ shop TechZone, Admin. Cột **Kết q
 | Mã | Vai | Thao tác | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|
 | TC-LED-01 | Admin | Đơn đang có yêu cầu hoàn tiền chưa chi. Mở Khiếu nại, bấm Phong tỏa | Nút bị khóa, ghi "đang hoàn tiền"; gọi API nhận `409 GNE-PAY-4095` | Chưa chạy |
-| TC-LED-02 | Admin | Ký quỹ đang phong tỏa, phân xử khách thắng | Khách được hoàn, ký quỹ `REFUNDED`, có cảnh báo "hoàn khi phong tỏa" và dòng nhật ký `ESCROW_REFUNDED_WHILE_FROZEN` | Chưa chạy |
+| TC-LED-02 | Admin | Ký quỹ đang phong tỏa, phân xử khách thắng; sau đó gỡ phong tỏa | Kết quả phân xử được ghi nhưng chưa có lệnh hoàn; gỡ phong tỏa thì khách được hoàn ngay, ký quỹ `REFUNDED` | Chưa chạy |
 | TC-LED-03 | Admin | Gửi SePay tiền vào `TR<id>` khi ký quỹ đơn đang phong tỏa, mở Giao dịch ngân hàng | Dòng ghi `ERROR`, số lần thử tăng. Gỡ phong tỏa thì tự khớp; bấm Khớp lại cũng được | Chưa chạy |
 | TC-LED-04 | Khách, shop | Đơn VNPay đang giao, chạy `carrier-journey --journey lost` | Khách và shop nhận thông báo "báo thất lạc"; đơn vẫn Đang giao; chi tiết đơn có ghi chú thất lạc | Chưa chạy |
 | TC-LED-05 | Admin | Mở Khoản đòi hãng, xác nhận khoản ở TC-LED-04 | Đơn hủy lý do thất lạc, khách được hoàn đủ, ví shop cộng tiền hàng sau hoa hồng, kho không tăng; khoản sang `OPEN`; shop nhận một email "bị đơn vị vận chuyển làm mất — shop vẫn nhận tiền", số tiền bằng số cộng vào ví | Chưa chạy |
