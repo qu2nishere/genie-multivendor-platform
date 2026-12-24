@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) |
-| **Trạng thái** | 3 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) |
+| **Trạng thái** | 8 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -13,7 +13,7 @@
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
 | T00 Quy ước cập nhật tài liệu | 3 | 3 | | `docs/documentation-rules` | Xong |
-| T01 Phép kiểm lệch chạy trong CI | 5 | 0 | | `ci/docs-drift-check` | Chưa làm |
+| T01 Phép kiểm lệch chạy trong CI | 5 | 5 | | `ci/docs-drift-check` | Xong |
 | T02 API_SPEC và mã lỗi | 6 | 0 | | `docs/api-spec-sync` | Chưa làm |
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 0 | | `docs/entity-sync` | Chưa làm |
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 0 | | `docs/use-case-status-sync` | Chưa làm |
@@ -22,7 +22,7 @@
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **3** | | | |
+| **Tổng** | **46** | **8** | | | |
 
 ## Quyết định
 
@@ -44,11 +44,11 @@
 
 ### T01. Phép kiểm lệch chạy trong CI
 
-- [ ] T01.01 Viết `check-docs.mjs` theo bảng 3.3, thông báo nêu rõ file, dòng và cách sửa.
-- [ ] T01.02 Test cho từng phép kiểm bằng dữ liệu nhỏ, gồm ca phải báo đỏ.
-- [ ] T01.03 Tạo danh sách ngoại lệ từ hiện trạng.
-- [ ] T01.04 Thêm bước vào `ci.yml`, chạy khi đổi `docs/`, controller, migration, mã lỗi hoặc `CLAUDE.md`; chạy dưới 10 giây.
-- [ ] T01.05 Sinh khối số liệu ở `docs/Document/README.md`.
+- [x] T01.01 Viết `check-docs.mjs` theo bảng 3.3, thông báo nêu rõ file, dòng và cách sửa.
+- [x] T01.02 Test cho từng phép kiểm bằng dữ liệu nhỏ, gồm ca phải báo đỏ.
+- [x] T01.03 Tạo danh sách ngoại lệ từ hiện trạng.
+- [x] T01.04 Thêm bước vào `ci.yml`, chạy khi đổi `docs/`, controller, migration, mã lỗi hoặc `CLAUDE.md`; chạy dưới 10 giây.
+- [x] T01.05 Sinh khối số liệu ở `docs/Document/README.md`.
 
 ### T02. API_SPEC và mã lỗi
 
@@ -114,7 +114,7 @@
 
 ## Ghi chú
 
-- Chưa có.
+- T01 tìm thêm ngoài mục 1 của plan: 7 cột nữa thiếu ở ENTITY, 4 enum lưu CSDL thiếu ở Phụ lục A, 3 mã lỗi thiếu ở API_SPEC mục 15. Số enum lưu CSDL đếm được là 71.
 
 ## Nhật ký
 
@@ -122,3 +122,4 @@
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
 | 2026-12-24 | xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) | |
+| 2026-12-24 | xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) | |
