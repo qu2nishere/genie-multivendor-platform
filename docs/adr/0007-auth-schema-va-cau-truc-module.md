@@ -21,6 +21,8 @@ không có index cho `refresh_tokens(user_id)`, `addresses(user_id)`.
 - Hash Argon2id cho seed / bootstrap sinh bằng `scripts/hash-password.py` (Python thuần, RFC 9106, đã kiểm test vector).
 - Đăng ký giữ dữ liệu tạm ở Redis (`register:temp:{email}`, 15 phút), chỉ tạo `users` khi OTP đúng; `UNVERIFIED` để dành.
 - OTP lưu theo `otp:challenge:{challengeId}` (khớp API_SPEC), không theo email như LUU_TRU 4.2.
+- Refresh token vừa xoay dùng lại trong 10 giây: cấp token mới của cùng phiên nếu phiên còn hiệu lực (sửa 2026-12-24; trước đó trả
+  `401` nên tải lại trang nhanh hoặc mở hai tab bị văng ra màn đăng nhập). Quá 10 giây vẫn coi là bị đánh cắp, thu hồi mọi phiên.
 - Khóa tạm do sai mật khẩu / OTP dùng `users.locked_until`; trạng thái vẫn `ACTIVE` (không dùng `LOCKED`).
 - Vô hiệu access token: `auth:denylist:{jti}` + `auth:revoked_before:{userId}`; Redis lỗi thì cho qua.
 - `User.anonymize()` xóa cả `oauthProvider`. Entity `User` ở `auth/profile/domain`; feature mới `auth/otp`.

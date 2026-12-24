@@ -968,16 +968,17 @@ public OpenedSession refresh(String rawRefresh, ClientInfo client) {            
     OffsetDateTime now = OffsetDateTime.now(clock);
     RefreshToken t = repo.findByTokenHashForUpdate(sha256(rawRefresh))       // FOR UPDATE: 2 tab không bị coi là dùng lại
             .orElseThrow(() -> rejected("GNE-SEC-4010", true));
-    if (!t.isUsable(now)) {
-        boolean graceReuse = "ROTATED".equals(t.getRevokedReason())
-                && t.getRevokedAt().plusSeconds(10).isAfter(now);            // ân hạn 10 giây
-        if (!graceReuse) {                                                   // dùng lại token cũ → nghi bị đánh cắp
+    boolean graceReuse = "ROTATED".equals(t.getRevokedReason())
+            && t.getRevokedAt().plusSeconds(10).isAfter(now)                 // ân hạn 10 giây: cấp tiếp token cùng phiên
+            && repo.existsActiveInFamily(t.getUserId(), t.getFamilyId());    // đã đăng xuất thì không sống lại
+    if (!graceReuse && !t.isUsable(now)) {
+        if ("ROTATED".equals(t.getRevokedReason())) {                        // dùng lại token cũ → nghi bị đánh cắp
             repo.revokeAllOfUser(t.getUserId(), "REUSE_DETECTED", now);
             revokedBefore.mark(t.getUserId(), now);                          // auth:revoked_before:{userId} — chặn access token cũ
         }
-        throw rejected("GNE-SEC-4010", !graceReuse);
+        throw rejected("GNE-SEC-4010", true);
     }
-    t.revoke("ROTATED", now);
+    if (!graceReuse) t.revoke("ROTATED", now);
     String newRaw = randomUrlSafe(48);
     RefreshToken next = repo.save(RefreshToken.issue(t.getUserId(), t.getFamilyId(), sha256(newRaw),
             client.userAgent(), client.ip(), now.plusDays(7)));
