@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U07: bảng trống có câu báo, sửa chữ và số sai, nhãn đủ 9 vai trò trong nhật ký, liên kết ảnh có tên |
-| **Trạng thái** | 47 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong U08: pages.spec 72 trang ở 360 và 1280 px, luật ESLint cho ô chọn và ô ngày, 55 ca thử tay phần giao diện; đưa ba lỗi cũ trở lại thì test đỏ |
+| **Trạng thái** | 52 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -20,8 +20,8 @@
 | U05 Bộ lọc | 6 | 6 | | `feature/missing-filters` | Xong |
 | U06 Bố cục | 7 | 7 | | `bugfix/responsive-layout` | Xong |
 | U07 Bảng trống, chữ và số | 5 | 5 | | `bugfix/empty-states-and-copy` | Xong |
-| U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **47** | | | |
+| U08 Test chống lỗi quay lại, nghiệm thu | 5 | 5 | | `feature/ui-regression-tests` | Xong |
+| **Tổng** | **52** | **52** | | | |
 
 ## Quyết định
 
@@ -109,11 +109,11 @@
 
 ### U08. Test chống lỗi quay lại, nghiệm thu
 
-- [ ] U08.01 Playwright: mở từng danh sách trong hộp thoại, kiểm mục cuối nhìn thấy và bấm được.
-- [ ] U08.02 Playwright: gõ dở, bấm Esc, dữ liệu còn nguyên.
-- [ ] U08.03 Playwright: khoảng 70 trang ở 360 và 1280 px không tràn ngang, không lỗi JavaScript.
-- [ ] U08.04 Luật ESLint cấm thêm `<select>` và ô ngày thô ngoài `shared/ui`; ba ô ngôn ngữ ghi ngoại lệ.
-- [ ] U08.05 `npm run verify`; phần giao diện của `kich-ban-quet-toan-dien.md`.
+- [x] U08.01 Playwright: mở từng danh sách trong hộp thoại, kiểm mục cuối nhìn thấy và bấm được.
+- [x] U08.02 Playwright: gõ dở, bấm Esc, dữ liệu còn nguyên.
+- [x] U08.03 Playwright: khoảng 70 trang ở 360 và 1280 px không tràn ngang, không lỗi JavaScript.
+- [x] U08.04 Luật ESLint cấm thêm `<select>` và ô ngày thô ngoài `shared/ui`; ba ô ngôn ngữ ghi ngoại lệ.
+- [x] U08.05 `npm run verify`; phần giao diện của `kich-ban-quet-toan-dien.md`.
 
 ## Ghi chú
 
@@ -133,6 +133,8 @@
 - U07.02: đơn đã hủy trước đây cũng ghi Genie đang giữ tiền, nay không hiện khối này
 - U07.05: đối chiếu mọi con số trong vi.json, en.json với hằng số ở server; sửa thêm: giá Flash so với giá bán hiện tại (không phải giá 30 ngày), bỏ hàng triệu khách và hàng triệu sản phẩm, bỏ nhãn Chính hãng 100% gắn cho hàng không thuộc shop chính hãng
 - U07.05: các bài viết ở trang chính sách (policies.data.ts) còn câu quảng cáo như hàng triệu người mua; nội dung này do người dùng soạn nên chưa đụng
+- U08.01, U08.02: đã có từ U01, U02 (floating.spec, dialogs.spec); lần này thử đưa lỗi cũ vào để chắc test bắt được
+- U08.03: Playwright chưa chạy trong CI, chỉ chạy tay; thêm vào CI tốn khoảng 5 phút mỗi PR, chờ người dùng quyết
 
 ## Nhật ký
 
@@ -147,3 +149,4 @@
 | 2026-12-24 | xong U05: bộ lọc khoảng ngày dùng chung cho Nhật ký, Sổ cái, Đơn hàng của shop; loại, hãng, trạng thái cho Đòi hãng và Tất toán; nút Chạy đối soát; nút xóa bộ lọc và câu báo lọc không ra; e2e filters.spec 7 ca mỗi khổ | |
 | 2026-12-24 | xong U06: thẻ sản phẩm, bảng banner, voucher, đầu mục tài khoản, ngăn kéo điều hướng ở màn hẹp; soát 9 theme ở 360 và 1280; e2e layout.spec 5 ca mỗi khổ | |
 | 2026-12-24 | xong U07: bảng trống có câu báo, sửa chữ và số sai, nhãn đủ 9 vai trò trong nhật ký, liên kết ảnh có tên | |
+| 2026-12-24 | xong U08: pages.spec 72 trang ở 360 và 1280 px, luật ESLint cho ô chọn và ô ngày, 55 ca thử tay phần giao diện; đưa ba lỗi cũ trở lại thì test đỏ | |
