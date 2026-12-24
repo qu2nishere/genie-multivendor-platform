@@ -9,7 +9,7 @@
 | **Phạm vi** | Chạy hệ thống với dịch vụ thật ở chế độ thử nghiệm; sửa lỗi tìm được; tick lớp **Chạy** của 40 use case |
 | **Ngoài phạm vi** | Giao dịch bằng tiền thật với người lạ, đo tải lớn, hãng vận chuyển ngoài GHN |
 | **Tổng** | 47 task, 10 giai đoạn |
-| **Trạng thái** | Đã chốt mục 4 theo đề xuất (2026-12-23), chưa làm |
+| **Trạng thái** | Đã chạy 2026-12-24, 38 / 47 task; phần còn lại cần khóa, tài khoản cá nhân hoặc chủ dự án thao tác ([kết quả](../../../docs/kiem-thu/ket-qua-chay-that.md)) |
 
 ## 1. Tóm tắt
 
