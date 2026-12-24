@@ -3,7 +3,7 @@
 
 > **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân (8 con người / chức danh + 8 hệ thống) · 4 use case phụ dùng chung — phủ **toàn bộ giao diện client + prototype** (đối chiếu ở [BAO_CAO_DOI_CHIEU_GIAO_DIEN.md](../../BAO_CAO_DOI_CHIEU_GIAO_DIEN.md)).
 > **Mã và tên use case lấy theo bản hoàn chỉnh DATN** (`DATN/diagrams/UseCaseDiagram/Usecase.md`) để đối chiếu và mở rộng; khoảng trống trong dãy số là use case chỉ có ở DATN. `UC-CAT-16/17/18`, `UC-VND-20/21`, `UC-LOG-16` là use case mới phát sinh từ giao diện — đã thêm cả vào DATN.
-> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) (71 entity) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
+> **Nguồn đồng bộ:** [ENTITY.md](../ClassDiagram/ENTITY.md) · [UML_UseCase_PlantUML.md](./UML_UseCase_PlantUML.md) · `Genie_UseCase_UML25.xmi` · `Quản Lý UseCase.xlsx` — cùng sinh từ một mô hình (tác nhân, use case, «include» / «extend»).
 > **Phạm vi so với DATN và lý do cắt:** [BAO_CAO_PHAM_VI_MVP.md](../../BAO_CAO_PHAM_VI_MVP.md).
 > **Tiến độ hiện thực từng UC:** [CHECKLIST_TIEN_DO_UC.md](../../CHECKLIST_TIEN_DO_UC.md) · **Phiên bản:** TLCN v1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform` (xem CHANGELOG cuối file).
 
@@ -39,7 +39,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
    - **Backend:** **Spring Boot 3 (Java 21) dạng modular monolith** — mỗi phân hệ là một module; sự kiện nội bộ Spring `ApplicationEvent` + `@Async`, tác vụ định kỳ `@Scheduled`; WebSocket (STOMP) cho chat và thông báo; phân quyền `@PreAuthorize` theo 13 mã quyền.
    - **AI Worker (Python FastAPI):** KYC (QR, MRZ, so khớp khuôn mặt ONNX) và phân tích cảm xúc đánh giá bằng mô hình **PhoBERT** công khai [`mr4/phobert-base-vi-sentiment-analysis`](https://huggingface.co/mr4/phobert-base-vi-sentiment-analysis) (PhoBERT-base fine-tune trên 31.436 đánh giá sản phẩm tiếng Việt — có ghi nguồn) (ONNX Runtime, CPU).
    - **Google Gemini API:** kiểm duyệt sản phẩm tự động (structured output JSON).
-   - **Dữ liệu:** PostgreSQL 16 (71 bảng), Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
+   - **Dữ liệu:** PostgreSQL 16, Redis 7 (OTP, cache, bộ đếm lượt xem / từ khóa / banner, khóa ngắn), Silo (ảnh, hồ sơ KYC, giấy tờ sản phẩm).
 2. **Quy tắc bất biến trong giao dịch:** tiền `DECIMAL(19,2)`; snapshot dữ liệu đơn hàng; khóa lạc quan `version` chống bán vượt tồn kho / suất Flash Sale / tiêu Điểm / rút tiền 2 lần; IPN / webhook idempotent; sổ cái kép chỉ ghi thêm.
 3. **Thuộc DATN, không làm ở TLCN:** ví khách hàng, MoMo / ZaloPay / thẻ quốc tế / BNPL, Genie Express kèm app tài xế & Hub, voucher tầng 4 (ưu đãi thanh toán), gamification ngoài Điểm (hạng thành viên, nhiệm vụ, vòng quay, vật phẩm trang trí), AI gợi ý vector / trợ lý mua sắm, đa kho, tài khoản phụ shop, livestream, B2B, đa tiền tệ, A/B testing, Kafka / Saga / feature flag, ticket CSKH.
 
@@ -124,7 +124,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 <a id="phan-ii"></a>
 # PHẦN II: MA TRẬN TRUY VẾT YÊU CẦU & THỰC THỂ DỮ LIỆU (TRACEABILITY MATRIX)
 
-> Liên kết hai chiều giữa **87 use case**, **71 entity** (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
+> Liên kết hai chiều giữa **87 use case**, entity (ENTITY.md), kế hoạch sprint và yêu cầu chức năng ở [Document_Vi.md](../../document/Document_Vi.md) mục 1.7.
 
 | Mã UC | Tên Use Case | Phân Hệ | Tác Nhân Chính · Phụ | Thực Thể CSDL | Kế hoạch | Nguồn |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
@@ -1176,7 +1176,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Khách hàng vào mục Đơn mua > Chi tiết đơn hàng.
   2. Client gọi `GET /api/v1/me/orders/{id}` (danh sách: `GET /api/v1/me/orders?status_group=…` — API_SPEC 7.1, 7.2). Đơn không phải của người gọi → `404 GNE-ORD-4041`.
-  3. Server trả về thông tin trạng thái theo chuỗi chuẩn hóa 19 trạng thái:
+  3. Server trả về thông tin trạng thái theo chuỗi trạng thái chuẩn (`OrderStatus`):
      - Với đơn Online: `PENDING_PAYMENT` ➔ `PAID` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `COMPLETED`.
      - Với đơn COD: `PENDING_PAYMENT` ➔ `CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `DELIVERING` ➔ `DELIVERED` ➔ `PAID` ➔ `COMPLETED`.
   4. Server trả về mã vận đơn (`ghnOrderCode` hoặc `trackingCode` của `ShipmentTracking` / `DeliveryOrder`), đơn vị vận chuyển, lịch sử các sự kiện lấy từ bảng `shipment_events` trộn với các mốc của đơn trên sàn (`milestones`: đặt hàng, đã thanh toán, shop xác nhận, đã giao cho ĐVVC, giao thành công, khách xác nhận, hoàn tất, đã hủy) và danh sách nút được phép (`allowed_actions`) do server tính.

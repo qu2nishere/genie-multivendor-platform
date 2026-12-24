@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-HLD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.2 (đồng bộ policy tiền 2.2, 2026-12-22) |
+| Phiên bản | 1.3 (đồng bộ mã nguồn, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -21,6 +21,7 @@
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
 | 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
+| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: sơ đồ phụ thuộc module (5.1), đường đi của địa chỉ khách (5.3), dịch vụ thật và giả lập (8.1), triển khai RDS + S3 (11); sửa thời hạn cache, ngưỡng khuôn mặt, thứ tự IPN; bỏ số bảng |
 ## Mục lục
 
 1. Mục tiêu & nguyên tắc thiết kế
@@ -101,7 +102,7 @@ flowchart LR
 | Frontend | Astro + React 19 + Tailwind | Storefront SSR (SEO, Open Graph), Seller Center và Admin Portal dạng SPA |
 | Backend API | Spring Boot 3.3 | Toàn bộ nghiệp vụ 11 phân hệ, REST, WebSocket, Cron, tích hợp ngoài |
 | AI Worker | Python 3.12, FastAPI, ONNX Runtime | KYC (QR, MRZ, khuôn mặt) và phân tích cảm xúc PhoBERT |
-| PostgreSQL | 16 | Nguồn sự thật — 71 bảng, full-text search |
+| PostgreSQL | 16 | Nguồn sự thật, full-text search |
 | Redis | 7 | OTP, rate limit, idempotency, cache, bộ đếm |
 | Silo | S3-compatible | Ảnh, video, giấy tờ, hồ sơ KYC, mô hình ONNX |
 
@@ -125,7 +126,7 @@ flowchart LR
     AI["AI Worker\nFastAPI · ONNX\n(KYC · PhoBERT cảm xúc)"]
     GEM["Google Gemini API\nkiểm duyệt sản phẩm"]
     IDP["Google / Apple\nOAuth2 · OIDC"]
-    PG[("PostgreSQL 16\n71 bảng")]
+    PG[("PostgreSQL 16")]
     RD[("Redis 7")]
     MN[("Silo")]
     VNP["VNPay"]
@@ -144,26 +145,61 @@ flowchart LR
     BE <-->|authorization code| IDP
 ```
 
-**Vì sao modular monolith thay vì microservices:** nhóm 4 người, một học kỳ; một tiến trình Spring Boot giữ được **giao dịch ACID** cho luồng tiền (đặt hàng → giữ tồn → ký quỹ) mà không cần Saga / message broker; vẫn chia module rõ để sau này tách dịch vụ (bản đầy đủ). Quy tắc: module chỉ gọi nhau qua interface `*Service` công khai hoặc sự kiện; không truy cập repository của module khác.
+**Vì sao modular monolith thay vì microservices:** nhóm 4 người, một học kỳ; một tiến trình Spring Boot giữ được **giao dịch ACID** cho luồng tiền (đặt hàng → giữ tồn → ký quỹ) mà không cần Saga / message broker; vẫn chia module rõ để sau này tách dịch vụ (bản đầy đủ). Quy tắc: module chỉ gọi nhau qua `*Facade`, cổng (port) do module kia cài, hoặc sự kiện; không truy cập repository của module khác.
 
-### 5.1 Giao tiếp nội bộ & bất đồng bộ
+### 5.1 Phụ thuộc giữa các module
+
+Mũi tên đọc là "import": module trên chỉ biết module dưới, không có vòng. Mọi module đều dùng `common`. Đồ thị lấy từ câu lệnh import của mã nguồn ngày 2026-12-24; `ModuleBoundaryTest` (ArchUnit) chặn import sai ở CI.
+
+```mermaid
+flowchart TB
+    support --> payment & promotion & order & shipping & admin & notification
+    payment --> order & vendor & notification & auth
+    promotion --> order & vendor & catalog & social & notification & auth
+    order --> shipping & vendor & catalog & admin & social & notification & auth
+    shipping --> vendor
+    vendor --> admin & catalog & social & notification & auth
+    admin --> catalog & social & auth
+    catalog --> social & auth
+    social --> notification & auth
+    notification --> auth
+```
+
+Khi module dưới cần hỏi ngược module trên, nó khai một **cổng** (interface) và module trên cài đặt. Ví dụ: `auth` cần biết tài khoản còn đơn hay còn tiền không trước khi xóa, nên có cổng `AccountDeletionBlocker`, do `order` và `payment` cài.
+
+### 5.2 Giao tiếp nội bộ & bất đồng bộ
 
 | Nhu cầu | MVP dùng | Bản đầy đủ dùng |
 |---|---|---|
-| Sau khi đơn đổi trạng thái → gửi thông báo, email | `ApplicationEventPublisher` + `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` | RabbitMQ + Transactional Outbox |
+| Sau khi đơn đổi trạng thái → gửi thông báo, email | Thông báo in-app: sự kiện + `@TransactionalEventListener(AFTER_COMMIT)` + `@Async`. Email giao dịch: ghi dòng `notifications` kênh `EMAIL` **trong** transaction (outbox), gửi sau commit, `EmailRetryJob` gửi lại | RabbitMQ + Transactional Outbox |
 | Gửi KYC sang AI Worker | HTTP `@Async` + callback `PATCH /internal/kyc/{id}/result` (token nội bộ) | RabbitMQ queue `vendor.kyc` |
 | Phân tích cảm xúc đánh giá (PhoBERT) | `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` gọi AI Worker `POST /sentiment`, callback `PATCH /internal/reviews/{id}/sentiment` | RabbitMQ `review.created` |
 | Việc định kỳ | `@Scheduled` + `SELECT … FOR UPDATE SKIP LOCKED` (chạy an toàn nếu sau này nhiều instance) | Quartz cluster / Kafka |
 | Chat, thông báo realtime | Spring WebSocket STOMP, simple broker trong bộ nhớ | STOMP + broker relay RabbitMQ |
 | Tìm kiếm | PostgreSQL full-text + bảng `search_keyword_stats` cho gợi ý / xu hướng | Elasticsearch + Qdrant |
-| Kiểm duyệt sản phẩm | `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` gọi Gemini API | AI Worker + RabbitMQ |
+| Kiểm duyệt sản phẩm | `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` gọi Gemini API, `ProductScreeningSweepJob` quét lại 5 phút | AI Worker + RabbitMQ |
 | Lượt xem / bấm banner | Bộ đếm Redis `INCR`, `@Scheduled` 5 phút ghi gộp vào `product_view_stats` / `home_banners` | Kafka clickstream |
 
-### 5.2 Chiến lược hiệu năng mức MVP
-- Cache Redis cho: cây danh mục (TTL 1 giờ), số liệu sản phẩm `product:stats:{id}`, số liệu shop, phí ship (10 phút).
-- Phân trang offset cho danh sách nhỏ, keyset (cursor) cho đơn hàng và tin nhắn.
-- Ảnh: client nén WebP trước khi tải, Nginx phục vụ ảnh công khai qua Silo với `Cache-Control: max-age=7d`.
-- Astro SSR + `stale-while-revalidate` 60 giây cho trang sản phẩm.
+### 5.3 Địa chỉ của khách qua các lớp
+
+Giới hạn lượt gọi, nhật ký và cảnh báo thiết bị lạ đều dựa vào địa chỉ IP của khách. Trang công khai do máy chủ web (Astro SSR) gọi API thay cho khách, nên địa chỉ phải được chuyển tiếp:
+
+```mermaid
+flowchart LR
+    K[Trình duyệt] --> NG[nginx<br/>ghi X-Forwarded-For]
+    NG -->|/api, /ws| BE[Backend]
+    NG -->|trang| FE[Frontend SSR]
+    FE -->|gửi tiếp nguyên chuỗi X-Forwarded-For| BE
+    BE --> CI[ClientInfoResolver<br/>chỉ tin header khi kết nối<br/>đến từ proxy tin cậy]
+```
+
+Backend đọc chuỗi từ phải sang trái và bỏ qua các proxy trong danh sách tin cậy (`genie.security.trusted-proxies`). Nếu web không gửi tiếp, mọi khách sẽ chung một địa chỉ và chung một hạn mức.
+
+### 5.4 Chiến lược hiệu năng mức MVP
+- Cache Redis: cây danh mục 1 giờ, chi tiết sản phẩm 5 phút, trang shop 10 phút, sản phẩm tương tự và gợi ý 30 phút, phí ship 10 phút, banner và voucher công khai 60 giây, Flash Sale 30 giây.
+- Phân trang theo số trang cho bảng quản trị, keyset (cursor) cho danh sách dài của khách, đơn hàng và tin nhắn.
+- Ảnh: tải thẳng lên kho tệp qua Presigned URL; ảnh công khai trình duyệt lấy thẳng từ Silo (máy dev) hoặc S3 (production).
+- API công khai trả `Cache-Control` và `ETag`; nội dung không đổi thì trả `304`.
 
 ## 6. Phân rã chức năng & module
 
@@ -194,34 +230,34 @@ Thiết kế chi tiết từng module (bảng sở hữu, facade, sự kiện): 
 ## 7. Luồng nghiệp vụ trọng yếu
 
 ### 7.1 Đăng ký & đăng nhập (UC-AUTH-01, UC-AUTH-02)
-Đăng ký lưu dữ liệu tạm ở Redis `register:temp:{email}` (TTL 5 phút) cùng OTP; chỉ tạo `users` + `customer_profiles` khi OTP đúng — không để bản ghi rác. Đăng nhập trả access token (15 phút) trong body và refresh token trong cookie `HttpOnly; Secure; SameSite=Strict`; refresh token lưu băm SHA-256 ở `refresh_tokens`, mỗi lần làm mới cấp token mới và thu hồi token cũ.
+Đăng ký lưu dữ liệu tạm ở Redis `register:temp:{email}` (TTL 15 phút), mã OTP sống 5 phút; chỉ tạo `users` + `customer_profiles` khi OTP đúng — không để bản ghi rác. Đăng nhập trả access token (15 phút) trong body và refresh token trong cookie `HttpOnly; Secure; SameSite=Strict`; refresh token lưu băm SHA-256 ở `refresh_tokens`, mỗi lần làm mới cấp token mới và thu hồi token cũ.
 
 ### 7.2 Mở shop & KYC theo tầng (UC-VND-01…04)
-`VendorProfile` tạo với `NOT_SUBMITTED` → nộp hồ sơ `PENDING` → AI Worker `AI_PROCESSING` → `VERIFIED` (riskScore < 30) / `MANUAL_REVIEW` (30–69 hoặc lấy mẫu 5%) / `REJECTED` (≥ 70). Tầng 0: giải mã QR mặt trước (< 100 ms), đọc MRZ mặt sau, đối chiếu số CCCD, ngày sinh, hạn thẻ. Tầng 1: YuNet + SFace so khớp chân dung với selfie (≥ 0,85) + liveness chủ động. Tầng 2: tiền chỉ rút về tài khoản ngân hàng đứng đúng tên trên CCCD (UC-VND-07).
+`VendorProfile` tạo với `NOT_SUBMITTED` → nộp hồ sơ `PENDING` → AI Worker `AI_PROCESSING` → `VERIFIED` (riskScore < 30) / `MANUAL_REVIEW` (30–69 hoặc lấy mẫu 5%) / `REJECTED` (≥ 70). Tầng 0: giải mã QR mặt trước (< 100 ms), đọc MRZ mặt sau, đối chiếu số CCCD, ngày sinh, hạn thẻ. Tầng 1: YuNet + SFace so khớp chân dung với selfie (cosine ≥ 0,363 là khớp; 0,25–0,363 là chưa chắc) + liveness thụ động (độ nét, tỷ lệ mặt, đúng một mặt, dấu vân màn hình). Tầng 2: tiền chỉ rút về tài khoản ngân hàng đứng đúng tên trên CCCD (UC-VND-07).
 
 ### 7.3 Đăng bán sản phẩm (UC-CAT-09, UC-CAT-12, UC-CAT-13)
-Client xin Presigned PUT URL (5 phút) cho từng ảnh, tải thẳng lên Silo, gửi danh sách khóa ảnh cùng dữ liệu SPU + SKU. Backend kiểm tra shop đã `VERIFIED` và `isPickupConfigured()`, kiểm tra thuộc tính bắt buộc của danh mục (`category_attributes`) và giấy tờ bắt buộc (`requiresBusinessLicense`), tạo `products` (`PENDING_APPROVAL`), `product_variants`, `product_images`, `product_documents` trong 1 transaction → sự kiện `ProductSubmitted` → Gemini chấm (mục 7.8) → `REJECTED` tự động hoặc hàng chờ Moderator → Moderator duyệt → `PUBLISHED`.
+Client xin Presigned PUT URL (15 phút) cho từng ảnh, tải thẳng lên Silo, gửi danh sách khóa ảnh cùng dữ liệu SPU + SKU. Backend kiểm tra shop đã `VERIFIED` và `isPickupConfigured()`, kiểm tra thuộc tính bắt buộc của danh mục (`category_attributes`) và giấy tờ bắt buộc (`requiresBusinessLicense`), tạo `products` (`PENDING_APPROVAL`), `product_variants`, `product_images`, `product_documents` trong 1 transaction → sự kiện `ProductSubmitted` → Gemini chấm (mục 7.8) → `REJECTED` tự động hoặc hàng chờ Moderator → Moderator duyệt → `PUBLISHED`.
 
 ### 7.4 Checkout nhiều shop (UC-ORD-04, UC-ORD-07)
-Nhóm dòng giỏ theo `vendorId` → phí ship từng shop theo hãng khách chọn (mặc định GHN) → xét shop tự miễn ship → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING`, đơn chờ shop xác nhận. Trước khi ghi, tổng khách trả phải đạt mức tối thiểu của phương thức (VNPay 5.000đ) — thiếu thì `422 GNE-PAY-4221`, chưa giữ hàng.
+Nhóm dòng giỏ theo `vendorId` → phí ship từng shop theo hãng khách chọn (mặc định GHN) → xét shop tự miễn ship → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING` trong cùng transaction, đơn chờ shop xác nhận. Trước khi ghi, tổng khách trả phải đạt mức tối thiểu của phương thức (VNPay 5.000đ) — thiếu thì `422 GNE-PAY-4221`, chưa giữ hàng.
 
 ### 7.5 IPN VNPay & ký quỹ (UC-PAY-03, UC-PAY-05)
-Kiểm tra `vnp_SecureHash` (HMAC-SHA512) → tìm giao dịch theo `vnp_TxnRef` → đã `SUCCESS` thì trả `02` (idempotent) → số tiền khớp → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop.
+Kiểm tra `vnp_SecureHash` (HMAC-SHA512, sai trả `97`) → tìm và khóa giao dịch theo `vnp_TxnRef` (không có trả `01`) → số tiền khớp (lệch trả `04`) → đã xử lý thì trả `02` → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop. VNPay báo thất bại thì đơn vẫn chờ, khách thanh toán lại được tới khi hết 15 phút giữ hàng. Khách trả trùng hoặc trả sau khi phiên đã hủy: tạo lệnh hoàn riêng (`payment_refunds.purpose`), không đụng ký quỹ.
 
 ### 7.6 COD kết hợp ký quỹ & đối soát (UC-PAY-05, UC-LOG-03)
 Bưu tá GHN thu tiền khi giao (`DELIVERED`) → GHN chuyển tiền thu hộ về tài khoản sàn theo chu kỳ kèm bảng kê → Staff tải bảng kê → hệ thống khớp `trackingCode` + số tiền → `EscrowLedger.fund(COD_CASH)` → `HELD`, `Order.markPaid()`, ghi bút toán sổ cái. Ký quỹ COD chỉ giải ngân sau bước này — COD dùng **cùng** cơ chế Escrow 7 ngày với VNPay / VietQR, khác ở thời điểm tiền vào ký quỹ.
 
 ### 7.7 Giải ngân 7 ngày (UC-ORD-11, UC-ORD-12, UC-PAY-07)
-Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction. `netAmount` đã trừ ship shop tự miễn; lúc giải ngân còn trừ ship trả hàng, giao lại do shop chịu và nợ cũ (`vendor_debts`), ví không bao giờ âm.
+Khách bấm "Đã nhận hàng" hoặc hết 7 ngày từ `delivered_at` không có khiếu nại, **và** ký quỹ đã `HELD` (VNPay / VietQR luôn `HELD`; COD sau khi đối soát GHN — nếu khách xác nhận trước khi đối soát thì đơn được hoàn tất ngay tại bước đối soát) → `Order.complete()` → `EscrowLedger.release()` trả `netAmount` → `VendorWallet.credit()` + `WalletTransaction(CREDIT_ESCROW_RELEASE)` + `system_logs(ESCROW_RELEASED)` trong 1 transaction. `netAmount` đã trừ ship shop tự miễn; lúc giải ngân còn trừ ship trả hàng, giao lại do shop chịu và nợ cũ (`vendor_debts`), ví không bao giờ âm. Đơn hoàn vì lỗi hãng hoặc thất lạc không bao giờ `COMPLETED`; shop vẫn được nhận tiền ngay nhờ mốc `escrow_ledgers.vendor_entitled_at`.
 
 ### 7.8 Kiểm duyệt sản phẩm bằng Gemini (UC-CAT-12, UC-CAT-13)
-Sau commit, listener `@Async` dựng yêu cầu (tên, mô tả đã bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh, tên + loại giấy tờ chứng thực, chính sách cấm bán) và gọi `generateContent` với `responseMimeType = application/json` + `responseSchema` (`decision` APPROVE / REJECT / NEED_REVIEW, `riskScore` 0–100, `violations[]`, `reasoning`). Kết quả lưu `product_moderation_results` (`modelName`, phản hồi gốc). `REJECT` và `riskScore` ≥ 85 → `REJECTED` + thông báo lý do; `NEED_REVIEW` / `REJECT` dưới ngưỡng → `Product.flag()` vào hàng chờ ưu tiên cao; `APPROVE` → hàng chờ thường; Moderator duyệt cuối (UC-CAT-13) kèm ô "Phân tích từ AI". Gemini lỗi / quá 20 s / hết hạn mức: thử lại 3 lần (2 s, 8 s, 30 s) rồi `ProductModerationResult.fallback()` (`fallbackToManual = true`). Sửa tên / mô tả / ảnh của sản phẩm đã duyệt → chấm lại.
+Sau commit, listener `@Async` dựng yêu cầu (tên, mô tả đã bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh, tên + loại giấy tờ chứng thực, chính sách cấm bán) và gọi `generateContent` với `responseMimeType = application/json` + `responseSchema` (`decision` APPROVE / REJECT / NEED_REVIEW, `riskScore` 0–100, `violations[]`, `reasoning`). Kết quả lưu `product_moderation_results` (`modelName`, phản hồi gốc). `REJECT` và `riskScore` ≥ 85 → `REJECTED` + thông báo lý do; `NEED_REVIEW` / `REJECT` dưới ngưỡng → `Product.flag()` vào hàng chờ ưu tiên cao; `APPROVE` → hàng chờ thường; Moderator duyệt cuối (UC-CAT-13) kèm ô "Phân tích từ AI". Gemini lỗi / quá 60 s / hết hạn mức: thử tối đa 3 lần (chờ 2 s, 8 s; lần cuối dùng model dự phòng) rồi `ProductModerationResult.fallback()` (`fallbackToManual = true`). Sửa tên / mô tả / ảnh của sản phẩm đã duyệt → chấm lại.
 
 ### 7.9 Xếp chồng voucher 3 tầng + Điểm (UC-PRO-04, UC-PRO-10)
 Bước 0 — shop tự miễn ship: tiền gốc của shop đạt Freeship Threshold (ngưỡng miễn ship của shop) hoặc món cài Seller-paid Shipping (người bán trả ship) thì shop chịu phí ship; tính **trước** mọi voucher. Tầng 1 — mỗi shop tối đa 1 Shop Voucher (voucher của shop), đơn tối thiểu chỉ cộng món hợp lệ. Tầng 2 — 1 Platform Voucher (voucher sàn) trên tiền món hợp lệ sau tầng 1, chia xuống từng dòng theo số tiền còn lại. Tầng 3 — 1 Freeship Voucher (mã freeship của sàn) trừ vào phí ship còn lại, bỏ qua shop đã tự miễn ship và shop ngoài phạm vi, chia theo phí ship từng shop. Sau cùng — Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Hai trần: tầng 1 + 2 ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của cả phiên ≥ 1.000đ. Ghi `order_discounts` từng tầng, `order_items` (`shopDiscount`, `platformDiscount`, `coinDiscount`, `proratedDiscount`). Điểm trừ trong cùng transaction tạo đơn (`UserCoin.spend()` có `version`), hoàn lại theo phần phân bổ khi đơn hủy / quá hạn / hoàn tiền; sàn chịu 100% Platform Voucher, Freeship Voucher và Điểm. Luật đầy đủ: Policy_Voucher_Commission_Escrow_Refund.md, mục 4 đến 8.
 
 ### 7.10 Mua Flash Sale chống bán vượt suất (UC-PRO-05, UC-PRO-06)
-Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi tạo đơn: `UPDATE flash_sale_items SET reserved_count = reserved_count + :q WHERE id = :id AND flash_stock - sold_count - reserved_count >= :q` (0 dòng → `GNE-INV-4091`, khách mua giá thường); giá Flash Sale snapshot vào `order_items`; thanh toán thành công `recordSale()` chuyển suất giữ thành đã bán; phiên hết hạn `releaseReservation()`.
+Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi tạo đơn: `UPDATE flash_sale_items SET reserved_count = reserved_count + :q WHERE id = :id AND flash_stock - sold_count - reserved_count >= :q` (0 dòng → `GNE-INV-4091`, khách mua giá thường); mỗi khách một suất mỗi sản phẩm trong một chiến dịch (`flash_sale_purchases`, lấy lần hai → `GNE-PRO-4093`); giá Flash Sale snapshot vào `order_items`; thanh toán thành công `recordSale()` chuyển suất giữ thành đã bán; phiên hết hạn `releaseReservation()`.
 
 ### 7.11 Phân tích cảm xúc đánh giá bằng PhoBERT (UC-AI-07)
 Lưu đánh giá có chữ → sự kiện `ReviewCreatedEvent` sau commit → backend gọi AI Worker `POST /sentiment` → tiền xử lý tiếng Việt (chuẩn hóa, tách từ) → PhoBERT ONNX → nhãn `POSITIVE` / `NEUTRAL` / `NEGATIVE` + độ tin cậy → callback lưu `product_reviews.aspect_sentiment_json` → Phân tích bán hàng của shop (độ tin cậy ≥ 0,6) và ưu tiên hàng chờ kiểm duyệt (tiêu cực ≥ 0,85). Lỗi → để trống, Cron chạy lại; không tự ẩn đánh giá.
@@ -231,7 +267,7 @@ Lưu đánh giá có chữ → sự kiện `ReviewCreatedEvent` sau commit → b
 | Tích hợp | Chiều | Giao thức | Bảo mật | Idempotency |
 |---|---|---|---|---|
 | VNPay thanh toán | Backend → VNPay (redirect) | HTTPS query string | HMAC-SHA512 `vnp_SecureHash` | `vnp_TxnRef` = `payment_transactions.id` |
-| VNPay IPN | VNPay → Backend | HTTPS GET | Kiểm tra chữ ký + IP whitelist | Trạng thái giao dịch đã xử lý |
+| VNPay IPN | VNPay → Backend | HTTPS GET | Kiểm tra chữ ký `vnp_SecureHash` | Trạng thái giao dịch đã xử lý |
 | VNPay refund | Backend → VNPay | HTTPS POST JSON | HMAC-SHA512 | `vnp_RequestId` = `payment_refunds.id` |
 | SePay webhook | SePay → Backend | HTTPS POST JSON | Header `Authorization: Apikey …`; chỉ nhận nội dung có tiền tố `TR` | `id` giao dịch SePay (UNIQUE) |
 | VietQR | Client hiển thị | Ảnh QR `qr.sepay.vn/img?acc=…&bank=…&amount=…&des=TR{id}` | — | Mã `TR{id}` trong nội dung chuyển khoản |
@@ -241,14 +277,35 @@ Lưu đánh giá có chữ → sự kiện `ReviewCreatedEvent` sau commit → b
 | Gemini API | Backend → Google | HTTPS POST `generateContent` | API key trong biến môi trường, không gửi dữ liệu cá nhân / nội dung giấy tờ | Mỗi lần gửi duyệt 1 dòng `product_moderation_results` |
 | Google / Apple OAuth2 | Trình duyệt ↔ IdP ↔ Backend | Authorization Code + PKCE | Kiểm tra `state`, `nonce`, chữ ký `id_token` (JWKS) | `(provider, providerUserId)` UNIQUE |
 | AI Worker | Backend ↔ AI Worker | HTTP nội bộ (mạng Docker) | Header `X-Internal-Token` | `vendorProfileId` + lần nộp |
-| Silo | Client ↔ Silo | Presigned URL | Chữ ký S3 v4, hết hạn 5 phút | Khóa đối tượng UUID |
+| Silo | Client ↔ Silo | Presigned URL | Chữ ký S3 v4; tải lên 15 phút (KYC 10 phút), xem tệp riêng tư 5–10 phút | Khóa đối tượng UUID |
 | Client ↔ Backend | | REST JSON + STOMP/WebSocket | JWT Bearer; WebSocket xác thực ở `CONNECT` | Header `Idempotency-Key` cho POST tạo đơn / rút tiền |
+
+### 8.1 Dịch vụ thật và bản giả lập
+
+Mỗi tích hợp có hai cách chạy, chọn bằng biến môi trường. Bản giả lập đi cùng đường mã nghiệp vụ, chỉ thay chỗ gọi ra ngoài, nên máy dev chạy trọn luồng mà không cần khóa. Trạng thái ngày 2026-12-24:
+
+| Dịch vụ | Biến chọn | Bản thật | Bản giả lập |
+|---|---|---|---|
+| VNPay (trả tiền, hoàn tiền) | `PAYMENT_MODE` | Sandbox / production, cần `VNPAY_*` | Trang thanh toán giả của backend, IPN ký như VNPay |
+| SePay (chuyển khoản VietQR, tiền ra) | `PAYMENT_MODE` | Webhook thật, cần `SEPAY_*` | Nút giả lập webhook ở máy dev |
+| GHN tính phí | `GHN_MODE` | Gọi GHN, cần `GHN_TOKEN` | Bảng phí 15.000 / 30.000đ |
+| GHN tạo vận đơn, tra hành trình | `CARRIER_MODE` | Gọi GHN | Vận đơn giả, tiến trình bấm tay |
+| GHN đăng ký kho của shop | `GHN_PICKUP_MODE` | Gọi GHN; **chưa kiểm với tài khoản thật** | Mã kho giả |
+| GHTK | `GHTK_MODE` | Chỉ tính phí | Phí và vận đơn giả lập |
+| ViettelPost, J&T | không có | **Chưa nối** | Luôn giả lập |
+| Gemini (kiểm duyệt sản phẩm) | `GEMINI_MODE` | Gọi Gemini, cần `GEMINI_API_KEY` | Chấm theo từ khóa |
+| AI Worker (KYC, PhoBERT) | `AI_WORKER_MODE` | Dịch vụ Python nội bộ | Kết quả theo 2 số cuối CCCD; cảm xúc theo từ khóa |
+| Đăng nhập Google | có khóa thì bật | `GOOGLE_*` | Ẩn nút khi thiếu khóa |
+| Đăng nhập Zalo | có khóa thì bật | Có mã; chờ tên miền để đăng ký | Ẩn nút |
+| Đăng nhập Apple | không có | **Chưa làm** (cần Apple Developer Program) | Ẩn nút |
+| Tra tên chủ tài khoản ngân hàng | không có | **Chưa nối** dịch vụ tra cứu | `MockBankAccountLookup` |
+| Email | `SMTP_*` | SMTP | Mailpit ở máy dev |
 
 ## 9. Kiến trúc dữ liệu
 
 | Kho | Vai trò | Nguyên tắc |
 |---|---|---|
-| PostgreSQL 16 | Nguồn sự thật 71 bảng / 12 nhóm | ACID, snapshot giao dịch, sổ chỉ ghi thêm, khóa lạc quan, full-text `tsvector` |
+| PostgreSQL 16 | Nguồn sự thật, 12 nhóm bảng (ENTITY.md) | ACID, snapshot giao dịch, sổ chỉ ghi thêm, khóa lạc quan, full-text `tsvector` |
 | Redis 7 | Dữ liệu tạm có TTL | Không bao giờ là nguồn của tiền / tồn kho / Điểm; mất Redis chỉ chậm hơn |
 | Silo | Tệp nhị phân | DB chỉ lưu object key; tải thẳng qua Presigned URL; bucket riêng tư cho KYC, giấy tờ, bằng chứng, chat |
 | Trình duyệt | Trạng thái giao diện | Access token chỉ trong bộ nhớ; refresh token cookie HttpOnly; giỏ khách vãng lai localStorage |
@@ -265,7 +322,7 @@ Mô hình khái niệm 12 nhóm: SRS.md, mục 6. Danh mục khóa Redis, bucket
 | Đăng nhập mạng xã hội | Authorization Code + PKCE; kiểm tra `state`, `nonce`, chữ ký `id_token`; nhận diện bằng `sub` (UNIQUE `uk_users_oauth` trên `oauth_provider`, `oauth_provider_id`); không liên kết khi IdP báo email chưa xác minh hoặc tài khoản đang bị khóa |
 | Đầu vào | Bean Validation, giới hạn kích thước tệp (ảnh 5 MB, video 30 MB), kiểm tra MIME phía server |
 | Dữ liệu nhạy cảm | Ảnh CCCD mã hóa AES-256-GCM (khóa trong biến môi trường, không trong CSDL); số CCCD / STK che khi hiển thị (`0792******34`); bucket `kyc-dossiers` không công khai |
-| Tích hợp | Xác minh chữ ký VNPay; API Key cho webhook SePay; token bí mật cho webhook 3PL; token nội bộ cho AI Worker; API key Gemini chỉ ở backend, prompt không chứa dữ liệu cá nhân; không mở cổng PostgreSQL / Redis / Silo ra Internet |
+| Tích hợp | Xác minh chữ ký VNPay; API Key cho webhook SePay; token bí mật cho webhook 3PL; token nội bộ cho AI Worker; API key Gemini chỉ ở backend, prompt không chứa dữ liệu cá nhân; không mở cổng Redis ra Internet, RDS chỉ nhận kết nối từ VPS |
 | Bí mật | `.env` không commit; GitHub Actions Secrets khi triển khai |
 | Kiểm toán | `system_logs` cho thao tác nhạy cảm (NFR-08) |
 
@@ -276,7 +333,7 @@ Ma trận quyền mặc định theo chức danh: LLD.md, mục 11.
 | Môi trường | Cấu hình | Thành phần |
 |---|---|---|
 | **Local** (mỗi thành viên) | Docker Desktop | `postgres`, `redis`, `silo` (+ `silo-init`), `mailpit` bằng Compose; backend / frontend chạy từ IDE |
-| **Staging / Demo** | 1 VPS 4 vCPU / 8 GB RAM / 80 GB SSD (≈ 1,4 triệu đồng / tháng theo đơn giá của `BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md`; giai đoạn phát triển có thể chạy 0 đồng bằng laptop + Cloudflare Tunnel) | Toàn bộ Compose: `nginx`, `backend`, `ai-worker`, `frontend`, `postgres`, `redis`, `silo`, `uptime-kuma` |
+| **Demo / Production** | 1 VPS 4 vCPU / 8 GB RAM / 80 GB SSD (≈ 1,4 triệu đồng / tháng theo đơn giá của `BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md`; giai đoạn phát triển có thể chạy 0 đồng bằng laptop + Cloudflare Tunnel) | Trên VPS (Compose): `nginx`, `frontend`, `backend`, `ai-worker`, `redis`. CSDL: **AWS RDS** PostgreSQL 16. Tệp: **AWS S3** (ADR 0010) |
 
 Tệp Compose: LLD.md, mục 14; CI/CD: mục 12 bên dưới.
 
@@ -287,18 +344,21 @@ flowchart TB
         FE[frontend]
         BE[backend :8080<br/>-Xmx1536m]
         AI[ai-worker<br/>≤ 2 GB]
-        PG[(postgres)]
         RD[(redis AOF)]
-        MN[(silo)]
+    end
+    subgraph AWS[AWS]
+        PG[(RDS PostgreSQL 16)]
+        S3[(S3<br/>9 bucket)]
     end
     Internet --> NG
     NG --> FE & BE
-    BE --> PG & RD & MN & AI
+    BE --> PG & RD & S3 & AI
+    AI --> S3
     GH[GitHub Actions] -->|image| GHCR[GHCR]
     GHCR -->|docker compose pull| VPS
 ```
 
-Chỉ Nginx mở cổng 80 / 443; PostgreSQL, Redis, Silo, AI Worker chỉ trong mạng nội bộ Compose. Tệp Compose: LLD.md, mục 14.
+Chỉ Nginx mở cổng 80 / 443; Redis và AI Worker chỉ trong mạng nội bộ Compose; RDS chỉ nhận kết nối từ VPS. Tệp Compose: LLD.md, mục 14.
 
 ## 12. Vận hành, CI/CD & giám sát
 
@@ -310,7 +370,7 @@ Chỉ Nginx mở cổng 80 / 443; PostgreSQL, Redis, Silo, AI Worker chỉ trong
 | Rollback | Thủ công | Đặt `TAG` về phiên bản trước và `up -d`; migration chỉ tiến (viết migration sửa lỗi thay vì lùi) |
 
 - **Spring Boot Actuator** `/actuator/health` (kèm DB, Redis, Silo), `/actuator/metrics`; chỉ mở cho mạng nội bộ.
-- **Uptime Kuma** kiểm tra storefront, API health, VNPay IPN endpoint mỗi 1 phút, gửi email khi lỗi.
+- Theo dõi từ ngoài (Uptime Kuma hoặc dịch vụ tương đương) gọi storefront và API health mỗi phút; chạy ngoài VPS, chưa có trong tệp Compose.
 - **Log** JSON (Logback + `logstash-logback-encoder`) có `traceId` (Micrometer Tracing), xoay vòng file 7 ngày; xem bằng `docker compose logs`.
 - Prometheus / Grafana / Loki để DATN (cấu hình mẫu ở `Document_Vi.md` mục 4.6).
 
@@ -359,7 +419,7 @@ Chỉ Nginx mở cổng 80 / 443; PostgreSQL, Redis, Silo, AI Worker chỉ trong
 | ADR-12 | **RBAC 2 tầng, 3 chức danh, không có Super Admin** | Giao diện Admin có nhiều mục cần chia việc; nhóm nhỏ không cần cấp quản trị trên Admin | Chức danh chỉ là mẫu quyền; DATN mở rộng thêm 7 chức danh cùng cơ chế |
 | ADR-14 | **PhoBERT tự host cho phân tích cảm xúc đánh giá** | Nhóm đã fine-tune mô hình PhoBERT 3 nhãn cho tiếng Việt; gọi LLM / API ngoài tốn hạn mức và đưa nội dung đánh giá ra ngoài | Chạy trong AI Worker có sẵn (ONNX, CPU); kết quả chỉ tham khảo, không tự ẩn đánh giá; DATN mở rộng sang theo khía cạnh trên cùng cột |
 | ADR-13 | **COD kết hợp Escrow** | Người mua Việt Nam chuộng COD; cần cùng một bảo đảm 7 ngày cho mọi phương thức | Ký quỹ COD `PENDING_FUNDING` tới khi đối soát; giải ngân chậm hơn VNPay vài ngày |
-| ADR-15 | **Silo thay MinIO làm kho tệp S3** (2026-11-15, ADR 0009 trong repo) | MinIO Inc. ngừng phát hành bản cộng đồng: repo `minio/minio` lưu trữ 04/2026, image Docker Hub bị gỡ 09/2026, không còn bản vá → máy mới / CI / VPS không kéo được image, test tích hợp đỏ | Dùng `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` (fork cộng đồng của MinIO do Pigsty duy trì, AGPL-3.0, cùng API S3 / admin); code chỉ đổi tên `MinioObjectStorage` → `SiloObjectStorage`, vẫn dùng SDK `io.minio`; giữ biến `MINIO_*`, mã `GNE-MINIO-5003`. Phụ thuộc bên thứ ba (Pigsty) — nếu Silo ngừng, nhờ cổng `ObjectStorage` chỉ cần đổi image + `init.sh` (RustFS / Garage) |
+| ADR-15 | **Silo thay MinIO làm kho tệp S3** (2026-11-15, ADR 0009 trong repo) | MinIO Inc. ngừng phát hành bản cộng đồng: repo `minio/minio` lưu trữ 04/2026, image Docker Hub bị gỡ 09/2026, không còn bản vá → máy mới / CI / VPS không kéo được image, test tích hợp đỏ | Dùng `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` (fork cộng đồng của MinIO do Pigsty duy trì, AGPL-3.0, cùng API S3 / admin); code nằm sau cổng `ObjectStorage`, cài đặt `S3ObjectStorage` dùng SDK `io.minio` cho cả Silo và AWS S3 (ADR 0010); giữ biến `MINIO_*`, mã `GNE-MINIO-5003`. Phụ thuộc bên thứ ba (Pigsty) — nếu Silo ngừng, nhờ cổng `ObjectStorage` chỉ cần đổi image + `init.sh` (RustFS / Garage) |
 
 ## 16. Lộ trình mở rộng
 

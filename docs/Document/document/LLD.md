@@ -4,13 +4,13 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-LLD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.4 (quyết định sau quét toàn diện, 2026-12-24) |
+| Phiên bản | 1.5 (đồng bộ mã nguồn, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
 | Mục đích | Thiết kế chi tiết để lập trình: cấu trúc mã nguồn, module, cơ sở dữ liệu vật lý, máy trạng thái, sơ đồ tuần tự, API, thuật toán, tác vụ định kỳ, bảo mật, xử lý lỗi và cấu hình triển khai. |
 | Người đọc | Lập trình viên backend / frontend / AI, kiểm thử viên |
-| Tài liệu liên quan | HLD.md, SRS.md, ENTITY.md (định nghĩa 71 entity), GIAI_NGHIA_ENTITY.md, Usecase.md, TECH_STACK_VA_QUY_UOC.md, LUU_TRU_DU_LIEU.md |
+| Tài liệu liên quan | HLD.md, SRS.md, ENTITY.md (định nghĩa mọi entity), GIAI_NGHIA_ENTITY.md, Usecase.md, TECH_STACK_VA_QUY_UOC.md, LUU_TRU_DU_LIEU.md |
 
 > Các tham chiếu trong tài liệu ghi theo **tên tệp và mục** (ví dụ "Usecase.md, Phần III, UC-ORD-07"), không dùng liên kết, để tài liệu dùng được khi tách khỏi thư mục gốc.
 
@@ -23,6 +23,7 @@
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.2 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
 | 1.3 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
+| 1.5 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: bảng module, sự kiện, bảng CSDL, máy trạng thái (6), sơ đồ SD-02/03/05/06, tác vụ nền (10), mã lỗi và cách phục hồi (12), triển khai (14) |
 ## Mục lục
 
 1. Phạm vi
@@ -41,7 +42,7 @@
 14. Cấu hình triển khai
 
 ## 1. Phạm vi
-LLD mô tả **cách hiện thực** các yêu cầu trong SRS.md theo kiến trúc ở HLD.md. Định nghĩa đầy đủ từng trường, kiểu, ràng buộc và phương thức nghiệp vụ của 71 entity nằm ở ENTITY.md; tài liệu này không chép lại mà nêu các quyết định thiết kế cần để lập trình.
+LLD mô tả **cách hiện thực** các yêu cầu trong SRS.md theo kiến trúc ở HLD.md. Định nghĩa đầy đủ từng trường, kiểu, ràng buộc và phương thức nghiệp vụ của từng entity nằm ở ENTITY.md; tài liệu này không chép lại mà nêu các quyết định thiết kế cần để lập trình.
 
 ## 2. Cấu trúc mã nguồn
 
@@ -59,36 +60,42 @@ Luật: module khác chỉ gọi `*Facade` và nghe `event/`; `domain` không ph
 
 ## 3. Thiết kế module
 
-| Module | Feature | Bảng sở hữu | Facade công khai | Sự kiện phát | Port ra ngoài |
+| Module | Feature | Bảng sở hữu | Facade công khai | Sự kiện phát | Dịch vụ ngoài và cổng chính |
 |---|---|---|---|---|---|
-| `auth` | register, login, token, oauth, password, profile, address, deletion | users, customer_profiles, addresses, refresh_tokens | `UserFacade`, `AddressFacade` | `UserRegisteredEvent`, `AccountLockedEvent`, `AccountDeletionRequestedEvent` | `IdentityProviderVerifier`, `MailSender` |
-| `catalog` | category, attribute, brand, product, search, moderation, stats, wishlist, proposal | categories, category_attributes, brands, products, product_variants, product_images, product_documents, category_proposals, product_moderation_results, search_keyword_stats, product_view_stats, user_wishlists | `ProductFacade`, `InventoryFacade` (giữ / xác nhận / nhả tồn), `CategoryFacade` | `ProductSubmittedEvent`, `ProductModeratedEvent` | `ProductModerationClient` (Gemini) |
-| `order` | cart, checkout, order, reservation | carts, cart_items, checkout_sessions, orders, order_items, order_discounts, stock_reservations | `OrderPaymentFacade` (thu tiền), `OrderRefundFacade` (hoàn tiền), `OrderReturnService` (trả hàng), `OrderLifecycleService` (đổi trạng thái) | `CheckoutCreatedEvent`, `OrderPaidEvent`, `OrderStatusChangedEvent`, `OrderCompletedEvent`, `OrderCancelledEvent` | — |
-| `payment` | vnpay, sepay, escrow, ledger, wallet | payment_transactions, payment_refunds, escrow_ledgers, vendor_wallets, wallet_transactions, financial_ledger, cod_remittances | `PaymentFacade`, `EscrowFacade`, `WalletFacade` | `PaymentSucceededEvent`, `PaymentFailedEvent`, `EscrowReleasedEvent`, `RefundProcessedEvent` | `PaymentGateway`, `BankTransferWatcher` |
-| `vendor` | shop, kyc, settings, analytics | vendor_profiles, kyc_results | `VendorFacade` | `KycSubmittedEvent`, `KycDecidedEvent` | `AiWorkerClient` (KYC) |
-| `shipping` | carrier, shipment, webhook, cod | shipment_trackings, shipment_events, vendor_shipping_config | `ShippingFacade` | `ShipmentStatusChangedEvent`, `CodRemittedEvent` | `CarrierAdapter` (GHN, GHTK, VTP, J&T, Genie Express) |
-| `promotion` | voucher, stacking, flashsale, coin | vouchers, voucher_categories, voucher_products, voucher_excluded_categories, voucher_excluded_products, voucher_usages, user_vouchers, flash_sale_campaigns, flash_sale_items, user_coins, coin_transactions, daily_checkins | `VoucherFacade`, `CoinFacade`, `FlashSaleFacade` | `FlashSaleStartedEvent` | — |
-| `social` | chat, review, follow, sentiment | conversations, messages, product_reviews, review_helpful_votes, review_reports, shop_follows | `ReviewFacade`, `ChatFacade` | `ReviewCreatedEvent`, `ReviewHiddenEvent` | `AiWorkerClient` (cảm xúc) |
-| `support` | refund, dispute | refund_requests, refund_request_items, refund_evidences | `RefundFacade` | `RefundRequestedEvent`, `RefundResolvedEvent` | — |
-| `notification` | inbox, email, platform, admin | notifications, platform_notifications, user_platform_notification_reads, admin_notifications | `NotificationFacade` | — | `MailSender`, WebSocket |
-| `admin` | staff, rbac, payout, dashboard, banner, users | admin_profiles, staff_permissions, withdrawal_requests, home_banners | `PermissionFacade` | `PayoutCompletedEvent`, `PermissionsChangedEvent` | — |
-| `common` | audit, storage, security, idempotency | system_logs | `AuditLogger`, `ObjectStorage` | — | Silo |
+| `auth` | register, login, token, oauth, otp, password, profile, address, deletion, staff | users, customer_profiles, addresses, refresh_tokens | `UserFacade`, `AddressFacade`, `OtpFacade` | `UserRegisteredEvent`, `NewDeviceLoginEvent`, `AccountLockedEvent`, `PasswordChangedEvent`, `EmailChangedEvent`, `AccountReactivatedEvent`, `AccountDeletionRequestedEvent`, `AccountAnonymizedEvent` | `IdentityProviderClient` (Google, Zalo), `RegionDirectory` (GHN), `ReverseGeocoder`; cổng ngược `AccountDeletionBlocker` |
+| `catalog` | category, attribute, brand, product, search, moderation, stats, wishlist, proposal | categories, category_attributes, brands, products, product_variants, product_images, product_documents, category_proposals, product_moderation_results, search_keyword_stats, product_view_stats, user_wishlists | `CategoryFacade`, `SellerProductFacade`, `VariantFacade` (giữ / chốt / nhả tồn), `WishlistFacade` | `ProductSubmittedEvent`, `ProductModeratedEvent` | `ProductScreeningClient` (Gemini) |
+| `order` | cart, checkout, order, reservation | carts, cart_items, checkout_sessions, orders, order_items, order_discounts, stock_reservations | `OrderPaymentFacade` (thu tiền), `OrderRefundFacade` (hoàn tiền) | `CheckoutCreatedEvent`, `CheckoutSessionExpiredEvent`, `OrderPaidEvent`, `OrderStatusChangedEvent`, `OrderCompletedEvent` | Cổng ngược `PaymentInitiator`, `OrderEscrowGateway`, `CancellationRefunds`, `CheckoutDiscountPolicy`, `CheckoutCompensation`, `FlashSalePricing` |
+| `payment` | vnpay, sepay, escrow, ledger, wallet, refund, cod, claim, settlement | payment_transactions, payment_refunds, escrow_ledgers, financial_ledger, vendor_wallets, wallet_transactions, withdrawal_requests, vendor_debts, bank_transactions, carrier_claims, ledger_settlements, ledger_settlement_items | `EscrowFacade`, `RefundPaymentFacade`, `CarrierClaimFacade` | `PaymentSucceededEvent`, `PaymentFailedEvent`, `PaymentRefundSucceededEvent`, `EscrowReleasedEvent`, `EscrowUnfrozenEvent` | `VnpayRefundGateway`, webhook SePay (`BankTransferMatcher`) |
+| `vendor` | shop, kyc, settings, analytics | vendor_profiles, kyc_results | `ShopFacade` | `ShopRegisteredEvent`, `ShopVerifiedEvent`, `ShopVacationChangedEvent`, `KycSubmittedEvent`, `KycDecidedEvent` | `KycVerificationClient` (AI Worker), `PickupShopRegistrar` (GHN), `BankAccountLookup` |
+| `shipping` | carrier, fee, shipment, webhook, cod | shipment_trackings, shipment_events, vendor_shipping_config, cod_remittances | `ShipmentFacade` | `ShipmentStatusChangedEvent`, `LostShipmentUpdatedEvent` | `CarrierGateway`, `GhnFeeClient`, `GhtkFeeClient` |
+| `promotion` | voucher, stacking, flashsale, coin, campaign | vouchers, voucher_categories, voucher_products, voucher_vendors, voucher_excluded_categories, voucher_excluded_products, voucher_excluded_vendors, voucher_usages, user_vouchers, flash_sale_campaigns, flash_sale_items, flash_sale_purchases, user_coins, coin_transactions, daily_checkins | `CoinFacade` | — | — |
+| `social` | chat, review, follow, sentiment | conversations, messages, product_reviews, review_helpful_votes, review_reports, shop_follows | `ChatFacade`, `ShopFollowFacade`, `HiddenReviewFacade` | `ReviewCreatedEvent`, `ReviewRepliedEvent` | `SentimentClient` (AI Worker) |
+| `support` | refund, dispute, lost | refund_requests, refund_request_items, refund_evidences | — | `RefundRequestOpenedEvent`, `RefundRequestUpdatedEvent`, `RefundCompletedEvent`, `DisputeResolvedEvent` | — |
+| `notification` | inbox, email, platform, admin | notifications, platform_notifications, user_platform_notification_reads, admin_notifications | `NotificationFacade`, `AdminInboxFacade`; email giao dịch qua `TransactionalMailer` | — | SMTP, WebSocket |
+| `admin` | staff, rbac, users, payout, dashboard, banner, audit | admin_profiles, staff_permissions, home_banners | — | `BannerChangedEvent` | — |
+| `common` | audit, storage, security, idempotency, cache, mail, realtime, setting | system_logs, platform_settings | `AuditLogger`, `ObjectStorage`, `JsonCache`, `MailQueue` | — | Silo / S3, Redis |
 
-Tổng 71 bảng. Khóa ngoại sang bảng của module khác lưu dạng ID (`Long vendorId`), không dùng quan hệ JPA điều hướng xuyên module.
+Khóa ngoại sang bảng của module khác lưu dạng ID (`Long vendorId`), không dùng quan hệ JPA điều hướng xuyên module.
 
 **Bảng lắng nghe sự kiện chính**
 
-| Sự kiện | Module nghe | Phản ứng (AFTER_COMMIT, bất đồng bộ) |
+| Sự kiện | Module nghe | Phản ứng (sau commit, trừ khi ghi "đồng bộ") |
 |---|---|---|
-| `OrderPaidEvent` | notification | Báo shop có đơn mới, email xác nhận đơn |
-| `PaymentSucceededEvent` | order | *(đồng bộ, trong transaction IPN)* chuyển đơn sang `PAID`, xác nhận giữ chỗ |
-| `ShipmentStatusChangedEvent` | order, notification | Cập nhật trạng thái đơn, thông báo khách |
-| `OrderCompletedEvent` | catalog | Cộng lượt bán, xóa cache `product:stats` |
-| `ReviewCreatedEvent` | social.sentiment, catalog | Gọi AI Worker PhoBERT; tính lại điểm sản phẩm / shop |
-| `ProductSubmittedEvent` | catalog.moderation | Gọi Gemini, đưa vào hàng chờ |
-| `KycSubmittedEvent` | vendor.kyc | Gọi AI Worker KYC |
-| `RefundResolvedEvent` | payment | *(đồng bộ)* hoàn tiền, đảo bút toán, hoàn Điểm |
-| `PermissionsChangedEvent` | auth | Thu hồi refresh token của nhân viên |
+| `CheckoutCreatedEvent` | payment.escrow | *(đồng bộ, trong transaction đặt hàng)* Mở ký quỹ `PENDING_FUNDING` cho từng đơn |
+| `CheckoutCreatedEvent` | order | Thông báo và email đặt hàng; đơn COD báo shop ngay |
+| `OrderPaidEvent` | order, support | Báo shop có đơn mới; COD đã đối soát mà khách đã xác nhận nhận hàng thì hoàn tất đơn |
+| `PaymentFailedEvent` | payment | Thông báo và email cho khách, mời thanh toán lại |
+| `ShipmentStatusChangedEvent` | order, support | Cập nhật trạng thái đơn; vận đơn trả hàng; mở hồ sơ thất lạc khi hãng báo `LOST` |
+| `OrderStatusChangedEvent` | payment, order | Xử lý ký quỹ theo trạng thái đơn; thông báo và email |
+| `OrderCompletedEvent` | order | Cộng lượt bán, thông báo |
+| `EscrowReleasedEvent` | payment | Báo shop tiền đã vào ví |
+| `EscrowUnfrozenEvent` | payment.sepay | Khớp lại giao dịch ngân hàng bị lỗi lúc ký quỹ khóa |
+| `PaymentRefundSucceededEvent` | support | Đóng yêu cầu trả hàng khi tiền hoàn đã đi |
+| `ReviewCreatedEvent` | social.sentiment | Gọi AI Worker PhoBERT |
+| `ProductSubmittedEvent` | catalog.moderation | Gọi Gemini, chia vào hàng chờ của Moderator |
+| `KycSubmittedEvent` | vendor.kyc | Gọi AI Worker KYC, báo hộp thư quản trị |
+| `RefundCompletedEvent`, `DisputeResolvedEvent` | support | Email kết quả cho hai bên |
+| `ShopVacationChangedEvent` | vendor, promotion | Xóa cache trang shop và voucher |
 
 Việc đụng tới tiền / tồn kho luôn chạy **đồng bộ trong transaction** của use case; listener bất đồng bộ chỉ dùng cho thông báo, AI, cache, thống kê.
 
@@ -100,12 +107,12 @@ Việc đụng tới tiền / tồn kho luôn chạy **đồng bộ trong transa
 | 2 | Danh mục, Thương hiệu, Sản phẩm, Biến thể SKU, Yêu thích & Giỏ hàng (Nhóm 2–3) | `Category`, `CategoryAttribute`, `Brand`, `Product`, `ProductVariant`, `ProductImage`, `UserWishlist`, `Cart`, `CartItem` | `Diagram02_CatalogAndCart.java` |
 | 3 | Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4) | `Voucher`, `VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`, `VoucherVendor`, `VoucherExcludedVendor`, `VoucherUsage`, `UserVoucher` | `Diagram03_VoucherPromotion.java` |
 | 4 | Phiên thanh toán, Đơn hàng con theo shop & Giữ chỗ tồn kho (Nhóm 5) | `CheckoutSession`, `Order`, `OrderItem`, `OrderDiscount`, `StockReservation` | `Diagram04_OrderAndInventory.java` |
-| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | `PaymentTransaction`, `PaymentRefund`, `EscrowLedger`, `VendorWallet`, `WalletTransaction`, `WithdrawalRequest`, `FinancialLedger`, `VendorDebt`, `CodRemittance` | `Diagram05_PaymentAndEscrow.java` |
+| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | `PaymentTransaction`, `PaymentRefund`, `EscrowLedger`, `VendorWallet`, `WalletTransaction`, `WithdrawalRequest`, `FinancialLedger`, `VendorDebt`, `CodRemittance`, `BankTransaction`, `CarrierClaim`, `LedgerSettlement`, `LedgerSettlementItem` | `Diagram05_PaymentAndEscrow.java` |
 | 6 | Vận đơn 3PL, Cấu hình vận chuyển của shop, Trả hàng & Hoàn tiền (Nhóm 7–8) | `ShipmentTracking`, `ShipmentEvent`, `VendorShippingConfig`, `RefundRequest`, `RefundRequestItem`, `RefundEvidence` | `Diagram06_ShippingAndRefund.java` |
 | 7 | Đánh giá, Hữu ích, Báo cáo vi phạm, Theo dõi shop & Chat (Nhóm 9, 11) | `ProductReview`, `ReviewHelpfulVote`, `ReviewReport`, `ShopFollow`, `Conversation`, `Message` | `Diagram07_ReviewFollowAndChat.java` |
 | 8 | Kiểm duyệt sản phẩm, Giấy tờ chứng thực, Đề xuất danh mục & Thống kê truy cập (Nhóm 2) | `ProductDocument`, `ProductModerationResult`, `CategoryProposal`, `SearchKeywordStat`, `ProductViewStat` | `Diagram08_ProductModerationAndInsights.java` |
-| 9 | Flash Sale, Điểm Genie & Điểm danh (Nhóm 4) | `FlashSaleCampaign`, `FlashSaleItem`, `UserCoin`, `CoinTransaction`, `DailyCheckin` | `Diagram09_FlashSaleAndCoin.java` |
-| 10 | Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12) | `Notification`, `PlatformNotification`, `UserPlatformNotificationRead`, `HomeBanner`, `AdminNotification`, `SystemLog` | `Diagram10_NotificationBannerAndAudit.java` |
+| 9 | Flash Sale, Điểm Genie & Điểm danh (Nhóm 4) | `FlashSaleCampaign`, `FlashSaleItem`, `FlashSalePurchase`, `UserCoin`, `CoinTransaction`, `DailyCheckin` | `Diagram09_FlashSaleAndCoin.java` |
+| 10 | Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12) | `Notification`, `PlatformNotification`, `UserPlatformNotificationRead`, `HomeBanner`, `AdminNotification`, `SystemLog`, `PlatformSetting` | `Diagram10_NotificationBannerAndAudit.java` |
 
 Mỗi sơ đồ có danh sách entity (PK / FK / UQ), enum, ngăn Operations và ma trận quan hệ ở ENTITY.md Phụ lục C; import vào Enterprise Architect bằng `Genie_ClassDiagram_UML25.xmi` hoặc *Code Import* thư mục `java-code/`.
 
@@ -113,81 +120,86 @@ Quy ước entity bắt buộc (Lombok, `@Builder.Default`, `@Version`, `@Creati
 
 ## 5. Cơ sở dữ liệu vật lý
 
-| # | Bảng | Entity | Nhóm | Số cột | Ghi chú |
-|:---:|---|---|---|:---:|---|
-| 1 | `users` | `User` | 1. Người dùng & định danh | 18 |  |
-| 2 | `customer_profiles` | `CustomerProfile` | 1. Người dùng & định danh | 14 |  |
-| 3 | `addresses` | `Address` | 1. Người dùng & định danh | 16 |  |
-| 4 | `vendor_profiles` | `VendorProfile` | 1. Người dùng & định danh | 51 |  |
-| 5 | `admin_profiles` | `AdminProfile` | 1. Người dùng & định danh | 9 |  |
-| 6 | `kyc_results` | `KycResult` | 1. Người dùng & định danh | 29 | Kết quả AI theo tầng |
-| 7 | `refresh_tokens` | `RefreshToken` | 1. Người dùng & định danh | 9 | Lưu băm SHA-256 |
-| 8 | `staff_permissions` | `StaffPermission` | 1. Người dùng & định danh | 6 | 13 mã quyền, thu hồi bằng `revoked_at` |
-| 9 | `categories` | `Category` | 2. Danh mục & sản phẩm | 10 |  |
-| 10 | `products` | `Product` | 2. Danh mục & sản phẩm | 33 | `search_vector` (tsvector) cho tìm kiếm |
-| 11 | `product_variants` | `ProductVariant` | 2. Danh mục & sản phẩm | 12 |  |
-| 12 | `product_images` | `ProductImage` | 2. Danh mục & sản phẩm | 12 |  |
-| 13 | `user_wishlists` | `UserWishlist` | 2. Danh mục & sản phẩm | 4 |  |
-| 14 | `category_attributes` | `CategoryAttribute` | 2. Danh mục & sản phẩm | 15 |  |
-| 15 | `brands` | `Brand` | 2. Danh mục & sản phẩm | 7 |  |
-| 16 | `product_documents` | `ProductDocument` | 2. Danh mục & sản phẩm | 10 | Bucket riêng tư |
-| 17 | `category_proposals` | `CategoryProposal` | 2. Danh mục & sản phẩm | 11 |  |
-| 18 | `product_moderation_results` | `ProductModerationResult` | 2. Danh mục & sản phẩm | 11 | Kết quả Gemini + phản hồi gốc |
-| 19 | `search_keyword_stats` | `SearchKeywordStat` | 2. Danh mục & sản phẩm | 6 | Gộp theo ngày |
-| 20 | `product_view_stats` | `ProductViewStat` | 2. Danh mục & sản phẩm | 8 | Gộp theo ngày & nguồn |
-| 21 | `carts` | `Cart` | 3. Giỏ hàng | 3 |  |
-| 22 | `cart_items` | `CartItem` | 3. Giỏ hàng | 7 |  |
-| 23 | `vouchers` | `Voucher` | 4. Khuyến mãi, voucher, flash sale & điểm | 23 |  |
-| 24 | `voucher_usages` | `VoucherUsage` | 4. Khuyến mãi, voucher, flash sale & điểm | 7 |  |
-| 25 | `user_vouchers` | `UserVoucher` | 4. Khuyến mãi, voucher, flash sale & điểm | 6 |  |
-| 26 | `voucher_categories` | `VoucherCategory` | 4. Khuyến mãi, voucher, flash sale & điểm | 4 |  |
-| 27 | `voucher_products` | `VoucherProduct` | 4. Khuyến mãi, voucher, flash sale & điểm | 4 |  |
-| 28 | `voucher_excluded_categories` | `VoucherExcludedCategory` | 4. Khuyến mãi, voucher, flash sale & điểm | 4 |  |
-| 29 | `voucher_excluded_products` | `VoucherExcludedProduct` | 4. Khuyến mãi, voucher, flash sale & điểm | 4 |  |
-| 30 | `flash_sale_campaigns` | `FlashSaleCampaign` | 4. Khuyến mãi, voucher, flash sale & điểm | 8 |  |
-| 31 | `flash_sale_items` | `FlashSaleItem` | 4. Khuyến mãi, voucher, flash sale & điểm | 9 | `sold_count + reserved_count <= flash_stock`, `@Version` |
-| 32 | `user_coins` | `UserCoin` | 4. Khuyến mãi, voucher, flash sale & điểm | 5 | `@Version` |
-| 33 | `coin_transactions` | `CoinTransaction` | 4. Khuyến mãi, voucher, flash sale & điểm | 8 | Chỉ ghi thêm, hạn 12 tháng |
-| 34 | `daily_checkins` | `DailyCheckin` | 4. Khuyến mãi, voucher, flash sale & điểm | 4 | UNIQUE (user_id, checkin_date) |
-| 35 | `checkout_sessions` | `CheckoutSession` | 5. Đơn hàng | 8 |  |
-| 36 | `orders` | `Order` | 5. Đơn hàng | 31 | Đơn con theo shop, `@Version`, máy trạng thái 19 trạng thái |
-| 37 | `order_items` | `OrderItem` | 5. Đơn hàng | 17 |  |
-| 38 | `order_discounts` | `OrderDiscount` | 5. Đơn hàng | 7 |  |
-| 39 | `stock_reservations` | `StockReservation` | 5. Đơn hàng | 9 | Giữ chỗ 15 phút |
-| 40 | `payment_transactions` | `PaymentTransaction` | 6. Thanh toán & ký quỹ | 12 | UNIQUE `idempotency_key` |
-| 41 | `payment_refunds` | `PaymentRefund` | 6. Thanh toán & ký quỹ | 6 |  |
-| 42 | `escrow_ledgers` | `EscrowLedger` | 6. Thanh toán & ký quỹ | 18 | Ký quỹ 7 ngày, tách nguồn online (VNPay / VietQR qua SePay) / COD |
-| 43 | `vendor_wallets` | `VendorWallet` | 6. Thanh toán & ký quỹ | 8 | `balanceHash` HMAC |
-| 44 | `wallet_transactions` | `WalletTransaction` | 6. Thanh toán & ký quỹ | 10 | Chỉ ghi thêm |
-| 45 | `withdrawal_requests` | `WithdrawalRequest` | 6. Thanh toán & ký quỹ | 12 |  |
-| 46 | `financial_ledger` | `FinancialLedger` | 6. Thanh toán & ký quỹ | 10 |  |
-| 47 | `shipment_trackings` | `ShipmentTracking` | 7. Vận chuyển | 10 |  |
-| 48 | `shipment_events` | `ShipmentEvent` | 7. Vận chuyển | 7 |  |
-| 49 | `vendor_shipping_config` | `VendorShippingConfig` | 7. Vận chuyển | 8 |  |
-| 50 | `refund_requests` | `RefundRequest` | 8. Hoàn tiền / khiếu nại | 20 |  |
-| 51 | `refund_request_items` | `RefundRequestItem` | 8. Hoàn tiền / khiếu nại | 5 |  |
-| 52 | `refund_evidences` | `RefundEvidence` | 8. Hoàn tiền / khiếu nại | 7 |  |
-| 53 | `product_reviews` | `ProductReview` | 9. Đánh giá & tương tác shop | 16 | `aspect_sentiment_json` (jsonb, UC-AI-07) |
-| 54 | `shop_follows` | `ShopFollow` | 9. Đánh giá & tương tác shop | 4 | PK (user_id, vendor_id) |
-| 55 | `review_reports` | `ReviewReport` | 9. Đánh giá & tương tác shop | 6 |  |
-| 56 | `review_helpful_votes` | `ReviewHelpfulVote` | 9. Đánh giá & tương tác shop | 4 | PK (review_id, user_id) |
-| 57 | `notifications` | `Notification` | 10. Thông báo & nội dung sàn | 16 |  |
-| 58 | `platform_notifications` | `PlatformNotification` | 10. Thông báo & nội dung sàn | 12 |  |
-| 59 | `user_platform_notification_reads` | `UserPlatformNotificationRead` | 10. Thông báo & nội dung sàn | 3 |  |
-| 60 | `home_banners` | `HomeBanner` | 10. Thông báo & nội dung sàn | 17 |  |
-| 61 | `admin_notifications` | `AdminNotification` | 10. Thông báo & nội dung sàn | 9 |  |
-| 62 | `conversations` | `Conversation` | 11. Nhắn tin (chat) | 9 |  |
-| 63 | `messages` | `Message` | 11. Nhắn tin (chat) | 10 |  |
-| 64 | `system_logs` | `SystemLog` | 12. Nhật ký hệ thống | 11 | Không FK cứng — chụp email / role |
-| 65 | `cod_remittances` | `CodRemittance` | 6. Thanh toán & ký quỹ | 12 | Phiên đối soát COD, UNIQUE `bank_reference` (TLCN v1.3) |
-| 66 | `platform_settings` | `PlatformSetting` | 12. Nhật ký hệ thống |  | Tham số sàn, vd `commission.default_rate` |
-| 67 | `bank_transactions` | `BankTransaction` | 6. Thanh toán & ký quỹ |  | Giao dịch ngân hàng SePay báo về |
-| 68 | `flash_sale_purchases` | `FlashSalePurchase` | 4. Khuyến mãi |  | Suất Flash Sale theo khách |
-| 69 | `voucher_vendors` | `VoucherVendor` | 4. Khuyến mãi | 2 | Freeship Voucher chỉ áp cho các shop này |
-| 70 | `voucher_excluded_vendors` | `VoucherExcludedVendor` | 4. Khuyến mãi | 2 | Freeship Voucher trừ các shop này |
-| 71 | `vendor_debts` | `VendorDebt` | 6. Thanh toán & ký quỹ |  | Ship trả hàng shop còn nợ sàn |
+| # | Bảng | Entity | Nhóm | Ghi chú |
+|:---:|---|---|---|---|
+| 1 | `users` | `User` | 1. Người dùng & định danh | — |
+| 2 | `customer_profiles` | `CustomerProfile` | 1. Người dùng & định danh | — |
+| 3 | `addresses` | `Address` | 1. Người dùng & định danh | — |
+| 4 | `vendor_profiles` | `VendorProfile` | 1. Người dùng & định danh | — |
+| 5 | `admin_profiles` | `AdminProfile` | 1. Người dùng & định danh | — |
+| 6 | `kyc_results` | `KycResult` | 1. Người dùng & định danh | Kết quả AI theo tầng |
+| 7 | `refresh_tokens` | `RefreshToken` | 1. Người dùng & định danh | Lưu băm SHA-256 |
+| 8 | `staff_permissions` | `StaffPermission` | 1. Người dùng & định danh | 13 mã quyền, thu hồi bằng `revoked_at` |
+| 9 | `categories` | `Category` | 2. Danh mục & sản phẩm | — |
+| 10 | `products` | `Product` | 2. Danh mục & sản phẩm | `search_vector` (tsvector) cho tìm kiếm |
+| 11 | `product_variants` | `ProductVariant` | 2. Danh mục & sản phẩm | — |
+| 12 | `product_images` | `ProductImage` | 2. Danh mục & sản phẩm | — |
+| 13 | `user_wishlists` | `UserWishlist` | 2. Danh mục & sản phẩm | — |
+| 14 | `category_attributes` | `CategoryAttribute` | 2. Danh mục & sản phẩm | — |
+| 15 | `brands` | `Brand` | 2. Danh mục & sản phẩm | — |
+| 16 | `product_documents` | `ProductDocument` | 2. Danh mục & sản phẩm | Bucket riêng tư |
+| 17 | `category_proposals` | `CategoryProposal` | 2. Danh mục & sản phẩm | — |
+| 18 | `product_moderation_results` | `ProductModerationResult` | 2. Danh mục & sản phẩm | Kết quả Gemini + phản hồi gốc |
+| 19 | `search_keyword_stats` | `SearchKeywordStat` | 2. Danh mục & sản phẩm | Gộp theo ngày |
+| 20 | `product_view_stats` | `ProductViewStat` | 2. Danh mục & sản phẩm | Gộp theo ngày & nguồn |
+| 21 | `carts` | `Cart` | 3. Giỏ hàng | — |
+| 22 | `cart_items` | `CartItem` | 3. Giỏ hàng | — |
+| 23 | `vouchers` | `Voucher` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 24 | `voucher_usages` | `VoucherUsage` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 25 | `user_vouchers` | `UserVoucher` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 26 | `voucher_categories` | `VoucherCategory` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 27 | `voucher_products` | `VoucherProduct` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 28 | `voucher_excluded_categories` | `VoucherExcludedCategory` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 29 | `voucher_excluded_products` | `VoucherExcludedProduct` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 30 | `flash_sale_campaigns` | `FlashSaleCampaign` | 4. Khuyến mãi, voucher, flash sale & điểm | — |
+| 31 | `flash_sale_items` | `FlashSaleItem` | 4. Khuyến mãi, voucher, flash sale & điểm | `sold_count + reserved_count <= flash_stock`, `@Version` |
+| 32 | `user_coins` | `UserCoin` | 4. Khuyến mãi, voucher, flash sale & điểm | `@Version` |
+| 33 | `coin_transactions` | `CoinTransaction` | 4. Khuyến mãi, voucher, flash sale & điểm | Chỉ ghi thêm, hạn 12 tháng |
+| 34 | `daily_checkins` | `DailyCheckin` | 4. Khuyến mãi, voucher, flash sale & điểm | Mỗi khách một dòng, UNIQUE `customer_id` |
+| 35 | `checkout_sessions` | `CheckoutSession` | 5. Đơn hàng | — |
+| 36 | `orders` | `Order` | 5. Đơn hàng | Đơn con theo shop, `@Version`, máy trạng thái `OrderStatus` |
+| 37 | `order_items` | `OrderItem` | 5. Đơn hàng | — |
+| 38 | `order_discounts` | `OrderDiscount` | 5. Đơn hàng | — |
+| 39 | `stock_reservations` | `StockReservation` | 5. Đơn hàng | Giữ chỗ 15 phút |
+| 40 | `payment_transactions` | `PaymentTransaction` | 6. Thanh toán & ký quỹ | UNIQUE `idempotency_key` |
+| 41 | `payment_refunds` | `PaymentRefund` | 6. Thanh toán & ký quỹ | — |
+| 42 | `escrow_ledgers` | `EscrowLedger` | 6. Thanh toán & ký quỹ | Ký quỹ 7 ngày, tách nguồn online (VNPay / VietQR qua SePay) / COD |
+| 43 | `vendor_wallets` | `VendorWallet` | 6. Thanh toán & ký quỹ | `balanceHash` HMAC |
+| 44 | `wallet_transactions` | `WalletTransaction` | 6. Thanh toán & ký quỹ | Chỉ ghi thêm |
+| 45 | `withdrawal_requests` | `WithdrawalRequest` | 6. Thanh toán & ký quỹ | — |
+| 46 | `financial_ledger` | `FinancialLedger` | 6. Thanh toán & ký quỹ | — |
+| 47 | `shipment_trackings` | `ShipmentTracking` | 7. Vận chuyển | — |
+| 48 | `shipment_events` | `ShipmentEvent` | 7. Vận chuyển | — |
+| 49 | `vendor_shipping_config` | `VendorShippingConfig` | 7. Vận chuyển | — |
+| 50 | `refund_requests` | `RefundRequest` | 8. Hoàn tiền / khiếu nại | — |
+| 51 | `refund_request_items` | `RefundRequestItem` | 8. Hoàn tiền / khiếu nại | — |
+| 52 | `refund_evidences` | `RefundEvidence` | 8. Hoàn tiền / khiếu nại | — |
+| 53 | `product_reviews` | `ProductReview` | 9. Đánh giá & tương tác shop | `aspect_sentiment_json` (jsonb, UC-AI-07) |
+| 54 | `shop_follows` | `ShopFollow` | 9. Đánh giá & tương tác shop | PK (user_id, vendor_id) |
+| 55 | `review_reports` | `ReviewReport` | 9. Đánh giá & tương tác shop | — |
+| 56 | `review_helpful_votes` | `ReviewHelpfulVote` | 9. Đánh giá & tương tác shop | PK (review_id, user_id) |
+| 57 | `notifications` | `Notification` | 10. Thông báo & nội dung sàn | — |
+| 58 | `platform_notifications` | `PlatformNotification` | 10. Thông báo & nội dung sàn | — |
+| 59 | `user_platform_notification_reads` | `UserPlatformNotificationRead` | 10. Thông báo & nội dung sàn | — |
+| 60 | `home_banners` | `HomeBanner` | 10. Thông báo & nội dung sàn | — |
+| 61 | `admin_notifications` | `AdminNotification` | 10. Thông báo & nội dung sàn | — |
+| 62 | `conversations` | `Conversation` | 11. Nhắn tin (chat) | — |
+| 63 | `messages` | `Message` | 11. Nhắn tin (chat) | — |
+| 64 | `system_logs` | `SystemLog` | 12. Nhật ký hệ thống | Không FK cứng — chụp email / role |
+| 65 | `cod_remittances` | `CodRemittance` | 6. Thanh toán & ký quỹ | Phiên đối soát COD, UNIQUE `bank_reference` (TLCN v1.3) |
+| 66 | `platform_settings` | `PlatformSetting` | 12. Nhật ký hệ thống | Tham số sàn, vd `commission.default_rate` |
+| 67 | `bank_transactions` | `BankTransaction` | 6. Thanh toán & ký quỹ | Giao dịch ngân hàng SePay báo về |
+| 68 | `flash_sale_purchases` | `FlashSalePurchase` | 4. Khuyến mãi, voucher, flash sale & điểm | Suất Flash Sale theo khách |
+| 69 | `voucher_vendors` | `VoucherVendor` | 4. Khuyến mãi, voucher, flash sale & điểm | Freeship Voucher chỉ áp cho các shop này |
+| 70 | `voucher_excluded_vendors` | `VoucherExcludedVendor` | 4. Khuyến mãi, voucher, flash sale & điểm | Freeship Voucher trừ các shop này |
+| 71 | `vendor_debts` | `VendorDebt` | 6. Thanh toán & ký quỹ | Ship trả hàng shop còn nợ sàn |
+| 72 | `carrier_claims` | `CarrierClaim` | 6. Thanh toán & ký quỹ | Khoản đòi hãng khi thất lạc / hư hỏng, UNIQUE `shipment_id` |
+| 73 | `ledger_settlements` | `LedgerSettlement` | 6. Thanh toán & ký quỹ | Phiếu tất toán bốn tài khoản trung gian |
+| 74 | `ledger_settlement_items` | `LedgerSettlementItem` | 6. Thanh toán & ký quỹ | Dòng của phiếu: giao dịch, đơn hoặc khoản đòi được tất toán |
 
 ### 5.1 Index cho đường truy vấn nóng
+
+Bảng dưới là các đường nóng nhất; danh sách đủ, kèm tên chỉ mục: ENTITY.md, mục 13.1.
 
 | Bảng | Index | Phục vụ |
 |---|---|---|
@@ -211,41 +223,39 @@ Quy ước entity bắt buộc (Lombok, `@Builder.Default`, `@Version`, `@Creati
 - **Flyway** quản lý schema: `V1__identity.sql`, `V2__catalog.sql`, … `V12__audit.sql` — mỗi nhóm thực thể một file; **không sửa migration đã merge**, thay đổi bằng file mới.
 - **Không phân vùng bảng** (partitioning) trong MVP — dữ liệu dưới vài triệu dòng; bản đầy đủ phân vùng `system_logs`, `notifications` theo tháng khi cần.
 - **Seed dữ liệu demo** (`R__seed_demo.sql`, chỉ khi placeholder `seed_demo = true`): tài khoản trùng mock web `mai.tran@gmail.com` / `Genie@123`, 1 Admin, 3 nhân viên; shop đã KYC, sản phẩm, voucher mẫu bổ sung theo từng phân hệ — phục vụ chấm đồ án.
-- **Sao lưu:** `pg_dump` hằng ngày bằng cron trên máy chủ, giữ 7 bản.
+- **Sao lưu:** RDS tự sao lưu; `pg_dump` hằng ngày bằng cron trên máy chủ, giữ 7 bản.
 
-Danh sách tệp Flyway: `V1__identity.sql` … `V12__audit.sql` (theo 12 nhóm), `V13__bootstrap_admin.sql`, `V14__auth_additions.sql` (bổ sung của AUTH: `refresh_tokens.family_id` / `last_used_at`, `users.deletion_requested_at`, 5 index, +8 `AuditAction` — ADR 0007), `R__seed_demo.sql` (bảng `cod_remittances` và 9 cột TLCN v1.3 đã nằm sẵn trong `V1…V12`); `ddl-auto=validate` ở mọi môi trường; không sửa migration đã merge.
+Mười hai tệp đầu (`V1` … `V12`) theo 12 nhóm thực thể; từ `V13` mỗi thay đổi một tệp, xem thư mục `server-spring/src/main/resources/db/migration`. `ddl-auto=validate` ở mọi môi trường. Dữ liệu mẫu nằm ở `R__seed_demo*.sql` và `db/seed`, chỉ nạp khi `GENIE_SEED_DEMO=true`.
 
 ## 6. Máy trạng thái
 
 ### 6.1 Máy trạng thái Phiên thanh toán Đơn hàng Tổng (CheckoutSession Lifecycle — SessionStatus)
 
-Phiên thanh toán tổng (`checkout_sessions` — tương ứng với Master Order) đại diện cho một phiên giao dịch checkout hợp nhất của khách hàng chứa nhiều gian hàng (`vendor_id`). Vòng đời của phiên tuân thủ nghiêm ngặt enum **`SessionStatus` (5 trạng thái chuẩn)** được khai báo trong `ENTITY.md`:
+Phiên thanh toán tổng (`checkout_sessions`) đại diện cho một phiên giao dịch checkout hợp nhất của khách hàng chứa nhiều gian hàng (`vendor_id`). Vòng đời của phiên tuân thủ nghiêm ngặt enum **`SessionStatus`** được khai báo trong `ENTITY.md`:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> INITIATED : Khách hàng tiến hành Checkout (Snapshot giỏ hàng, giữ chỗ kho)
-    
-    INITIATED --> PAYMENT_PENDING : Chọn phương thức & Chuyển hướng Cổng thanh toán (VNPay) hoặc Xác nhận COD
-    INITIATED --> EXPIRED : Quá hạn khởi tạo (TTL 15m) → Scheduler giải phóng tồn kho
-    
-    PAYMENT_PENDING --> COMPLETED : Webhook IPN thành công / Đơn COD hợp lệ → Phân rã N đơn con (Order)
-    PAYMENT_PENDING --> FAILED : Giao dịch bị từ chối / Thẻ lỗi / Lỗi xác thực chữ ký
-    PAYMENT_PENDING --> EXPIRED : Quá thời gian chờ thanh toán (TTL 15m) → Hủy giữ chỗ kho
-    
-    FAILED --> PAYMENT_PENDING : Khách hàng chọn phương thức thanh toán khác thử lại
-    FAILED --> EXPIRED : Quá số lần thử hoặc hết hạn phiên
-    
+    [*] --> INITIATED : Khách đặt hàng (chụp giá, giữ chỗ kho, tạo N đơn con)
+
+    INITIATED --> COMPLETED : COD — chốt ngay trong transaction đặt hàng
+    INITIATED --> PAYMENT_PENDING : VNPay / VietQR — chờ tiền tối đa 15 phút
+
+    PAYMENT_PENDING --> COMPLETED : IPN VNPay hoặc webhook SePay hợp lệ
+    PAYMENT_PENDING --> EXPIRED : Quá 15 phút (ExpiredSessionSweeper) — nhả kho, voucher, Điểm
+    PAYMENT_PENDING --> CANCELLED : Khách hủy phiên khi chưa trả tiền
+
     COMPLETED --> [*]
     EXPIRED --> [*]
+    CANCELLED --> [*]
 ```
 
 *Quy tắc chuyển đổi CheckoutSession (Master Order):*
-1. `INITIATED`: Phiên checkout được khởi tạo ngay khi khách hàng bấm "Tiến hành đặt hàng". Hệ thống chụp ảnh bất biến giỏ hàng và kích hoạt `StockReservation` (trạng thái `ACTIVE`) với thời hạn sống (TTL) 15 phút.
-2. `PAYMENT_PENDING`: Khách hàng chọn phương thức thanh toán. Với thanh toán trực tuyến, hệ thống sinh URL chuyển hướng sang cổng thanh toán (VNPay, ZaloPay, VietQR); với đơn COD, phiên ghi nhận phương thức thu hộ.
-3. `COMPLETED`: Khi nhận được Webhook IPN hợp lệ có chữ ký điện tử an toàn từ cổng thanh toán (hoặc khi xác thực đơn COD hợp lệ), phiên thanh toán chuyển sang `COMPLETED`. Hệ thống kích hoạt Saga Orchestrator tự động phân tách phiên thành N đơn hàng con vật lý (`orders`) tương ứng với từng gian hàng (`vendor_id`).
-4. `FAILED` & `EXPIRED`: Nếu giao dịch bị cổng từ chối hoặc quá thời hạn thanh toán 15 phút, Scheduler tự động cập nhật phiên sang `EXPIRED`, giải phóng tồn kho (`StockReservation` chuyển `RELEASED`), hoàn trả lượt dùng Voucher và Điểm Genie.
+1. `INITIATED`: phiên, N đơn con (`orders`), dòng hàng chụp giá và giữ chỗ kho (`stock_reservations`, 15 phút) được ghi trong **cùng một transaction**.
+2. `PAYMENT_PENDING`: chỉ dành cho VNPay và VietQR. Cổng báo thất bại thì phiên **vẫn** `PAYMENT_PENDING`, đơn ghi `payment_status = FAILED`; khách trả lại hoặc đổi phương thức tới khi hết 15 phút.
+3. `COMPLETED`: tiền về đúng số (hoặc đơn COD). Giữ chỗ chuyển `CONFIRMED`, tồn kho trừ thật.
+4. `EXPIRED` và `CANCELLED`: nhả tồn kho, trả lượt voucher, Điểm và suất Flash Sale. Tiền về trễ sau mốc này được hoàn bằng lệnh hoàn riêng (`LATE_PAYMENT`). Giá trị `FAILED` còn trong enum nhưng luồng hiện tại không dùng.
 5. *Hiện thực (plan C2 D3, 2026-11-26):* đơn con (`orders`) được tạo **ngay trong transaction đặt hàng** (UC-ORD-07), không chờ IPN. COD → phiên `INITIATED → COMPLETED` cùng transaction, giữ chỗ `CONFIRMED` (trừ `stock_count`), đơn con `PENDING_PAYMENT` = chờ shop xác nhận. VNPAY / VIETQR → phiên `PAYMENT_PENDING`, giữ chỗ `ACTIVE` tới khi IPN (C3) chốt hoặc cron UC-ORD-08 nhả (`EXPIRED`); cổng `PaymentInitiator` dựng khối `payment` (bản giả lập tới khi có UC-PAY-01). Cột hạn phiên là `checkout_sessions.expires_at` (API gọi `reservation_expires_at`).
-6. *Phân tách trách nhiệm:* Mọi trạng thái nghiệp vụ tiếp theo (chuẩn bị hàng, giao vận, ký quỹ, khiếu nại, hoàn tiền) được bàn giao hoàn toàn cho từng đơn hàng con (`Order`) độc lập theo máy trạng thái `OrderStatus` (19 trạng thái chuẩn) tại mục 6.2 bên dưới.
+6. *Phân tách trách nhiệm:* Mọi trạng thái nghiệp vụ tiếp theo (chuẩn bị hàng, giao vận, ký quỹ, khiếu nại, hoàn tiền) được bàn giao hoàn toàn cho từng đơn hàng con (`Order`) độc lập theo máy trạng thái `OrderStatus` tại mục 6.2 bên dưới.
 
 ### 6.2 Máy trạng thái Đơn hàng Con (Sub-Order Lifecycle)
 
@@ -288,6 +298,10 @@ stateDiagram-v2
     RETURNING --> RETURNED_AWAITING_ACTION : Hàng về tới shop, chờ xử lý (hạn 48 giờ)
     RETURNED_AWAITING_ACTION --> PREPARING : Shop giao lại (vận đơn mới, shop chịu phí lượt này)
     RETURNED_AWAITING_ACTION --> RETURNED_TO_VENDOR : Shop kết thúc / khách hủy / quá 48 giờ
+    READY_FOR_PICKUP --> CANCELLED : Hãng làm mất, nhân viên xác nhận (CARRIER_LOST)
+    DELIVERING --> CANCELLED : Hãng làm mất, nhân viên xác nhận (CARRIER_LOST)
+    DELIVERY_FAILED --> CANCELLED : Hãng làm mất, nhân viên xác nhận (CARRIER_LOST)
+    RETURNING --> CANCELLED : Hãng làm mất, nhân viên xác nhận (CARRIER_LOST)
     RETURNED_TO_VENDOR --> REFUNDED : Đơn đã trả tiền online — tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
     DELIVERED --> RETURN_REQUESTED : Khách mở yêu cầu đổi trả/khiếu nại
     PAID --> RETURN_REQUESTED : Đơn COD đã đối soát — khách khiếu nại trong 7 ngày
@@ -304,14 +318,19 @@ stateDiagram-v2
     REFUNDED --> [*]
 ```
 
-> **Quy tắc bảo vệ máy trạng thái (khớp `Order.ALLOWED` — ENTITY.md mục 5.2):** mọi chuyển trạng thái đi qua `transitionTo()`; đơn **online** chỉ `CONFIRMED` sau `PAID`, đơn **COD** chỉ `PAID` sau `DELIVERED` (Staff đối soát COD với GHN — UC-LOG-03) và chỉ `COMPLETED` sau `PAID`; `PAID → COMPLETED / RETURN_REQUESTED` chỉ hợp lệ khi đơn đã giao (`deliveredAt ≠ null`); không thể hủy từ `READY_FOR_PICKUP` trở đi (`GNE-ORD-4092`); `markRefunded(amount)` chuyển `REFUNDED` khi tổng hoàn đủ `grandTotal`, ngược lại `PARTIALLY_REFUNDED` (hoàn nhiều đợt được; v2.8 — 19 trạng thái). `paymentStatus` / `fundingStatus` được cập nhật cùng lúc trong `markPaid()`, `markPaymentFailed()`, `markDelivered()`, `markRefunded()`.
+> **Quy tắc bảo vệ máy trạng thái (khớp `Order.ALLOWED` — ENTITY.md mục 5.2):** mọi chuyển trạng thái đi qua `transitionTo()`; đơn **online** chỉ `CONFIRMED` sau `PAID`, đơn **COD** chỉ `PAID` sau `DELIVERED` (Staff đối soát COD với GHN — UC-LOG-03) và chỉ `COMPLETED` sau `PAID`; `PAID → COMPLETED / RETURN_REQUESTED` chỉ hợp lệ khi đơn đã giao (`deliveredAt ≠ null`); khách và shop không hủy được từ `READY_FOR_PICKUP` trở đi (`GNE-ORD-4092`); riêng kiện thất lạc đi đường `cancelLost()` ngoài bảng `ALLOWED`, bên hủy là hệ thống, lý do `CARRIER_LOST`; `markRefunded(amount)` chuyển `REFUNDED` khi tổng hoàn đủ `grandTotal`, ngược lại `PARTIALLY_REFUNDED` (hoàn nhiều đợt được; v2.8 — 19 trạng thái). `paymentStatus` / `fundingStatus` được cập nhật cùng lúc trong `markPaid()`, `markPaymentFailed()`, `markDelivered()`, `markRefunded()`.
 
 ### 6.3 Các máy trạng thái khác
 
 | Đối tượng | Trạng thái (enum) | Chuyển chính |
 |---|---|---|
-| `RefundRequest` | `REQUESTED → AWAITING_EVIDENCE → SHOP_REJECTED → DISPUTED → AWAITING_RETURN_SHIPMENT → RETURN_FAILED / APPROVED / REJECTED → REFUNDED` | Shop phản hồi trong 48 giờ (quá hạn tự chấp thuận; lý do lỗi hãng thì chuyển sàn xác nhận); bổ sung bằng chứng tối đa 1 lần; khách khiếu nại trong 48 giờ sau khi shop từ chối; khách gửi hàng hoàn trong 7 ngày |
-| `EscrowLedger` | `PENDING_FUNDING → HELD → RELEASED / REFUNDED`; `HELD ⇄ DISPUTED`; `FROZEN` | COD ở `PENDING_FUNDING` tới khi đối soát; có yêu cầu trả hàng → `DISPUTED`; giải ngân khi đơn `COMPLETED` |
+| `RefundRequest` | `REQUESTED ⇄ AWAITING_EVIDENCE`; `REQUESTED → APPROVED` (hoàn ngay) / `AWAITING_RETURN_SHIPMENT` (nhận lại hàng) / `SHOP_REJECTED`; `SHOP_REJECTED → DISPUTED / REJECTED`; `DISPUTED → APPROVED / AWAITING_RETURN_SHIPMENT / REJECTED`; `AWAITING_RETURN_SHIPMENT → APPROVED / RETURN_FAILED`; `APPROVED → REFUNDED` | Shop phản hồi trong 48 giờ (quá hạn tự chấp thuận; lý do lỗi hãng thì chuyển sàn xác nhận); bổ sung bằng chứng tối đa 1 lần; khách khiếu nại trong 48 giờ sau khi shop từ chối; khách gửi hàng hoàn trong 7 ngày; hàng hoàn bị hãng làm mất thì vẫn `APPROVED`, lỗi hãng |
+| `EscrowLedger` | `PENDING_FUNDING → HELD → RELEASED / REFUNDED`; `HELD ⇄ DISPUTED`; `FROZEN` | COD ở `PENDING_FUNDING` tới khi đối soát; có yêu cầu trả hàng → `DISPUTED`; nhân viên phong tỏa → `FROZEN` (nhớ trạng thái trước ở `status_before_freeze`), vẫn hoàn tiền được khi đang phong tỏa; không phong tỏa được khi đang hoàn (`GNE-PAY-4095`); giải ngân khi đơn `COMPLETED` hoặc shop đã được quyền nhận (`vendor_entitled_at`) |
+| `PaymentRefund` | `PENDING → SUCCESS / FAILED` | Mục đích: `REFUND_REQUEST`, `DUPLICATE_PAYMENT`, `LATE_PAYMENT`; VNPay chưa trả lời thì `VnpayRefundSyncJob` hỏi lại; VietQR / COD chuyển tay, SePay báo tiền ra |
+| `BankTransaction` | `UNMATCHED → MATCHED / IGNORED` | Lỗi khi ghi nhận thì tự khớp lại 5 phút một lần trong 24 giờ; lệch tiền, sai mã thì nhân viên khớp tay |
+| `CarrierClaim` | `PENDING_REVIEW → OPEN → SETTLED / WRITTEN_OFF`; `PENDING_REVIEW → DISMISSED` | Hãng báo mất → chờ xác minh; nhân viên xác nhận → `OPEN`, khách được hoàn, shop được nhận tiền; hãng tìm lại được hàng → `DISMISSED` |
+| `LedgerSettlement` | `PENDING → POSTED / CANCELLED` | Lập phiếu, gắn giao dịch ngân hàng thật rồi mới ghi bút toán |
+| `VendorDebt` | `OPEN → SETTLED` | Trừ dần vào các lần giải ngân sau |
 | Hàng hoàn về shop (`Order`) | `RETURNING → RETURNED_AWAITING_ACTION → PREPARING / RETURNED_TO_VENDOR` | Hạn 48 giờ: shop giao lại (shop chịu phí lượt đó) hoặc kết thúc; khách cũng được hủy; quá hạn tự kết thúc và hoàn đủ |
 | `VendorProfile.kycStatus` | `NOT_SUBMITTED → PENDING → AI_PROCESSING → VERIFIED / MANUAL_REVIEW / REJECTED`; `SUPPLEMENT_REQUESTED` | Điểm rủi ro < 30 tự duyệt, 30–69 duyệt tay, ≥ 70 từ chối; bổ sung trong 7 ngày |
 | `Product.status` | `DRAFT → PENDING_APPROVAL → FLAGGED → PUBLISHED / REJECTED`; `HIDDEN`, `DELETED` | Sửa trường quan trọng của sản phẩm đang bán → về `PENDING_APPROVAL` |
@@ -385,19 +404,22 @@ end
 actor Customer as U
 participant "CheckoutController" as C
 participant "CheckoutService" as S
-participant "ShippingService" as SH
-participant "VoucherService" as V
+participant "ShippingFeeQuoter" as SH
+participant "CheckoutDiscountPolicy" as V
+participant "EscrowOpenListener" as E
 database "PostgreSQL" as DB
 participant "GHN" as G
-U -> C : POST /api/v1/me/checkout-sessions (cart_item_ids, address_id, vouchers, payment_method) + Idempotency-Key
-C -> S : placeOrder()
-S -> S : nhóm dòng hàng theo vendorId
+U -> C : POST /api/v1/me/checkout-sessions (cart_item_ids, address_id, vouchers, carriers, payment_method) + Idempotency-Key
+C -> S : đặt hàng
+S -> S : nhóm dòng hàng theo shop
 loop mỗi shop
-  S -> SH : fee(shop, address, weight)
-  SH -> G : /shipping-order/fee
-  G --> SH : phí (lỗi → phí dự phòng)
+  S -> SH : phí theo hãng khách chọn (cache 10 phút)
+  SH -> G : tính phí (tối đa 3 giây)
+  G --> SH : phí (lỗi → 15.000 / 30.000đ)
 end
-S -> V : áp voucher shop / sàn, phân bổ prorated_discount
+S -> S : shop tự miễn ship (tiền gốc, trước voucher)
+S -> V : voucher shop → sàn → freeship → Điểm, chia xuống từng dòng
+S -> S : tổng dưới mức tối thiểu của cổng → 422 GNE-PAY-4221
 S -> DB : BEGIN
 S -> DB : INSERT checkout_sessions, orders×N, order_items, order_discounts
 loop mỗi SKU
@@ -408,13 +430,16 @@ loop mỗi SKU
   end
   S -> DB : INSERT stock_reservations(ACTIVE, +15')
 end
-S -> DB : COMMIT
-alt VNPay
-  C --> U : paymentUrl
-else COD
-  S -> DB : INSERT escrow_ledgers(PENDING_FUNDING)
-  C --> U : đơn chờ shop xác nhận
+S -> DB : giữ suất Flash Sale; trừ lượt voucher, Điểm
+alt COD
+  S -> DB : chốt giữ chỗ; phiên COMPLETED
+else VNPay / VietQR
+  S -> DB : phiên PAYMENT_PENDING
 end
+S -> E : CheckoutCreatedEvent (cùng transaction)
+E -> DB : INSERT escrow_ledgers(PENDING_FUNDING) ×N
+S -> DB : COMMIT
+C --> U : COD: đơn chờ shop xác nhận · online: link VNPay hoặc mã QR
 @enduml
 ```
 
@@ -423,28 +448,35 @@ end
 ```plantuml
 @startuml SD03
 participant "VNPay" as P
-participant "PaymentController" as C
-participant "PaymentService" as S
+participant "VnpayController" as C
+participant "VnpayIpnService" as S
 database "PostgreSQL" as DB
 P -> C : GET /api/v1/payments/vnpay/ipn?vnp_...
 C -> S : handleIpn(params)
-S -> S : verify HMAC-SHA512
+S -> S : kiểm HMAC-SHA512
 alt sai chữ ký
   C --> P : {"RspCode":"97"}
 end
 S -> DB : SELECT payment_transactions WHERE id=vnp_TxnRef FOR UPDATE
-alt đã SUCCESS
-  C --> P : {"RspCode":"02"}
+alt không có giao dịch
+  C --> P : {"RspCode":"01"}
 end
-alt amount lệch
+alt số tiền lệch
   C --> P : {"RspCode":"04"}
 end
-alt vnp_ResponseCode = 00
-  S -> DB : markSuccess(); reservation.confirm(); variant.commitSale()
-  S -> DB : order.markPaid() ×N; escrow.fund(ONLINE_GATEWAY) → HELD
-  S -> S : publish OrderPaidEvent (AFTER_COMMIT → thông báo shop)
+alt đã xử lý trước đó
+  C --> P : {"RspCode":"02"}
+end
+alt vnp_ResponseCode = 00 và vnp_TransactionStatus = 00
+  alt phiên còn chờ tiền
+    S -> DB : markSuccess(); chốt giữ chỗ, trừ tồn
+    S -> DB : order.markPaid() ×N; escrow.fund(ONLINE_GATEWAY) → HELD; bút toán
+    S -> S : OrderPaidEvent (sau commit → báo shop)
+  else khách trả trùng / phiên đã hủy
+    S -> DB : tạo payment_refunds (DUPLICATE_PAYMENT / LATE_PAYMENT)
+  end
 else thất bại
-  S -> DB : markFailed(); session.fail(); nhả giữ chỗ
+  S -> DB : markFailed(); đơn giữ PENDING_PAYMENT, giữ chỗ còn tới hết 15 phút
 end
 C --> P : {"RspCode":"00"}
 @enduml
@@ -486,17 +518,18 @@ B -> V : thông báo in-app + email kết quả
 
 ```plantuml
 @startuml SD05
-participant "Scheduler (mỗi giờ)" as CR
-participant "EscrowService" as S
+participant "EscrowReleaseJob (15 phút)" as CR
+participant "EscrowReleaser" as S
 database "PostgreSQL" as DB
-CR -> S : releaseDue()
-S -> DB : SELECT escrow_ledgers e JOIN orders o\nWHERE o.status='COMPLETED' AND e.status='HELD'\nAND e.release_eligible_at<=now() FOR UPDATE SKIP LOCKED
-loop mỗi ký quỹ
+CR -> DB : ký quỹ HELD, tới hạn release_eligible_at,\nđơn COMPLETED hoặc vendor_entitled_at có giá trị (theo lô)
+loop mỗi ký quỹ, một transaction
+  CR -> S : giải ngân (FOR UPDATE SKIP LOCKED)
   S -> DB : BEGIN
-  S -> DB : net = escrow.release(now)
-  S -> DB : vendor_wallets: verifyHash(); credit(net); balanceHash mới
+  S -> DB : net = escrow.release(now) − ship trả hàng / giao lại do shop chịu
+  S -> DB : vendor_wallets: kiểm balanceHash; cộng net; hash mới
   S -> DB : INSERT wallet_transactions(CREDIT_ESCROW_RELEASE)
-  S -> DB : INSERT system_logs(ESCROW_RELEASED)
+  S -> DB : còn vendor_debts OPEN → DEBIT_DEBT_REPAYMENT
+  S -> DB : bút toán ESCROW_RELEASE, PAYOUT_ACCRUE; system_logs(ESCROW_RELEASED)
   S -> DB : COMMIT
 end
 @enduml
@@ -509,28 +542,38 @@ end
 actor Customer as K
 actor Vendor as V
 actor Staff as S
-participant "RefundService" as R
+participant "RefundWorkflow" as R
+participant "RefundPaymentFacade" as F
 database "PostgreSQL" as DB
 participant "VNPay" as P
+participant "SePay" as B
 K -> R : yêu cầu trả hàng + bằng chứng (≤ 7 ngày)
-R -> DB : RefundRequest REQUESTED; order.requestReturn(); escrow.dispute()
-alt shop đồng ý / im lặng 48h
-  V -> R : approveByShop()
+R -> DB : RefundRequest REQUESTED; đơn RETURN_REQUESTED; ký quỹ DISPUTED
+alt shop đồng ý / im lặng 48 giờ
+  V -> R : hoàn ngay hoặc nhận lại hàng
+  note right : lý do lỗi hãng → chuyển nhân viên sàn xác nhận
 else shop từ chối
-  V -> R : shopReject()
-  K -> R : khiếu nại lên sàn (≤ 48h)
-  S -> R : phân xử approve / reject
+  V -> R : từ chối
+  K -> R : khiếu nại lên sàn (≤ 48 giờ)
+  S -> R : phân xử
 end
-alt APPROVED
+opt nhận lại hàng
+  K -> V : gửi hàng hoàn (≤ 7 ngày, quá hạn → RETURN_FAILED)
+  V -> R : xác nhận đã nhận
+end
+alt được duyệt
+  R -> F : tạo lệnh hoàn (payment_refunds PENDING)
   alt VNPay
-    R -> P : refund API
-    P --> R : thành công
-  else COD
-    S -> R : xác nhận đã chuyển khoản (mã GD)
+    F -> P : API hoàn tiền (sau commit)
+    P --> F : thành công (chưa rõ → VnpayRefundSyncJob hỏi lại)
+  else VietQR / COD
+    S -> S : chuyển khoản tay, nội dung TRRF{id}
+    B -> F : webhook tiền ra khớp mã
   end
-  R -> DB : markRefunded(); escrow.markRefunded() hoặc applyPartialRefund(); nhập lại kho
-else REJECTED
-  R -> DB : escrow.releaseDisputeHold() → HELD
+  F -> DB : đảo ký quỹ + bút toán, trả Điểm, nhập kho nếu nhận lại hàng
+  F -> R : PaymentRefundSucceededEvent → REFUNDED
+else bị từ chối
+  R -> DB : ký quỹ về HELD
 end
 @enduml
 ```
@@ -587,7 +630,7 @@ A -> B : PATCH /internal/reviews/{id}/sentiment {label, score, model}
 B -> DB : ProductReview.attachSentiment(json)
 B -> R : DEL sentiment:vendor:{vendorId}
 alt AI Worker lỗi / quá 10 giây
-  B -> B : thử lại 2 / 8 / 30 giây, vẫn lỗi để NULL — Cron 15 phút chạy lại
+  B -> B : thử lại sau 2 / 8 / 30 giây, vẫn lỗi để NULL — SentimentRescanJob quét lại mỗi 15 phút
 end
 @enduml
 ```
@@ -648,20 +691,22 @@ Mọi HTTP Response trả về từ Spring Boot Application đều được bọ
 Client                             Spring Boot Gateway                  Redis 7
   |                                        |                                  |
   |--- POST /checkout-sessions (Key: 123)->|                                  |
-  |                                        |--- SETNX idempotency:uuid-123 -->|
-  |                                        |<-- 1 (Khóa thành công, TTL 24h)--|
+  |                                        |--- SETNX idem:{phạm vi}:{user}:123->|
+  |                                        |<-- 1 (đang xử lý, TTL 120 giây)--|
   |                                        |                                  |
   |                                        |== Thực thi nghiệp vụ Database ==|
   |                                        |                                  |
-  |                                        |--- Lưu Response payload cache -->|
+  |                                        |--- Lưu id kết quả, TTL 24 giờ --->|
   |<-- 201 Created (Data) -----------------|                                  |
   |                                        |                                  |
   |--- [RETRY] POST /checkout-sessions --->|                                  |
-  |                                        |--- SETNX idempotency:uuid-123 -->|
+  |                                        |--- SETNX idem:{phạm vi}:{user}:123->|
   |                                        |<-- 0 (Khóa đã tồn tại) ----------|
   |                                        |--- Đọc Response từ Cache ------->|
   |<-- 201 Created (Cached Data) ----------|                                  |
 ```
+
+Khóa gắn với phạm vi và người dùng. Yêu cầu trùng khi lần đầu còn chạy, hoặc khi Redis lỗi, nhận `503 GNE-SYS-5030`; client gửi lại với **cùng** khóa. Xử lý lỗi thì khóa được xóa để làm lại từ đầu.
 
 ### 8.3 Chuẩn Phân trang Dữ liệu Lớn (Cursor / Keyset Pagination)
 
@@ -800,7 +845,7 @@ Tạo `stock_reservations` (`ACTIVE`, hết hạn 15 phút). Thanh toán thành 
 UPDATE flash_sale_items SET reserved_count = reserved_count + 1
  WHERE id = :itemId AND flash_stock - sold_count - reserved_count >= 1;   -- 0 dòng → GNE-INV-4091
 ```
-Mỗi khách tối đa 1 suất / sản phẩm / chiến dịch; giá Flash phải thấp hơn giá 30 ngày ≥ 15%; suất ≤ tồn khả dụng.
+Mỗi khách tối đa 1 suất / sản phẩm / chiến dịch (`flash_sale_purchases`, lấy lần hai → `GNE-PRO-4093`); giá Flash phải thấp hơn giá 30 ngày ≥ 15%; suất ≤ tồn khả dụng.
 
 ### 9.3 Xếp chồng voucher 3 tầng + Điểm (UC-PRO-04, UC-PRO-10)
 Tính từ trong ra ngoài: shop trước, sàn sau. Luật đầy đủ và ví dụ: Policy_Voucher_Commission_Escrow_Refund.md, mục 4 đến 8.
@@ -822,14 +867,16 @@ Tính từ trong ra ngoài: shop trước, sàn sau. Luật đầy đủ và ví
 - `grossAmount` (Gross Amount — tiền hàng của shop) = tiền gốc − Shop Voucher; `commissionFee` = Σ (giá trị dòng sau Shop Voucher × tỷ lệ, làm tròn từng dòng); `netAmount` (Net Amount — tiền shop thực nhận) = `grossAmount` − `commissionFee` − ship shop chịu. Ship shop chịu tối đa bằng `grossAmount` − `commissionFee`, phần thiếu sàn chịu.
 - Online (VNPay / SePay): Escrow (ký quỹ) `HELD` khi IPN / webhook hợp lệ. COD: `PENDING_FUNDING` tới khi đối soát xong mới `HELD`.
 - Release (giải ngân) khi đơn `COMPLETED` (khách bấm "Đã nhận hàng" hoặc 7 ngày sau `DELIVERED` không khiếu nại) và Escrow `HELD`: cộng ví `netAmount`, ghi `wallet_transactions` `CREDIT_ESCROW_RELEASE`, bút toán `ESCROW_RELEASE` + `PAYOUT_ACCRUE`; ví kiểm `balanceHash` trước và sau. Hoa hồng chỉ thành doanh thu lúc này.
+- Tất toán (policy 9.4): bốn tài khoản trung gian (`GATEWAY_CLEARING`, `SHIPPING_PAYABLE`, `CARRIER_CLAIM_RECEIVABLE`, `CUSTOMER_REFUND_PAYABLE`) về 0 bằng phiếu `STL-…` gắn giao dịch ngân hàng thật; một giao dịch chỉ dùng cho một phiếu, không tất toán quá số dư.
+- Hàng thất lạc (policy 10.6): nhân viên xác nhận thì khách được hoàn đủ, shop nhận đủ ngay, sàn ghi khoản đòi hãng; tồn kho không trả lại.
 - Hoàn một phần: đọc lại số đã chốt theo dòng hàng, không tính lại voucher; giữ "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỷ lệ.
 - **Ship khi trả hàng:** khách không trả chiều về. Shop có lỗi → phí cộng dồn theo vận đơn thật, thu một lần khi Escrow của đơn đóng: Escrow còn lại → ví (`DEBIT_RETURN_SHIPPING`) → ghi nợ `vendor_debts` (tài khoản `VENDOR_RECEIVABLE`), trừ vào các lần Release sau (`DEBIT_DEBT_REPAYMENT`). Hãng có lỗi → sàn ứng trước (`CARRIER_CLAIM_RECEIVABLE`), shop vẫn nhận đủ. Trả hết đơn thì hoàn cả ship khách đã trả, bên có lỗi chịu thêm chiều đi.
 
 ### 9.5 Chọn hãng vận chuyển (UC-LOG-15)
-Lúc checkout gọi tính phí các hãng shop đã bật (timeout 3 giây mỗi hãng, loại hãng lỗi). **Khách chọn hãng** cho từng shop; không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất. Phí ship và Freeship Voucher tính theo hãng đã chọn, đổi hãng thì tính lại Grand Total. Hãng khách chọn lưu ở `orders.shipping_carrier`; shop bàn giao đúng hãng đó. GHN lỗi → phí cố định 15.000 / 30.000đ. Mỗi shop một kho nên một phiên có một kiện mỗi shop, tính ship một lần.
+Lúc checkout gọi tính phí các hãng shop đã bật (timeout 3 giây mỗi hãng, loại hãng lỗi). **Khách chọn hãng** cho từng shop; không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất. Phí ship và Freeship Voucher tính theo hãng đã chọn, đổi hãng thì tính lại Grand Total. Hãng khách chọn lưu ở `orders.shipping_carrier`; shop bàn giao đúng hãng đó. GHN lỗi → phí cố định 15.000 / 30.000đ. Mỗi shop một kho nên một phiên có một kiện mỗi shop, tính ship một lần. Hiện chỉ GHN gọi thật cả phí lẫn vận đơn, GHTK gọi thật phần phí; ViettelPost và J&T giả lập (HLD.md, mục 8.1).
 
 ### 9.6 KYC theo tầng (UC-VND-03)
-Tầng 0: kiểm mờ / lóa phía client. Tầng 1: giải mã QR mặt trước, đọc MRZ mặt sau (check digit 7-3-1), đối chiếu QR ↔ MRZ ↔ dữ liệu kê khai. Tầng sinh trắc (khi có đồng ý): YuNet + SFace, cosine ≥ 0,85, liveness. `riskScore`: < 30 tự duyệt (lấy mẫu 5% hậu kiểm), 30–69 duyệt tay, ≥ 70 từ chối. Lỗi / quá 30 giây → `MANUAL_REVIEW`.
+Tầng 0: kiểm mờ / lóa phía client. Tầng 1: giải mã QR mặt trước, đọc MRZ mặt sau (check digit 7-3-1), đối chiếu QR ↔ MRZ ↔ dữ liệu kê khai. Tầng sinh trắc (khi có đồng ý): YuNet + SFace, cosine ≥ 0,363 là khớp, 0,25–0,363 là chưa chắc (+25 điểm rủi ro), thấp hơn là không khớp (+60); liveness thụ động từ ảnh selfie. Ngưỡng đổi được bằng `KYC_FACE_MATCH_THRESHOLD`, `KYC_FACE_LOW_THRESHOLD`, `KYC_LIVENESS_THRESHOLD`. `riskScore`: < 30 tự duyệt (lấy mẫu 5% hậu kiểm), 30–69 duyệt tay, ≥ 70 từ chối. Lỗi / quá 30 giây → `MANUAL_REVIEW`.
 
 ### 9.7 Kiểm duyệt sản phẩm bằng Gemini (UC-CAT-12)
 Structured output `{decision, riskScore, violations[], reasoning}`. `REJECT` và `riskScore ≥ 85` → `REJECTED` kèm lý do; `NEED_REVIEW` hoặc `REJECT` dưới ngưỡng → `FLAGGED` (hàng chờ ưu tiên); `APPROVE` → hàng chờ thường. Moderator luôn là người đăng bán cuối. Chỉ gọi khi tạo / sửa tên, mô tả, ảnh; tối đa 4 ảnh; lỗi → hàng chờ Moderator.
@@ -841,7 +888,7 @@ Tiền xử lý: NFC → viết thường → chuẩn hóa teencode → bỏ URL
 Ngày 1–6 liên tiếp: 100 Điểm; ngày 7 liên tiếp: 1.000 Điểm; đứt 1 ngày → chuỗi về 1; "ngày" theo giờ Việt Nam; `daily_checkins` **mỗi khách một dòng** (`UNIQUE customer_id`, `lastCheckinAt` + `streakCount` — ENTITY 4.9), chống điểm danh 2 lần bằng khóa ngắn Redis `lock:checkin:{userId}` + khóa dòng + `DailyCheckin.checkIn()`. Mỗi lần cộng tạo một lô `coin_transactions` có hạn 12 tháng; tiêu / hết hạn trừ lô sắp hết hạn trước; `user_coins.balance_hash` kiểm mỗi lần ghi.
 
 ### 9.10 Rút tiền (UC-ADM-04, UC-ADM-05)
-Tối thiểu 100.000đ, tối đa số dư khả dụng (`GNE-WAL-4001`); tài khoản nhận tiền đã xác minh chính chủ (`GNE-WAL-4032`); OTP email. Finance Officer duyệt → chuyển khoản tay nội dung `TRWD{id}` → webhook SePay (tiền ra) tự hoàn tất; từ chối → hoàn ví.
+Tối thiểu 100.000đ, tối đa số dư khả dụng (`GNE-WAL-4001`); mỗi ví một lệnh đang mở; tạo lệnh chỉ **giữ** tiền, hoàn tất mới trừ số dư; tài khoản nhận tiền đã xác minh chính chủ (`GNE-WAL-4032`); OTP email. Finance Officer duyệt → chuyển khoản tay nội dung `TRWD{id}` → webhook SePay (tiền ra) tự hoàn tất; từ chối → hoàn ví.
 
 ### 9.11 Tìm kiếm, gợi ý & sản phẩm tương tự (UC-CAT-02, 04, 05, 07 — đã hiện thực, plan 2026-11-17)
 - **Tìm theo từ khóa:** chuẩn hóa (NFC, chữ thường, bỏ ký tự đặc biệt, bỏ dấu khớp `unaccent()`) → `search_vector @@ to_tsquery('simple', 'tai & nghe:*')` (từ cuối khớp tiền tố) xếp `ts_rank_cd` trên vector có trọng số tên A / thương hiệu B / mô tả D (`V21`); dưới 5 kết quả thì bù trigram `:q <% immutable_unaccent(lower(name))` (`word_similarity ≥ 0,4` — ngưỡng 0,4 — đo 2026-11-19: lỗi gõ thật ≥ 0,42, mức 0,30 là khớp nhầm "ao thun" ↔ "…thể thao…"; index GIN `V21`). Xu hướng gộp biến thể chỉ khác dấu ("áo thun" + "ao thun").
@@ -853,31 +900,41 @@ Tối thiểu 100.000đ, tối đa số dư khả dụng (`GNE-WAL-4001`); tài 
 
 ## 10. Tác vụ định kỳ (Cron)
 
-| Tác vụ | Chu kỳ | Việc | UC |
+| Tác vụ (lớp) | Chu kỳ | Việc | UC |
 |---|---|---|---|
-| Hủy phiên / đơn quá hạn thanh toán | 60 giây | `EXPIRED` / `AUTO_CANCELLED`, nhả tồn, hoàn voucher & Điểm. *Hiện thực (plan C2 D13, 2026-11-26):* `ExpiredSessionSweeper` — phiên `INITIATED / PAYMENT_PENDING` có `expires_at <= now` (index `idx_checkout_sessions_open_expires`), lô 50 `FOR UPDATE SKIP LOCKED`, **mỗi phiên một transaction** (lỗi một phiên không chặn phiên khác); giữ chỗ chỉ nhả khi `UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE'` trúng 1 dòng (IPN đã chốt trước → bỏ qua cả phiên); đơn `PENDING_PAYMENT → AUTO_CANCELLED`, nhật ký `ORDER_STATUS_CHANGED` (`reason = PAYMENT_TIMEOUT`, người làm = hệ thống); hoàn voucher / Điểm / suất Flash Sale qua cổng `CheckoutCompensation` (bản mặc định không làm gì — chuỗi C6). Phiên COD đã `COMPLETED` không bị quét | ORD-08 |
-| Tự xác nhận đơn shop chưa xử lý | 15 phút **(đề xuất)** | Quá 24 giờ → tự xác nhận, ghi điểm "chậm xác nhận" | LOG-16 |
-| Tự hoàn tất đơn | 1 giờ **(đề xuất)** | `DELIVERED` quá 7 ngày không khiếu nại → `COMPLETED` | ORD-12 |
-| Giải ngân ký quỹ | 15 phút **(đề xuất)** | Đơn `COMPLETED` + ký quỹ `HELD` → cộng ví shop | PAY-07 |
-| Hạn phản hồi trả hàng | 15 phút | Shop quá 48 giờ → tự chấp thuận; khách quá hạn → đóng | SUP-02, SUP-03 |
-| Hết hạn xử lý hàng hoàn về (`ReturnDecisionTimeoutJob`) | 15 phút | `RETURNED_AWAITING_ACTION` quá 48 giờ không ai xử lý → `RETURNED_TO_VENDOR`; đơn trả trước hoàn đủ, đơn COD đóng lại | LOG-03, SUP-04 |
-| Đồng bộ trạng thái 3PL dự phòng | 30 phút | Gọi API tra cứu khi lỡ webhook | LOG-03 |
-| Mở / đóng Flash Sale | 1 phút | `SCHEDULED → ACTIVE → ENDED` | PRO-05 |
-| Ghi gộp bộ đếm | 5 phút | Lượt xem, từ khóa, hiển thị / bấm banner từ Redis vào PostgreSQL. **Đã hiện thực** `SearchKeywordFlushJob`, `ProductViewFlushJob`: khóa `SET NX` → `RENAME pending → flushing` → UPSERT cộng dồn → xóa `flushing` sau commit (DB lỗi thì giữ để ghi lại) | CAT-04, CAT-06, ADM-12 |
-| Chạy lại phân tích cảm xúc | 15 phút | Đánh giá có chữ chưa có kết quả trong 24 giờ | AI-07 |
-| Phát thông báo hẹn giờ | 1 phút | Thông báo toàn sàn tới giờ phát | NOT-05 |
-| Thử gửi lại email | 5 phút **(đề xuất)** | Email lỗi, tối đa 3 lần | NOT-03 |
-| Hết hạn yêu cầu bổ sung KYC | Hằng ngày | Quá 7 ngày → `REJECTED` | VND-04 |
-| Điểm hết hạn | Hằng ngày 00:15 (giờ VN) | Lô Điểm quá 12 tháng còn dư → một dòng `EXPIRED` âm / lô (`FOR UPDATE SKIP LOCKED`, chạy lại không trừ thêm) | PRO-09 |
-| Hết hạn Điểm | Hằng ngày | Trừ lô quá 12 tháng | PRO-09 |
-| Kết thúc chế độ nghỉ | Hằng giờ | Tới `vacationEndsAt` → mở bán | VND-19 |
-| Hết hạn đình chỉ (`SuspensionExpiryJob`) | 5 phút (chạy lần đầu sau 1 phút) | `SUSPENDED` có `suspended_until <= now` → `ACTIVE`, xóa lý do / hạn (`User.reactivateIfSuspensionExpired`), `ACCOUNT_REACTIVATED` (`details.reason = SUSPENSION_EXPIRED`, `source = CRON`, người làm = hệ thống), email `account-reactivated` sau commit; lô 100 (`FOR UPDATE SKIP LOCKED`), mỗi lô 1 transaction, tối đa 1.000 / lượt. Không đụng `LOCKED`, đình chỉ vô thời hạn, `ANONYMIZED` / `DELETED`. Đăng nhập khi đã hết hạn cũng tự mở (lưới an toàn) | ADM-03 |
-| Ẩn danh hóa tài khoản (`AnonymizeAccountsJob`, **đã hiện thực**) | 02:30 hằng ngày (giờ VN) | Yêu cầu xóa quá 30 ngày → ẩn danh user + hồ sơ, xóa mềm địa chỉ, thu hồi phiên, `PII_ANONYMIZED`; tối đa 1.000 tài khoản / lượt, mỗi tài khoản 1 transaction; xóa ảnh đại diện Silo sau commit | AUTH-10 |
-| Dọn refresh token (`RefreshTokenCleanupJob`, **đã hiện thực**) | 03:00 hằng ngày | Xóa token hết hạn / đã thu hồi quá 90 ngày (giữ 90 ngày cho phát hiện thiết bị lạ) | AUTH-02, AUTH-11 |
-| Tính chỉ số shop | Hằng giờ | Điểm đánh giá, tỉ lệ phản hồi chat | CAT-16 |
-| Đối soát ví / sổ cái | Hằng đêm | Kiểm `balanceHash`, cân sổ, báo `ESCROW_DISCREPANCY` | PAY-06 |
+| `ExpiredSessionSweeper` | 60 giây | Phiên quá hạn thanh toán → `EXPIRED`, đơn → `AUTO_CANCELLED`; nhả tồn, trả voucher, Điểm, suất Flash Sale. Mỗi phiên một transaction; giữ chỗ chỉ nhả khi còn `ACTIVE`, nên tiền về trước thì phiên không bị hủy. Phiên COD không bị quét | ORD-08 |
+| `AutoConfirmOrdersJob` | 15 phút | Shop chưa xử lý quá 24 giờ → tự xác nhận, tính vào chỉ số "chậm xác nhận" | LOG-16 |
+| `AutoCompleteOrdersJob` | Phút 0 mỗi giờ | `DELIVERED` quá 7 ngày không khiếu nại → `COMPLETED` (đơn COD phải đối soát xong) | ORD-12 |
+| `ReturnDecisionTimeoutJob` | 15 phút | `RETURNED_AWAITING_ACTION` quá 48 giờ → `RETURNED_TO_VENDOR`; đơn trả trước hoàn đủ, đơn COD đóng lại | LOG-03, SUP-04 |
+| `EscrowReleaseJob` | 15 phút | Ký quỹ `HELD` tới hạn, đơn `COMPLETED` hoặc shop đã được quyền nhận → cộng ví shop | PAY-07 |
+| `VnpayRefundSyncJob` | 15 phút | Lệnh hoàn VNPay `PENDING` quá 10 phút → hỏi lại VNPay, hoặc gọi lần đầu nếu lượt gọi sau commit bị mất | SUP-04 |
+| `BankRematchService` | 5 phút | Giao dịch SePay lỗi lúc ghi nhận trong 24 giờ → khớp lại | PAY-03 |
+| `LedgerReconciliationJob` | 02:00 | Kiểm `balanceHash`, số dư ví = tổng sổ ví, Nợ = Có, và 8 phép kiểm sổ cái; lệch thì báo một thông báo `ESCROW_DISCREPANCY`, không tự sửa | PAY-06 |
+| `UnconfirmedWithdrawalReminderJob` | 09:00 | Nhắc lệnh rút đã duyệt quá 24 giờ mà ngân hàng chưa báo tiền ra | ADM-05 |
+| `RefundDeadlineJob` | 15 phút | Shop im lặng 48 giờ → tự đồng ý (lỗi hãng thì chuyển sàn); khách không bổ sung hoặc không khiếu nại 48 giờ → đóng; quá 7 ngày chưa gửi hàng → `RETURN_FAILED` | SUP-02, SUP-03 |
+| `LostParcelReminderJob` | 15 phút | Nhắc nhân viên sau 24 và 48 giờ khi hồ sơ thất lạc chưa ai xác minh | LOG-03 |
+| `ShipmentSyncJob` | 30 phút | Vận đơn GHN không có tin quá 6 giờ → hỏi GHN, đi cùng đường xử lý webhook | LOG-03 |
+| `FlashSaleClockJob` | 60 giây | `SCHEDULED → ACTIVE → ENDED` | PRO-05 |
+| `CoinExpiryJob` | 00:15 | Lô Điểm quá 12 tháng còn dư → một dòng `EXPIRED` âm mỗi lô | PRO-09 |
+| `ProductScreeningSweepJob` | 5 phút | Sản phẩm gửi duyệt 3 phút tới 24 giờ mà chưa có kết quả AI → gọi lại Gemini | CAT-12 |
+| `SearchKeywordFlushJob` | 5 phút | Từ khóa: Redis → `search_keyword_stats` (`RENAME pending → flushing`, xóa sau commit) | CAT-04 |
+| `ProductViewFlushJob` | 5 phút | Lượt xem: Redis → `product_view_stats`, cùng cách trên | CAT-06 |
+| `BannerStatsFlushJob` | 5 phút | Lượt hiển thị / bấm banner → `home_banners`; ghi lỗi thì trả số lại Redis | ADM-12 |
+| `SentimentRescanJob` | 15 phút | Đánh giá có chữ trong 24 giờ chưa có kết quả → gửi lại AI Worker | AI-07 |
+| `PlatformNotificationDispatchJob` | 30 giây | Phát thông báo toàn sàn tới giờ, chốt số người nhận | NOT-05 |
+| `EmailRetryJob` | 5 phút | Email lỗi: gửi lại sau 1, 5, 25 phút; lỗi lần thứ 4 thì dừng | NOT-03 |
+| `KycAiTimeoutJob` | 15 giây | AI Worker không trả lời quá 30 giây → duyệt tay | VND-03 |
+| `KycSupplementExpiryJob` | 01:00 | Yêu cầu bổ sung quá 7 ngày → `REJECTED` | VND-04 |
+| `KycViewCleanupJob` | 1 phút | Xóa bản xem tạm (đã giải mã) của ảnh giấy tờ quá 10 phút | VND-04 |
+| `VacationEndJob` | Phút 0 mỗi giờ | Tới ngày mở lại → tắt chế độ nghỉ | VND-19 |
+| `ChatResponseRateJob` | 03:30 | Tỉ lệ phản hồi chat 30 ngày → `vendor_profiles.chat_response_rate` | CAT-16 |
+| `SuspensionExpiryJob` | 5 phút | Hết hạn đình chỉ → `ACTIVE`, ghi nhật ký, gửi email. Không đụng `LOCKED` và đình chỉ vô thời hạn | ADM-03 |
+| `AnonymizeAccountsJob` | 02:30 | Yêu cầu xóa quá 30 ngày → ẩn danh; còn đơn đang chạy hoặc shop còn tiền thì hoãn. Tối đa 1.000 tài khoản mỗi lượt | AUTH-10 |
+| `RefreshTokenCleanupJob` | 03:00 | Xóa refresh token hết hạn / thu hồi quá 90 ngày | AUTH-02, AUTH-11 |
 
-Mọi Cron dùng `@Scheduled` + `SELECT … FOR UPDATE SKIP LOCKED`, xử lý theo lô, ghi log kết quả.
+Giờ ghi trong bảng là giờ Việt Nam. Tắt mọi tác vụ bằng `GENIE_SCHEDULING_ENABLED=false`.
+
+Tác vụ đổi trạng thái đều dùng `@Scheduled` + `SELECT … FOR UPDATE SKIP LOCKED`, xử lý theo lô, mỗi dòng một transaction, ghi log kết quả.
 
 ## 11. Bảo mật chi tiết
 
@@ -975,7 +1032,7 @@ boolean allow(String key, int limit, Duration window) {
 | `GNE-ORD-4093` | 409 Conflict | Shop đang tạm nghỉ hoặc đã từ chối đơn (UC-VND-19, UC-LOG-16) | Bỏ sản phẩm khỏi giỏ / chọn shop khác |
 | `GNE-SEC-4031` | 403 Forbidden | Thao tác phân quyền không hợp lệ (cấp `MANAGE_RBAC` cho STAFF — UC-ADM-02) | Hiển thị lý do |
 | `GNE-SYS-5030` | 503 Service Unavailable | Không kiểm được Idempotency-Key vì Redis lỗi — API tiền (checkout, thanh toán, rút tiền, hoàn tiền) từ chối xử lý để không tạo giao dịch trùng | Báo "Hệ thống đang bận", thử lại sau với **cùng** Idempotency-Key |
-| `GNE-DB-5002` | 500 Internal | Deadlock PostgreSQL giữa 2 giao dịch tài chính (đã tự động thử lại) | Thử lại sau vài giây |
+| `GNE-DB-5002` | 500 Internal | Hai giao dịch cùng sửa một dòng (khóa lạc quan hoặc deadlock) | Thử lại sau vài giây |
 | `GNE-SYS-4040` | 404 Not Found | Không tìm thấy tài nguyên / không thuộc người gọi (v1.4) | Hiển thị trang 404 / tải lại |
 | `GNE-SYS-4050` | 405 Method Not Allowed | Phương thức HTTP không hỗ trợ (v1.4) | Lỗi lập trình phía client |
 | `GNE-SYS-5000` | 500 Internal | Lỗi không lường trước — không lộ stack trace, kèm `request_id` (v1.4) | Báo lỗi chung, gửi `request_id` cho hỗ trợ |
@@ -1054,27 +1111,61 @@ boolean allow(String key, int limit, Duration window) {
 | `GNE-AUTH-4224` | 422 Unprocessable | Email mới trùng email hiện tại | Hiển thị lỗi ngay tại ô / bước tương ứng |
 | `GNE-PAY-4093` | 409 Conflict | Ký quỹ đã giải ngân / hoàn, không phong tỏa được | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-BNR-4091` | 409 Conflict | Xóa banner đang hiển thị / đã lên lịch | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-AUTH-4033` | 403 Forbidden | Tài khoản nội bộ STAFF / ADMIN không đăng nhập / liên kết Google, Zalo (câu báo không nói lý do) | Hiển thị lý do, chặn thao tác |
+| `GNE-USR-4093` | 409 Conflict | Địa chỉ đã có trong sổ (`existing_address_id`) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-CAT-4096` | 409 Conflict | Sản phẩm đang chờ duyệt — chỉ xem, không sửa | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-CAT-4097` | 409 Conflict | Trạng thái sản phẩm / đề xuất không cho thao tác này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-CAT-4224` | 422 Unprocessable | Gửi duyệt sản phẩm khi shop chưa cấu hình kho lấy hàng | Hiển thị lỗi ngay tại ô / bước tương ứng |
+| `GNE-ORD-4031` | 403 Forbidden | Tài khoản nội bộ (`STAFF` / `ADMIN`) dùng giỏ hàng / đặt hàng | Hiển thị lý do, chặn thao tác |
+| `GNE-PAY-4094` | 409 Conflict | Phiên không còn chờ thanh toán (đã hoàn tất / hết hạn) — thanh toán lại / đổi phương thức | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PAY-4095` | 409 Conflict | Đơn có lệnh hoàn đang chạy, không phong tỏa ký quỹ được (policy 9.3) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PAY-4096` | 409 Conflict | Giao dịch ngân hàng đã dùng cho phiếu tất toán khác | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PAY-4097` | 409 Conflict | Phiếu tất toán không ở bước cho phép thao tác này (hủy phiếu đã ghi sổ / đã hủy) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PAY-4222` | 422 Unprocessable | Số tất toán vượt số dư của tài khoản | Hiển thị lỗi ngay tại ô / bước tương ứng |
+| `GNE-LOG-4093` | 409 Conflict | Khoản đòi hãng không ở bước cho phép thao tác này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PAY-4041` | 404 Not Found | Phiên thanh toán không tồn tại hoặc không thuộc người gọi | Hiển thị "không tìm thấy" và gợi ý thay thế |
+| `GNE-VCH-4094` | 409 Conflict | Không sửa / xóa được ở trạng thái hiện tại (`details.locked_fields`) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PRO-4092` | 409 Conflict | Đổi Điểm lấy voucher đang có trong Kho Voucher (còn lượt dùng) hoặc đã dùng hết lượt / người (`details.reason = "USAGE_LIMIT_REACHED"`) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PRO-4093` | 409 Conflict | Đã giữ / mua suất Flash Sale của sản phẩm này trong chiến dịch (1 suất / người) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PRO-4094` | 409 Conflict | Khung giờ Flash Sale trùng chiến dịch sàn khác chưa kết thúc | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PRO-4095` | 409 Conflict | Chiến dịch Flash Sale không ở trạng thái cho phép (`details.status`) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-PRO-4225` | 422 Unprocessable | Số dư Điểm lệch băm — tạm khóa dùng Điểm khi đặt hàng | Hiển thị lỗi ngay tại ô / bước tương ứng |
+| `GNE-SUP-4041` | 404 Not Found | Không tìm thấy yêu cầu trả hàng (hoặc không phải của người gọi) | Hiển thị "không tìm thấy" và gợi ý thay thế |
+| `GNE-SUP-4093` | 409 Conflict | Yêu cầu trả hàng không ở bước cho phép thao tác (kể cả mở lại phán quyết DENY / đã hoàn) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-SUP-4222` | 422 Unprocessable | Số lượng / số tiền trả vượt phần đã mua / đã hoàn | Hiển thị lỗi ngay tại ô / bước tương ứng |
+| `GNE-SOC-4095` | 409 Conflict | Theo dõi shop của chính mình | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-SOC-4096` | 409 Conflict | Nhắn tin với shop của chính mình | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-VND-4041` | 404 Not Found | Gian hàng không tồn tại, chưa duyệt KYC hoặc đã ngừng hoạt động (trang shop công khai 5.11) | Hiển thị "không tìm thấy" và gợi ý thay thế |
+| `GNE-WAL-4041` | 404 Not Found | Không tìm thấy lệnh rút tiền | Hiển thị "không tìm thấy" và gợi ý thay thế |
+| `GNE-WAL-4093` | 409 Conflict | Shop đang có lệnh rút chờ xử lý (1 lệnh mở / ví) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-WAL-4094` | 409 Conflict | Lệnh rút không ở bước cho phép thao tác | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-WAL-4095` | 409 Conflict | Ví đang khóa để kiểm tra (hash số dư lệch) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-LOG-4091` | 409 Conflict | Đơn đã có vận đơn | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-LOG-4092` | 409 Conflict | Không có hãng vận chuyển phù hợp (hãng chưa bật / không phục vụ tuyến) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-CMP-4041` | 404 Not Found | Chiến dịch không tồn tại, chưa bắt đầu hoặc đã kết thúc (5.18) | Hiển thị "không tìm thấy" và gợi ý thay thế |
+| `GNE-ADM-4093` | 409 Conflict | Gửi lại lời mời cho nhân viên đã kích hoạt | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 
-> **Quy ước mã lỗi:** `GNE-<MIỀN>-<HTTP><STT>`. TLCN v1.3 thêm 66 mã cho các màn hình (nguồn: `API_SPEC.md` mục 15). Bản TLCN giữ nguyên mã của DATN cho các lỗi còn dùng; mã của tính năng chỉ có ở DATN (ví khách, MFA, Risk Engine, Saga…) chưa kích hoạt.
+> **Quy ước mã lỗi:** `GNE-<MIỀN>-<HTTP><STT>`. Nguồn chuẩn là `ErrorCode.java` và `API_SPEC.md` mục 15; CI chặn khi bảng này lệch. Bản TLCN giữ nguyên mã của DATN cho các lỗi còn dùng; mã của tính năng chỉ có ở DATN (ví khách, MFA, Risk Engine, Saga…) chưa kích hoạt.
 
 ### 12.2 Phục hồi khi gọi dịch vụ ngoài
 
 | Dịch vụ | Timeout | Thử lại | Dự phòng |
 |---|---|---|---|
-| GHN phí ship | 3 s | Không (đang trong request người dùng) | Phí cố định 15.000 / 30.000đ |
-| GHN tạo vận đơn | 10 s | 3 lần, cách 2 / 4 / 8 s (Spring Retry) | Báo shop "Tạo vận đơn thất bại, thử lại" |
-| VNPay refund | 10 s | 3 lần | Staff hoàn tay |
-| SMTP | 10 s | 3 lần qua `@Scheduled` | Ghi `Notification.FAILED` |
-| AI Worker | 30 s | 1 lần | `MANUAL_REVIEW` |
-| Gemini API | 20 s | 3 lần (2 / 8 / 30 s) | `fallback()` → hàng chờ Moderator |
-| Hãng 3PL phụ | 10 s | Không | Chuyển hãng kế tiếp / GHN |
+| GHN / GHTK phí ship | 3 s | Không (đang trong request người dùng) | Phí cố định 15.000 / 30.000đ |
+| GHN tạo vận đơn | 10 s | Không tự thử lại | Báo shop "Tạo vận đơn thất bại", shop bấm lại (`GNE-LOG-5021`) |
+| GHN đăng ký kho | 5 s | 3 lần | Báo shop thử lại (`GNE-LOG-5022`) |
+| VNPay hoàn tiền | 20 s | `VnpayRefundSyncJob` hỏi lại mỗi 15 phút | Nhân viên gửi lại hoặc chuyển khoản tay |
+| SMTP | 10 s | Email giao dịch: sau 1, 5, 25 phút (outbox). OTP: 3 lần liền | Dòng email `FAILED`, giữ lỗi ở `last_error` |
+| AI Worker | Gọi 10 s; chờ kết quả KYC 30 s | Cảm xúc: 2 / 8 / 30 s, rồi quét lại mỗi 15 phút | KYC → `MANUAL_REVIEW`; cảm xúc để trống |
+| Gemini API | 60 s | 3 lần, chờ 2 s và 8 s; lần cuối dùng model dự phòng | `fallback()` → hàng chờ Moderator |
+| Redis | 2 s | Không | API tiền trả `503 GNE-SYS-5030`; cache lỗi thì đọc thẳng CSDL |
 
-Lỗi CSDL do xung đột khóa lạc quan (`OptimisticLockException`) ở giữ chỗ tồn kho / ví shop được thử lại tối đa 3 lần trong service (`@Retryable`). MVP **không** dùng circuit breaker / bulkhead (Resilience4j) — để bản mở rộng.
+Xung đột khóa CSDL không được thử lại ngầm: service trả `GNE-DB-5002` hoặc `409`, client tải lại rồi làm lại. MVP **không** dùng circuit breaker / bulkhead (Resilience4j) — để bản mở rộng.
 
 ## 13. Lưu trữ tạm & tệp
 
-- **Redis:** khóa `<miền>:<đối tượng>:<id>`, mọi khóa có TTL; OTP 5 phút, idempotency 24 giờ, rate limit, cache (danh mục 1 giờ, sản phẩm 5 phút, phí ship 30 phút, banner 60 giây, Flash Sale 30 giây), bộ đếm ghi gộp 5 phút; không chứa tiền / tồn kho / Điểm.
-- **Silo:** 9 bucket (`product-media`, `avatar-assets`, `review-media`, `content-assets` công khai; `chat-media`, `product-docs`, `refund-evidence`, `kyc-dossiers` riêng tư; `ml-models` nội bộ); tải lên qua `tmp/` rồi server chuyển sang khóa chính thức; DB lưu object key.
+- **Redis:** khóa `<miền>:<đối tượng>:<id>`, mọi khóa có TTL; OTP 5 phút, idempotency 24 giờ, rate limit, cache (danh mục 1 giờ, sản phẩm 5 phút, shop 10 phút, phí ship 10 phút, banner 60 giây, Flash Sale 30 giây), bộ đếm ghi gộp 5 phút; không chứa tiền / tồn kho / Điểm.
+- **Kho tệp (Silo ở máy dev, AWS S3 ở production):** 9 bucket (`product-media`, `avatar-assets`, `review-media`, `content-assets` công khai; `chat-media`, `product-docs`, `refund-evidence`, `kyc-dossiers` riêng tư; `ml-models` nội bộ); tải lên qua `tmp/` rồi server chuyển sang khóa chính thức; DB lưu object key.
 - **Trình duyệt:** access token trong bộ nhớ, refresh token cookie HttpOnly `SameSite=Strict`, giỏ khách vãng lai `localStorage` 30 ngày.
 
 Danh mục khóa, TTL, bucket, khóa trình duyệt đầy đủ: LUU_TRU_DU_LIEU.md.
@@ -1082,55 +1173,21 @@ Danh mục khóa, TTL, bucket, khóa trình duyệt đầy đủ: LUU_TRU_DU_LIE
 ## 14. Cấu hình triển khai
 
 ```yaml
-# docker-compose.yml (staging / demo) — rút gọn
+# deploy/docker-compose.yml (VPS) — rút gọn; tệp thật là bản chuẩn
 services:
-  nginx:
-    image: nginx:1.27-alpine
-    ports: ["80:80", "443:443"]
-    volumes: [./nginx/conf.d:/etc/nginx/conf.d:ro, ./certs:/etc/letsencrypt:ro]
-    depends_on: [backend, frontend]
-    restart: unless-stopped
-  frontend:
-    image: ghcr.io/genie/frontend:${TAG}
-    environment: [PUBLIC_API_URL=https://api.genie.vn]
-    restart: unless-stopped
+  nginx:      {image: "nginx:1.27-alpine", ports: ["80:80", "443:443"], depends_on: [frontend, backend]}
+  frontend:   {image: "ghcr.io/${GHCR_OWNER}/genie-frontend:${TAG}"}          # PUBLIC_*, INTERNAL_API_URL
   backend:
-    image: ghcr.io/genie/backend:${TAG}
-    env_file: .env                       # DB_URL, JWT_SECRET, VNPAY_*, SEPAY_API_KEY, GHN_*, GHTK_*, VTP_*, JT_*, SMTP_*, GEMINI_API_KEY, GOOGLE_* / APPLE_* (OAuth), KYC_AES_KEY, INTERNAL_TOKEN
-    environment: [SPRING_PROFILES_ACTIVE=prod, JAVA_OPTS=-Xms512m -Xmx1536m]
-    depends_on: [postgres, redis, silo]
+    image: ghcr.io/${GHCR_OWNER}/genie-backend:${TAG}
+    env_file: .env                       # DB_URL (RDS), MINIO_* + STORAGE_* (S3), JWT_SECRET, VNPAY_*, SEPAY_*, GHN_*, SMTP_*, GEMINI_*, KYC_AES_KEY…
+    environment: {SPRING_PROFILES_ACTIVE: prod, JAVA_OPTS: "-Xms512m -Xmx1536m", REDIS_HOST: redis}
     healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"], interval: 30s}
-    restart: unless-stopped
-  ai-worker:
-    image: ghcr.io/genie/ai-worker:${TAG}
-    environment: [WORKERS=1, INTERNAL_TOKEN=${INTERNAL_TOKEN}]
-    deploy: {resources: {limits: {memory: 2g}}}
-    restart: unless-stopped
-  postgres:
-    image: postgres:16-alpine
-    environment: [POSTGRES_DB=genie, POSTGRES_USER=genie, POSTGRES_PASSWORD=${DB_PASSWORD}]
-    volumes: [pgdata:/var/lib/postgresql/data]
-    restart: unless-stopped
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
-    volumes: [redisdata:/data]
-    restart: unless-stopped
-  silo:                                  # kho tệp S3 — Silo, fork cộng đồng của MinIO (ADR 0009); biến MINIO_* là tên Silo bắt buộc
-    image: pgsty/silo:RELEASE.2026-10-26T00-00-00Z
-    command: server /data --console-address ":9001"
-    environment: [MINIO_ROOT_USER=${MINIO_ROOT_USER}, MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}]
-    volumes: [silodata:/data]
-    healthcheck: {test: ["CMD-SHELL", "silo healthcheck ready || mcli ready local || mc ready local"], interval: 15s}
-    restart: unless-stopped
-  silo-init:                             # chạy một lần: 9 bucket, chính sách công khai, lifecycle tmp/ 1 ngày, tài khoản ứng dụng
-    image: pgsty/silo:RELEASE.2026-10-26T00-00-00Z
-    depends_on: {silo: {condition: service_healthy}}
-    entrypoint: ["/bin/sh", "/init.sh"]
-    volumes: [./silo/init.sh:/init.sh:ro]
-volumes: {pgdata: {}, redisdata: {}, silodata: {}}
+  ai-worker:  {image: "ghcr.io/${GHCR_OWNER}/genie-ai-worker:${TAG}", volumes: ["models:/app/models"]}
+  redis:      {image: "redis:7-alpine", volumes: ["redisdata:/data"]}
+volumes: {redisdata: {}, models: {}, certbot-www: {}}
 ```
 
-- PostgreSQL, Redis, Silo **không** publish cổng ra ngoài; chỉ Nginx mở 80 / 443.
+- CSDL là AWS RDS, tệp là AWS S3 (ADR 0010); máy dev dùng `deploy/docker-compose.local.yml` với PostgreSQL, Redis, Silo, Mailpit.
+- Redis và AI Worker **không** mở cổng ra ngoài; chỉ Nginx mở 80 / 443.
 - AI Worker 1 worker, giới hạn 2 GB RAM (nạp các mô hình ONNX KYC và PhoBERT một lần khi khởi động; PhoBERT-base lượng tử hóa INT8 khoảng vài trăm MB — đo lại theo mô hình thật của nhóm).
-- Sao lưu: cron máy chủ `docker exec postgres pg_dump … | gzip > /backup/$(date +%F).sql.gz`, xoá bản cũ hơn 7 ngày.
+- Sao lưu: RDS tự sao lưu 7 ngày; thêm `deploy/backup/backup.sh` chạy `pg_dump` từ RDS mỗi ngày, giữ 7 bản.
