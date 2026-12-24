@@ -44,7 +44,7 @@ Kết quả ghi ngày 2026-12-22, hệ thống thật chạy cục bộ, cổng 
 | TC-POL-14 | Xem các trang chính sách COD, VNPay và VietQR, vận chuyển, trả hàng, mua hàng, hoa hồng | Khớp policy | Đạt |
 | TC-POL-15 | Đổi lần lượt 9 theme ở trang thanh toán, ví shop, voucher sàn, trả hàng, các trang chính sách | Chữ đạt tương phản 4,5:1 (chữ lớn 3:1). Lý do khóa VNPay gắn với ô chọn qua `aria-describedby` | Đạt |
 | TC-POL-16 | Trang thanh toán ở khổ 360 px | Không tràn ngang | Đạt |
-| TC-POL-17 | Đặt, hủy và hoàn tiền với **VNPay sandbox thật** | Như chế độ giả lập | Chưa chạy: cần tài khoản sandbox và địa chỉ nhận IPN từ Internet |
+| TC-POL-17 | Đặt, hủy và hoàn tiền với **VNPay sandbox thật** | Như chế độ giả lập | 2026-12-24: trả tiền, trả lại, hủy đạt trên trang VNPay sandbox. IPN do script gửi lại vì máy dev không có địa chỉ công khai. API hoàn tiền của sandbox từ chối, mã 99 |
 | TC-POL-18 | Chuyển khoản VietQR thật số tiền 1.000đ | Ngân hàng nhận, SePay báo về | Chưa chạy: mức tối thiểu 1.000đ là giá trị cấu hình, chưa kiểm với ngân hàng |
 
 ## 4. Đối chiếu sổ

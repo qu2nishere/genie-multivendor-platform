@@ -36,7 +36,8 @@ Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chi
 | Dữ liệu giả ở web | Vẫn giữ để xem giao diện khi không có backend và cho Playwright. Nhóm nào gọi thật do cờ `PUBLIC_REAL_API` quyết định; `web/.env.example` đã bật đủ |
 | AI Worker | KYC (QR, MRZ, khuôn mặt) và PhoBERT chạy thật với `AI_WORKER_MODE=http`; `stub` không cần worker |
 | Dịch vụ ngoài | Chạy thật khi có khóa: VNPay, SePay, GHN, GHTK (phí), Gemini, Google. **Luôn giả lập**: ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. **Chưa có**: đăng nhập Apple; Zalo cần tên miền thật |
-| Production | `deploy/` (VPS + AWS RDS + S3, ADR 0010) và workflow `release.yml`, `deploy.yml` đã viết, **chưa chạy lần nào** |
+| Production | `deploy/` (VPS + AWS RDS + S3, ADR 0010) và workflow `release.yml`, `deploy.yml` đã viết, **chưa chạy lần nào**. Bản production dựng bằng Docker trên máy đã chạy được (2026-12-24) |
+| Chạy thật | Mọi luồng đã chạy tự động với backend thật 2026-12-24, còn phần cần khóa hoặc tài khoản cá nhân: `docs/kiem-thu/ket-qua-chay-that.md`. Chạy lại: `scripts/dev/e2e-stack.md`, `scripts/dev/real-run.mjs` |
 | CI | `ci.yml`: backend, web, ai-worker, tài liệu, tiêu đề PR. **Playwright không nằm trong CI**: chạy tay `npm run test:e2e` |
 
 **Việc còn thiếu đã biết:** thông báo cho shop khi sàn khóa sản phẩm (UC-CAT-11) và khi đề xuất danh mục được duyệt / từ chối (UC-CAT-17);

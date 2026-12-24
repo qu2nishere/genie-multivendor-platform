@@ -69,6 +69,6 @@ Cần sửa mục **E** để không kẹt `PENDING`. Lên DATN, lượng hồ s
 
 1. **E** — job quét hồ sơ kẹt `PENDING` (lỗi tiềm ẩn, sửa nhỏ, có test).
 2. **G** — cảnh báo ảnh nhòe ngay khi tải lên.
-3. Chạy lại AI thật bằng thẻ CCCD giả của `build_card.py` (giai đoạn K04 của plan quét toàn diện).
+3. ~~Chạy lại AI thật bằng thẻ CCCD giả~~ Đã chạy 2026-12-24 ([kết quả](ket-qua-chay-that.md)); dựng thẻ bằng `scripts/dev/kyc-cards.py`.
 4. Bấm đủ kịch bản Mở shop & KYC trên giao diện → tick cột **Chạy** cho UC-VND-01/02/04/07/21.
 5. Mục 4 (tra tên chủ tài khoản) cần hợp đồng với đối tác; mục 1, 9, 10 để DATN.

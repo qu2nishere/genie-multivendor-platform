@@ -1,6 +1,8 @@
 # DANH SÁCH NƠI DÙNG LỚP NỔI VÀ Ô NGÀY
 
 Lập ở U00.02 bằng cách đếm trong code ngày 2026-12-24. Hai cột cuối đánh dấu khi đã kiểm ở khổ 360 và 1280 px (U01.07, U02.06, U03.03).
+Ô trống là hộp thoại hoặc danh sách trong file đó chưa được mở ra xem ở khổ ấy. Trang chứa chúng đều đã mở ở cả hai khổ với backend thật
+(`web/tests/e2e/screens-real.spec.ts`), không tràn ngang và không lỗi.
 
 | File | Select | Popover | Hộp thoại | Ô ngày | `<select>` gốc | 360 | 1280 |
 |---|---:|---:|---:|---:|---:|---|---|

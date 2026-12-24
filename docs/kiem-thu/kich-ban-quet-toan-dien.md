@@ -244,7 +244,7 @@ Test tự động: `ForeignKeyIndexIT`, `DotEnvEnvironmentPostProcessorTest`, `O
 | TC-BE-82 | Lập trình | `.env` có `GHN_MODE=stub   # đổi sang http khi có khóa` | Backend nhận đúng `stub` | Ghi chú dính vào giá trị | |
 | TC-BE-83 | Lập trình | Swagger: mở một API Admin và một API Seller cùng loại, bấm Try it out | Thân mẫu đúng trường của từng API, tên kiểu `snake_case` | Hai lớp trùng tên bị gộp làm một | |
 
-## 5. Chạy trọn luồng tiền bằng script
+## 5. Chạy trọn luồng bằng script
 
 Dựng môi trường riêng theo [scripts/dev/e2e-stack.md](../../scripts/dev/e2e-stack.md), rồi:
 
@@ -252,8 +252,10 @@ Dựng môi trường riêng theo [scripts/dev/e2e-stack.md](../../scripts/dev/e
 BASE=http://localhost:18080 MAILPIT=http://localhost:58025 PG=genie-e2e-postgres-1 node scripts/dev/real-run.mjs
 ```
 
-Script gọi API như người dùng thật (đăng ký, mã xác minh qua thư, tải ảnh lên kho), mất chưa tới một phút. **Chỉ chạy với CSDL thử** vì nó tạo đơn và giao dịch.
-Thêm tên luồng để chạy riêng, ví dụ `… real-run.mjs COD LEDGER`.
+Script gọi API như người dùng thật (đăng ký, mã xác minh qua thư, tải ảnh lên kho), mất vài phút. **Chỉ chạy với CSDL thử** vì nó tạo đơn và giao dịch.
+Thêm tên luồng để chạy riêng, ví dụ `… real-run.mjs COD LEDGER`. Kết quả lần chạy gần nhất: [ket-qua-chay-that.md](ket-qua-chay-that.md).
+
+**Chạy mặc định** (không cần dịch vụ ngoài)
 
 | Luồng | Kiểm điều gì |
 |---|---|
@@ -263,4 +265,35 @@ Thêm tên luồng để chạy riêng, ví dụ `… real-run.mjs COD LEDGER`.
 | `RETURN` | Tệp sai loại, trả một phần, xin thêm bằng chứng, khiếu nại, phong tỏa, phân xử |
 | `LOST` | Hãng làm mất kiện: khách được hoàn, shop vẫn nhận tiền, thư cho shop |
 | `WITHDRAW` | Mã sai, bấm hai lần cùng lúc, người thiếu quyền, tiền ra sai số, trừ số dư lúc hoàn tất |
+| `AUTO_COMPLETE` | Quá 7 ngày khách không bấm: đơn tự hoàn tất và trả tiền shop; thiếu một giờ, COD chưa nộp tiền, đang trả hàng thì không |
+| `SWITCH` | Đổi cách thanh toán rồi vẫn trả vào lần trước, chuyển thêm vào đơn đã trả: luôn có lệnh hoàn |
+| `SETTLE` | Tất toán với VNPay và hãng, hãng đền thiếu, xóa nợ, bỏ qua khoản báo mất, phong tỏa khi đang hoàn |
+| `SUPPORT` | Bác yêu cầu, hoàn bằng chuyển khoản, trả hàng về shop, lỗi do hãng, shop im lặng quá 48 giờ, trả một phần đơn có voucher |
+| `ACCOUNT` | Thiết bị, đổi mật khẩu, đổi email, xóa tài khoản khi còn đơn hoặc còn tiền |
+| `PROMO` | Điểm danh, ba tầng voucher và Điểm trên một đơn, hủy trả lại lượt, hai người tranh một suất Flash Sale |
+| `ADMIN` | Banner, danh mục, nhật ký không sửa được, voucher loại trừ ngành, hoa hồng riêng, tìm nhanh, chiến dịch, yêu thích |
+| `PRODUCT` | Đăng sản phẩm, gỡ mã độc, duyệt, từ chối, gửi lại, hai người cùng duyệt, khóa, đề xuất danh mục |
+| `CHAT` | Gửi trùng, ảnh, thẻ đơn, người ngoài đọc trộm, theo dõi shop, thông báo |
 | `LEDGER` | 8 khối của `ledger-reconciliation.sql` không có dòng lệch, tổng Nợ bằng tổng Có, phép đối soát hằng đêm sạch |
+
+**Phải gọi đích danh** (cần dịch vụ thật hoặc chạy lâu; cách bật ở `e2e-stack.md` mục 3 và 4)
+
+| Luồng | Cần | Kiểm điều gì |
+|---|---|---|
+| `AI` | Gemini | Sản phẩm sạch, hàng cấm, hàng nhái, mô tả chứa câu ra lệnh cho AI |
+| `KYC` | AI Worker, `KYC_DIR` | Thẻ đọc được, hai mặt của hai người, ảnh trắng, bổ sung hồ sơ |
+| `SENTIMENT` | AI Worker | 5 sao kèm lời chê, lời khen, tab Cần chú ý |
+| `FEES` | GHN hoặc GHTK | Phí cùng tỉnh, khác tỉnh, nhiều shop. Không tạo vận đơn |
+| `VNPAY_SANDBOX` | Khóa VNPay sandbox | Trả bằng thẻ thử, đóng trình duyệt, sửa số tiền, thẻ không đủ tiền, hủy, trả lại, hoàn |
+| `SEPAY_WEBHOOK` | `PAYMENT_MODE=http`, `SEPAY_KEY` | Sai khóa, thiếu tiền, sai nội dung, gửi lặp, chuyển sau khi hủy, khớp lại |
+| `WITHDRAW_LIMITS` | | Dưới mức tối thiểu, quá số dư, nhân viên từ chối. Phải đợi mã xác minh |
+
+## 6. Mở mọi trang với backend thật
+
+```bash
+cd web
+E2E_REAL_API=1 E2E_PORT=4330 E2E_API_URL=http://localhost:18080/api/v1 npx playwright test screens-real --workers=3
+```
+
+Mở mọi trang của khách, người mua, shop và Admin ở khổ 360 và 1280; báo lỗi khi trang tràn ngang, ảnh hỏng, có lỗi JavaScript, API trả lỗi hoặc bị đẩy ra màn đăng nhập.
+Thêm hai ca: tải lại thật nhanh và mở nhiều tab vẫn đăng nhập; hai trình duyệt nhắn tin, một bên mất mạng rồi có lại.

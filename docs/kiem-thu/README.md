@@ -1,5 +1,7 @@
 # Kiểm thử thủ công
 
+Lần chạy trọn hệ thống gần nhất, lỗi tìm được và việc người kiểm còn phải làm: [ket-qua-chay-that.md](ket-qua-chay-that.md).
+
 Muốn kiểm một chức năng: tìm use case ở cột giữa, mở file, làm từ trên xuống. Cột cuối là lần chạy gần nhất **ghi trong file**; "Chưa ghi" nghĩa là
 file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng (test tự động vẫn chạy trong CI).
 
@@ -7,10 +9,11 @@ file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng
 
 | File | Phạm vi | Kết quả gần nhất |
 |---|---|---|
-| [kich-ban-quet-toan-dien.md](kich-ban-quet-toan-dien.md) | Lớp nổi, hộp thoại, ngày giờ, phân trang, bộ lọc, bố cục, chữ và số; đổi email, giới hạn lượt gọi, xóa tài khoản shop, đánh giá COD | Chưa ghi |
-| [kich-ban-so-cai.md](kich-ban-so-cai.md) | Sổ cái (policy 2.3): phong tỏa, khớp lại giao dịch ngân hàng, hàng thất lạc, trả trùng, tất toán, đối soát — UC-PAY-05, 06, 10; UC-SUP-04; UC-LOG-15 | Chưa ghi |
-| [kich-ban-policy-2-2.md](kich-ban-policy-2-2.md) | Luật tiền: ship shop chịu, voucher, mức tối thiểu VNPay / VietQR, trả hàng, nợ shop — UC-PRO-04, 10; UC-ORD-06, 07; UC-SUP-04 | 2026-12-22: đạt 16 / 18 ca, 2 ca chờ tài khoản sandbox và ngân hàng thật |
-| [kich-ban-ra-soat.md](kich-ban-ra-soat.md) | Voucher 3 cấp ngành, nhật ký danh mục, hoa hồng riêng của shop, tìm nhanh, thương hiệu, chiến dịch — UC-PRO-01, 02; UC-CAT-14; UC-ADM-04, 07 | Chưa ghi |
+| [kich-ban-quet-toan-dien.md](kich-ban-quet-toan-dien.md) | Lớp nổi, hộp thoại, ngày giờ, phân trang, bộ lọc, bố cục, chữ và số; đổi email, giới hạn lượt gọi, xóa tài khoản shop, đánh giá COD; script chạy trọn luồng | 2026-12-24, bằng script và trình duyệt tự động |
+| [kich-ban-so-cai.md](kich-ban-so-cai.md) | Sổ cái (policy 2.3): phong tỏa, khớp lại giao dịch ngân hàng, hàng thất lạc, trả trùng, tất toán, đối soát — UC-PAY-05, 06, 10; UC-SUP-04; UC-LOG-15 | 2026-12-24, bằng script; 3 ca chờ người bấm |
+| [kich-ban-policy-2-2.md](kich-ban-policy-2-2.md) | Luật tiền: ship shop chịu, voucher, mức tối thiểu VNPay / VietQR, trả hàng, nợ shop — UC-PRO-04, 10; UC-ORD-06, 07; UC-SUP-04 | 2026-12-22: đạt 16 / 18 ca. 2026-12-24: trả tiền trên VNPay sandbox đạt; còn chờ ngân hàng thật |
+| [kich-ban-ra-soat.md](kich-ban-ra-soat.md) | Voucher 3 cấp ngành, nhật ký danh mục, hoa hồng riêng của shop, tìm nhanh, thương hiệu, chiến dịch — UC-PRO-01, 02; UC-CAT-14; UC-ADM-04, 07 | 2026-12-24, bằng script; phần giao diện chờ người bấm |
+| [kich-ban-tai-khoan-va-dang-ban.md](kich-ban-tai-khoan-va-dang-ban.md) | Đăng nhập Google, đổi mật khẩu, đổi email, thiết bị, xóa tài khoản; đăng sản phẩm, kiểm duyệt bằng AI và bằng người, đề xuất danh mục — UC-AUTH-03, 06, 08, 10, 11; UC-CAT-09 đến 13, 17 | 2026-12-24, bằng script; đăng nhập Google chờ người bấm |
 
 **Theo chuỗi chức năng**
 
@@ -33,8 +36,8 @@ file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng
 | [kich-ban-2026-11-28-c10.md](kich-ban-2026-11-28-c10.md) | C10: UC-VND-08, 19 Báo cáo shop, tạm nghỉ · UC-ADM-06 Tổng quan sàn | 2026-12-06 |
 | [kich-ban-2026-12-06-c11.md](kich-ban-2026-12-06-c11.md) | C11: UC-NOT-03 Email giao dịch | Chưa ghi |
 
-**Chưa có kịch bản riêng:** đăng nhập, đăng ký, bảo mật tài khoản (UC-AUTH), nhân viên và quyền (UC-ADM-01, 02), đăng sản phẩm và kiểm duyệt
-(UC-CAT-09 → 13). Dùng danh sách ca trong plan [AUTH](../../plan/2026-11-14/auth.md), [B1](../../plan/2026-11-19/b1.md), [C1](../../plan/2026-11-26/c1.md).
+**Chưa có kịch bản riêng:** đăng ký, quên mật khẩu, nhân viên và quyền (UC-ADM-01, 02). Dùng danh sách ca trong plan
+[AUTH](../../plan/2026-11-14/auth.md) và [B1](../../plan/2026-11-19/b1.md).
 
 Việc KYC chưa làm hoặc chưa kiểm thật: [kyc-viec-chua-lam.md](kyc-viec-chua-lam.md).
 
