@@ -3119,7 +3119,7 @@ UC-PAY-06 · xem `VIEW_FINANCE` · lập / hủy `PROCESS_PAYOUT` · **Màn hìn
 Mỗi loại phiếu nhận thêm `reason` (tùy chọn, ≤ 500) để giải thích phần chênh lệch. Một phiếu (danh sách, chi tiết, lập, hủy đều trả dạng này; danh sách để trống `items`, `entries`):
 ```json
 {
-  "id": 7, "code": "TRST7", "kind": "CARRIER_PAYMENT", "counterparty": "GHN",
+  "id": 7, "code": "STL-20261220-7", "kind": "CARRIER_PAYMENT", "counterparty": "GHN",
   "settled_amount": 84000, "bank_amount": 86000, "difference_amount": 2000, "difference_reason": "Phụ phí vùng xa",
   "bank_transaction_id": null, "status": "PENDING", "created_by": 8,
   "created_at": "2026-12-20T10:00:00+07:00", "posted_at": null,

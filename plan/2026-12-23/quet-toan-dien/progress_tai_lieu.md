@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-24: Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn |
-| **Trạng thái** | 14 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 |
+| **Trạng thái** | 19 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -15,14 +15,14 @@
 | T00 Quy ước cập nhật tài liệu | 3 | 3 | | `docs/documentation-rules` | Xong |
 | T01 Phép kiểm lệch chạy trong CI | 5 | 5 | | `ci/docs-drift-check` | Xong |
 | T02 API_SPEC và mã lỗi | 6 | 6 | | `docs/api-spec-sync` | Xong |
-| T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 0 | | `docs/entity-sync` | Chưa làm |
+| T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 5 | | `docs/entity-sync` | Xong |
 | T04 Use case, checklist, Excel, sơ đồ | 5 | 0 | | `docs/use-case-status-sync` | Chưa làm |
 | T05 Document_Vi, SRS, HLD, LLD, BRD, PRD | 5 | 0 | | `docs/core-documents-sync` | Chưa làm |
 | T06 Thư mục `kien-thuc` | 5 | 0 | | `docs/knowledge-base-sync` | Chưa làm |
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **14** | | | |
+| **Tổng** | **46** | **19** | | | |
 
 ## Quyết định
 
@@ -61,11 +61,11 @@
 
 ### T03. ENTITY, giải nghĩa, sơ đồ lớp
 
-- [ ] T03.01 Thêm `orders.shipping_carrier`; rà các cột từ V14 tới migration mới nhất.
-- [ ] T03.02 Mục 13.1: bổ sung chỉ mục còn thiếu và chỉ mục của V47, mỗi dòng ghi use case dùng tới.
-- [ ] T03.03 Đếm lại enum lưu CSDL, thêm enum thiếu ở Phụ lục.
-- [ ] T03.04 GIAI_NGHIA_ENTITY: đủ 74 bảng.
-- [ ] T03.05 Sơ đồ lớp `java-code` và XMI: thêm các bảng từ V38 trở đi. Nếu chưa vẽ lại được XMI thì ghi rõ phiên bản của nó.
+- [x] T03.01 Thêm `orders.shipping_carrier`; rà các cột từ V14 tới migration mới nhất.
+- [x] T03.02 Mục 13.1: bổ sung chỉ mục còn thiếu và chỉ mục của V47, mỗi dòng ghi use case dùng tới.
+- [x] T03.03 Đếm lại enum lưu CSDL, thêm enum thiếu ở Phụ lục.
+- [x] T03.04 GIAI_NGHIA_ENTITY: đủ 74 bảng.
+- [x] T03.05 Sơ đồ lớp `java-code` và XMI: thêm các bảng từ V38 trở đi. Nếu chưa vẽ lại được XMI thì ghi rõ phiên bản của nó.
 
 ### T04. Use case, checklist, Excel, sơ đồ
 
@@ -117,6 +117,7 @@
 - T01 tìm thêm ngoài mục 1 của plan: 7 cột nữa thiếu ở ENTITY, 4 enum lưu CSDL thiếu ở Phụ lục A, 3 mã lỗi thiếu ở API_SPEC mục 15. Số enum lưu CSDL đếm được là 71.
 - T02.03 so tự động từng trường của DTO với từng mục
 - T02.06 xuất bằng scripts/export-openapi.mjs, bỏ API chỉ có ở máy dev
+- XMI dừng ở V45, thiếu 4 lớp; đã ghi rõ trong ENTITY C.4, muốn mới thì nhập lại java-code vào EA.
 
 ## Nhật ký
 
@@ -126,3 +127,4 @@
 | 2026-12-24 | xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) | |
 | 2026-12-24 | xong T01 (check-docs.mjs chạy trong CI, 104 ngoại lệ ban đầu) | |
 | 2026-12-24 | Xong T02: API_SPEC 1.23 khớp controller, 3 mã lỗi web, OpenAPI 267 đường dẫn | |
+| 2026-12-24 | T03: ENTITY, giải nghĩa và java-code khớp migration tới V48 | |

@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 07: Đánh giá, Hữu ích, Báo cáo vi phạm, Theo dõi shop & Chat (Nhóm 9, 11)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 09. NHÓM ĐÁNH GIÁ & TƯƠNG TÁC SHOP, 11. NHÓM NHẮN TIN (CHAT)
- * Thành phần     : 6 @Entity, 0 @IdClass, 2 enum, 49 thuộc tính, 9 phương thức nghiệp vụ
+ * Thành phần     : 6 @Entity, 0 @IdClass, 3 enum, 54 thuộc tính, 10 phương thức nghiệp vụ
  * Entity         : ProductReview, ShopFollow, ReviewReport, ReviewHelpfulVote, Conversation, Message
- * Enum           : ReviewReportReason, MessageType
+ * Enum           : ReviewReportReason, MessageType, ReviewReportStatus
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -173,6 +173,16 @@ public class ReviewReport {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm báo cáo
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(nullable = false, length = 20)
+    private ReviewReportStatus status = ReviewReportStatus.PENDING; // PENDING / RESOLVED_HIDDEN / RESOLVED_KEPT
+
+    private Long resolvedByStaffId;           // NULLABLE — FK → users.id — nhân viên đóng báo cáo
+
+    private OffsetDateTime resolvedAt;        // NULLABLE — Thời điểm đóng báo cáo
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -318,3 +328,15 @@ public class Message {
         this.isRead = true;
     }
 }
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Enum ReviewReportStatus — ENTITY.md Phụ lục A (V33, plan 2026-11-28 C7 D9). ← ReviewReport.status
+ * <ul>
+ *   <li>{@code PENDING} — chờ nhân viên kiểm duyệt;</li>
+ *   <li>{@code RESOLVED_HIDDEN} — đã ẩn đánh giá;</li>
+ *   <li>{@code RESOLVED_KEPT} — "Giữ hiển thị" (báo cáo không đúng).</li>
+ * </ul>
+ */
+public enum ReviewReportStatus { PENDING, RESOLVED_HIDDEN, RESOLVED_KEPT }

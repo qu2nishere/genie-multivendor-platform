@@ -5,9 +5,9 @@
  * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.2) — sinh tự động, KHÔNG sửa tay;
  *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
  * Nhóm thực thể  : 07. NHÓM VẬN CHUYỂN, 08. NHÓM HOÀN TIỀN / KHIẾU NẠI
- * Thành phần     : 6 @Entity, 0 @IdClass, 10 enum, 77 thuộc tính, 25 phương thức nghiệp vụ
+ * Thành phần     : 6 @Entity, 0 @IdClass, 11 enum, 80 thuộc tính, 25 phương thức nghiệp vụ
  * Entity         : ShipmentTracking, ShipmentEvent, VendorShippingConfig, RefundRequest, RefundRequestItem, RefundEvidence
- * Enum           : CarrierType, ShipmentDirection, ShipmentTrackingStatus, RefundRequestType, RefundResolution, RefundStatus, MediaType, EvidenceRole, DisputeOutcome, AtFaultParty
+ * Enum           : CarrierType, ShipmentDirection, ShipmentTrackingStatus, RefundRequestType, RefundResolution, RefundStatus, MediaType, EvidenceRole, DisputeOutcome, AtFaultParty, RefundReasonCode
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -92,6 +92,13 @@ public class ShipmentTracking {
     @OneToMany
     @JoinColumn(name = "shipment_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua ShipmentEvent.shipmentId
     private List<ShipmentEvent> events;       // Nhật ký hành trình chi tiết
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 500)
+    private String labelObjectKey;            // NULLABLE — phiếu PDF lưu Silo (DATN; TLCN sinh mỗi lần in — plan C4 D9)
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal shippingFeeActual;     // NULLABLE — phí thật hãng tính khi tạo vận đơn (plan C4 D7 — C3 đọc khi giải ngân)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -141,6 +148,10 @@ public class ShipmentEvent {
 
     @Column(nullable = false)
     private OffsetDateTime receivedAt;         // Thời điểm hệ thống NHẬN ĐƯỢC webhook này
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 255)
+    private String carrierEventId;            // NULLABLE — khóa chống trùng sự kiện hãng = mã vận đơn|trạng thái|thời điểm (UNIQUE cùng shipment_id — plan C4 D11)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -529,5 +540,30 @@ public class RefundEvidence {
     /** Bằng chứng nộp bổ sung theo yêu cầu của shop — UC-SUP-01 */
     public boolean isAdditional() {
         return this.submissionRound != null && this.submissionRound > 1;
+    }
+}
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Enum RefundReasonCode — lý do trả hàng (API_SPEC 16 "Trả hàng"; plan C8 D2). Lưu ở {@code refund_requests.reason}.
+ * Hai mã cuối chỉ dùng cho yêu cầu hệ thống (D17), khách không chọn được.
+ */
+public enum RefundReasonCode {
+    DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED;
+
+    /** Mã khách được chọn. */
+    public static final Set<RefundReasonCode> CUSTOMER = Set.of(DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT,
+            MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE);
+
+    /** Lỗi thường do hãng vận chuyển (policy 11.4) — sàn phải xác nhận trước khi ứng tiền hoàn. */
+    public boolean carrierRelated() {
+        return this == DAMAGED_IN_TRANSIT || this == NOT_RECEIVED;
+    }
+
+    /** Không cần ảnh + video (chỉ cần ghi chú) — D2. */
+    public boolean evidenceOptional() {
+        return this == NOT_RECEIVED;
     }
 }

@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 10: Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 10. NHÓM THÔNG BÁO & NỘI DUNG SÀN, 12. NHÓM NHẬT KÝ HỆ THỐNG
- * Thành phần     : 6 @Entity, 1 @IdClass, 7 enum, 68 thuộc tính, 12 phương thức nghiệp vụ
- * Entity         : Notification, PlatformNotification, UserPlatformNotificationRead, HomeBanner, AdminNotification, SystemLog
- * Enum           : NotificationType, NotificationChannel, NotificationDeliveryStatus, PlatformNotificationTarget, BannerPosition, AdminNotificationType, AuditAction
+ * Thành phần     : 7 @Entity, 1 @IdClass, 8 enum, 81 thuộc tính, 23 phương thức nghiệp vụ
+ * Entity         : Notification, PlatformNotification, UserPlatformNotificationRead, HomeBanner, AdminNotification, SystemLog, PlatformSetting
+ * Enum           : NotificationType, NotificationChannel, NotificationDeliveryStatus, PlatformNotificationTarget, BannerPosition, AdminNotificationType, AuditAction, BannerState
  * @IdClass       : UserPlatformNotificationReadId
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
@@ -119,6 +119,24 @@ public class Notification {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo thông báo
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 50)
+    private String templateKey;               // NULLABLE — MailTemplate.name(): mẫu thật của email
+
+    @Column(length = 255)
+    private String recipientEmail;            // NULLABLE — email người nhận chụp lúc xếp hàng
+
+    @Column(length = 5)
+    private String locale;                    // NULLABLE — vi / en
+
+    private OffsetDateTime nextAttemptAt;     // NULLABLE — lần gửi kế tiếp / hạn thuê khi đang gửi; NULL = không gửi nữa
+
+    @Column(length = 500)
+    private String lastError;                 // NULLABLE — lỗi SMTP gần nhất
+
+    @Column(length = 200)
+    private String dedupeKey;                 // NULLABLE — khóa chống gửi trùng mẫu "một lần"
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -511,3 +529,44 @@ public class UserPlatformNotificationReadId implements Serializable {
     private Long userId;  // FK → users.id — phần 1 khoá chính gộp
     private Long platformNotificationId;  // FK → platform_notifications.id — phần 2 khoá chính gộp
 }
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * PlatformSetting — cấu hình chung toàn sàn dạng khóa → giá trị JSON (ENTITY 13.x; plan B2 D2, migration V23). Ví dụ
+ * {@code commission.default_rate = 0.0500}. Đọc / ghi qua {@link PlatformSettings}.
+ */
+@Entity
+@Table(name = "platform_settings")
+@Getter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class PlatformSetting {
+
+    @Id
+    @Column(name = "setting_key", length = 100)
+    private String settingKey;                // Khóa cấu hình, vd "commission.default_rate"
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "value_json", nullable = false, columnDefinition = "jsonb")
+    private String valueJson;                 // Giá trị JSON (số, chuỗi, đối tượng)
+
+    @Column(name = "updated_by_admin_id")
+    private Long updatedByAdminId;            // NULLABLE — FK → users.id, người đổi gần nhất (NULL = giá trị khởi tạo)
+
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;         // Lần đổi gần nhất
+
+    // ===== Phương thức nghiệp vụ =====
+
+    /** Đổi giá trị (JSON đã kiểm ở service) — UC-CAT-14 bước 8 */
+    public void change(String valueJson, Long adminId, OffsetDateTime now) {
+        this.valueJson = valueJson;
+        this.updatedByAdminId = adminId;
+        this.updatedAt = now;
+    }
+}
+
+/**
+ * Trạng thái hiển thị của banner — tính từ {@code isActive} + khung giờ, KHÔNG lưu CSDL (API_SPEC 11.16;
+ * plan banner D3). {@code OFF} = tắt tay · {@code SCHEDULED} = chưa tới giờ · {@code ENDED} = đã hết giờ · {@code LIVE}.
+ */
+public enum BannerState { LIVE, SCHEDULED, ENDED, OFF }
