@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Read-model đơn cho thẻ đơn hàng / ô "Gửi đơn" trong chat — <b>file mới</b>, không sửa {@code OrderFacade} (C2). Đọc
+ * Read-model đơn cho thẻ đơn hàng / ô "Gửi đơn" trong chat. Đọc
  * {@code orders} + số dòng + biến thể dòng đầu; ảnh dòng đầu lấy qua {@link VariantFacade#lines} (cùng luật ảnh với giỏ).
  */
 @Component

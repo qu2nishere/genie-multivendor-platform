@@ -105,7 +105,7 @@ Toàn bộ các trường hậu tố `*Json` (như `specsJson`, `attributesJson`
 - Mọi class `@Entity` dùng `@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor` (Lombok). **Không** dùng `@Data`/`@EqualsAndHashCode` mặc định trên entity (gây vòng lặp lazy-loading và sai `hashCode` khi `id` chưa sinh) — so sánh bằng `id`.
 - Getter/Setter là phương thức kỹ thuật, **không vẽ** trên Class Diagram. Ngăn *Operations* chỉ vẽ **phương thức nghiệp vụ** (chuyển trạng thái, tính toán, kiểm tra bất biến, factory) được khai báo cuối mỗi class, liệt kê đầy đủ ở **Phụ lục F**.
 - Nguyên tắc: phương thức nghiệp vụ chỉ thay đổi **chính entity đó** và ném `IllegalStateException` khi vi phạm máy trạng thái; việc đọc/ghi entity khác, khóa bi quan (`SELECT … FOR UPDATE`), sổ cái, cache, sự kiện Outbox do **Service** điều phối trong cùng transaction (ví dụ `implement.md` Phần 2.8, 5.18, 10.11).
-- Tiện ích dùng chung trong thân phương thức: `Haversine.km(...)`, `MurmurHash3.hash32(...)` (gói `com.genie.common`), `AntPathMatcher` (Spring); mã lỗi theo danh mục `GNE-*` (Document_Vi.md mục 3.7.1).
+- Tiện ích dùng chung trong thân phương thức: `MurmurHash3.hash32(...)` (gói `com.genie.common`), `AntPathMatcher` (Spring); mã lỗi theo danh mục `GNE-*` (Document_Vi.md mục 3.7.1).
 
 ### 12. Giá trị mặc định (`@Builder.Default`) & Mốc thời gian kiểm toán (`@CreationTimestamp` / `@UpdateTimestamp`)
 - **Vấn đề:** `@Builder` của Lombok **bỏ qua** giá trị khởi tạo của field nếu không có `@Builder.Default` → `X.builder()...build()` để `Boolean`/`Integer`/`BigDecimal` là `null` → vi phạm `NOT NULL` khi INSERT hoặc `NullPointerException` trong phương thức nghiệp vụ (vd: `FlashSaleItem.recordSale()`, `FlashSaleCampaign.schedule()`).
