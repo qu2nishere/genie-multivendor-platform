@@ -8,6 +8,8 @@ import {
   endpointsInDoc,
   entitySections,
   enumsIn,
+  inRepo,
+  linkTargets,
   localLinks,
   missingColumns,
   normPath,
@@ -69,6 +71,15 @@ test('reads enums with bodies, arguments and comments', () => {
 test('keeps only links to files in the repo', () => {
   const md = '[a](b/c.md#x) [w](https://x.y) [k](#neo) `[m](bỏ.md)` [d](<Quản Lý.xlsx>) [e](Qu%E1%BA%A3n.md)';
   assert.deepEqual(localLinks(md), ['b/c.md', 'Quản Lý.xlsx', 'Quản.md']);
+});
+
+test('links must point at files or folders in git, not at the author’s disk', () => {
+  const targets = linkTargets(['docs/a/x.md', 'README.md']);
+  assert.ok(inRepo('docs/a/x.md', targets));
+  assert.ok(inRepo('docs/a/', targets));
+  assert.ok(inRepo('docs/b/../../README.md', targets));
+  assert.ok(!inRepo('../elsewhere/x.md', targets));
+  assert.ok(!inRepo('docs/a/ignored.md', targets));
 });
 
 test('checks checklist rows against their marks and totals', () => {
