@@ -1,4 +1,4 @@
-# KYC — những gì CHƯA làm / chưa kiểm thật (rà ngày 2026-11-22)
+# KYC — những gì CHƯA làm / chưa kiểm thật (rà lại 2026-12-24)
 
 > Rà bằng cách đối chiếu [../kyc-giai-thich-cho-nguoi-moi.md](../kyc-giai-thich-cho-nguoi-moi.md) với code thật (backend `vendor/`, AI Worker
 > `server-python/`, web `features/seller-onboarding`, `admin-kyc`, `seller-settings`).
@@ -10,7 +10,7 @@ Mở shop có OTP (email shop = email tài khoản) · nộp hồ sơ / lưu nh�
 `KYC_DOCUMENT_VIEWED` · gửi AI **sau commit** · chế độ stub · chấm điểm 11 tín hiệu + 3 ngưỡng · lấy mẫu hậu kiểm 5% · `DUPLICATE_ID`,
 `DECLARED_DATA_MISMATCH` phía backend · không đồng ý sinh trắc → luôn duyệt tay · AI lỗi → duyệt tay ngay · job AI quá 30 giây · job hết hạn
 bổ sung 7 ngày (01:00) · job dọn bản xem tạm · nhân viên Duyệt / Từ chối (6 lý do) / Yêu cầu bổ sung / Đưa lại hàng chờ · hoa hồng riêng
-(quyền `UPDATE_COMMISSION`, 0–50%) · nhãn Chính hãng · xin xem xét 1 lần · email kết quả (duyệt / từ chối / bổ sung) · tài khoản nhận tiền
+(quyền `UPDATE_COMMISSION`, 0–8%) · nhãn Chính hãng · xin xem xét 1 lần · email kết quả (duyệt / từ chối / bổ sung) · tài khoản nhận tiền
 có OTP bước 2 · cài đặt shop. Web gọi đủ 6 API admin + 4 API người bán + API cài đặt / tài khoản nhận tiền.
 
 UC-VND-01, 02, 03, 04, 07, 21 **đã chạy thật 2026-11-25** (Chromium / Playwright + AI Worker thật với ảnh CCCD thật) → ✅ trong `CHECKLIST_TIEN_DO_UC.md`; UC-VND-05 (kho lấy hàng) cũng xong cùng ngày.
@@ -20,13 +20,13 @@ UC-VND-01, 02, 03, 04, 07, 21 **đã chạy thật 2026-11-25** (Chromium / Play
 | # | Chức năng | Hiện trạng trong code | Lý do / chờ ai | Ảnh hưởng khi test |
 |---|---|---|---|---|
 | 1 | **`FACE_DUPLICATE`** — khuôn mặt trùng người đã có shop khác | AI luôn trả `face_duplicate = null` (`server-python/app/kyc/scoring.py`), không bao giờ sinh tín hiệu | Quyết định **Y-D4**: cần kho vector khuôn mặt (dữ liệu sinh trắc — Nghị định 13/2023), xếp cho **DATN**. Tài liệu còn mâu thuẫn chỗ lưu: ENTITY.md (dòng ~1156) nói "lưu trong AI Worker", plan Y-D4 nói "cột vector mã hóa ở `kyc_results`" — phải chốt trước khi làm | Một người dùng 2 CCCD khác nhau nhưng cùng khuôn mặt **không bị phát hiện** |
-| 2 | **Báo nhân viên khi có hồ sơ mới** (chuông `/admin`) | Cổng `KycAdminNotifier` **không có class cài đặt** → chỉ ghi log | Chờ module `notification` (`AdminNotification` loại `USER_APPROVAL`) | Nhân viên phải tự mở `/admin/kyc` mới biết |
-| 3 | **Thông báo in-app cho người bán** | `KycNotifier` chỉ gửi **email** | Chờ module `notification` | Chuông thông báo người bán không có tin KYC |
+| 2 | ~~Báo nhân viên khi có hồ sơ mới (chuông `/admin`)~~ **đã làm** | `notification/…/KycAdminNotifierImpl`: nhân viên có quyền `REVIEW_KYC` thấy tin trong chuông `/admin` | — | Test được bình thường |
+| 3 | ~~Thông báo in-app cho người bán~~ **đã làm** | `KycInAppNotificationListener`: người bán nhận tin khi được duyệt, bị từ chối, phải bổ sung | — | Test được bình thường |
 | 4 | **Tra tên chủ tài khoản ngân hàng thật** | `MockBankAccountLookup` — trả lại tên người dùng nhập (bỏ dấu, viết hoa); số TK đuôi `000` → tên khác | Chưa tích hợp đối tác (VietQR / NAPAS…) | Kiểm "chính chủ" trên máy dev là giả lập |
-| 5 | **Chặn đổi / xóa tài khoản nhận tiền khi còn lệnh rút chờ** (`GNE-WAL-4091`) | Cổng `PayoutAccountGuard` **chưa có cài đặt** → không chặn | Chờ module `payment` (rút tiền) | Không test được `GNE-WAL-4091` |
-| 6 | **Tạo ví shop khi mở shop** | `ShopBootstrapContributor`: shipping đã cài, **payment chưa** | Chờ module `payment` | Shop mới chưa có ví |
-| 7 | **Badge số việc chờ ở Seller Center** | `SellerBadgeContributor` **chưa có cài đặt** | Chờ module order / chat | Badge trống |
-| 8 | ~~Kho lấy hàng GHN (UC-VND-05)~~ **đã làm 2026-11-25** (`PUT /seller/pickup-address`, GHN giả lập mặc định); còn **chế độ tạm nghỉ** | Backend **chưa có** `/seller/pickup-address`, `/seller/vacation` (cổng KYC đã chừa đường); web chạy mock (`pickup`, `vacation`) | Chờ danh mục hành chính GHN (A12) | Không test trên dữ liệu thật |
+| 5 | ~~Chặn đổi / xóa tài khoản nhận tiền khi còn lệnh rút chờ (`GNE-WAL-4091`)~~ **đã làm** | `payment/…/PaymentPayoutAccountGuard`: còn lệnh rút mở thì trả `409 GNE-WAL-4091` | — | Test được bình thường |
+| 6 | ~~Tạo ví shop khi mở shop~~ **đã làm** | `payment/wallet/…/WalletBootstrap`: tạo ví ngay khi mở shop | — | Test được bình thường |
+| 7 | ~~Badge số việc chờ ở Seller Center~~ **đã làm** | `OrderBadgeContributor`, `ChatBadgeContributor` | — | Test được bình thường |
+| 8 | ~~Kho lấy hàng GHN (UC-VND-05) đã làm 2026-11-25 (`PUT /seller/pickup-address`, GHN giả lập mặc định); còn chế độ tạm nghỉ~~ **đã làm** | `PUT /seller/pickup-address` (GHN giả lập mặc định, `GHN_PICKUP_MODE=http` chưa kiểm với GHN thật); `/seller/vacation` đã có (chuỗi C10) | — | Test được bình thường |
 | 9 | **Kiểm quốc huy, vân tay** trên CCCD | AI luôn trả `national_emblem = null`, `fingerprint = null` | **Y-D5**, DATN | — |
 | 10 | **Liveness chủ động** (chớp mắt / quay đầu), **đọc chip NFC**, **đối chiếu VNeID / C06** | Chỉ có liveness **thụ động** trên 1 ảnh selfie | DATN | Ảnh in / chụp màn hình tinh vi có thể lọt |
 
@@ -69,6 +69,6 @@ Cần sửa mục **E** để không kẹt `PENDING`. Lên DATN, lượng hồ s
 
 1. **E** — job quét hồ sơ kẹt `PENDING` (lỗi tiềm ẩn, sửa nhỏ, có test).
 2. **G** — cảnh báo ảnh nhòe ngay khi tải lên.
-3. **A** — chạy thử AI thật một vòng (giai đoạn K), ghi lại kết quả.
+3. Chạy lại AI thật bằng thẻ CCCD giả của `build_card.py` (giai đoạn K04 của plan quét toàn diện).
 4. Bấm đủ kịch bản Mở shop & KYC trên giao diện → tick cột **Chạy** cho UC-VND-01/02/04/07/21.
-5. Các mục 2–8 làm khi module notification / payment / shipping có người hiện thực; mục 1, 9, 10 để DATN.
+5. Mục 4 (tra tên chủ tài khoản) cần hợp đồng với đối tác; mục 1, 9, 10 để DATN.

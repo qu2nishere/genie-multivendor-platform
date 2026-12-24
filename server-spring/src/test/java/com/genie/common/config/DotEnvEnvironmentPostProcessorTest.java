@@ -26,6 +26,17 @@ class DotEnvEnvironmentPostProcessorTest {
                 .doesNotContainKey("GOOGLE_CLIENT_SECRET").hasSize(5);
     }
 
+    /** Dòng mẫu trong .env.example có ghi chú cuối dòng — bỏ dấu # đầu dòng là phải dùng được ngay. */
+    @Test
+    void ignoresTrailingCommentsUnlessQuoted() {
+        Map<String, Object> v = DotEnvEnvironmentPostProcessor.parse(List.of(
+                "PAYMENT_MODE=stub           # stub | http", "REDIS_PORT=6379\t# cổng Docker",
+                "VNPAY_TMN_CODE=             # để trống", "JWT_SECRET=abc#def", "DB_PASSWORD='a #b'"));
+
+        assertThat(v).containsEntry("PAYMENT_MODE", "stub").containsEntry("REDIS_PORT", "6379")
+                .containsEntry("JWT_SECRET", "abc#def").containsEntry("DB_PASSWORD", "a #b").hasSize(4);
+    }
+
     @Test
     void findsEnvFileInParentDirectory(@TempDir Path root) throws Exception {
         Path module = Files.createDirectories(root.resolve("server-spring"));

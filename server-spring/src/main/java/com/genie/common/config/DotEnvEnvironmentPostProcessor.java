@@ -28,7 +28,7 @@ import org.springframework.core.env.MapPropertySource;
  *       chặn — không bao giờ lên git.</li>
  * </ul>
  * Cú pháp: {@code KHOA=gia_tri} mỗi dòng; bỏ dòng trống, dòng {@code #}; bỏ tiền tố {@code export}; giá trị có thể bọc
- * {@code "…"} hoặc {@code '…'}.
+ * {@code "…"} hoặc {@code '…'}; {@code  # ghi chú} cuối dòng (giá trị không bọc nháy) bị bỏ như Docker Compose.
  */
 public class DotEnvEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -100,6 +100,9 @@ public class DotEnvEnvironmentPostProcessor implements EnvironmentPostProcessor,
             if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\""))
                     || (value.startsWith("'") && value.endsWith("'")))) {
                 value = value.substring(1, value.length() - 1);
+            } else {
+                // như Docker Compose: " # ghi chú" cuối dòng không thuộc giá trị (giá trị có " #" thật thì bọc nháy)
+                value = (" " + value).replaceFirst("\\s#.*$", "").strip();
             }
             if (!key.isEmpty() && !value.isEmpty()) {
                 values.put(key, value);

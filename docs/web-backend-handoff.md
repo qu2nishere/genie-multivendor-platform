@@ -1,5 +1,8 @@
 # Bàn giao web → backend: danh sách hàm mock cần nối `/api/v1`
 
+> **Tài liệu lưu trữ, không cập nhật nữa (từ 2026-12-24).** Mọi nhóm trong file này đã nối backend thật. Muốn biết nhóm nào đang gọi thật: `PUBLIC_REAL_API`
+> trong `web/.env.example`, phép kiểm `scripts/check-api-flags.mjs`. Hợp đồng API hiện hành: [API_SPEC.md](Document/document/API_SPEC.md).
+
 > Plan chuyển giao diện G13.20 · cập nhật 2026-11-14 · nguồn: mọi `web/src/features/*/infrastructure/*.api.ts`
 > và `web/src/shared/api/upload.ts` (bảng ở mục 6 sinh tự động từ mã, rồi đối chiếu `API_SPEC.md`).
 

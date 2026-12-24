@@ -1,67 +1,68 @@
 # CLAUDE.md — Ngữ cảnh làm việc cho repo `genie-multivendor-platform`
 
 > Đọc file này trước khi làm bất cứ việc gì. Mục tiêu: không phải đọc lại toàn bộ codebase / tài liệu.
-> Cập nhật lần cuối: 2026-12-23 (plan sửa lỗi rà soát `plan/2026-12-23/ra-soat/`); trước đó 2026-11-18 (cụm tìm kiếm & trang sản phẩm UC-CAT-02/04/05/06/07/16/18 — plan `plan/2026-11-17/`, nhánh `feature/web-catalog-real-api`).
+> Cập nhật lần cuối: 2026-12-24 (plan quét toàn diện `plan/2026-12-23/quet-toan-dien/`).
 > Khi thay đổi lớn (xong một plan, đổi quy ước, thêm ADR) → **cập nhật mục 2 và mục 9 của file này**.
 
 ## 0. Dự án là gì
 
-**Genie** — sàn TMĐT đa người bán (multi-vendor), bản **TLCN** (tiểu luận chuyên ngành), nhóm 4 người,
-8 sprint × 2 tuần. Phạm vi: **87 use case · 11 phân hệ · 16 tác nhân · 71 bảng · 63 enum** (65 / 55 gốc, thêm khi hiện thực).
+**Genie** — sàn TMĐT đa người bán (multi-vendor), bản **TLCN** (tiểu luận chuyên ngành), nhóm 4 người.
+Phạm vi: **87 use case · 11 phân hệ · 16 tác nhân**. Số bảng, enum, API hiện tại: khối số liệu đầu `docs/Document/README.md`.
 Bản mở rộng sau là DATN (206 UC) — chỉ được **thêm**, không đổi tên bảng / cột / enum / mã UC (NFR-12).
 
 Ba bề mặt giao diện: **Storefront** (người mua) · **Seller Center** `/seller/*` · **Admin Portal** `/admin/*`.
 
-## 1. Bản đồ thư mục máy dev
+## 1. Bản đồ repo
 
-```
-~/Documents/TLCN/
-├── genie-multivendor-platform/   ← REPO CODE (monorepo, git: github.com/qu2nishere/genie-multivendor-platform)
-├── "HOÀN CHỈNH "/                ← BỘ TÀI LIỆU TỔNG THỂ (lưu ý: tên thư mục có DẤU CÁCH Ở CUỐI)
-└── Design/                       ← logo, icon, code prototype (không cần đọc trừ khi được yêu cầu)
-```
+| Thư mục | Nội dung |
+|---|---|
+| `web/` | Astro 5 SSR + React 19 |
+| `server-spring/` | Backend, modular monolith 11 module + `common` |
+| `server-python/` | AI Worker: KYC, cảm xúc đánh giá |
+| `deploy/` | Compose máy dev / production, Nginx, AWS, sao lưu |
+| `docs/Document/` | Bộ tài liệu dự án (SRS, API_SPEC, ENTITY, policy…); bảng "cần gì mở file nào" ở mục 8 |
+| `docs/adr/`, `docs/kiem-thu/`, `docs/api-tests/` | Quyết định kiến trúc; kịch bản kiểm thử tay; file gọi API mẫu |
+| `plan/<ngày>/<chủ đề>/` | Kế hoạch + bảng tiến độ |
+| `scripts/` | Seed, phép kiểm i18n / cờ API / tài liệu, SQL đối soát |
 
-Tài liệu tham chiếu trong code ghi kiểu `TECH_STACK mục 8`, `TS 5.2`, `Document_Vi 3.7.1`, `API_SPEC 6.1`,
-`ENTITY.md quy ước 9`, `plan G10.08`, `D3` — tra ở bảng mục 8 bên dưới.
+Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chiếu trong code ghi kiểu `TECH_STACK mục 8`, `TS 5.2`,
+`Document_Vi 3.7.1`, `API_SPEC 6.1`, `ENTITY.md quy ước 9`, `plan G10.08`, `D3` — tra ở bảng mục 8 bên dưới.
 
-## 2. Hiện trạng (2026-11-14) — CÁI GÌ ĐÃ CÓ, CÁI GÌ CÒN LÀ KHUNG
+## 2. Hiện trạng
 
 | Phần | Trạng thái |
 |---|---|
-| `web/` | **Xong giao diện** (plan G00–G13): 34 feature, storefront + auth + buyer + Seller + Admin, chạy trên **lớp mock** (`PUBLIC_USE_MOCK=true`). 237 hàm `*.api.ts` có nhánh mock; **21 endpoint lệch `API_SPEC.md`** — danh sách ở `docs/web-backend-handoff.md`. Vitest + 6 spec Playwright (22 kịch bản × 2 khổ). |
-| `server-spring/` | **Nghiệp vụ các chuỗi C1–C11 đã có (xem các plan bên dưới).** 71 entity + 63 enum khớp ENTITY.md, migration `V1…V48`, `SchemaValidationIT` xanh (plan `plan/2026-11-14/server-spring/implement-entity.md`, PR #28–#51). Có thật ở `common`: `ApiResponse`, `ErrorResponse`, `GlobalExceptionHandler`, `ErrorCode`, `BaseEntity`, `JacksonConfig`, `ClockConfig`, `NameNormalizer`, `SystemLog`/`AuditAction`. Entity theo ENTITY.md đặt ở `<module>/<feature>/domain` (vd `User` ở `auth/profile/domain`), quan hệ JPA sang module khác đã bỏ, chỉ giữ `Long xxxId`. **Catalog công khai có thật (plan 2026-11-17):** `GET /public/products` (FTS + trigram, lọc, facet), `/public/search/suggestions|trending`, `/public/products/{id}` (+`/variants`, `/views`, `/similar`), `/public/recommendations`, `/public/shops/{id}`; migration `V21__catalog_search_tuning.sql`; `common/cache/JsonCache`, `common/api/PageResponse`, ETag cho `/public/**`; test dựng dữ liệu bằng `support/TestDataBuilder`. |
-| `server-python/` | **Khung.** Có `main.py`, `health.py`, `core/config.py`, `core/security.py`; `kyc/*`, `sentiment/*` là `# TODO`. |
-| `deploy/` | Máy dev: `docker-compose.local.yml` (postgres, redis, silo, mailpit — ADR 0009). Production (ADR 0010): CSDL **AWS RDS**, tệp **AWS S3** (`deploy/aws/`: README, `s3-init.sh`, `iam-policy.json`); `docker-compose.yml` chỉ còn nginx, frontend, backend, ai-worker, redis; nginx 2 conf, backup `pg_dump` từ RDS, deploy.sh (chưa chạy thử thật). |
-| `.github/` | `ci.yml` (paths-filter backend / web / ai-worker + commitlint tiêu đề PR + SonarCloud), `release.yml`, `deploy.yml`, dependabot (đích `develop`), CODEOWNERS (tên team còn là placeholder `@genie-team/...`). |
+| Nghiệp vụ | Cả 11 phân hệ đã có backend thật và đã nối web. Tiến độ từng use case (GD / BE / Test / Nối / Chạy): `docs/Document/CHECKLIST_TIEN_DO_UC.md` — phần lớn việc còn lại là **chạy tay trên giao diện** (cột Chạy) |
+| Dữ liệu giả ở web | Vẫn giữ để xem giao diện khi không có backend và cho Playwright. Nhóm nào gọi thật do cờ `PUBLIC_REAL_API` quyết định; `web/.env.example` đã bật đủ |
+| AI Worker | KYC (QR, MRZ, khuôn mặt) và PhoBERT chạy thật với `AI_WORKER_MODE=http`; `stub` không cần worker |
+| Dịch vụ ngoài | Chạy thật khi có khóa: VNPay, SePay, GHN, GHTK (phí), Gemini, Google. **Luôn giả lập**: ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. **Chưa có**: đăng nhập Apple; Zalo cần tên miền thật |
+| Production | `deploy/` (VPS + AWS RDS + S3, ADR 0010) và workflow `release.yml`, `deploy.yml` đã viết, **chưa chạy lần nào** |
+| CI | `ci.yml`: backend, web, ai-worker, tài liệu, tiêu đề PR. **Playwright không nằm trong CI**: chạy tay `npm run test:e2e` |
 
-**Việc kế tiếp hợp lý:** phần nền `common` (security, audit, mail) rồi nghiệp vụ từng phân hệ, bắt đầu từ AUTH
-→ nối web bằng `docs/web-backend-handoff.md`. Đổi schema từ giờ chỉ bằng migration mới `V14+` (ENTITY.md sửa trước). Plan mới đặt ở `plan/<yyyy-mm-dd>/<thể loại>/`
-(mẫu: `plan/2026-11-11/web/plan_chuyen_giao_dien.md` + `progress_chuyen_giao_dien.md` — plan có mã task `Gxx.yy`,
-progress là bảng tick + nhật ký có mã commit).
+**Việc còn thiếu đã biết:** thông báo cho shop khi sàn khóa sản phẩm (UC-CAT-11) và khi đề xuất danh mục được duyệt / từ chối (UC-CAT-17);
+hồ sơ KYC có thể kẹt `PENDING` nếu backend tắt đúng lúc vừa nộp (`docs/kiem-thu/kyc-viec-chua-lam.md` mục E).
 
-**Plan 2026-11-16 (Nguyễn Ngọc Thiện):** `admin/audit` — Nhật ký hệ thống UC-ADM-07 (`GET /admin/audit-logs`, `…/export`) đã có; `admin/banner` — Banner UC-ADM-12 (`/admin/banners`, `/public/banners` cache Redis, `/public/banner-events` + `BannerStatsFlushJob`, migration `V18__banner_audit_action.sql`, `UploadPurpose.BANNER_IMAGE` có `requiredAuthority`, `UploadService.promoteTo`, `common/api/PagePagination` + `ApiResponseFactory.page()`); `promotion/coin` — Điểm Genie UC-PRO-08/09 (`/me/coins…`, `/public/coin-rewards`, `CoinLedgerService` cộng / trừ theo lô + băm `coin:` HMAC, `CoinFacade` cho order / social sau này, `CoinExpiryJob` 00:15, migration `V19__coin_expired_type.sql`; `promotion/voucher/application/VoucherView` = `$Voucher`); `catalog/wishlist` — Sản phẩm yêu thích UC-CAT-08 (`/me/wishlist…`, projection `catalog/product/domain/ProductSummaryRows` nạp theo lô, `common/domain/Slugs` cùng quy tắc slug với web, `support/TestDataBuilder` dựng danh mục / shop / sản phẩm cho IT); `social/follow` — Theo dõi gian hàng UC-SOC-06 (`/me/following…`; cổng `social.follow.application.ShopFollowDirectory` do `vendor/shop/application/ShopFollowDirectoryImpl` cài; `UserFacade.activeAmong` lọc chủ shop ACTIVE theo lô; `ShopFollowFacade` cho notification / `GET /me`); `vendor` — Mở shop & KYC UC-VND-01/02/03/04/07/21 (`/me/shop-registrations…`, `/seller/me|kyc|settings|payout-account`, `/admin/kyc-submissions…`, `/admin/shops`, `/internal/kyc/{id}/result`, `/public/banks`; `ShopFacade` là cửa công khai; `common/crypto/AesGcmCipher` mã hóa giấy tờ, `KycDossierStorage` bản xem tạm 5 phút; `KycAiDispatcher` gửi AI sau commit, `KycDecisionService` chấm điểm `genie.kyc.risk.*`; `AI_WORKER_MODE=stub|http`; `OtpFacade.issue/verify` cho OTP của module khác; migration `V20__vendor_kyc_additions.sql`; ADR 0011); dùng chung mới: `common/api/ApiListResponse` + `ApiResponseFactory.list()` (danh sách có `pagination` / `summary` ở cấp gốc), `common/error/InvalidRequestException` (422 có `errors[]` theo trường), web `requestBlob` (tải tệp kèm Bearer).
+**Migration:** đổi schema bằng file `V<n+1>` mới, xem số lớn nhất trong `server-spring/src/main/resources/db/migration/`; sửa `ENTITY.md` trước.
 
-**Plan 2026-11-21 (seed từ Excel):** `scripts/seed/excel/` — `excel_to_seed.py template | check | build [--apply] [--flush-cache]` chuyển `products.xlsx` + ảnh (`anh/`, không commit) thành `db/seed/R__seed_demo_95_excel_products.sql` + ảnh thu nhỏ `scripts/seed/excel/assets/` (commit); `upload-assets` đẩy và kiểm ảnh `product-media/seed/excel/`. Hướng dẫn: `scripts/seed/excel/README.md`.
+### Các plan đã làm (cần biết vì sao code như vậy thì mở)
 
-**Plan 2026-11-22 (Nguyễn Ngọc Thiện):** `server-spring/plan_nhat_ky_banner_chi_tiet.md` — banner ghi nhật ký bằng 5 mã `BANNER_CREATED / UPDATED / ACTIVATED / DEACTIVATED / DELETED` (migration `V24__banner_audit_granular_actions.sql`; `BANNER_CHANGED` chỉ còn cho bản ghi cũ); `GET /admin/audit-logs` trả thêm `reference_id`, `user_agent`, `changes` (`AuditChange`); web `AuditLogDetail` (hộp chi tiết) + khóa `admin-system.audit.actions.*`. Migration mới tiếp theo từ `V25`.
+| Ngày | Plan | Nội dung chính |
+|---|---|---|
+| 11-11 | `web/plan_chuyen_giao_dien.md` | Chuyển prototype sang Astro + React; nguyên tắc R1–R19 |
+| 11-14 | `auth.md`, `server-spring/implement-entity.md` | Phân hệ AUTH; toàn bộ entity và `V1`–`V13` |
+| 11-16 | `README.md` (nhiều plan) | Nhật ký hệ thống, banner, Điểm Genie, yêu thích, theo dõi shop, mở shop & KYC, AI Worker, seed |
+| 11-17 | `server-spring/plan_tim_kiem_va_trang_san_pham.md` | Tìm kiếm FTS + trigram, trang sản phẩm, gợi ý, trang shop |
+| 11-19, 11-24 | `b1.md`, `b2.md`, `server-spring/plan_hoan_thien_b1_b2_b3.md` | Nhân viên & quyền, danh mục & thuộc tính, lọc nâng cao, hết hạn đình chỉ |
+| 11-21 | `db/plan_seed_tu_excel.md` | Sinh dữ liệu mẫu từ Excel |
+| 11-25 | `server-spring/plan_gio_hang_checkout_c2.md` | C2: giỏ, checkout, giữ hàng, phí ship |
+| 11-26 | `c1.md`, `server-spring/` | C1 đăng sản phẩm + Gemini; thông báo, chat, voucher |
+| 11-28 → 12-06 | `README.md`, `server-spring/`, `server-python/` | C3 thanh toán & ký quỹ, C4 vận chuyển, C5 sau giao hàng, C6 khuyến mãi khi mua, C7 đánh giá, C8 trả hàng, C9 ví & rút tiền, C10 báo cáo, C11 email |
+| 12-18 | `hoan-hang-cho-xu-ly.md` | Đơn giao thất bại chờ shop quyết định |
+| 12-22 | `code/`, `docs/`, `so-cai/` | Policy tiền 2.2 và 2.3: ship shop chịu, nợ shop, hàng thất lạc, trả trùng, tất toán, đối soát sổ cái |
+| 12-23 | `ra-soat/` | Voucher 3 cấp ngành, nhật ký danh mục, hoa hồng riêng của shop, API công khai còn thiếu |
+| 12-23 | `quet-toan-dien/` | Lớp nổi, ô ngày, phân trang, đổi email, địa chỉ khách sau SSR, chỉ mục khóa ngoại, đồng bộ tài liệu, chạy thật |
 
-**Plan 2026-11-24 (Nguyễn Ngọc Thiện — rà soát làm bù B1 / B2 / B3):** `plan/2026-11-24/server-spring/plan_hoan_thien_b1_b2_b3.md` — `auth/profile/application/SuspensionExpiryJob` (cron 5 phút mở đình chỉ hết hạn, `SKIP LOCKED`) + `AccountReactivatedEvent` → email `account-reactivated`; `promotion/voucher/application/PromotionSearchPorts` cài `ShopVoucherAvailability` (cache 60 giây); web: bộ lọc thuộc tính từ `summary.facets.attribute`, ô "Shop có voucher" theo `has_shop_voucher_supported`; Admin danh mục sửa / ẩn / xóa / bộ thuộc tính được ngành mọi cấp (`flattenTree`, `findCategory`); `common/config/ContentEtagHeaderFilter` (ETag `/public/**` bỏ khối `meta` → `304`). Kịch bản: `docs/kiem-thu/kich-ban-2026-11-24-b1-b2-b3.md`.
-
-**Plan 2026-11-25 C2 (giỏ → checkout, UC-ORD-01/04/06/07/08 — nhánh xếp chồng `feature/c2-cart` → `c2-shipping-fee` → `c2-checkout-preview` → `c2-checkout-session` → `c2-order-sweeper`):** `order/cart` (API 6.1–6.7, `GET /public/variants`, giới hạn 100 dòng / 999); `catalog/product/application/VariantFacade` (C2 sở hữu — đọc dòng giỏ thẳng CSDL, `reserve / release / commitSale` bằng UPDATE có điều kiện, tăng `version`); `ShopFacade.buyInfo`; `shipping/fee` (`ShippingFeeQuoter`, bảng 15k / 30k, `HttpGhnFeeClient` bật bằng biến môi trường `GHN_MODE=http` — địa giới 2 cấp gọi GHN `POST /v2/shipping-order/preview` + `is_new_to_address`, vì `/v2/shipping-order/fee` không nhận mã phường mới; shop phải có `ghn_shop_id` thật, seed dùng số giả `19000x`); `order/checkout` (`CheckoutPricer` dùng chung cho `POST /me/checkout/preview` và `POST /me/checkout-sessions`, cổng `CheckoutDiscountPolicy` / `PaymentInitiator` / `CheckoutCompensation` với bản mặc định ở `CheckoutPorts` — C6 / C3 cài thật); `common/idempotency/IdempotencyStore` (Redis `SET NX`, khóa theo người dùng); `OrderCodeGenerator` (`TR-yyyyMMdd-######`, ngày giờ VN, nối tiếp CSDL khi Redis mất khóa); `order/reservation/application/ExpiredSessionSweeper` (60 giây); `catalog/product/application/ProductOrderGuard` + `order/order/application/OrderProductGuard`, `OrderAccountDeletionBlocker`. Test dựng dữ liệu bằng `support/OrderTestData`. Web: cờ `PUBLIC_REAL_API=cart,checkout`.
-
-**C4 (2026-11-30):** Seller xử lý đơn và bàn giao qua API, phiếu PDF Code128, webhook hành trình và đối soát COD. Flyway V31 (C5 = V29, C6 = V30), cờ web `seller-orders,cod-remittances`. Xem progress vận chuyển ngày 2026-11-28.
-
-**C11 (2026-12-06, plan `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`):** email giao dịch qua **outbox** = dòng `notifications` kênh `EMAIL` (`V34`: `template_key`, `recipient_email`, `locale`, `next_attempt_at`, `last_error`, `dedupe_key`). Module có cạnh tới `notification` (order, payment, support, vendor) gọi `notification.email.application.TransactionalMailer.queue(MailCommand)` **trong** transaction (listener `@EventListener` đồng bộ — không dùng `AFTER_COMMIT`); module không được import `notification` (auth, catalog) dùng cổng `common/mail/MailQueue` (`queueNow` / `logSent` / `logFailed`). Mẫu mới dùng `templates/email/layout/base.html` + `fragments/blocks.html`, biến là chuỗi đã định dạng bằng `common/mail/MailFormat`; xem trước `GET /api/v1/dev/mail-preview` (profile `local`). Gửi lại: `EmailRetryJob` 5 phút, 1 / 5 / 25 phút (`genie.mail.*`).
-
-**C9 (2026-12-06, plan `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`, nhánh `feature/c9`):** ví & rút tiền trong `payment/wallet` — `GET /seller/wallet`, `/seller/wallet/transactions` (+ `/export`) là read-model gộp ký quỹ + sổ ví + lệnh rút mở (`SellerWalletQuery`); `POST /seller/withdrawals` 🔁 🔐 (`WithdrawalService`, `@RequireStepUp(WITHDRAWAL)` — cạnh mới `payment → auth`); Admin `/admin/withdrawals` (`AdminWithdrawalController` đặt trong `payment`, `PROCESS_PAYOUT`), SePay tiền ra `TRWD{id}` → `WithdrawalTransferMatcher`; `WithdrawalNotifier` gửi thông báo + email `WITHDRAWAL_*`; `PaymentPayoutAccountGuard` cài `PayoutAccountGuard` + `StepUpPrecondition`; `ShopFacade.payoutAccount`; migration `V35`. Cờ web `seller-wallet`, `admin-withdrawals`. 
-
-**Plan 2026-12-22 (policy tiền 2.2, `plan/2026-12-22/{code,docs}/`):** `V37`–`V41`. Shop tự miễn ship (ngưỡng / theo sản phẩm) xét trước voucher; chỉ sàn phát hành mã freeship, bỏ đồng tài trợ; khách chọn hãng, mặc định GHN; mức tối thiểu từng phương thức (`GNE-PAY-4221`); ship trả hàng do bên có lỗi chịu, shop thiếu tiền thì ghi `vendor_debts`. Kịch bản: `docs/kiem-thu/kich-ban-policy-2-2.md`.
-
-**Plan 2026-12-22 sổ cái (policy 2.3, `plan/2026-12-22/so-cai/`, nhánh xếp chồng `docs/ledger-policy-additions` → `bugfix/refund-while-frozen` → `feature/bank-transaction-rematch` → `feature/lost-parcel-claims` → `feature/lost-parcel-screens` → `feature/duplicate-payment-refunds` → `feature/ledger-settlements` → `feature/settlement-screens` → `feature/ledger-reconciliation-checks` → `feature/ledger-acceptance`):** `V42`–`V45`. Hoàn được khi ký quỹ phong tỏa, phong tỏa bị chặn khi đang hoàn (`GNE-PAY-4095`), `escrow_ledgers.vendor_entitled_at` cho giải ngân sớm; giao dịch SePay lỗi tự khớp lại (`BankRematchService`, `/admin/bank-transactions`); hàng thất lạc mở `carrier_claims` (`payment.claim`, `support.lost`, `/admin/carrier-claims`); lệnh hoàn trả trùng / trả trễ `TRDP` (`payment_refunds.purpose`); tất toán `ledger_settlements` (`/admin/settlements`, `TRST`, tài khoản `CARRIER_LOSS_EXPENSE`); đối soát hằng đêm 8 phép kiểm + `POST /admin/ledger-reconciliation`, SQL tay `scripts/sql/ledger-reconciliation.sql`. Bất biến: `LedgerInvariantIT`; kịch bản: `docs/kiem-thu/kich-ban-so-cai.md`. 
-
-**Plan 2026-12-23 rà soát (`plan/2026-12-23/ra-soat/`, nhánh xếp chồng `docs/audit-fixes` → `bugfix/enable-ledger-api-flags` → `bugfix/voucher-category-rules` → `feature/voucher-category-picker` → `feature/category-audit-log` → `feature/shop-commission-override` → `feature/seller-review-attention` → `feature/missing-public-apis` → `feature/audit-fixes-acceptance`):** `V46`. Voucher chọn ngành cả 3 cấp (`CategoryTreePicker`), loại trừ ngành cha của ngành áp dụng bị chặn `422 OVERLAP`; danh mục / thuộc tính / đề xuất / lệnh rút ghi nhật ký (`common/audit/AuditChanges`); hoa hồng riêng của shop 0–8% (`ShopCommissionService`, `/admin/commission`); "Cần chú ý" của shop = ≤ 3 sao hoặc AI tiêu cực ≥ 0,85; `GET /seller/search`, `/public/brands/verified`, `/public/campaigns/{slug}` (nội dung ở `resources/campaigns.yml`). Kịch bản: `docs/kiem-thu/kich-ban-ra-soat.md`. Migration mới tiếp theo từ `V47`.
-
-**Plan đang chạy:** `plan/2026-11-14/auth.md` — phân hệ AUTH (9 UC, task A00–A16, quyết định D2–D22 phải chốt trước — D1 đã đóng; tick task + ghi commit vào mục 10 của file). Tiến độ theo use case toàn hệ thống (87 UC, 5 lớp GD / BE / Test / Nối / Chạy): `docs/document/CHECKLIST_TIEN_DO_UC.md`.
+Plan mới đặt ở `plan/<yyyy-mm-dd>/<chủ đề>/`: `plan_*.md` có mã task, `progress_*.md` là bảng tick + nhật ký.
 
 ## 3. Lệnh hay dùng
 
@@ -86,6 +87,10 @@ node ../scripts/i18n-lookup.mjs   # tra bản dịch
 scripts/seed/seed.sh --docker      # nạp lại R__seed_demo + db/seed vào Postgres Docker (Windows: seed.ps1 -Docker)
 scripts/seed/upload-assets.sh      # ảnh mẫu sản phẩm / banner lên Silo
 
+# tài liệu
+node scripts/check-docs.mjs                       # tài liệu ↔ code; --write sinh lại khối số liệu
+python scripts/sync-usecase-status.py --write     # checklist → câu Hiện trạng trong Usecase.md + Excel
+
 # server-python/ (Python 3.12)
 ./scripts/fetch-models.sh && cd server-python && python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/uvicorn app.main:app --port 8000
@@ -99,7 +104,8 @@ Theme: `?theme=genie|classic|dongho|dongson|hoian|polymer|buudien|saigon|sleeve`
 ## 4. Git & commit (commitlint CHẶN khi sai)
 
 - Nhánh: `main` (phát hành) · `develop` (tích hợp, nhánh mặc định làm việc) · `feature/GNE-<số>-<mo-ta>` ·
-  `bugfix/…` · `release/vX.Y.Z` · `hotfix/…` — chữ thường, gạch nối.
+  `bugfix/…` · `docs/…` · `ci/…` · `chore/…` · `release/vX.Y.Z` · `hotfix/…` — chữ thường, gạch nối; chưa có mã Jira thì bỏ `GNE-<số>`.
+- Plan nhiều giai đoạn: mỗi giai đoạn một nhánh, nhánh sau tách từ nhánh trước, gộp vào `develop` lần lượt.
 - Commit: `<type>(<scope>)!: <subject> [#GNE-<số>]`
   - `type`: feat · fix · perf · refactor · test · docs · build · ci · chore · revert
   - `scope` (cố định, `commitlint.config.cjs`): auth · catalog · order · payment · vendor · shipping · promotion ·
@@ -122,9 +128,9 @@ Theme: `?theme=genie|classic|dongho|dongson|hoian|polymer|buudien|saigon|sleeve`
 - `node scripts/check-docs.mjs` phải xanh trước khi báo xong; CI chặn PR khi lệch.
 
 **Cập nhật tiến độ sau mỗi việc (bắt buộc):**
-1. Xong một task trong plan đang chạy (vd `plan/2026-11-14/auth.md`) → tick task, cập nhật bảng **Tiến độ** đầu file và ghi một dòng **Nhật ký** (ngày, việc đã làm, mã commit / PR).
-2. Nếu việc đó làm xong (hoặc xong một phần) một **lớp** của use case liên quan — GD / BE / Test / Nối / Chạy — thì cập nhật luôn `docs/document/CHECKLIST_TIEN_DO_UC.md` theo đúng *Quy trình cập nhật* ở mục 0 của file đó: đổi ô `☐` → `☑` (một phần `◐`, ghi phần thiếu ở dòng chữ nhỏ), cột **Trạng thái**, số liệu **mục 1. Tổng quan** + bảng *Tiến độ theo phân hệ*, mục 3 (việc còn lại), một dòng **mục 5. Nhật ký**.
-3. Đồng bộ cùng trạng thái sang cột *Hiện trạng mã nguồn* trong `docs/document/diagrams/UseCaseDiagram/Quản Lý UseCase.xlsx` và câu *Hiện trạng* của UC trong `Usecase.md` để các nơi khớp nhau.
+1. Xong một task trong plan đang chạy (`progress_*.md`) → tick task, cập nhật bảng **Tiến độ** đầu file và ghi một dòng **Nhật ký** (ngày, việc đã làm, mã commit / PR).
+2. Nếu việc đó làm xong (hoặc xong một phần) một **lớp** của use case liên quan — GD / BE / Test / Nối / Chạy — thì cập nhật luôn `docs/Document/CHECKLIST_TIEN_DO_UC.md` theo đúng *Quy trình cập nhật* ở mục 0 của file đó: đổi ô `☐` → `☑` (một phần `◐`, ghi phần thiếu ở dòng chữ nhỏ), cột **Trạng thái**, số liệu **mục 1. Tổng quan** + bảng *Tiến độ theo phân hệ*, mục 3 (việc còn lại), một dòng **mục 5. Nhật ký**.
+3. Chạy `python scripts/sync-usecase-status.py --write` để chép trạng thái sang `Usecase.md` và `Quản Lý UseCase.xlsx`; không sửa tay hai nơi đó.
 4. Chỉ tick **Chạy** khi người dùng đã tự thao tác trên giao diện với hệ thống thật và báo đúng; UC chỉ **✅ Đã triển khai** khi đủ 5 lớp.
 
 ## 5. Quy ước FRONTEND `web/` (Astro 5 SSR + React 19 islands + Tailwind 3, TS strict)
@@ -154,12 +160,12 @@ dùng chung ≥ 2 feature → `shared/`; `shared/` **không** import `features/`
 **Mẫu `*.api.ts`** (ADR 0003) — chữ ký hàm là bản cuối, thân rẽ nhánh mock:
 ```ts
 export async function fetchCart(): Promise<CartLine[]> {
-  if (USE_MOCK) { await mockDelay(); return toCartLines(toCartDto(db.get())); }
+  if (isMocked('cart')) { await mockDelay(); return toCartLines(toCartDto(db.get())); }
   return toCartLines(await api.get<CartDto>('/me/cart'));
 }
 ```
 `shared/api/mock.ts`: `USE_MOCK`, `mockDelay`, `mockOk`, `mockFail('GNE-…')`, `mockState('<tên>', seed)`, `paginateCursor`.
-Dữ liệu mock dùng chung nhiều feature: `shared/api/mock/{seed,seller,admin,banners,activity,placed}.ts`.
+Hàm mới dùng `isMocked('<cờ>')`, không dùng thẳng `USE_MOCK`. Dữ liệu mock dùng chung nhiều feature: `shared/api/mock/{seed,seller,admin,banners,activity,placed}.ts`.
 HTTP: `shared/api/http.ts` (`api.get/post…`, Bearer, refresh 1 lần khi 401, `idempotencyKey`), SSR: `server-http.ts`.
 Tải tệp: `shared/api/upload.ts` (presigned PUT → Silo → gửi `object_key` trong request nghiệp vụ).
 
@@ -214,7 +220,7 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
   mặc định ở bảng `platform_settings` khóa `commission.default_rate`) — module khác không tự đọc `categories.commission_rate`.
 - Comment code viết **tiếng Việt**, dòng đầu file thường ghi nguồn (vd `// … (plan G10.08; API_SPEC 6.1)`).
 
-## 8. Tra tài liệu — `~/Documents/TLCN/HOÀN CHỈNH /` (thứ tự ưu tiên khi mâu thuẫn: TECH_STACK mục 12 → Usecase/ENTITY → Document_Vi → implement)
+## 8. Tra tài liệu — `docs/Document/` (thứ tự ưu tiên khi mâu thuẫn: TECH_STACK mục 12 → Usecase/ENTITY → Document_Vi → implement)
 
 | Cần gì | Mở file |
 |---|---|
@@ -231,14 +237,18 @@ công tắc kịch bản mock). Không `any`. Không biến toàn cục `window.
 | Kinh doanh / chi phí & AI / pháp lý | `kien-thuc/BAO_CAO_KIEN_THUC_KINH_DOANH_KINH_TE_v1.0.md` · `BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md` · `BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md` |
 | Vì sao chọn / bỏ UC so với DATN; đối chiếu giao diện ↔ tài liệu | `BAO_CAO_PHAM_VI_MVP.md` · `BAO_CAO_DOI_CHIEU_GIAO_DIEN.md` |
 
-Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định web), `docs/web-backend-handoff.md`
-(nối mock → API), `plan/2026-11-11/web/` (plan + progress chuyển giao diện, nguyên tắc R1–R19).
+Ngoài `docs/Document/`: `README.md` và `docs/huong-dan-chay-local.md` (chạy local), `docs/cau-hinh-moi-truong.md` (mọi biến môi trường),
+`docs/adr/` (quyết định kiến trúc), `docs/kiem-thu/README.md` (kịch bản theo use case).
 
 ## 9. Bẫy đã biết
 
 - Đổi luật tiền: sửa policy trước, rồi code và `PolicyScenariosIT` cùng PR. `Voucher.CO_SPONSOR`, `platform_share_percent` chỉ còn để đọc dữ liệu cũ. "Tiền hàng còn lại ≥ 1.000đ" (không gồm ship) khác với "tổng khách trả ≥ 5.000đ mới dùng VNPay".
 - Mức tối thiểu đọc từ `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`; đừng ghi cứng số ở web, lấy từ `payment_methods` của 6.8.
 
+- Địa chỉ khách: web gửi tiếp `X-Forwarded-For` khi render phía máy chủ (`web/src/shared/api/server-context.ts`), backend chỉ tin khi kết nối đến từ mạng nội bộ (`genie.security.trusted-proxies`, ADR 0013). Gọi API phía máy chủ mà bỏ qua `server-http.ts` thì mọi khách bị tính chung một lượt gọi → `429`.
+- Đơn hàng giữ tên biến thể lúc đặt (`order_items.variant_name`, `V48`); đừng JOIN ngược về `product_variants` để hiển thị đơn cũ.
+- Xóa tài khoản: module nào giữ tiền hoặc việc dở của người dùng thì cài `AccountDeletionBlocker` (đơn đang giao, ví và ký quỹ của shop); job ngày 30 gọi lại đúng các bộ chặn đó.
+- `.env`: ghi chú cuối dòng được bỏ khi trước `#` có khoảng trắng; giá trị thật có ` #` thì bọc nháy.
 - Thêm cờ `isMocked('…')` ở web → thêm vào `PUBLIC_REAL_API` của `web/.env.example`, `web/Dockerfile`, `deploy/.env.example`, `deploy/docker-compose.yml`; `scripts/check-api-flags.mjs` (chạy trong `npm run verify`) đỏ khi thiếu. Hàm dùng thẳng `USE_MOCK` thì phép kiểm không thấy — đừng viết kiểu đó.
 - `system_logs` chỉ ghi thêm (trigger `V46`): test muốn dọn bảng phải `TRUNCATE`, không `DELETE`. Mã nhật ký mới → `ck_system_logs_action_type`, `AuditAction.category()`, nhãn `admin-system.audit.actions.*` vi / en (`audit-labels.test.ts` chặn khi thiếu).
 - Tìm theo chữ người dùng gõ: dùng `position(… IN …)` hoặc `LIKE … ESCAPE`, đừng ghép thẳng vào `LIKE '%' || :q || '%'` (`%` và `_` thành ký tự đại diện).
@@ -248,9 +258,7 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 - C11: bảng `notifications` chứa cả dòng `EMAIL` (outbox) — mọi truy vấn hộp thư / đếm chưa đọc / test đếm thông báo phải lọc `channel = 'IN_APP'`. Biến email đi qua JSON (`metadata_json`) nên số trong `FakeEmailSender.variables()` có thể là `Integer` thay vì `Long`; thư outbox gửi trên luồng `mail-*` → test phải chờ (poll), và gọi `TransactionalMailer.queue` ngoài transaction là lỗi lập trình (`IllegalStateException`). Không khai báo bean `Executor` mới (Spring Boot 3.3 sẽ bỏ `applicationTaskExecutor` của mọi `@Async`).
 - Sổ cái (plan 2026-12-22 sổ cái): bút toán tất toán (`STL-…`), `CLAIM-…` xóa nợ và lệnh hoàn `TRDP` **không** gắn `order_id` (riêng `CLAIM-` gắn đơn để tra) — gắn đơn thì `ShippingCostLedger` lần đóng ký quỹ sau ghi phí ship lần hai và số dư theo đơn sai. Test so số dư phải lấy theo `reference_id`, không chỉ `order_id`. `VENDOR_RECEIVABLE` là nợ thật của shop (khớp `vendor_debts.remaining`), không phải tài khoản trung gian. Thứ tự khóa: đơn → ký quỹ → yêu cầu hoàn → ví.
 - C9: tạo lệnh rút chỉ **giữ** tiền (`pending_withdrawal += amount`, `balance` không đổi, không ghi `wallet_transactions`); `balance` chỉ trừ + ghi `DEBIT_WITHDRAWAL` khi lệnh `COMPLETED` (`WalletPoster.settleWithdrawal`). Mọi thay đổi ví qua `WalletPoster` — sửa `vendor_wallets` bằng SQL làm hash lệch → ví bị khóa (`409 GNE-WAL-4095`). Tối đa một lệnh mở / ví (chỉ mục `uk_withdrawal_requests_open_wallet`). Mã lệnh `PAYOUT-0012` / nội dung chuyển khoản `TRWD0012` suy từ id (không có cột). `SecurityIT` không còn dùng `/admin/withdrawals` làm đường dẫn "chưa có controller".
-- Thư mục tài liệu tên `"HOÀN CHỈNH "` có dấu cách cuối — luôn đặt trong ngoặc kép.
-- `web/` đang chạy mock: sửa logic giá / voucher phải sửa cả `*.mock.ts`; checkout mock nhận `CheckoutQuote` do client tính (khi nối thật thì bỏ).
-- Khi nối backend: sửa 21 endpoint lệch spec trước (handoff mục 2), thêm trường `product_slug`, `order_id` vào spec (mục 3).
+- Đổi giá trị trả về của API thì sửa cả `*.mock.ts` của nhóm đó: Playwright và chế độ xem không cần backend vẫn dùng.
 - Thêm mã lỗi mới vào `ErrorCode.java` thì phải thêm cả `web/src/shared/api/error-codes.ts` + khóa `errors.GNE-*` ở vi/en.
 - Dependabot mở PR nâng Astro / Tailwind 4 — không gộp lẫn với việc tính năng.
 - Cấu hình: mọi giá trị theo môi trường đọc từ `.env` (gốc repo, backend tự nạp — `DotEnvEnvironmentPostProcessor`); không ghi mật khẩu vào `application*.yml`. Đổi CSDL máy dev (Docker / cài máy) = đổi khối trong `.env`; production RDS + S3 chỉ khai ở `deploy/.env` — `docs/cau-hinh-moi-truong.md`.
@@ -258,10 +266,10 @@ Trong repo: `README.md` (chạy local), `docs/adr/0001…0006` (quyết định 
 - Seed: thư mục `db/seed` (Flyway location thứ hai, `SeedDataFlywayCustomizer`) — SQL thuần, không placeholder, chạy lại được, tra quan hệ bằng khóa tự nhiên; đổi schema làm seed hỏng thì `SeedDataIT` đỏ → sửa seed cùng PR. `balance_hash` của seed dùng khóa máy dev `local-wallet-secret`. Bản cũ `scripts/seed-local.sh` đổ thẳng vào `psql` không thay placeholder nên không chèn được gì — đã sửa (gọi `scripts/seed/seed.sh`).
 - Seed từ Excel (plan `plan/2026-11-21/db/plan_seed_tu_excel.md`, `scripts/seed/excel/README.md`): `R__seed_demo_95_excel_products.sql` do `scripts/seed/excel/excel_to_seed.py build` **sinh tự động — không sửa tay**, sửa `scripts/seed/excel/products.xlsx` rồi build lại. Commit cùng lúc file 95 + `scripts/seed/excel/assets/` (ảnh thu nhỏ + `manifest.json`); **không** commit `anh/` (ảnh gốc, `.gitignore`). SKU `XL-%` đánh dấu sản phẩm Excel: bỏ khỏi file → `HIDDEN`, biến thể bỏ → xóa mềm. Đổi schema `products` / `product_variants` / `product_images` → sửa `xlseed/sql_writer.py` + sinh lại file 95 cùng PR.
 - `shop_id` trên API = `vendor_profiles.id`; các bảng nghiệp vụ (`shop_follows.vendor_id`, `products.vendor_id`…) lưu `users.id` của chủ shop — đổi qua cổng / `ShopFacade` ở module `vendor`, đừng trộn hai id.
-- Cổng đảo ngược của `vendor` chờ module khác cài: `PayoutAccountGuard` (payment — còn lệnh rút chờ), `SellerBadgeContributor` (order / chat — badge Seller Center), `KycAdminNotifier` (notification — báo hồ sơ KYC mới), `ShopBootstrapContributor` (payment — tạo ví shop; shipping đã cài). `vendor` đã cài `WishlistShopAvailability` và `AccountShopProvider`. UC-VND-05 (kho GHN) đã có (2026-11-25): `PUT /seller/pickup-address` lưu kho 2 cấp (quận = `NULL`), cổng `PickupShopRegistrar` chọn bằng `GHN_PICKUP_MODE=stub|http` (mặc định giả lập; GHN `shop/register` còn đòi mã quận cũ nên bản `http` chưa kiểm thật). Chạy backend thử máy dev: ghi đè `SMTP_HOST=localhost SMTP_PORT=1025` nếu `.env` trỏ Gmail. `ProductVariant` không có `@SQLRestriction` thật → truy vấn tự lọc `deleted_at IS NULL`; `Product.category`, `ProductVariant.product` là `@ManyToOne` EAGER → màn danh sách dùng projection, đừng nạp entity hàng loạt.
+- Cổng đảo ngược của `vendor` do module khác cài: `PayoutAccountGuard` (payment), `SellerBadgeContributor` (order, chat), `KycAdminNotifier` (notification), `ShopBootstrapContributor` (payment tạo ví, shipping tạo cài đặt). Kho GHN (UC-VND-05): `PUT /seller/pickup-address` lưu kho 2 cấp (quận = `NULL`), cổng `PickupShopRegistrar` chọn bằng `GHN_PICKUP_MODE=stub|http` (mặc định giả lập; GHN `shop/register` còn đòi mã quận cũ nên bản `http` chưa kiểm thật). Chạy backend thử máy dev: ghi đè `SMTP_HOST=localhost SMTP_PORT=1025` nếu `.env` trỏ Gmail. `ProductVariant` không có `@SQLRestriction` thật → truy vấn tự lọc `deleted_at IS NULL`; `Product.category`, `ProductVariant.product` là `@ManyToOne` EAGER → màn danh sách dùng projection, đừng nạp entity hàng loạt.
 - Chuỗi C2: thời gian giữ hàng đọc `genie.checkout.reservation-ttl` (mặc định `PT15M`, chạy thử máy dev có thể truyền `--genie.checkout.reservation-ttl=PT2M`). `checkout_sessions.created_at` là `@CreationTimestamp` (giờ hệ thống) còn `expires_at` theo `Clock` — test có `MutableClock` đừng so hai cột này. `MutableClock.withZone` bỏ qua múi giờ → đổi múi giờ bằng `clock.instant().atZone(…)`. Ghi `product_variants.reserved_count / stock_count` chỉ qua `VariantFacade` (plan C2 mục 8.3).
 - Hook husky chạy `lint-staged` qua binary trong `web/node_modules` (cần `npm ci` trong `web/` trước khi commit).
 - `astro check` báo `Cannot find module 'node:…'` / `Buffer` → `web/node_modules` cũ thiếu `@types/node` (đã có trong lock) → `npm ci`.
 - Extension Java của VS Code biên dịch chồng vào `server-spring/target/` → lỗi lạ kiểu `ClassNotFoundException: TestDataBuilder`, "Unresolved compilation problems" khi chạy Maven → chạy `./mvnw clean verify`.
-- Catalog công khai: nối web bằng `PUBLIC_REAL_API=product,search,shop` (+ `catalog`, `admin-catalog`, `commission` = cây danh mục / quản lý danh mục / hoa hồng của plan B2 — đã có backend). `catalog.search.application.ShopVoucherAvailability` do `promotion/voucher/application/PromotionSearchPorts` cài (plan 2026-11-24 D5–D6): cache 60 giây khóa `cache:promotion:shop_voucher_vendors` — cụm B5 tạo / sửa / tắt voucher shop phải `JsonCache.evict("promotion:shop_voucher_vendors")` sau commit. Bộ lọc thuộc tính ngành trên web lấy từ `summary.facets.attribute` (không có endpoint `attribute-filters`). Khi sửa / ẩn sản phẩm gọi `ProductDetailService.evict(id)`; khi sửa shop gọi `PublicShopService.evict(shopId)` (cache Redis 5 / 10 phút). SQL đọc của tìm kiếm / trang shop JOIN thẳng bảng `vendor_profiles`, `products` (read-model, plan 2026-11-17 D6) — không import class module khác.
+- Catalog công khai: `catalog.search.application.ShopVoucherAvailability` do `promotion/voucher/application/PromotionSearchPorts` cài (plan 2026-11-24 D5–D6): cache 60 giây khóa `cache:promotion:shop_voucher_vendors` — tạo / sửa / tắt voucher shop phải `JsonCache.evict("promotion:shop_voucher_vendors")` sau commit. Bộ lọc thuộc tính ngành trên web lấy từ `summary.facets.attribute` (không có endpoint `attribute-filters`). Khi sửa / ẩn sản phẩm gọi `ProductDetailService.evict(id)`; khi sửa shop gọi `PublicShopService.evict(shopId)` (cache Redis 5 / 10 phút). SQL đọc của tìm kiếm / trang shop JOIN thẳng bảng `vendor_profiles`, `products` (read-model, plan 2026-11-17 D6) — không import class module khác.
 - IT dùng chung CSDL test (không xóa giữa các test): test tìm kiếm phải lọc theo shop / từ lạ `TestDataBuilder.uniqueWord()`; tầng trigram có thể bắt nhầm dữ liệu test khác → khẳng định "có / không có", đừng khẳng định đúng cả danh sách.
