@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Gộp lý do chặn từ mọi {@link AccountDeletionBlocker} → {@code 409 GNE-USR-4091} kèm {@code details}.
- * Chạy 2 lần: trước khi gửi mã OTP {@code ACCOUNT_DELETION} (màn hình báo ngay, không tốn mã — API_SPEC 3.5) và
- * lúc xác nhận xóa (có thể phát sinh đơn mới trong lúc nhập mã).
+ * Chạy 3 lần: trước khi gửi mã OTP {@code ACCOUNT_DELETION} (màn hình báo ngay, không tốn mã — API_SPEC 3.5), lúc xác
+ * nhận xóa (có thể phát sinh đơn mới trong lúc nhập mã) và ngay trước khi ẩn danh ({@link AnonymizeAccountsJob}: trong
+ * 30 ngày chờ tài khoản vẫn mua bán được).
  */
 @Component
 public class AccountDeletionGuard implements StepUpPrecondition {
@@ -34,6 +35,14 @@ public class AccountDeletionGuard implements StepUpPrecondition {
     }
 
     public void ensureDeletable(long userId) {
+        Map<String, Object> details = reasons(userId);
+        if (!details.isEmpty()) {
+            throw new BusinessException(ErrorCode.ACTIVE_ORDERS_BLOCK_DELETION, details);
+        }
+    }
+
+    /** Mọi lý do đang chặn; rỗng = xóa được. */
+    Map<String, Object> reasons(long userId) {
         Map<String, Object> details = new LinkedHashMap<>();
         for (AccountDeletionBlocker blocker : blockers) {
             Map<String, Object> reason = blocker.blockingDetails(userId);
@@ -41,8 +50,6 @@ public class AccountDeletionGuard implements StepUpPrecondition {
                 details.putAll(reason);
             }
         }
-        if (!details.isEmpty()) {
-            throw new BusinessException(ErrorCode.ACTIVE_ORDERS_BLOCK_DELETION, details);
-        }
+        return details;
     }
 }

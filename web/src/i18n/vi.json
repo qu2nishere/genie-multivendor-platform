@@ -134,7 +134,7 @@
     "GNE-VCH-4093": "Voucher đã có lượt dùng, không thể xóa.",
     "GNE-VCH-4094": "Không thể sửa hoặc xóa voucher ở trạng thái hiện tại.",
     "GNE-VCH-4221": "Voucher không áp dụng được cho đơn này.",
-    "GNE-USR-4091": "Còn đơn đang xử lý, chưa thể xóa tài khoản.",
+    "GNE-USR-4091": "Còn đơn đang xử lý hoặc tiền chưa rút, chưa thể xóa tài khoản.",
     "GNE-USR-4092": "Không thể xóa địa chỉ mặc định.",
     "GNE-USR-4093": "Địa chỉ này đã có trong sổ địa chỉ của bạn.",
     "GNE-CAT-4041": "Danh mục không tồn tại hoặc đã ẩn.",
@@ -1581,7 +1581,10 @@
       "done": "Đã ghi nhận yêu cầu xóa tài khoản. Email xác nhận kèm hạn 30 ngày đã được gửi.",
       "pending": "Tài khoản sẽ được ẩn danh vào {date}. Bạn có thể hủy yêu cầu trong thời gian này.",
       "cancel": "Hủy yêu cầu xóa",
-      "cancelled": "Đã hủy yêu cầu xóa, tài khoản trở lại bình thường"
+      "cancelled": "Đã hủy yêu cầu xóa, tài khoản trở lại bình thường",
+      "blocked_wallet": "Ví shop còn {amount}. Bạn cần rút hết tiền trước khi xóa tài khoản.",
+      "blocked_escrow": "Sàn đang giữ {amount} tiền bán hàng của shop. Hãy đợi giải ngân rồi rút về.",
+      "open_wallet": "Mở ví"
     },
     "password": {
       "sub": "Bảo mật tài khoản bằng mật khẩu mạnh",
