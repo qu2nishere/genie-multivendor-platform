@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (2/28) |
+| Trạng thái | Đang làm (8/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -13,13 +13,13 @@
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
 | CU01 | Từ điển chuẩn | 2 | 2 | | `docs/ui-glossary` | Xong |
-| CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 0 | | `chore/i18n-apply-script` | Chưa làm |
-| CU03 | Người mua | 4 | 0 | | `bugfix/buyer-wording` | Chưa làm |
+| CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 2 | | `chore/i18n-apply-script` | Đang làm |
+| CU03 | Người mua | 4 | 4 | | `bugfix/buyer-wording` | Xong |
 | CU04 | Kênh Người bán | 4 | 0 | | `bugfix/seller-wording` | Chưa làm |
 | CU05 | Admin và mã thô trong code | 9 | 0 | | `bugfix/admin-wording` | Chưa làm |
 | CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **2** | | | |
+| **Tổng** | | **28** | **8** | | | |
 
 ## Công việc
 
@@ -30,16 +30,16 @@
 
 ### CU02. Chuẩn bị cho việc thay hàng loạt
 
-- [ ] **CU02.01** Viết script nhỏ đọc bảng thay chữ, chỉ ghi khi chữ đang có khớp cột "Đang ghi"; lệch thì dừng và báo khóa đó
-- [ ] **CU02.02** Liệt kê test Vitest, Playwright đang khẳng định chữ cũ để sửa cùng PR
-- [ ] **CU02.03** Chụp màn hình các trang chịu ảnh hưởng ở 1280 và 360 px để so trước và sau
+- [x] **CU02.01** Viết script nhỏ đọc bảng thay chữ, chỉ ghi khi chữ đang có khớp cột "Đang ghi"; lệch thì dừng và báo khóa đó *(script dùng một lần, không đưa vào repo)*
+- [x] **CU02.02** Liệt kê test Vitest, Playwright đang khẳng định chữ cũ để sửa cùng PR
+- [~] **CU02.03** Chụp màn hình các trang chịu ảnh hưởng ở 1280 và 360 px để so trước và sau *(so ảnh trước và sau gộp vào lượt Playwright NT)*
 
 ### CU03. Người mua
 
-- [ ] **CU03.01** Áp bảng CU03
-- [ ] **CU03.02** `promotions.campaign.gone_text` bỏ biến `{slug}`: sửa luôn nơi gọi ở `web/src/pages/campaign/[slug].astro`
-- [ ] **CU03.03** Chữ thử nghiệm (OTP `123456`, tài khoản mẫu) chỉ hiện khi chạy dữ liệu mẫu; có test ở bản gọi API thật
-- [ ] **CU03.04** Đọc lại mọi trạng thái trống, lỗi mạng, hết hạn của giỏ, thanh toán, đơn, trả hàng
+- [x] **CU03.01** Áp bảng CU03
+- [x] **CU03.02** `promotions.campaign.gone_text` bỏ biến `{slug}`: sửa luôn nơi gọi ở `web/src/pages/campaign/[slug].astro`
+- [x] **CU03.03** Chữ thử nghiệm (OTP `123456`, tài khoản mẫu) chỉ hiện khi chạy dữ liệu mẫu; có test ở bản gọi API thật
+- [x] **CU03.04** Đọc lại mọi trạng thái trống, lỗi mạng, hết hạn của giỏ, thanh toán, đơn, trả hàng
 
 ### CU04. Kênh Người bán
 
@@ -78,3 +78,4 @@
 |---|---|---|
 | 2026-12-24 | Lập plan, chưa sửa code | |
 | 2026-12-25 | CU01 xong (docs/tu-dien-giao-dien.md); thêm hàng Seller Center, Admin Console, webhook | |
+| 2026-12-25 | CU02, CU03 xong. Script áp bảng để ngoài repo vì chỉ dùng một lần. Thêm ngoài bảng: 16 khóa, 'Voucher Sàn' thành 'Voucher Genie', câu lỗi thanh toán nói cách làm tiếp | |

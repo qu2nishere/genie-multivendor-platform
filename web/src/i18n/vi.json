@@ -121,7 +121,7 @@
     "GNE-AUTH-4223": "Mật khẩu mới không được trùng mật khẩu gần đây.",
     "GNE-AUTH-4224": "Email mới trùng với email hiện tại.",
     "GNE-AUTH-4230": "Đăng nhập tạm khóa 15 phút do nhập sai mật khẩu 5 lần.",
-    "GNE-PAY-4021": "Cổng thanh toán từ chối giao dịch. Hãy thử lại hoặc chọn COD.",
+    "GNE-PAY-4021": "Thanh toán bị từ chối. Hãy thử lại hoặc chọn trả tiền khi nhận hàng.",
     "GNE-PAY-4041": "Không tìm thấy phiên thanh toán.",
     "GNE-PAY-4092": "Giao dịch đã được xử lý trước đó.",
     "GNE-PAY-4093": "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được.",
@@ -444,7 +444,7 @@
       "become_seller": "Trở thành Người bán",
       "seller_center": "Kênh người bán",
       "app_soon": "Ứng dụng di động (sắp ra mắt)",
-      "legal": "© {year} Genie (tên tạm). Bản mẫu đồ án, dữ liệu minh họa. Giá hiển thị bằng VND (₫)."
+      "legal": "© {year} Genie. Dự án học tập. Giá hiển thị bằng đồng Việt Nam (₫)."
     },
     "nav": {
       "home": "Trang chủ"
@@ -574,7 +574,7 @@
       "seller": "Kênh người bán",
       "switch": "Chuyển sang Kênh người bán",
       "admin": "Trang quản trị",
-      "admin_switch": "Chuyển sang Admin Console",
+      "admin_switch": "Chuyển sang trang quản trị",
       "logout_confirm": "Bạn có chắc muốn đăng xuất khỏi tài khoản {name}?"
     },
     "meta": {
@@ -927,7 +927,7 @@
     "campaign": {
       "count": "{n} sản phẩm tham gia",
       "gone_title": "Chiến dịch không tồn tại hoặc đã kết thúc",
-      "gone_text": "Đường dẫn \"/{slug}\" không khớp chiến dịch nào đang chạy."
+      "gone_text": "Chiến dịch này không tồn tại hoặc đã kết thúc."
     },
     "picker": {
       "code_label": "Mã Voucher",
@@ -938,7 +938,7 @@
       "shop_group": "Voucher của Shop",
       "only": "Chỉ áp dụng: {list}",
       "except": "Ngoại trừ: {list}",
-      "expiry": "HSD: {date}",
+      "expiry": "Hạn dùng: {date}",
       "none": "Chưa chọn Voucher nào",
       "chosen": "Đã chọn {count} Voucher.",
       "saving": "Tiết kiệm",
@@ -960,7 +960,7 @@
       "view_history": "Xem lịch sử voucher",
       "code_placeholder": "Nhập mã voucher tại đây",
       "saved": "Lưu voucher thành công!",
-      "platform": "Voucher Sàn",
+      "platform": "Voucher Genie",
       "shop": "Voucher Shop",
       "expired": "Hết hiệu lực",
       "used": "Đã sử dụng",
@@ -1006,9 +1006,9 @@
       },
       "note": {
         "pay": "Trả qua VNPay hoặc VietQR. Chọn COD thì bạn trả tiền khi nhận hàng.",
-        "hold": "Tiền nằm ở sàn, shop chưa nhận được đồng nào.",
+        "hold": "Genie giữ tiền, shop chưa nhận được đồng nào.",
         "receive": "Bạn có 7 ngày kiểm tra và yêu cầu trả hàng nếu có lỗi.",
-        "release": "Bạn xác nhận hoặc hết 7 ngày thì sàn mới chuyển tiền cho shop."
+        "release": "Bạn xác nhận hoặc hết 7 ngày thì Genie mới chuyển tiền cho shop."
       }
     },
     "chip": {
@@ -1022,12 +1022,12 @@
       "account": "Số tài khoản",
       "holder": "Chủ tài khoản",
       "amount": "Số tiền",
-      "content": "Nội dung CK",
+      "content": "Nội dung chuyển khoản",
       "copy": "Sao chép {what}",
       "valid": "Mã có hiệu lực trong",
       "expired": "Mã QR đã hết hạn, đơn hàng được hủy và tồn kho được trả lại.",
-      "note": "Chuyển đúng số tiền và nội dung để hệ thống tự xác nhận qua SePay. Sai nội dung sẽ cần đối soát thủ công.",
-      "waiting": "Đang chờ SePay xác nhận đã nhận tiền…",
+      "note": "Chuyển đúng số tiền và đúng nội dung để đơn được xác nhận tự động. Sai nội dung thì Genie phải kiểm tra tay, mất thêm thời gian.",
+      "waiting": "Đang chờ nhận tiền. Trang tự cập nhật, bạn không cần tải lại.",
       "change": "Đổi phương thức",
       "image_alt": "Mã VietQR chuyển khoản {content}",
       "simulate": "Giả lập đã chuyển khoản (máy dev)"
@@ -1073,7 +1073,7 @@
     },
     "failed": {
       "title": "Thanh toán thất bại",
-      "text": "Ngân hàng hoặc cổng thanh toán chưa xác nhận giao dịch, có thể do thẻ bị từ chối hoặc quá thời gian chờ.",
+      "text": "Ngân hàng chưa xác nhận giao dịch, có thể do thẻ bị từ chối hoặc quá thời gian chờ. Bạn thử lại hoặc chọn cách trả khác.",
       "not_charged": "Bạn chưa bị trừ tiền.",
       "waiting": "Đơn hàng {code} vẫn đang chờ bạn thanh toán.",
       "hold_before": "Tồn kho vẫn được giữ thêm",
@@ -1085,7 +1085,7 @@
     },
     "pending": {
       "title": "Đang chờ xác nhận thanh toán",
-      "text": "Giao dịch {code} đang chờ cổng thanh toán xác nhận. Trang sẽ tự cập nhật.",
+      "text": "Giao dịch {code} đang chờ ngân hàng xác nhận. Trang sẽ tự cập nhật.",
       "show_qr": "Xem lại mã QR"
     },
     "missing": {
@@ -1345,7 +1345,7 @@
       "shop_voucher_on": "Voucher Shop −{amount}",
       "note": "Lời nhắn cho Shop…",
       "note_label": "Lời nhắn cho {shop}",
-      "platform_cut": "Voucher Sàn phân bổ:",
+      "platform_cut": "Phần giảm từ Voucher Genie:",
       "ship": "Giao nhanh",
       "ship_estimated": "phí tạm tính",
       "free_ship_gap": "Mua thêm {amount} để được Shop miễn phí vận chuyển",
@@ -1362,7 +1362,7 @@
       "one_each": "Tối đa 1 mỗi loại",
       "chosen": "Đã chọn Voucher Genie",
       "choose": "Chọn mã giảm giá",
-      "platform": "Sàn",
+      "platform": "Genie",
       "off": "giảm {amount}",
       "ship_off": "giảm {amount} phí ship",
       "extra": "Có bộ mã tiết kiệm thêm {amount}",
@@ -1397,12 +1397,12 @@
       "title": "Phương thức thanh toán",
       "note": "Với VNPAY và VietQR, Genie giữ tiền đến khi bạn nhận hàng rồi mới chuyển cho shop. Với COD, bạn trả tiền cho nhân viên giao hàng.",
       "VNPAY": {
-        "name": "Cổng VNPAY",
-        "meta": "Thẻ ATM / QR Code"
+        "name": "VNPAY",
+        "meta": "Thẻ ATM hoặc quét mã QR"
       },
       "VIETQR": {
         "name": "Chuyển khoản VietQR",
-        "meta": "Tự xác nhận qua SePay"
+        "meta": "Quét mã bằng ứng dụng ngân hàng"
       },
       "COD": {
         "name": "Thanh toán tiền mặt (COD)",
@@ -1587,7 +1587,7 @@
       "cancel": "Hủy yêu cầu xóa",
       "cancelled": "Đã hủy yêu cầu xóa, tài khoản trở lại bình thường",
       "blocked_wallet": "Ví shop còn {amount}. Bạn cần rút hết tiền trước khi xóa tài khoản.",
-      "blocked_escrow": "Sàn đang giữ {amount} tiền bán hàng của shop. Hãy đợi giải ngân rồi rút về.",
+      "blocked_escrow": "Genie đang giữ {amount} tiền bán hàng của shop. Đợi tiền về ví rồi rút hết trước khi xóa tài khoản.",
       "open_wallet": "Mở ví"
     },
     "password": {
@@ -1881,7 +1881,7 @@
       "missing_IMAGE": "1 ảnh",
       "missing_VIDEO": "1 video mở hộp",
       "bank": "Tài khoản ngân hàng nhận tiền hoàn",
-      "bank_hint": "Đơn {method} được hoàn bằng chuyển khoản, nhân viên sàn chuyển trong 3 ngày làm việc sau khi có kết quả.",
+      "bank_hint": "Đơn {method} được hoàn bằng chuyển khoản. Nhân viên Genie chuyển trong 3 ngày làm việc sau khi có kết quả.",
       "bank_name": "Ngân hàng",
       "account": "Số tài khoản",
       "holder": "Tên chủ tài khoản",
@@ -1918,18 +1918,18 @@
       },
       "AWAITING_EVIDENCE": {
         "label": "Shop cần thêm bằng chứng",
-        "note": "Bạn có 48 giờ để bổ sung ảnh / video hoặc khiếu nại lên Sàn."
+        "note": "Bạn có 48 giờ để bổ sung ảnh, video hoặc khiếu nại lên Genie."
       },
       "SHOP_REJECTED": {
         "label": "Shop đã từ chối",
-        "note": "Bạn có 48 giờ để chấp nhận hoặc khiếu nại lên Sàn. Quá hạn, yêu cầu tự đóng."
+        "note": "Bạn có 48 giờ để chấp nhận hoặc khiếu nại lên Genie. Quá hạn, yêu cầu tự đóng."
       },
       "AWAITING_RETURN_SHIPMENT": {
         "label": "Chờ gửi hàng hoàn",
         "note": "Shop đã đồng ý nhận lại hàng. Bạn có 7 ngày để giao hàng cho đơn vị vận chuyển, quá hạn yêu cầu tự đóng."
       },
       "DISPUTED": {
-        "label": "Sàn đang phân xử",
+        "label": "Genie đang phân xử",
         "note": "Nhân viên Genie đang xem xét bằng chứng của hai bên."
       },
       "REFUNDED": {
@@ -1955,12 +1955,12 @@
       "reason": "Lý do:",
       "shop_said": "Shop nhắn:",
       "deadline": "Hạn của bước này: {date}",
-      "bank": "Đơn {method} không có giao dịch thẻ để hoàn: sau khi được duyệt, nhân viên sàn chuyển khoản về tài khoản ngân hàng bạn đã cung cấp.",
+      "bank": "Đơn {method} không có giao dịch thẻ để hoàn. Sau khi yêu cầu được duyệt, nhân viên Genie chuyển khoản tới tài khoản ngân hàng bạn đã cung cấp.",
       "resolved": "Xử lý xong lúc {date}",
       "more": "Tải thêm ảnh / video",
       "send_more": "Gửi bổ sung",
       "more_sent": "Đã gửi bằng chứng bổ sung",
-      "escalate": "Khiếu nại lên Sàn",
+      "escalate": "Khiếu nại lên Genie",
       "accept": "Chấp nhận",
       "auto_title": "Hoàn tiền tự động",
       "platform_said": "Genie nhắn:"

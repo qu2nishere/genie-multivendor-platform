@@ -121,7 +121,7 @@
     "GNE-AUTH-4223": "The new password can't match a recent password.",
     "GNE-AUTH-4224": "The new email is the same as your current one.",
     "GNE-AUTH-4230": "Sign-in is locked for 15 minutes after 5 wrong passwords.",
-    "GNE-PAY-4021": "The payment was declined. Try again or choose COD.",
+    "GNE-PAY-4021": "The payment was declined. Try again or choose cash on delivery.",
     "GNE-PAY-4041": "Payment session not found.",
     "GNE-PAY-4092": "This transaction was already processed.",
     "GNE-PAY-4093": "The escrow was already released or refunded.",
@@ -444,7 +444,7 @@
       "become_seller": "Become a seller",
       "seller_center": "Seller Center",
       "app_soon": "Mobile app (coming soon)",
-      "legal": "© {year} Genie (working name). Student project prototype with sample data. Prices in VND (₫)."
+      "legal": "© {year} Genie. Student project. Prices are in Vietnamese dong (₫)."
     },
     "nav": {
       "home": "Home"
@@ -574,7 +574,7 @@
       "seller": "Seller Center",
       "switch": "Switch to Seller Center",
       "admin": "Admin portal",
-      "admin_switch": "Switch to Admin Console",
+      "admin_switch": "Switch to admin",
       "logout_confirm": "Are you sure you want to sign out of {name}?"
     },
     "meta": {
@@ -927,7 +927,7 @@
     "campaign": {
       "count": "{n} products taking part",
       "gone_title": "This campaign doesn't exist or has ended",
-      "gone_text": "The link \"/{slug}\" doesn't match any running campaign."
+      "gone_text": "This campaign doesn't exist or has ended."
     },
     "picker": {
       "code_label": "Voucher code",
@@ -960,7 +960,7 @@
       "view_history": "View voucher history",
       "code_placeholder": "Enter a voucher code",
       "saved": "Voucher saved!",
-      "platform": "Platform vouchers",
+      "platform": "Genie vouchers",
       "shop": "Shop vouchers",
       "expired": "Expired",
       "used": "Used",
@@ -1006,9 +1006,9 @@
       },
       "note": {
         "pay": "Pay with VNPay or VietQR. Choose COD to pay on delivery.",
-        "hold": "The money stays with the marketplace; the shop has received nothing yet.",
+        "hold": "Genie holds the money; the shop has received nothing yet.",
         "receive": "You have 7 days to check the item and request a return if something is wrong.",
-        "release": "Once you confirm, or after 7 days, the marketplace pays the shop."
+        "release": "Once you confirm, or after 7 days, Genie pays the shop."
       }
     },
     "chip": {
@@ -1026,8 +1026,8 @@
       "copy": "Copy {what}",
       "valid": "Code valid for",
       "expired": "The QR code has expired; the order was cancelled and stock released.",
-      "note": "Transfer the exact amount and note so SePay can confirm automatically. A wrong note needs manual reconciliation.",
-      "waiting": "Waiting for SePay to confirm the transfer…",
+      "note": "Transfer the exact amount with the exact note so your order is confirmed automatically. A wrong note needs a manual check and takes longer.",
+      "waiting": "Waiting for your transfer. This page updates by itself.",
       "change": "Change method",
       "image_alt": "VietQR code for transfer {content}",
       "simulate": "Simulate the bank transfer (dev only)"
@@ -1073,7 +1073,7 @@
     },
     "failed": {
       "title": "Payment failed",
-      "text": "The bank or payment gateway did not confirm the transaction — the card may have been declined or it timed out.",
+      "text": "Your bank hasn't confirmed the payment. The card may have been declined or the time ran out. Try again or pick another method.",
       "not_charged": "You have not been charged.",
       "waiting": "Order {code} is still waiting for payment.",
       "hold_before": "Stock is still held for",
@@ -1085,7 +1085,7 @@
     },
     "pending": {
       "title": "Waiting for payment confirmation",
-      "text": "Transaction {code} is waiting for the gateway to confirm. This page updates automatically.",
+      "text": "Payment {code} is waiting for your bank. This page updates by itself.",
       "show_qr": "Show QR code again"
     },
     "missing": {
@@ -1345,7 +1345,7 @@
       "shop_voucher_on": "Shop voucher −{amount}",
       "note": "Message to shop…",
       "note_label": "Message to {shop}",
-      "platform_cut": "Platform voucher share:",
+      "platform_cut": "Genie voucher share:",
       "ship": "Fast delivery",
       "ship_estimated": "estimated fee",
       "free_ship_gap": "Add {amount} more to get free shipping from this shop",
@@ -1362,7 +1362,7 @@
       "one_each": "Max 1 of each type",
       "chosen": "Genie vouchers selected",
       "choose": "Choose a discount code",
-      "platform": "Platform",
+      "platform": "Genie",
       "off": "{amount} off",
       "ship_off": "{amount} off shipping",
       "extra": "A better combination saves {amount} more",
@@ -1397,12 +1397,12 @@
       "title": "Payment method",
       "note": "With VNPAY and VietQR, Genie holds your money until you receive your order before paying the shop. With COD, you pay the courier.",
       "VNPAY": {
-        "name": "VNPAY gateway",
-        "meta": "ATM card / QR code"
+        "name": "VNPAY",
+        "meta": "ATM card or QR code"
       },
       "VIETQR": {
         "name": "VietQR bank transfer",
-        "meta": "Auto-confirmed via SePay"
+        "meta": "Scan with your banking app"
       },
       "COD": {
         "name": "Cash on delivery (COD)",
@@ -1587,7 +1587,7 @@
       "cancel": "Cancel deletion",
       "cancelled": "Deletion cancelled, your account is back to normal",
       "blocked_wallet": "Your shop wallet still holds {amount}. Withdraw it before deleting your account.",
-      "blocked_escrow": "Genie is still holding {amount} from your sales. Wait for it to be released, then withdraw it.",
+      "blocked_escrow": "Genie is still holding {amount} from your sales. Wait until it reaches your wallet, then withdraw it before deleting your account.",
       "open_wallet": "Open wallet"
     },
     "password": {
@@ -1881,7 +1881,7 @@
       "missing_IMAGE": "1 photo",
       "missing_VIDEO": "1 unboxing video",
       "bank": "Bank account for the refund",
-      "bank_hint": "{method} orders are refunded by bank transfer; staff transfer it within 3 working days after the decision.",
+      "bank_hint": "{method} orders are refunded by bank transfer. Genie staff transfer it within 3 working days after the decision.",
       "bank_name": "Bank",
       "account": "Account number",
       "holder": "Account holder",
@@ -1918,7 +1918,7 @@
       },
       "AWAITING_EVIDENCE": {
         "label": "Shop needs more evidence",
-        "note": "You have 48 hours to add photos / videos or escalate to Genie."
+        "note": "You have 48 hours to add photos or videos, or escalate to Genie."
       },
       "SHOP_REJECTED": {
         "label": "Rejected by shop",
@@ -1955,7 +1955,7 @@
       "reason": "Reason:",
       "shop_said": "Shop says:",
       "deadline": "Deadline for this step: {date}",
-      "bank": "{method} orders have no card transaction to reverse: after approval, staff transfer the refund to the bank account you provided.",
+      "bank": "{method} orders have no card payment to reverse. After approval, Genie staff transfer the refund to the bank account you gave.",
       "resolved": "Resolved at {date}",
       "more": "Add photos / videos",
       "send_more": "Send evidence",
