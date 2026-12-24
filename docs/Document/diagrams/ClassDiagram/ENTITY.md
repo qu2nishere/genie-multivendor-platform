@@ -4265,6 +4265,9 @@ public class OrderItem {
     @Column(length = 100)
     private String skuSnapshot;               // NULLABLE — Mã SKU chụp lại lúc mua
 
+    @Column(length = 255)
+    private String variantNameSnapshot;       // NULLABLE — Tên biến thể chụp lại lúc mua, VD "Đen / 42" (V48)
+
     @Column(nullable = false)
     private Integer quantity;                 // Số lượng mua
 
@@ -6426,7 +6429,7 @@ Shop chỉ được phản hồi **1 lần cho 1 review** (không phải cuộc 
 > Nếu nghiệp vụ mai sau cho phép trao đổi qua lại nhiều lượt, đây sẽ là lúc phải tách thành bảng `review_replies` riêng.
 
 **e) Luật nghiệp vụ đã hiện thực (plan 2026-11-28 C7 — UC-SOC-03/04/05, UC-AI-07)**
-- **Không sửa / xóa** đánh giá sau khi gửi, **không giới hạn thời gian** đánh giá sau khi đơn `COMPLETED` (UC không có luồng sửa / hạn — D3).
+- **Không sửa / xóa** đánh giá sau khi gửi, **không giới hạn thời gian** đánh giá (UC không có luồng sửa / hạn — D3). Đánh giá được khi đơn `COMPLETED`, hoặc đơn đã giao, có `customerConfirmedAt` và không có yêu cầu trả hàng đang mở (đơn COD chờ đối soát — plan 2026-12-23 N06).
 - **Ẩn tên** (`isAnonymous = true`): mọi đầu ra (trang sản phẩm, Seller, hàng chờ kiểm duyệt) chỉ hiện ký tự đầu + `***` + ký tự cuối của tên, ảnh đại diện để trống (D5).
 - `imageUrlsJson` lưu **khóa** tệp trong bucket công khai `review-media` (`review/{reviewId}/{uuid}.jpg`), `videoUrl` lưu khóa video; API ghép URL công khai lúc đọc (D4).
 - Đánh giá có ≥ 1 ảnh hoặc video được **+50 Điểm** (`CoinTransaction.type = REVIEW_BONUS`, `referenceId = review:{id}`) trong cùng transaction; bị ẩn sau đó **không thu hồi** Điểm (D7).

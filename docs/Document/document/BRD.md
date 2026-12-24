@@ -236,7 +236,7 @@ Ranh giới pháp lý của thiết kế: sàn **không giữ ví tiền của n
 | Lạm dụng voucher (nhiều tài khoản) | Chi phí voucher sàn vượt kế hoạch | `usagePerUser`, `budget`, OTP email khi đăng ký; theo dõi KPI chi phí voucher |
 | Tự mua hàng của chính mình (thổi đánh giá, quay vòng voucher) | | Chặn `GNE-ORD-4094` |
 | COD bom hàng | Hoàn hàng, mất phí ship | Ký quỹ COD chỉ nạp khi tiền về; theo dõi tỷ lệ; có thể tắt COD theo shop / khách ở DATN |
-| Đánh giá giả / spam | Điểm shop bị thổi hoặc bị dìm | Chỉ đơn `COMPLETED` được đánh giá; báo cáo vi phạm, Moderator / CS ẩn (UC-SOC-05); tính lại điểm |
+| Đánh giá giả / spam | Điểm shop bị thổi hoặc bị dìm | Chỉ khách đã nhận hàng mới được đánh giá; báo cáo vi phạm, Moderator / CS ẩn (UC-SOC-05); tính lại điểm |
 | Lạm dụng Điểm / điểm danh nhiều tài khoản | Chi phí Điểm vượt kế hoạch | Điểm giới hạn 50% đơn, hết hạn 12 tháng; `balanceHash`; theo dõi KPI chi phí khuyến mãi |
 | Nhân viên lạm quyền | Duyệt chi sai, sửa hoa hồng | 13 mã quyền, tách biệt chi tiền / sửa hoa hồng, nhật ký hệ thống (UC-ADM-07) |
 | Bán vượt tồn kho | Hủy đơn, mất uy tín | Giữ chỗ có điều kiện + `@Version` |

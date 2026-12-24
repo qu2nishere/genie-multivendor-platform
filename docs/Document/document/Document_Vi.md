@@ -406,6 +406,8 @@ Bộ 13 sơ đồ (tác nhân, tổng quan, 11 phân hệ) ở [UML_UseCase_Plan
 ### 2.4.1 Đăng ký & đăng nhập (UC-AUTH-01, UC-AUTH-02)
 Đăng ký lưu dữ liệu tạm ở Redis `register:temp:{email}` (TTL 5 phút) cùng OTP; chỉ tạo `users` + `customer_profiles` khi OTP đúng — không để bản ghi rác. Đăng nhập trả access token (15 phút) trong body và refresh token trong cookie `HttpOnly; Secure; SameSite=Strict`; refresh token lưu băm SHA-256 ở `refresh_tokens`, mỗi lần làm mới cấp token mới và thu hồi token cũ.
 
+**Đổi email đăng nhập (UC-AUTH-08):** `POST /me/email-change-requests` kiểm email mới (trùng email đang dùng `4224`, đã có người dùng `4094`, chưa có mật khẩu `4095`) rồi gửi mã `EMAIL_CHANGE` tới **email mới**. Khi xác nhận, một transaction khóa dòng `users`, kiểm trùng lần nữa, ghi `email` và `email_verified`, ghi `EMAIL_CHANGED`, thu hồi các phiên khác và giữ phiên đang dùng. Sau commit mới gửi thư báo tới email cũ. Hai người cùng giành một email: chỉ mục `uk_users_email_lower` chặn người sau, trả `4094`.
+
 ### 2.4.2 Mở shop & KYC theo tầng (UC-VND-01…04)
 `VendorProfile` tạo với `NOT_SUBMITTED` → nộp hồ sơ `PENDING` → AI Worker `AI_PROCESSING` → `VERIFIED` (riskScore < 30) / `MANUAL_REVIEW` (30–69 hoặc lấy mẫu 5%) / `REJECTED` (≥ 70). Tầng 0: giải mã QR mặt trước (< 100 ms), đọc MRZ mặt sau, đối chiếu số CCCD, ngày sinh, hạn thẻ. Tầng 1: YuNet + SFace so khớp chân dung với selfie (≥ 0,85) + liveness chủ động. Tầng 2: tiền chỉ rút về tài khoản ngân hàng đứng đúng tên trên CCCD (UC-VND-07).
 
@@ -1186,7 +1188,7 @@ Admin có thể thêm / bớt từng quyền cho từng nhân viên; bảng trê
 | `GNE-SUP-4221` | 422 Unprocessable | Thiếu ảnh hoặc video bằng chứng | Hiển thị lỗi ngay tại ô / bước tương ứng |
 | `GNE-SOC-4031` | 403 Forbidden | Thẻ đơn / sản phẩm không thuộc hội thoại | Hiển thị lý do, chặn thao tác |
 | `GNE-SOC-4091` | 409 Conflict | Đã đánh giá dòng hàng này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
-| `GNE-SOC-4092` | 409 Conflict | Đơn chưa hoàn thành, chưa đánh giá được | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-SOC-4092` | 409 Conflict | Khách chưa xác nhận đã nhận hàng, hoặc đơn đang trả hàng / đã hủy: chưa đánh giá được | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4093` | 409 Conflict | Đã báo cáo đánh giá này | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4094` | 409 Conflict | Shop đã phản hồi đánh giá | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4221` | 422 Unprocessable | Phản hồi chứa số điện thoại | Hiển thị lỗi ngay tại ô / bước tương ứng |
