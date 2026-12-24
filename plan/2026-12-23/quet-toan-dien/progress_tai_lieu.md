@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_tai_lieu.md](./plan_tai_lieu.md) |
-| **Cập nhật gần nhất** | 2026-12-23: lập plan, chốt quyết định, chưa sửa code |
-| **Trạng thái** | 0 / 46 task |
+| **Cập nhật gần nhất** | 2026-12-24: xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) |
+| **Trạng thái** | 3 / 46 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---:|---:|---|---|---|
-| T00 Quy ước cập nhật tài liệu | 3 | 0 | | `docs/documentation-rules` | Chưa làm |
+| T00 Quy ước cập nhật tài liệu | 3 | 3 | | `docs/documentation-rules` | Xong |
 | T01 Phép kiểm lệch chạy trong CI | 5 | 0 | | `ci/docs-drift-check` | Chưa làm |
 | T02 API_SPEC và mã lỗi | 6 | 0 | | `docs/api-spec-sync` | Chưa làm |
 | T03 ENTITY, giải nghĩa, sơ đồ lớp | 5 | 0 | | `docs/entity-sync` | Chưa làm |
@@ -22,7 +22,7 @@
 | T07 Tài liệu vận hành, `CLAUDE.md`, README | 6 | 0 | | `docs/operations-sync` | Chưa làm |
 | T08 ADR, nhật ký thay đổi, API mẫu | 3 | 0 | | `docs/adr-and-changelog` | Chưa làm |
 | T09 Kiểm lần cuối | 3 | 0 | | `docs/final-docs-check` | Chưa làm |
-| **Tổng** | **46** | **0** | | | |
+| **Tổng** | **46** | **3** | | | |
 
 ## Quyết định
 
@@ -38,9 +38,9 @@
 
 ### T00. Quy ước cập nhật tài liệu
 
-- [ ] T00.01 Tạo `docs/Document/README.md`: mục lục bộ tài liệu, bảng 3.1 và 3.2.
-- [ ] T00.02 Thêm danh sách tick vào `.github/pull_request_template.md`.
-- [ ] T00.03 Thêm quy tắc vào `CLAUDE.md` mục 4.
+- [x] T00.01 Tạo `docs/Document/README.md`: mục lục bộ tài liệu, bảng 3.1 và 3.2.
+- [x] T00.02 Thêm danh sách tick vào `.github/pull_request_template.md`.
+- [x] T00.03 Thêm quy tắc vào `CLAUDE.md` mục 4.
 
 ### T01. Phép kiểm lệch chạy trong CI
 
@@ -121,3 +121,4 @@
 | Ngày | Việc | Commit / PR |
 |---|---|---|
 | 2026-12-23 | Lập plan từ kết quả quét toàn diện, chưa sửa code | |
+| 2026-12-24 | xong T00 (mục lục, nơi gốc, bảng đổi gì sửa file nào) | |
