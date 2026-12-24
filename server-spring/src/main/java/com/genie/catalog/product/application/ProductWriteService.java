@@ -446,9 +446,9 @@ public class ProductWriteService {
             if (vi.sku() != null && !vi.sku().isBlank()) {
                 String sku = vi.sku().trim();
                 if (!SkuGenerator.isValid(sku)) {
-                    v.add(viol(f + ".sku", "INVALID_FORMAT", sku, "SKU chỉ gồm chữ, số, dấu . _ - (tối đa 100 ký tự)."));
+                    v.add(viol(f + ".sku", "INVALID_FORMAT", sku, "Mã phân loại (SKU) chỉ gồm chữ, số, dấu . _ - (tối đa 100 ký tự)."));
                 } else if (!skus.add(sku) || store.skuTaken(sku, vi.id())) {
-                    v.add(viol(f + ".sku", "DUPLICATE", sku, "SKU đã được dùng."));
+                    v.add(viol(f + ".sku", "DUPLICATE", sku, "Mã phân loại (SKU) đã được dùng."));
                 }
             }
         }

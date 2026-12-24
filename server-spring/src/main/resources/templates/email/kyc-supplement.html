@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title th:text="${lang == 'en'} ? 'Your shop KYC needs more documents' : 'Hồ sơ KYC cần bổ sung giấy tờ'">Hồ sơ KYC cần bổ sung giấy tờ</title>
+  <title th:text="${lang == 'en'} ? 'Your shop needs more documents to be verified' : 'Hồ sơ xác minh cần bổ sung giấy tờ'">Hồ sơ xác minh cần bổ sung giấy tờ</title>
 </head>
 <!--
   Email YÊU CẦU BỔ SUNG hồ sơ KYC (UC-VND-04; plan Mở shop & KYC K06.11): danh sách giấy tờ, ghi chú, hạn 7 ngày.
@@ -14,8 +14,8 @@
       th:with="en=${lang == 'en'}">
   <!-- Dòng xem trước trong hộp thư -->
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F3F5F4;font-size:1px;line-height:1px;"
-       th:text="${en} ? 'Please add the requested documents before the deadline.' : 'Vui lòng bổ sung giấy tờ cho hồ sơ KYC trước hạn.'">
-    Vui lòng bổ sung giấy tờ cho hồ sơ KYC trước hạn.
+       th:text="${en} ? 'Please add the requested documents before the deadline.' : 'Vui lòng bổ sung giấy tờ cho hồ sơ xác minh trước hạn.'">
+    Vui lòng bổ sung giấy tờ cho hồ sơ xác minh trước hạn.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F5F4;">
@@ -52,8 +52,8 @@
                       style="color:#1F7356;background-color:#E8F5EF;font-weight:bold;padding:2px 8px;border-radius:6px;">Nguyễn Văn A</span>,
               </p>
               <p style="margin:0 0 8px 0;font-size:15px;line-height:24px;color:#3D4A45;text-align:justify;">
-                <th:block th:if="${en}">Our staff reviewed the KYC dossier of <b th:text="${storeName}">TechZone</b> and need a few more documents.</th:block>
-                <th:block th:unless="${en}">Nhân viên đã xem hồ sơ KYC của shop <b th:text="${storeName}">TechZone</b> và cần bạn <b>bổ sung</b> một số giấy tờ.</th:block>
+                <th:block th:if="${en}">Our staff reviewed the verification documents of <b th:text="${storeName}">TechZone</b> and need a few more documents.</th:block>
+                <th:block th:unless="${en}">Nhân viên đã xem hồ sơ xác minh của shop <b th:text="${storeName}">TechZone</b> và cần bạn <b>bổ sung</b> một số giấy tờ.</th:block>
               </p>
             </td>
           </tr>
@@ -90,7 +90,7 @@
               <a th:href="${webUrl + '/seller/kyc'}" href="#" target="_blank"
                  th:style="'display:inline-block;background-color:' + ${brandColor} + ';color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;'"
                  style="display:inline-block;background-color:#1F7356;color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;"
-                 th:text="${en} ? 'Add documents' : 'Bổ sung hồ sơ'">Mở Seller Center</a>
+                 th:text="${en} ? 'Add documents' : 'Bổ sung hồ sơ'">Mở Kênh Người bán</a>
             </td>
           </tr>
           <!-- Lời chúc -->

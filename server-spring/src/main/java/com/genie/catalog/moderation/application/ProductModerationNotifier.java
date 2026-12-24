@@ -33,7 +33,7 @@ public class ProductModerationNotifier {
             case "APPROVED" -> {
                 type = NotificationKind.PRODUCT_APPROVED;
                 title = "Sản phẩm đã được duyệt";
-                body = name + " đang được bán trên sàn.";
+                body = name + " đang được bán trên Genie.";
             }
             case "REJECTED" -> {
                 type = NotificationKind.PRODUCT_REJECTED;
@@ -42,13 +42,13 @@ public class ProductModerationNotifier {
             }
             case "LOCKED" -> {
                 type = NotificationKind.SYSTEM_ALERT;
-                title = "Sản phẩm bị sàn khóa";
+                title = "Sản phẩm bị Genie khóa";
                 body = name + " đã ngừng bán. Lý do: " + reason + ". Sửa lại rồi gửi duyệt để bán tiếp.";
             }
             case "UNLOCKED" -> {
                 type = NotificationKind.PRODUCT_APPROVED;
                 title = "Sản phẩm đã được mở khóa";
-                body = name + " đang được bán lại trên sàn.";
+                body = name + " đang được bán lại trên Genie.";
             }
             default -> {
                 return;

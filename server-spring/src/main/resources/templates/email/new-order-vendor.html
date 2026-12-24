@@ -20,7 +20,7 @@
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Confirm before' : 'Xác nhận trước', ${confirmBy})}"></tr>
   </table>
   <th:block th:if="${items != null and !items.isEmpty()}"><table th:replace="~{email/fragments/blocks :: items(${items})}"></table></th:block>
-  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'Open order in Seller Center' : 'Xử lý đơn ở Seller Center')}"></table>
+  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'Open order in Seller Center' : 'Xử lý đơn ở Kênh Người bán')}"></table>
 </th:block>
 </body>
 </html>

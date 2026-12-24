@@ -217,7 +217,7 @@ public class SellerWalletQuery {
     static String typeLabel(String type) {
         return switch (type) {
             case "SALE" -> "Bán hàng";
-            case "RELEASE" -> "Giải ngân";
+            case "RELEASE" -> "Tiền bán hàng về ví";
             case "PAYOUT" -> "Rút tiền";
             case "REFUND" -> "Hoàn tiền";
             case "RETURN_SHIPPING" -> "Ship trả hàng";

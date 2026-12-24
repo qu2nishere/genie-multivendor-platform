@@ -199,8 +199,8 @@ public class RefundRequestService {
         r.escalateToDispute("CUSTOMER", now);
         requests.save(r);
         OrderRefundFacade.Snapshot o = orders.find(r.getOrderId()).orElseThrow();
-        notifier.toShop(r, o, "Khách khiếu nại lên Sàn",
-                "Yêu cầu " + r.displayCode() + " (đơn " + o.code() + ") đã chuyển sàn phân xử — gửi thêm bằng chứng nếu có.");
+        notifier.toShop(r, o, "Khách khiếu nại lên Genie",
+                "Yêu cầu " + r.displayCode() + " (đơn " + o.code() + ") đã chuyển Genie phân xử. Gửi thêm bằng chứng nếu có.");
         notifier.disputeOpened(r, o);
         return r.getId();
     }

@@ -141,7 +141,7 @@
     "GNE-CAT-4042": "Sản phẩm không còn được bán.",
     "GNE-CAT-4091": "Tên hoặc đường dẫn danh mục đã tồn tại.",
     "GNE-CAT-4092": "Danh mục còn sản phẩm hoặc danh mục con.",
-    "GNE-CAT-4093": "Sản phẩm đang bị sàn khóa.",
+    "GNE-CAT-4093": "Sản phẩm đang bị Genie khóa.",
     "GNE-CAT-4094": "Sản phẩm còn đơn đang xử lý.",
     "GNE-CAT-4095": "Mã thuộc tính đã có trong ngành này.",
     "GNE-CAT-4096": "Sản phẩm đang chờ duyệt. Bạn chỉ có thể xem thông tin cho tới khi có kết quả.",
@@ -171,23 +171,23 @@
     "GNE-SOC-4095": "Không thể theo dõi shop của chính mình.",
     "GNE-SOC-4096": "Không thể nhắn tin với shop của chính mình.",
     "GNE-SOC-4221": "Phản hồi không được chứa số điện thoại.",
-    "GNE-VND-4031": "Shop chưa được xác minh (KYC).",
+    "GNE-VND-4031": "Shop chưa được xác minh danh tính.",
     "GNE-VND-4041": "Gian hàng không tồn tại hoặc đã ngừng hoạt động.",
     "GNE-VND-4091": "Chỉ được đổi tên shop 1 lần trong 30 ngày.",
     "GNE-VND-4092": "Còn đơn chưa bàn giao, chưa thể bật tạm nghỉ.",
     "GNE-VND-4093": "Tài khoản đã có shop.",
     "GNE-VND-4094": "Tên shop đã được dùng.",
-    "GNE-VND-4095": "Hồ sơ KYC đang được xử lý hoặc đã được duyệt.",
-    "GNE-VND-4096": "Bạn đã gửi yêu cầu xem xét hồ sơ KYC.",
-    "GNE-VND-4221": "Phải bật ít nhất 1 hãng vận chuyển.",
+    "GNE-VND-4095": "Hồ sơ xác minh đang được xử lý hoặc đã được duyệt.",
+    "GNE-VND-4096": "Bạn đã gửi yêu cầu xem xét hồ sơ.",
+    "GNE-VND-4221": "Phải bật ít nhất 1 đơn vị vận chuyển.",
     "GNE-VND-4222": "Bật tự trả lời thì cần có nội dung.",
-    "GNE-VND-4223": "Hồ sơ KYC còn thiếu giấy tờ.",
+    "GNE-VND-4223": "Hồ sơ xác minh còn thiếu giấy tờ.",
     "GNE-VND-4224": "Ngày mở lại phải trong 30 ngày tới.",
     "GNE-LOG-4091": "Đơn đã có vận đơn.",
-    "GNE-LOG-4092": "Không có hãng phục vụ tuyến này.",
+    "GNE-LOG-4092": "Không có đơn vị vận chuyển nào nhận tuyến này.",
     "GNE-LOG-4221": "Bảng kê COD không cân.",
-    "GNE-LOG-5021": "Hãng vận chuyển đang lỗi khi tạo vận đơn. Vui lòng thử lại.",
-    "GNE-LOG-5022": "GHN đang lỗi khi đồng bộ kho lấy hàng. Vui lòng thử lại.",
+    "GNE-LOG-5021": "Đơn vị vận chuyển đang lỗi khi tạo vận đơn. Vui lòng thử lại.",
+    "GNE-LOG-5022": "GHN đang gặp lỗi nên chưa lưu được địa chỉ lấy hàng. Vui lòng thử lại.",
     "GNE-BNR-4091": "Không thể xóa banner đang hiển thị hoặc đã lên lịch — hãy tắt banner trước.",
     "GNE-BNR-4221": "Vị trí này đã đủ 8 banner đang hiển thị.",
     "GNE-BNR-4222": "Liên kết banner phải thuộc miền của sàn.",
@@ -634,10 +634,10 @@
       "resend": "Gửi lại mã OTP"
     },
     "locked": {
-      "title": "Tài khoản tạm khoá",
+      "title": "Tài khoản tạm khóa",
       "text_a": "Bạn đã nhập sai {by}",
       "times": "5 lần",
-      "text_b": "Vì lý do bảo mật, tài khoản bị khoá tạm thời.",
+      "text_b": "Vì lý do bảo mật, tài khoản bị khóa tạm thời.",
       "by_password": "mật khẩu",
       "by_otp": "mã OTP",
       "retry_in": "Thử lại sau",
@@ -781,8 +781,8 @@
       "close": "Đóng bộ lọc",
       "active": "Đang lọc",
       "remove": "Bỏ lọc {label}",
-      "clear": "Xoá lọc",
-      "clear_all": "Xoá tất cả",
+      "clear": "Xóa lọc",
+      "clear_all": "Xóa tất cả",
       "apply": "Áp dụng",
       "show_n": "Xem {n} sản phẩm",
       "service": "Nơi bán & dịch vụ",
@@ -2137,7 +2137,7 @@
         },
         "analytics": {
           "title": "Báo cáo & phân tích",
-          "desc": "Theo dõi doanh thu, đơn hàng, tỉ lệ chuyển đổi theo thời gian thực."
+          "desc": "Theo dõi doanh thu, đơn hàng, tỷ lệ chuyển đổi theo thời gian thực."
         }
       },
       "steps_title": "3 bước để bắt đầu bán hàng",
@@ -2650,7 +2650,7 @@
       "count": "{count} đơn",
       "outcomes": "Kết quả đơn 30 ngày qua",
       "visits": "Lượt truy cập",
-      "conversion": "Tỉ lệ chuyển đổi (đơn trên lượt truy cập)"
+      "conversion": "Tỷ lệ chuyển đổi (đơn trên lượt truy cập)"
     },
     "products": {
       "title": "Sản phẩm",
@@ -2696,7 +2696,7 @@
       "gross": "Doanh thu",
       "orders": "Đơn hàng",
       "visits": "Lượt truy cập",
-      "conversion": "Tỉ lệ chuyển đổi"
+      "conversion": "Tỷ lệ chuyển đổi"
     },
     "chart": {
       "daily": "Doanh thu theo ngày",
@@ -2725,7 +2725,7 @@
       "bar": "Kết quả đơn {sub}"
     },
     "health": {
-      "shop_cancel": "Tỉ lệ shop tự hủy hoặc từ chối đơn",
+      "shop_cancel": "Tỷ lệ shop tự hủy hoặc từ chối đơn",
       "lost_disputes": "Khiếu nại shop thua (30 ngày)",
       "auto_confirmed": "Đơn quá 24 giờ, Genie tự xác nhận (30 ngày)"
     },
@@ -2736,7 +2736,7 @@
       "PROMOTION": "Khuyến mãi / Flash Sale",
       "EXTERNAL": "Link ngoài / Chia sẻ",
       "visits": "{visits} lượt · {share}%",
-      "conversion": "Tỉ lệ ra đơn {rate}",
+      "conversion": "Tỷ lệ ra đơn {rate}",
       "empty": "Chưa ghi nhận lượt truy cập nào."
     },
     "sentiment": {
@@ -2747,7 +2747,7 @@
       "positive": "Tích cực",
       "neutral": "Trung lập",
       "negative": "Tiêu cực",
-      "rate": "Tỉ lệ tích cực",
+      "rate": "Tỷ lệ tích cực",
       "worst": "Sản phẩm bị chê nhiều nhất",
       "worst_value": "{name} · {count} đánh giá tiêu cực",
       "weekly": "Xu hướng theo tuần",
@@ -2764,7 +2764,7 @@
       "conversion": "Chuyển đổi",
       "empty": "Chưa bán được sản phẩm nào trong 30 ngày qua."
     },
-    "conversion_unknown": "Số đơn nhiều hơn lượt truy cập ghi nhận được nên chưa tính được tỉ lệ."
+    "conversion_unknown": "Số đơn nhiều hơn lượt truy cập ghi nhận được nên chưa tính được tỷ lệ."
   },
   "seller-products": {
     "list": {
@@ -2865,7 +2865,7 @@
       "affected_title": "Phân loại đang dùng ảnh này",
       "affected_body": "Ảnh gắn với các phân loại dưới đây cũng sẽ bị gỡ theo:",
       "add": "Thêm ảnh",
-      "hint": "Tối đa 8 ảnh · Tỉ lệ 1:1 khuyến nghị. Ảnh đầu tiên là ảnh chính hiển thị trên kết quả tìm kiếm. Kéo thả để sắp xếp.",
+      "hint": "Tối đa 8 ảnh · Tỷ lệ 1:1 khuyến nghị. Ảnh đầu tiên là ảnh chính hiển thị trên kết quả tìm kiếm. Kéo thả để sắp xếp.",
       "video_add": "Thêm 1 video",
       "video_change": "Đổi video",
       "video_rule": "MP4, tối đa 30 MB",
@@ -3357,7 +3357,7 @@
       "title": "Thông tin gian hàng",
       "cover": "Ảnh bìa Shop",
       "cover_upload": "Tải ảnh bìa",
-      "cover_hint": "Khuyến nghị 1200×300px (tỉ lệ 4:1), JPG/PNG, tối đa 2 MB. Ảnh bìa hiển thị ở đầu trang Shop.",
+      "cover_hint": "Khuyến nghị 1200×300px (tỷ lệ 4:1), JPG/PNG, tối đa 2 MB. Ảnh bìa hiển thị ở đầu trang Shop.",
       "logo": "Đổi logo",
       "logo_alt": "Logo shop",
       "name": "Tên Shop (đổi tối đa 1 lần / 30 ngày)",

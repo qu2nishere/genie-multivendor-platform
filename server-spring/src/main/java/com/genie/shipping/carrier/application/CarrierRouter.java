@@ -93,7 +93,7 @@ public class CarrierRouter {
         } else {
             CarrierType type = parse(requested);
             if (type == null || !enabled(parcel.vendorId()).contains(type)) {
-                throw new BusinessException(ErrorCode.NO_CARRIER, "Shop chưa bật hãng vận chuyển " + requested + ".");
+                throw new BusinessException(ErrorCode.NO_CARRIER, "Shop chưa bật đơn vị vận chuyển " + requested + ".");
             }
             carrier = type.name();
         }

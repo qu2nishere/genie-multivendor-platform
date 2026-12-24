@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title th:text="${lang == 'en'} ? 'Your shop KYC has been approved' : 'Hồ sơ KYC của shop đã được duyệt'">Hồ sơ KYC của shop đã được duyệt</title>
+  <title th:text="${lang == 'en'} ? 'Your shop has been verified' : 'Hồ sơ xác minh của shop đã được duyệt'">Hồ sơ xác minh của shop đã được duyệt</title>
 </head>
 <!--
   Email kết quả KYC: ĐÃ DUYỆT (UC-VND-03, UC-VND-04; plan Mở shop & KYC K05.11) — cùng bố cục password-changed.html.
@@ -52,9 +52,9 @@
                       style="color:#1F7356;background-color:#E8F5EF;font-weight:bold;padding:2px 8px;border-radius:6px;">Nguyễn Văn A</span>,
               </p>
               <p style="margin:0 0 8px 0;font-size:15px;line-height:24px;color:#3D4A45;text-align:justify;">
-                <th:block th:if="${en}">Great news! The KYC dossier of your shop <b th:text="${storeName}">TechZone</b> has been <b>approved</b>.
+                <th:block th:if="${en}">Great news! The verification documents of your shop <b th:text="${storeName}">TechZone</b> has been <b>approved</b>.
                   Your shop is now verified: set up your pickup address and payout account, then start listing products.</th:block>
-                <th:block th:unless="${en}">Tin vui! Hồ sơ KYC của shop <b th:text="${storeName}">TechZone</b> đã được <b>duyệt</b>.
+                <th:block th:unless="${en}">Tin vui! Hồ sơ xác minh của shop <b th:text="${storeName}">TechZone</b> đã được <b>duyệt</b>.
                   Shop đã được xác minh — hãy cấu hình kho lấy hàng, tài khoản nhận tiền rồi bắt đầu đăng bán sản phẩm.</th:block>
               </p>
             </td>
@@ -64,7 +64,7 @@
               <a th:href="${webUrl + '/seller'}" href="#" target="_blank"
                  th:style="'display:inline-block;background-color:' + ${brandColor} + ';color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;'"
                  style="display:inline-block;background-color:#1F7356;color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;"
-                 th:text="${en} ? 'Open Seller Center' : 'Mở Seller Center'">Mở Seller Center</a>
+                 th:text="${en} ? 'Open Seller Center' : 'Mở Kênh Người bán'">Mở Kênh Người bán</a>
             </td>
           </tr>
           <!-- Lời chúc -->

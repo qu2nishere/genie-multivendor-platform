@@ -24,7 +24,7 @@ public class CategoryProposalNotifier {
     public void onReviewed(CategoryProposalReviewedEvent e) {
         String name = "\"" + e.proposedName() + "\"";
         String title = e.approved() ? "Đề xuất danh mục được duyệt" : "Đề xuất danh mục bị từ chối";
-        String body = e.approved() ? "Danh mục " + name + " đã có trên sàn, bạn có thể chọn khi đăng sản phẩm."
+        String body = e.approved() ? "Danh mục " + name + " đã có trên Genie, bạn có thể chọn khi đăng sản phẩm."
                 : "Đề xuất " + name + " không được duyệt. Lý do: " + e.reason();
         notifications.sendNow(new NotificationCommand(e.vendorUserId(), NotificationKind.SYSTEM_ALERT, title, body, null,
                 NotificationLink.of(NotificationLink.SELLER_CATALOG),

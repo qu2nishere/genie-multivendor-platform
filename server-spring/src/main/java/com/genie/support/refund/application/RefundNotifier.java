@@ -62,9 +62,9 @@ public class RefundNotifier {
 
     public void resolved(RefundRequest r, OrderRefundFacade.Snapshot o, String outcome, String verdict) {
         String body = "Kết quả phân xử yêu cầu " + r.displayCode() + ": " + outcomeLabel(outcome) + ".";
-        send(o.customerId(), NotificationKind.ORDER_STATUS_CHANGED, "Sàn đã phân xử yêu cầu trả hàng", body, o.id(),
+        send(o.customerId(), NotificationKind.ORDER_STATUS_CHANGED, "Genie đã phân xử yêu cầu trả hàng", body, o.id(),
                 "DISPUTE_RESULT", r);
-        send(o.vendorUserId(), NotificationKind.ORDER_STATUS_CHANGED, "Sàn đã phân xử yêu cầu trả hàng", body, o.id(),
+        send(o.vendorUserId(), NotificationKind.ORDER_STATUS_CHANGED, "Genie đã phân xử yêu cầu trả hàng", body, o.id(),
                 "DISPUTE_RESULT", r);
         events.publishEvent(new DisputeResolvedEvent(r.getId(), r.displayCode(), o.id(), o.code(), o.customerId(),
                 o.vendorUserId(), outcome, verdict));
@@ -104,7 +104,7 @@ public class RefundNotifier {
             case "REFUND_NOW" -> "người mua đúng — hoàn tiền ngay";
             case "RETURN_THEN_REFUND" -> "người mua đúng — gửi trả hàng rồi hoàn tiền";
             case "DENY" -> "người bán đúng — bác yêu cầu";
-            case "CARRIER_FAULT" -> "lỗi vận chuyển — sàn hoàn tiền cho khách";
+            case "CARRIER_FAULT" -> "lỗi vận chuyển, Genie hoàn tiền cho khách";
             default -> outcome;
         };
     }

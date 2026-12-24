@@ -439,10 +439,10 @@ public class EscrowFacade {
         details.put("status_after_unfreeze", e.getStatusBeforeFreeze() == null ? null : e.getStatusBeforeFreeze().name());
         audit.record(AuditAction.ESCROW_REFUNDED_WHILE_FROZEN, AuditActor.SYSTEM, String.valueOf(e.getId()), details,
                 ClientInfo.system(), true);
-        staff.raise(StaffAlertKind.SYSTEM_ALERT, "Đã ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
-                "Tiền hoàn " + p.reference() + " (" + p.cash() + "đ) của đơn " + code + " đã ra trong lúc ký quỹ bị phong tỏa. "
-                        + "Hệ thống đã ghi sổ; " + (e.getStatus() == EscrowStatus.REFUNDED ? "ký quỹ đã đóng."
-                        : "phần còn lại vẫn phong tỏa, gỡ phong tỏa thì shop được giải ngân."), "/admin/disputes");
+        staff.raise(StaffAlertKind.SYSTEM_ALERT, "Đã ghi sổ hoàn tiền khi tiền đang bị phong tỏa",
+                "Tiền hoàn " + p.reference() + " (" + p.cash() + "đ) của đơn " + code + " đã ra trong lúc tiền của đơn bị phong tỏa. "
+                        + "Hệ thống đã ghi sổ; " + (e.getStatus() == EscrowStatus.REFUNDED ? "đơn không còn tiền đang giữ."
+                        : "phần còn lại vẫn phong tỏa, gỡ phong tỏa thì shop mới nhận được."), "/admin/disputes");
     }
 
     /** Tiền ship shop phải chịu cho một lần trả hàng do lỗi của shop (policy 11.4). */

@@ -55,7 +55,7 @@ public class WithdrawalNotifier {
         notifications.send(new NotificationCommand(vendorUserId, NotificationKind.SYSTEM_ALERT,
                 "Đã gửi yêu cầu rút tiền " + code,
                 "Lệnh rút " + amount + " về " + WithdrawalCodes.bankMasked(r.getBankName(), r.getBankAccountNumber())
-                        + " đang chờ sàn duyệt (trong 24 giờ làm việc).", null,
+                        + " đang chờ Genie duyệt (trong 24 giờ làm việc).", null,
                 NotificationLink.of(NotificationLink.WITHDRAWAL, r.getId()), meta("WITHDRAWAL_REQUESTED", r)));
         staff.raise(StaffAlertKind.WITHDRAW_REQUEST, "Lệnh rút tiền mới " + code,
                 (shopName == null || shopName.isBlank() ? "Một shop" : shopName) + " yêu cầu rút " + amount + ".",
@@ -67,7 +67,7 @@ public class WithdrawalNotifier {
         String code = WithdrawalCodes.code(r.getId());
         notifications.send(new NotificationCommand(vendorUserId, NotificationKind.SYSTEM_ALERT,
                 "Lệnh rút " + code + " đã được duyệt",
-                "Sàn đang chuyển " + MailFormat.vnd(r.getAmount()) + " về tài khoản "
+                "Genie đang chuyển " + MailFormat.vnd(r.getAmount()) + " về tài khoản "
                         + WithdrawalCodes.bankMasked(r.getBankName(), r.getBankAccountNumber()) + ".", null,
                 NotificationLink.of(NotificationLink.WITHDRAWAL, r.getId()), meta("WITHDRAWAL_APPROVED", r)));
         mail(vendorUserId, MailTemplate.WITHDRAWAL_APPROVED, r, shopName, Map.of());

@@ -248,7 +248,7 @@ public class AdminDashboardService {
         csv.row("Khuyến mãi đảo lại khi hoàn tiền", f.refundAdjustment(), null);
         csv.row("Phí cổng thanh toán", f.gatewayFee(), null);
         csv.row("Lợi nhuận ròng", f.netProfit(), null);
-        csv.row("Ký quỹ đang giữ", f.holdings().escrowHeld(), null);
+        csv.row("Tiền đang giữ của các đơn", f.holdings().escrowHeld(), null);
         csv.row("Số dư ví shop", f.holdings().walletBalances(), null);
         csv.row();
         csv.row("GMV 6 tháng", "Giá trị");
@@ -274,7 +274,7 @@ public class AdminDashboardService {
             csv.row(p.name(), p.productId(), p.sold());
         }
         csv.row();
-        csv.row("Chi tiết đơn đã giao", "Shop", "Ngày giao", "Tổng tiền", "Hoa hồng", "Giảm giá sàn", "Trạng thái ký quỹ");
+        csv.row("Chi tiết đơn đã giao", "Shop", "Ngày giao", "Tổng tiền", "Phí hoa hồng", "Giảm giá sàn", "Trạng thái tiền của đơn");
         DateTimeFormatter t = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         q.deliveredOrders(start(m), end(m), o -> {
             try {
