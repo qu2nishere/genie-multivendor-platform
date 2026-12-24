@@ -1,4 +1,4 @@
-// Khung Admin Portal (prototype AdminShell.jsx) — plan G12.03: thanh bên tối 18 mục lọc theo quyền,
+// Khung Admin Portal (prototype AdminShell.jsx) — plan G12.03: thanh bên tối lọc theo quyền,
 // huy hiệu hàng chờ (G12.05), chip quyền; thanh trên (tiêu đề, "Staff RBAC", ngôn ngữ, theme, chuông, menu tài khoản
 // ảnh + tên — plan B1 2026-11-20, thay thẻ tài khoản ở đáy thanh bên). Màn hẹp: đầu trang một dòng, thanh bên thành ngăn kéo (SideNav).
 // Bỏ ô "Xem với vai trò" (PREVIEW_ROLES — D5).

@@ -1,8 +1,8 @@
 // Danh mục toàn sàn (API_SPEC 11.11): cây danh mục, thêm / sửa / xóa, bộ thuộc tính, đề xuất của shop,
 // sản phẩm theo danh mục (duyệt / từ chối dùng endpoint 11.12, khóa / mở khóa). Mock ghi các kho ở
 // catalog.mock.ts và báo lỗi như server (trùng slug, còn sản phẩm, trùng mã thuộc tính). Nhóm mock (plan B2 C08.03):
-// `admin-catalog` = cây + thuộc tính (đã có backend); `catalog-proposals` (UC-CAT-17), `catalog-products`
-// (UC-CAT-12, 13) chưa có backend nên vẫn mock.
+// `admin-catalog` = cây + thuộc tính; `catalog-proposals` = đề xuất của shop (UC-CAT-17); `catalog-products` =
+// sản phẩm theo danh mục (UC-CAT-12, 13).
 import { api, getPage, request } from '@/shared/api/http';
 import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';

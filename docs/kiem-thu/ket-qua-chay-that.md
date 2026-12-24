@@ -1,7 +1,7 @@
 # Kết quả chạy thật ngày 2026-12-24
 
 Backend, web và CSDL chạy thật trên máy dev, tách khỏi dữ liệu đang dùng. Mọi luồng tiền, trả hàng, rút tiền, đăng bán và quản trị đều đạt;
-lần chạy này tìm ra 11 lỗi, đã sửa hết. VNPay, GHN, GHTK, Gemini và AI Worker được gọi thật ở mức tài khoản cho phép.
+lần chạy này tìm ra 16 nhóm lỗi (mục 3), đã sửa hết. VNPay, GHN, GHTK, Gemini và AI Worker được gọi thật ở mức tài khoản cho phép.
 
 **Chưa ai thao tác tay.** Các bước dưới đây do script và trình duyệt tự động làm, nên cột **Chạy** trong
 [CHECKLIST_TIEN_DO_UC.md](../Document/CHECKLIST_TIEN_DO_UC.md) giữ nguyên. Việc người kiểm cần làm nằm ở mục 5.

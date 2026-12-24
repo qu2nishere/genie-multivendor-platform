@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (33/49) |
+| Trạng thái | Đang làm (37/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -16,11 +16,11 @@
 | TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 5 | | `docs/oauth-google-zalo` | Xong |
 | TL03 | Usecase.md khớp với API và hành vi thật | 12 | 12 | | `docs/usecase-api-sync` | Xong |
 | TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
-| TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
+| TL05 | Ghi chú đã cũ | 5 | 4 | | `docs/stale-notes` | Đang làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **33** | | | |
+| **Tổng** | | **49** | **37** | | | |
 
 ## Công việc
 
@@ -60,11 +60,11 @@
 
 ### TL05. Ghi chú đã cũ
 
-- [ ] **TL05.01** `BAO_CAO_PHAM_VI_MVP.md:137` ghi bỏ VietQR và PhoBERT: cả hai đang có
-- [ ] **TL05.02** `docs/web-backend-handoff.md:71`, `:469`: cập nhật hoặc ghi rõ là tài liệu lịch sử
-- [ ] **TL05.03** `docs/kiem-thu/ket-qua-chay-that.md`: phần mở đầu ghi 11 lỗi, bảng có 16 dòng
-- [ ] **TL05.04** `docs/kiem-thu/README.md`: các dòng C5, C6, C8, C9, C11 "Chưa ghi" điền kết quả sau khi chạy plan nghiệm thu
-- [ ] **TL05.05** Ghi chú code: `catalog.api.ts:5`, `product.api.ts:44`, `KycSubmittedNotificationListener.java:29`, "18 mục" ở `nav.ts`, "4 API chưa làm" ở `deploy/.env.example`
+- [x] **TL05.01** `BAO_CAO_PHAM_VI_MVP.md:137` ghi bỏ VietQR và PhoBERT: cả hai đang có
+- [x] **TL05.02** `docs/web-backend-handoff.md:71`, `:469`: cập nhật hoặc ghi rõ là tài liệu lịch sử
+- [x] **TL05.03** `docs/kiem-thu/ket-qua-chay-that.md`: phần mở đầu ghi 11 lỗi, bảng có 16 dòng
+- [~] **TL05.04** `docs/kiem-thu/README.md`: các dòng C5, C6, C8, C9, C11 "Chưa ghi" điền kết quả sau khi chạy plan nghiệm thu *(chờ chạy tay theo plan nghiệm thu)*
+- [x] **TL05.05** Ghi chú code: `catalog.api.ts:5`, `product.api.ts:44`, `KycSubmittedNotificationListener.java:29`, "18 mục" ở `nav.ts`, "4 API chưa làm" ở `deploy/.env.example`
 
 ### TL06. Phép kiểm chống lệch
 
@@ -113,3 +113,4 @@
 | 2026-12-25 | TL02: Google / Zalo ở mọi tài liệu, sơ đồ, java-code, Excel (sửa trong zip để giữ định dạng); bỏ biến APPLE_* ở deploy/.env.example; lịch sử phiên bản và ADR 0007 giữ nguyên | |
 | 2026-12-25 | TL03: sửa 12 chỗ lệch ở Usecase.md; thêm mã lỗi đúng cho UC-ADM-04 khi rút quá số dư | |
 | 2026-12-25 | TL04: ghi đúng việc AI không lưu vector khuôn mặt; sửa thêm ngưỡng khớp mặt cũ (0,60 / 0,85) ở ENTITY và Kien_Thuc | |
+| 2026-12-25 | TL05: sửa ghi chú cũ; tài liệu bàn giao web đã ghi là lưu trữ; dòng 'Chưa ghi' chờ kết quả nghiệm thu | |
