@@ -222,6 +222,22 @@ class LostParcelIT extends RefundTestSupport {
         assertThat(shopMailRows(o.vendor())).isZero();   // tìm thấy hàng thì không có thư mất kiện
     }
 
+    /** Hãng tìm thấy nhưng chưa gửi tin mới: tin cuối vẫn là "lost", bỏ qua khoản đòi không được mở lại chính nó. */
+    @Test
+    void foundParcelIsDismissedBeforeTheCarrierSendsAnythingNew() throws Exception {
+        String staff = staffToken("HANDLE_DISPUTE");
+        One o = inTransit("VNPAY", 200_000, 1);
+        carrierSays(o.orderId(), "lost", now().minusHours(2));
+
+        claimAction(staff, claimId(o.orderId()), "dismiss", "{\"note\":\"Hãng đã tìm thấy ở kho\"}").andExpect(status().isOk());
+        assertThat(claim(o.orderId()).get("status")).isEqualTo("DISMISSED");
+        assertThat(jdbc.queryForObject("SELECT status FROM shipment_trackings WHERE order_id = ?", String.class,
+                o.orderId())).isNotEqualTo("LOST");
+
+        carrierSays(o.orderId(), "delivered", now().minusHours(1));
+        assertThat(orderStatus(o.orderId())).isEqualTo("DELIVERED");
+    }
+
     @Test
     void frozenEscrowPaysTheShopOnlyAfterUnfreeze() throws Exception {
         String staff = staffToken("HANDLE_DISPUTE");

@@ -110,7 +110,8 @@ public class CarrierWebhookService {
         shipments.save(shipment);
         history.findFirstByShipmentIdOrderByOccurredAtDescIdDesc(shipmentId).ifPresent(latest -> {
             ShipmentTrackingStatus status = CarrierStatusMapper.map(latest.getEventStatus());
-            if (CarrierStatusMapper.advances(back, status)) {
+            // Tin cuối vẫn là tin báo mất vừa bị bác: bỏ qua, không thì khoản đòi mở lại chính nó.
+            if (status != ShipmentTrackingStatus.LOST && CarrierStatusMapper.advances(back, status)) {
                 shipment.applyCarrierStatus(status, latest.getOccurredAt());
                 shipments.save(shipment);
                 events.publishEvent(new ShipmentStatusChangedEvent(shipment.getId(), shipment.getOrderId(),
