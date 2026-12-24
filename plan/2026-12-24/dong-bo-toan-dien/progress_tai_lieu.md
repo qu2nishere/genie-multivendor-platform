@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (9/49) |
+| Trạng thái | Đang làm (10/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 9 | | — | Đang làm |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 10 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **9** | | | |
+| **Tổng** | | **49** | **10** | | | |
 
 ## Công việc
 
@@ -88,7 +88,7 @@
 - [x] **TL08.10** SL07 → `docs/cau-hinh-moi-truong.md`, `.env.example`, `deploy/.env.example`
 - [ ] **TL08.11** SL07 → Trang chính sách `help-center`, `shipping`, `seller-terms`
 - [ ] **TL08.12** CU01 đến CU07 → `docs/tu-dien-giao-dien.md`, mục lục tài liệu, CLAUDE.md mục 5
-- [ ] **TL08.13** CS02 → Sơ đồ trang, BAO_CAO_DOI_CHIEU_GIAO_DIEN
+- [x] **TL08.13** CS02 → Sơ đồ trang, BAO_CAO_DOI_CHIEU_GIAO_DIEN
 - [ ] **TL08.14** Mọi giai đoạn → `docs/kiem-thu/toan-dien/`, CHECKLIST_TIEN_DO_UC, file tiến độ
 
 ### TL07. Chốt cuối
@@ -107,3 +107,4 @@
 | 2026-12-25 | TL08.06–TL08.10 làm cùng SL07 | |
 | 2026-12-25 | TL08.03 làm cùng SL03 | |
 | 2026-12-25 | TL08.04 làm cùng SL04 | |
+| 2026-12-25 | TL08.13: BAO_CAO_DOI_CHIEU S27; sơ đồ trang tự sinh từ danh sách trang | |

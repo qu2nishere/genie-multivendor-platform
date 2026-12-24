@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chinh_sach.md](./plan_chinh_sach.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (8/30) |
+| Trạng thái | Đang làm (15/30) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -13,11 +13,11 @@
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
 | CS01 | Trang người mua | 8 | 8 | | `docs/policy-pages-buyer` | Xong |
-| CS02 | Trang giới thiệu và pháp lý | 7 | 0 | | `docs/policy-pages-company` | Chưa làm |
+| CS02 | Trang giới thiệu và pháp lý | 7 | 7 | | `docs/policy-pages-company` | Xong |
 | CS03 | Quy chế và Kênh Người bán | 8 | 0 | | `docs/policy-pages-seller` | Chưa làm |
 | CS04 | Phép kiểm trang chính sách | 3 | 0 | | `feature/policy-content-check` | Chưa làm |
 | CS05 | Đối chiếu phần pháp lý | 4 | 0 | | — | Chưa làm |
-| **Tổng** | | **30** | **8** | | | |
+| **Tổng** | | **30** | **15** | | | |
 
 ## Công việc
 
@@ -34,13 +34,13 @@
 
 ### CS02. Trang giới thiệu và pháp lý
 
-- [ ] **CS02.01** `about` (dòng 71): bỏ "hàng đầu Việt Nam", "hàng triệu người mua", "hàng trăm nghìn người bán", "1–3 ngày", "không cần giải thích", "Gấp đôi", ứng dụng điện thoại
-- [ ] **CS02.02** `careers` (dòng 78): dự án học tập không tuyển dụng, đăng tin tuyển là sai sự thật
-- [ ] **CS02.03** `terms` (dòng 85): tài khoản đăng ký bằng email, Google hoặc Zalo, không phải số điện thoại; bỏ "ứng dụng", "SePay"
-- [ ] **CS02.04** `privacy` (dòng 92): kiểm từng loại dữ liệu có thu thật không
-- [ ] **CS02.05** `cookie-policy` (dòng 99): hệ thống chỉ dùng cookie phiên đăng nhập, dấu đã đăng nhập, ngôn ngữ, cùng bộ nhớ trình duyệt cho giỏ, giao diện
-- [ ] **CS02.06** `intellectual-property` (dòng 106): chỉ nêu kênh khiếu nại có thật (email); mốc 24 giờ chỉ giữ nếu nhóm cam kết xử lý
-- [ ] **CS02.07** `shop-chinh-hang` (dòng 113): bỏ lặp "Shop Chính Hãng (Shop Chính Hãng)", "Đổi ý", shipper tận nhà, thẻ "Priority", "VAT đầy đủ"
+- [x] **CS02.01** `about` (dòng 71): bỏ "hàng đầu Việt Nam", "hàng triệu người mua", "hàng trăm nghìn người bán", "1–3 ngày", "không cần giải thích", "Gấp đôi", ứng dụng điện thoại
+- [x] **CS02.02** `careers` (dòng 78): dự án học tập không tuyển dụng, đăng tin tuyển là sai sự thật
+- [x] **CS02.03** `terms` (dòng 85): tài khoản đăng ký bằng email, Google hoặc Zalo, không phải số điện thoại; bỏ "ứng dụng", "SePay"
+- [x] **CS02.04** `privacy` (dòng 92): kiểm từng loại dữ liệu có thu thật không
+- [x] **CS02.05** `cookie-policy` (dòng 99): hệ thống chỉ dùng cookie phiên đăng nhập, dấu đã đăng nhập, ngôn ngữ, cùng bộ nhớ trình duyệt cho giỏ, giao diện
+- [x] **CS02.06** `intellectual-property` (dòng 106): chỉ nêu kênh khiếu nại có thật (email); mốc 24 giờ chỉ giữ nếu nhóm cam kết xử lý
+- [x] **CS02.07** `shop-chinh-hang` (dòng 113): bỏ lặp "Shop Chính Hãng (Shop Chính Hãng)", "Đổi ý", shipper tận nhà, thẻ "Priority", "VAT đầy đủ"
 
 ### CS03. Quy chế và Kênh Người bán
 
@@ -78,3 +78,4 @@
 |---|---|---|
 | 2026-12-24 | Lập plan, chưa sửa code | |
 | 2026-12-25 | CS01: tách mỗi trang một tệp content/<slug>.html, viết lại tám trang người mua theo policy tiền và code; thêm mốc trễ bàn giao 7 ngày | |
+| 2026-12-25 | CS02: viết lại sáu trang giới thiệu, pháp lý; bỏ trang Tuyển dụng (301 về Giới thiệu) và dòng "Ứng dụng di động sắp ra mắt" ở chân trang | |

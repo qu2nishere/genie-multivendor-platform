@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getPolicy } from './policies.api';
+import { LOGGED_IN_COOKIE } from '@/shared/auth/session';
+import { LANG_COOKIE } from '@/shared/lib/locale';
+import { allPolicySlugs, getPolicy } from './policies.api';
 
 // Trang chính sách phải khớp Policy_Voucher_Commission_Escrow_Refund.md và Policy_Thanh_Toan_Toi_Thieu.md.
 const html = (slug: string) => getPolicy(slug)?.html ?? '';
@@ -35,6 +37,17 @@ describe('nội dung trang chính sách', () => {
       expect(h).toContain(s);
     expect(h).not.toContain('hỏa tốc');
     expect((h.match(/<th>/g) ?? []).length).toBe(5);
+  });
+
+  it('bỏ trang tuyển dụng, đường dẫn cũ trỏ về trang giới thiệu', () => {
+    expect(allPolicySlugs()).not.toContain('careers');
+    expect(getPolicy('careers')?.slug).toBe('about');
+  });
+
+  it('cookie: chỉ kể cookie website thật sự đặt', () => {
+    const h = html('cookie-policy');
+    for (const name of [LOGGED_IN_COOKIE, LANG_COOKIE]) expect(h).toContain(`<code>${name}</code>`);
+    expect(h).not.toMatch(/Google Analytics|Facebook/);
   });
 
   it('mã freeship chỉ do Genie phát hành', () => {
