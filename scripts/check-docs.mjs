@@ -174,6 +174,18 @@ export const persistedEnumTypes = (src) =>
 export const errorCodesIn = (text) => new Set(text.match(/GNE-[A-Z]{3,4}-\d{4}\b/g) ?? []);
 
 /** Liên kết markdown tới file trong repo (bỏ http, mỏ neo, mail). */
+/** Mọi tệp trong git và thư mục chứa chúng: liên kết phải mở được trên GitHub, không chỉ trên máy người viết. */
+export function linkTargets(tracked) {
+  const out = new Set(['.']);
+  for (const f of tracked) {
+    for (let p = f; p !== '.' && !out.has(p); p = dirname(p)) out.add(p);
+  }
+  return out;
+}
+
+export const inRepo = (path, targets) =>
+  targets.has(normalize(path).replaceAll('\\', '/').replace(/\/$/, ''));
+
 export function localLinks(text) {
   const body = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
   return [...body.matchAll(/\]\((?:<([^>]+)>|([^)\s]+))(?:\s+"[^"]*")?\)/g)]
@@ -345,6 +357,7 @@ function run() {
         ]
       : [];
   });
+  const targets = linkTargets(tracked);
   const links = tracked
     .filter(
       (f) => f.endsWith('.md') && !f.startsWith('server-python/') && !f.includes('node_modules'),
@@ -352,7 +365,7 @@ function run() {
     .flatMap((f) =>
       localLinks(read(f))
         .filter(
-          (h) => !existsSync(join(ROOT, h.startsWith('/') ? h : normalize(join(dirname(f), h)))),
+          (h) => !inRepo(h.startsWith('/') ? h.slice(1) : join(dirname(f), h), targets),
         )
         .map((h) => ({
           key: `${f} → ${h}`,
