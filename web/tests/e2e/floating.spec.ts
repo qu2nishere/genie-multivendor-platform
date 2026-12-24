@@ -69,9 +69,12 @@ for (const [url, button] of PLACES) {
         await expectReachable(page, list);
         opened++;
       }
-      // Không dùng Esc ở đây: đóng bằng cách bấm lại nút
-      await box.click();
-      await expect(list).toHaveCount(0);
+      // Không dùng Esc ở đây: đóng bằng cách bấm lại nút. Trang còn đang tải có thể đẩy nút ra khỏi màn hình, lúc đó danh
+      // sách đã tự đóng và bấm nữa sẽ mở lại.
+      await expect(async () => {
+        if ((await list.count()) > 0) await box.click();
+        await expect(list).toHaveCount(0, { timeout: 1000 });
+      }).toPass({ timeout: 8000 });
     }
     test.skip(opened === 0, 'trang không có danh sách nào ở khổ này');
   });
@@ -112,10 +115,11 @@ test('bàn phím: mục đang chọn luôn nhìn thấy, chọn xong con trỏ �
   const last = list.getByRole('option').last();
   await expect(box).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!);
   await expect(last).toBeInViewport({ ratio: 1 });
+  const picked = (await last.textContent())!;
   await page.keyboard.press('Enter');
   await expect(list).toHaveCount(0);
   await expect(box).toBeFocused();
-  await expect(box).toHaveText((await box.textContent())!);
+  await expect(box).toHaveText(picked);
 });
 
 test('chọn địa giới trong hộp thoại địa chỉ: hiện đủ, gõ tìm được, chọn xong về nút', async ({

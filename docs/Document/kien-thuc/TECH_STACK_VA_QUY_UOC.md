@@ -715,13 +715,13 @@ Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt 
 | Dịch vụ | Timeout | Thử lại | Dự phòng |
 |---|---|---|---|
 | GHN phí ship | 3 s | Không | Phí cố định 15.000 / 30.000đ |
-| GHN tạo vận đơn | 10 s | 3 lần (2 / 4 / 8 s) | Báo shop thử lại |
-| Hãng 3PL phụ | 10 s | Không | Chuyển hãng kế tiếp / GHN |
-| VNPay refund | 10 s | 3 lần | Staff hoàn tay |
-| SMTP | 10 s | 3 lần qua `@Scheduled` | `Notification.FAILED` |
+| GHN tạo vận đơn | 10 s | Không; lỗi thì hỏi lại theo mã đơn, đã có vận đơn thì dùng luôn | Báo shop thử lại |
+| GHTK phí ship | 3 s | Không | Phí cố định như GHN |
+| VNPay refund | 20 s | Không tự gửi lại; mỗi 15 phút hỏi VNPay các lệnh chưa có kết quả | Staff thử lại hoặc hoàn tay |
+| SMTP | 10 s | Email giao dịch: sau 1, 5, 25 phút. OTP: 3 lần liền | `Notification.FAILED` |
 | AI Worker KYC | 30 s | 1 lần | `MANUAL_REVIEW` |
 | AI Worker cảm xúc | 10 s | 3 lần (2 / 8 / 30 s) | Để `NULL`, Cron quét lại |
-| Gemini | 20 s | 3 lần (2 / 8 / 30 s) | Hàng chờ Moderator |
+| Gemini | 60 s (`GEMINI_TIMEOUT_SECONDS`) | 3 lần (2 / 8 s), lần cuối dùng mô hình dự phòng | Hàng chờ Moderator |
 
 ### 10.3 Đồng thời & tiền
 

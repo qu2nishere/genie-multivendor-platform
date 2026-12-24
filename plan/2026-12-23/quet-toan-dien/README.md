@@ -54,6 +54,25 @@ N và U có thể chia hai người làm song song. Trong cùng một plan, các
 - **Thông báo giảm giá không phải phần thiếu.** [BAO_CAO_PHAM_VI_MVP.md](../../../docs/Document/BAO_CAO_PHAM_VI_MVP.md) đã đưa nó ra ngoài phạm vi TLCN. Ứng dụng di động cũng vậy.
 - Lỗi 401 xuất hiện một lần mỗi lần tải trang là do cơ chế làm mới phiên, không phải lỗi.
 
+## Lỗi tìm thêm khi làm
+
+Không có trong báo cáo quét. Mỗi lỗi một nhánh, có test chặn lỗi quay lại.
+
+| Lỗi | Nhánh |
+|---|---|
+| Shop còn tiền vẫn xóa được tài khoản | `bugfix/deletion-with-wallet-balance` |
+| Chuyển khoản lại mã đã trả, hoặc trả vào mã cũ sau khi đổi cách thanh toán: không có lệnh hoàn | `bugfix/repeated-transfer-refund` |
+| Kết quả kiểm duyệt của AI bị bỏ qua khi về quá nhanh | `bugfix/screening-result-dropped` |
+| Mặt sau CCCD sai số kiểm tra vẫn được tự duyệt | `bugfix/kyc-invalid-mrz` |
+| GHN từ chối báo phí khi khai giá trên 500.000đ | `bugfix/ghn-declared-value-limit` |
+| Thanh toán lại VNPay bị trùng mã | `bugfix/vnpay-retry-new-code` |
+| Lỗi hoàn tiền VNPay luôn ghi "sai chữ ký" | `bugfix/vnpay-refund-error-reason` |
+| Khoản đòi hãng đã bỏ qua tự mở lại | `bugfix/dismissed-lost-parcel` |
+| Bản production không khởi động, ảnh và phiếu gửi hàng bị chặn | `bugfix/production-image-previews` |
+| Tải lại nhanh hoặc mở hai tab thì bị đăng xuất | `bugfix/session-refresh-race` |
+| Ô số lượng không hiện viền khi dùng bàn phím | `bugfix/focus-and-contrast` |
+| Đối soát báo nhầm đơn đang chờ hoàn tiền | `bugfix/reconciliation-refund-in-progress` |
+
 ## Không sửa trong bộ plan này
 
 | Phần | Lý do |

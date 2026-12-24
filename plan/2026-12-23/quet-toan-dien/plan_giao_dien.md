@@ -9,7 +9,7 @@
 | **Phạm vi** | `web`: storefront, Seller Center, Admin |
 | **Ngoài phạm vi** | Thiết kế lại giao diện, thêm thư viện giao diện, thêm theme |
 | **Tổng** | 52 task, 9 giai đoạn, 9 PR |
-| **Trạng thái** | Đã chốt mục 4 theo đề xuất (2026-12-23), chưa làm |
+| **Trạng thái** | Xong 52 / 52 task (2026-12-24) |
 
 Viết tắt: `UI/` = `web/src/shared/ui/` · `FE/` = `web/src/features/`.
 
