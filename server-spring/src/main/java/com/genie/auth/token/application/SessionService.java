@@ -76,7 +76,8 @@ public class SessionService {
     }
 
     /**
-     * Làm mới access token bằng cookie refresh (API_SPEC 2.6). Token đã thu hồi mà bị dùng lại (quá 10 giây ân hạn)
+     * Làm mới access token bằng cookie refresh (API_SPEC 2.6). Token vừa xoay trong 10 giây ân hạn vẫn được cấp token mới
+     * của cùng phiên: hai tab cùng làm mới, hoặc trang bị tải lại nên trình duyệt chưa kịp nhận cookie mới. Quá ân hạn
      * → thu hồi MỌI phiên của user + chặn mọi access token đang có ({@code SUSPICIOUS_REUSE}).
      */
     @Transactional(noRollbackFor = BusinessException.class)
@@ -88,11 +89,15 @@ public class SessionService {
         RefreshToken current = tokens.findByTokenHashForUpdate(Hashing.sha256Hex(rawRefreshToken))
                 .orElseThrow(() -> new RefreshRejectedException(true));
         Long userId = current.getUserId();
-        if (!current.isUsable(now)) {
+        boolean justRotated = current.isRevokedFor(RevokeReason.ROTATED)
+                && current.getRevokedAt().isAfter(now.minus(ROTATION_GRACE));
+        if (justRotated) {
+            // Phiên đã đăng xuất hoặc bị thu hồi trong lúc đó thì không sống lại.
+            if (!tokens.existsByUserIdAndFamilyIdAndRevokedAtIsNull(userId, current.getFamilyId())) {
+                throw new RefreshRejectedException(true);
+            }
+        } else if (!current.isUsable(now)) {
             if (current.isRevokedFor(RevokeReason.ROTATED)) {
-                if (current.getRevokedAt().isAfter(now.minus(ROTATION_GRACE))) {
-                    throw new RefreshRejectedException(false);
-                }
                 tokens.revokeAllOfUser(userId, RevokeReason.REUSE_DETECTED, now);
                 revocations.revokeAllIssuedBefore(userId, clock.instant());
                 audit.record(AuditAction.SESSION_REVOKED, userId, String.valueOf(current.getFamilyId()),
@@ -105,7 +110,9 @@ public class SessionService {
             tokens.revokeFamily(current.getFamilyId(), RevokeReason.SUSPENDED, now);
             throw new RefreshRejectedException(true);
         }
-        current.revoke(RevokeReason.ROTATED, now);
+        if (!justRotated) {
+            current.revoke(RevokeReason.ROTATED, now);
+        }
         String raw = Hashing.randomToken(REFRESH_TOKEN_BYTES);
         String ip = client != null && client.ip() != null ? client.ip() : current.getIpAddress();
         RefreshToken next = RefreshToken.issue(userId, current.getFamilyId(), Hashing.sha256Hex(raw),

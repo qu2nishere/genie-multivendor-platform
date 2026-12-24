@@ -406,7 +406,7 @@ UC-AUTH-02
 Cookie: `genie_rt` — `HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800`, `Secure` ở prod. Access token JWT HS256 15 phút, claim `sub`, `role`, `sid` (= mã phiên `family_id`), `jti`. Đăng nhập từ thiết bị / mạng lạ (90 ngày chưa thấy cùng trình duyệt + hệ điều hành và cùng dải IP /24) → email cảnh báo `NEW_DEVICE_LOGIN`.
 
 ### 2.6 `POST /auth/sessions/refresh` — Làm mới access token
-Dùng cookie `genie_rt`. `200` → `$AuthTokens` **kèm `user`** (web tải lại trang chỉ còn cookie, cần biết ai đang đăng nhập — đã đổi so với bản trước) + cookie mới; token mới giữ cùng `family_id`, cập nhật `last_used_at`. Thiếu cookie / token hết hạn → `401 GNE-SEC-4010`. Token đã xoay vòng bị dùng lại: trong 10 giây ân hạn (hai tab cùng làm mới) chỉ trả `401`; quá 10 giây → thu hồi **mọi** phiên của người dùng (`REUSE_DETECTED`) + chặn access token cũ (`auth:revoked_before`), xóa cookie, `401 GNE-SEC-4010`.
+Dùng cookie `genie_rt`. `200` → `$AuthTokens` **kèm `user`** (web tải lại trang chỉ còn cookie, cần biết ai đang đăng nhập — đã đổi so với bản trước) + cookie mới; token mới giữ cùng `family_id`, cập nhật `last_used_at`. Thiếu cookie / token hết hạn → `401 GNE-SEC-4010`. Token đã xoay vòng bị dùng lại: trong 10 giây ân hạn (hai tab cùng làm mới, hoặc trang tải lại khi chưa nhận cookie mới) vẫn `200` với token mới của **cùng phiên**, trừ khi phiên đã đăng xuất (`401`); quá 10 giây → thu hồi **mọi** phiên của người dùng (`REUSE_DETECTED`) + chặn access token cũ (`auth:revoked_before`), xóa cookie, `401 GNE-SEC-4010`.
 
 ### 2.7 `DELETE /auth/sessions/current` — Đăng xuất
 UC-AUTH-11 · `Bearer` (access token hết hạn vẫn đăng xuất được bằng cookie). Thu hồi cả phiên theo `sid` (`USER_LOGOUT`), đưa `jti` vào `auth:denylist`, `204`, xóa cookie.
