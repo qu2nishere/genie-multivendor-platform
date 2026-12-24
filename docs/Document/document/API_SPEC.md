@@ -1542,8 +1542,10 @@ UC-ORD-09 · **Màn hình:** trang theo dõi đơn (stepper 7 bước, thẻ hã
 - `escrow_release_at` = mốc giải ngân dự kiến khi ký quỹ còn giữ, còn lại `null`. `404 GNE-ORD-4041` khi đơn không tồn tại hoặc không phải của người gọi.
 - `refund_request` khi đã có yêu cầu:
 ```json
-{ "id": 233, "code": "RFN-0233", "status": "AWAITING_EVIDENCE", "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT", "refund_amount": 459000, "shop_message": "Vui lòng quay rõ phần sản phẩm bị lỗi", "deadline_at": "2026-06-10T10:00:00+07:00", "refund_bank_masked": "Vietcombank ••4471", "resolved_at": null }
+{ "id": 233, "code": "RFN-0233", "status": "AWAITING_EVIDENCE", "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT", "refund_amount": 459000, "shop_message": "Vui lòng quay rõ phần sản phẩm bị lỗi", "message_from": "SHOP", "close_reason": null, "deadline_at": "2026-06-10T10:00:00+07:00", "refund_bank_masked": "Vietcombank ••4471", "resolved_at": null }
 ```
+  - `message_from` ∈ `SHOP, PLATFORM, null`: người viết `shop_message`. Yêu cầu do hệ thống tự đóng khi quá hạn không có lời nhắn (cả hai trường `null`).
+  - `close_reason` chỉ có khi `status = REJECTED`: `PLATFORM_DENIED` (sàn bác khiếu nại) · `EVIDENCE_TIMEOUT` (khách không bổ sung bằng chứng trong 48 giờ) · `COMPLAINT_TIMEOUT` (khách không khiếu nại trong 48 giờ sau khi shop từ chối) · `ACCEPTED_REJECTION` (khách chấp nhận shop từ chối).
 `deadline_at` là hạn của bước hiện tại (48 giờ shop phản hồi / 48 giờ khách bổ sung hoặc khiếu nại / 7 ngày gửi hàng hoàn).
 
 ### 7.3 `POST /me/orders/{id}/cancel` — Hủy đơn
@@ -1599,7 +1601,7 @@ Hiện thực (v1.14 — plan C8 D1–D5, D9): đơn của người gọi đã g
 **Ship khi trả hàng** ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11.4): khách không trả ship chiều về. Trả hết đơn (kể cả nhiều lần, tính ở lần cuối) thì hoàn cả ship khách đã trả; trả một phần thì không. Bên có lỗi (`at_fault_party`, 10.4) chịu phí. Phần trả chỉ gồm Điểm (tiền mặt 0đ) → hoàn Điểm rồi đóng, không tạo lệnh hoàn tiền. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
 
 ### 7.5a `GET /me/refund-requests?page&size` · `GET /me/refund-requests/{id}` — Yêu cầu trả hàng của tôi
-UC-SUP-01 (v1.14 — plan C8 D19) · danh sách phân trang số, mới nhất trước, mỗi dòng là khối `refund_request` (7.2: `request_type`, `reason_code`, `refund_amount`, `shop_message`, `deadline_at`, `refund_bank_masked`, `resolved_at`…) kèm `order_id`; gồm cả yêu cầu hệ thống khi đơn đã trả bị hủy. Chi tiết thêm `order_code`, `note`, `shipping_refund_amount`, `coin_refund_amount`, `requested_at`, `items[] {order_item_id, product_name, variant_name, sku, quantity, amount}`, `evidence[] {url (ký tạm 10 phút), media_type, name, uploaded_by, round}`, `allowed_actions ⊆ ADD_EVIDENCE, ESCALATE, ACCEPT_REJECTION`. Không phải của người gọi → `404 GNE-SUP-4041`.
+UC-SUP-01 (v1.14 — plan C8 D19) · danh sách phân trang số, mới nhất trước, mỗi dòng là khối `refund_request` (7.2: `request_type`, `reason_code`, `refund_amount`, `shop_message`, `message_from`, `close_reason`, `deadline_at`, `refund_bank_masked`, `resolved_at`…) kèm `order_id`; gồm cả yêu cầu hệ thống khi đơn đã trả bị hủy. Chi tiết thêm `order_code`, `note`, `shipping_refund_amount`, `coin_refund_amount`, `requested_at`, `items[] {order_item_id, product_name, variant_name, sku, quantity, amount}`, `evidence[] {url (ký tạm 10 phút), media_type, name, uploaded_by, round}`, `allowed_actions ⊆ ADD_EVIDENCE, ESCALATE, ACCEPT_REJECTION`. Không phải của người gọi → `404 GNE-SUP-4041`.
 ### 7.6 `POST /me/refund-requests/{id}/evidence` — Bổ sung bằng chứng
 UC-SUP-01 · **Màn hình:** "Tải thêm ảnh/video" → "Gửi bổ sung" (khi `AWAITING_EVIDENCE`)
 
@@ -3580,7 +3582,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 |---|---|
 | Hủy đơn (khách) | `CHANGE_OF_MIND` Đổi ý · `CHANGE_ADDRESS` Muốn đổi địa chỉ · `CHANGE_VARIANT` Muốn đổi sản phẩm / phân loại · `FOUND_BETTER_PRICE` Tìm được giá tốt hơn · `OTHER` Lý do khác |
 | Từ chối đơn (shop) | `OUT_OF_STOCK` Hết hàng thực tế · `WRONG_PRICE` Sai giá niêm yết · `UNDELIVERABLE_AREA` Không giao tới khu vực · `OTHER` |
-| Trả hàng | `DAMAGED_IN_TRANSIT` Bể vỡ do vận chuyển · `WRONG_SIZE_COLOR` Sai kích thước/màu · `COUNTERFEIT` Hàng giả/nhái · `MISSING_ACCESSORIES` Thiếu phụ kiện · `NOT_RECEIVED` Không nhận được hàng · `NOT_AS_DESCRIBED` Không đúng mô tả · `DEFECTIVE` Sản phẩm lỗi |
+| Trả hàng | `DAMAGED_IN_TRANSIT` Bể vỡ do vận chuyển · `WRONG_SIZE_COLOR` Sai kích thước/màu · `COUNTERFEIT` Hàng giả/nhái · `MISSING_ACCESSORIES` Thiếu phụ kiện · `NOT_RECEIVED` Không nhận được hàng · `NOT_AS_DESCRIBED` Không đúng mô tả · `DEFECTIVE` Sản phẩm lỗi. Chỉ hệ thống dùng, khách không chọn được: `ORDER_CANCELLED` Đơn đã hủy sau khi thanh toán · `DELIVERY_FAILED_RETURNED` Giao không thành công · `CARRIER_LOST` Hàng thất lạc |
 | Từ chối KYC | `BLURRY_DOCUMENT` Ảnh mờ · `INFO_MISMATCH` Thông tin không khớp · `EXPIRED_DOCUMENT` Giấy tờ hết hạn · `SUSPECTED_FORGERY` Nghi giả mạo · `MISSING_LICENSE` Thiếu GPKD · `OTHER` |
 | Từ chối / khóa sản phẩm | `MISSING_SAFETY_CERT` Thiếu chứng nhận an toàn · `POLICY_VIOLATION` Vi phạm chính sách · `BAD_IMAGE` Ảnh không đạt · `MISLEADING_DESCRIPTION` Mô tả sai · `UNREASONABLE_PRICE` Giá bất hợp lý · `PROHIBITED_ITEM` Hàng cấm · `OTHER` Khác (bắt buộc ghi chú — 2026-11-26) |
 | Từ chối rút tiền | `ACCOUNT_MISMATCH` Tài khoản không khớp hồ sơ · `OPEN_DISPUTE` Có khiếu nại đang mở · `SUSPICIOUS` Giao dịch bất thường · `OTHER` |

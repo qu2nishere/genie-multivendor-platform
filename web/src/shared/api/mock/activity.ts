@@ -12,6 +12,10 @@ export interface MockRefund {
   reason_code: string;
   refund_amount: number;
   shop_message: string | null;
+  /** Ai viết `shop_message`: shop hay nhân viên Genie. */
+  message_from?: 'SHOP' | 'PLATFORM' | null;
+  /** Vì sao yêu cầu bị đóng (chỉ khi REJECTED). */
+  close_reason?: string | null;
   deadline_at: string | null;
   refund_bank_masked: string | null;
   resolved_at: string | null;

@@ -45,6 +45,7 @@ class DisputeResolveIT extends RefundTestSupport {
         admin(staff, "/disputes/" + id + "/resolve", "{\"outcome\":\"DENY\",\"verdict\":\"Hàng nguyên vẹn\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DENIED"));
         assertThat(orderStatus(o.orderId())).isEqualTo("COMPLETED");
+        assertClosure(o, id, "PLATFORM_DENIED", "PLATFORM", "Hàng nguyên vẹn");
         assertThat(escrowStatus(o.orderId())).isEqualTo("HELD");
         admin(staff, "/disputes/" + id + "/reopen", null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("GNE-SUP-4093"));

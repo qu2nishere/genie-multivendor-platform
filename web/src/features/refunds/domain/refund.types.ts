@@ -9,8 +9,10 @@ export type RefundStatus =
   | 'SHOP_REJECTED'
   | 'AWAITING_RETURN_SHIPMENT'
   | 'DISPUTED'
+  | 'APPROVED'
   | 'REFUNDED'
-  | 'REJECTED';
+  | 'REJECTED'
+  | 'RETURN_FAILED';
 
 /** Lý do trả hàng (16.4). */
 export type ReturnReason =
@@ -44,6 +46,8 @@ export interface RefundRequest {
   reasonCode: string;
   refundAmount: number;
   shopMessage: string | null;
+  messageFrom?: 'SHOP' | 'PLATFORM' | null;
+  closeReason?: string | null;
   deadlineAt: string | null;
   refundBankMasked: string | null;
   resolvedAt: string | null;

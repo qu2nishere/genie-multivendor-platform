@@ -47,8 +47,8 @@ public final class BuyerOrderViews {
 
     /** Yêu cầu trả hàng mới nhất của đơn (7.2 {@code refund_request}) — phần C8 còn thiếu trả {@code null}. */
     public record RefundSummary(long id, String code, String status, String requestType, String reasonCode,
-                                long refundAmount, String shopMessage, OffsetDateTime deadlineAt, String refundBankMasked,
-                                OffsetDateTime resolvedAt) {
+                                long refundAmount, String shopMessage, String messageFrom, String closeReason,
+                                OffsetDateTime deadlineAt, String refundBankMasked, OffsetDateTime resolvedAt) {
     }
 
     /** Trang theo dõi đơn (7.2). */

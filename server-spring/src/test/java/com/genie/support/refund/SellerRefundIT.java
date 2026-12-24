@@ -75,9 +75,11 @@ class SellerRefundIT extends RefundTestSupport {
         One p = deliveredOrder("VNPAY", 81_000, 1);
         long id2 = openRefund(p, "REFUND_ONLY", 1);
         seller(p.vendor(), id2, "reject", "{\"reason\":\"Không lỗi\"}").andExpect(status().isOk());
+        assertClosure(p, id2, null, "SHOP", "Không lỗi");
         me(p.buyer(), id2, "accept-rejection", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("REJECTED"));
         assertThat(orderStatus(p.orderId())).isEqualTo("COMPLETED");
+        assertClosure(p, id2, "ACCEPTED_REJECTION", "SHOP", "Không lỗi");
         assertThat(escrowStatus(p.orderId())).isEqualTo("HELD");   // EscrowReleaseJob giải ngân khi tới hạn
     }
 

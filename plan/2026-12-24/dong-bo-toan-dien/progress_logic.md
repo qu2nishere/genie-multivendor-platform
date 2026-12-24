@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (10/48) |
+| Trạng thái | Đang làm (19/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,22 +12,22 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| SL00 | Test đỏ trước khi sửa | 3 | 1 | | `bugfix/sync-red-tests` | Đang làm |
+| SL00 | Test đỏ trước khi sửa | 3 | 2 | | `bugfix/sync-red-tests` | Đang làm |
 | SL01 | Không bán hàng của shop đã khóa | 9 | 9 | | `bugfix/suspended-shop-purchasable` | Xong |
-| SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 0 | | `bugfix/refund-close-reason` | Chưa làm |
+| SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 8 | | `bugfix/refund-close-reason` | Xong |
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 0 | | `bugfix/shop-presence` | Chưa làm |
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 0 | | `bugfix/kyc-honest-capture` | Chưa làm |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
 | SL07 | Đơn shop không bàn giao | 11 | 0 | | `feature/overdue-handover` | Chưa làm |
-| **Tổng** | | **48** | **10** | | | |
+| **Tổng** | | **48** | **19** | | | |
 
 ## Công việc
 
 ### SL00. Test đỏ trước khi sửa
 
 - [x] **SL00.01** Viết test tái hiện lỗi 1: thêm hàng vào giỏ, đình chỉ chủ shop, gọi xem giỏ, xem trước, đặt hàng, mua lại
-- [ ] **SL00.02** Viết test tái hiện lỗi 3 đến 6 bằng cách dựng từng trạng thái rồi so nội dung hiện ra
+- [x] **SL00.02** Viết test tái hiện lỗi 3 đến 6 bằng cách dựng từng trạng thái rồi so nội dung hiện ra *(gồm trong RefundClosureTest và refund.rules.test)*
 - [ ] **SL00.03** Lỗi nào test không đỏ thì ghi "không tái hiện được" ở progress và bỏ khỏi plan, không sửa theo phỏng đoán
 
 ### SL01. Không bán hàng của shop đã khóa
@@ -44,14 +44,14 @@
 
 ### SL02. Trạng thái và lời nhắn khi trả hàng
 
-- [ ] **SL02.01** Hàm thuần `RefundCloseReason.of(...)` theo bảng 3.2, test đủ bốn nhánh và mốc đúng 48 giờ
-- [ ] **SL02.02** `BuyerOrderQuery.refund` và `RefundQueries` trả `close_reason`, `message_from`; bỏ `resolution_note` do hệ thống tự ghi khỏi ô lời nhắn
-- [ ] **SL02.03** Web: DTO, kiểu miền, mapper, mock của `refunds` và `orders` nhận hai trường mới
-- [ ] **SL02.04** `REFUND_TONE` đủ chín trạng thái, khai báo kiểu `Record<RefundStatus, …>` để thiếu là lỗi biên dịch; `isOpenRefund` lấy đúng tập `RefundStatus.OPEN` của backend
-- [ ] **SL02.05** Thêm `CARRIER_LOST` vào `SYSTEM_REFUND_REASONS`, `refunds.auto.*`, `refunds.reason.*`; thêm `refunds.reason.ORDER_CANCELLED`; đủ vi và en
-- [ ] **SL02.06** Backend thêm `CARRIER_LOST` vào `RefundReasonCode` (chỉ hệ thống dùng, khách không chọn được); cập nhật API_SPEC 16 và ENTITY phụ lục
-- [ ] **SL02.07** Dòng "nhân viên sàn chuyển khoản về tài khoản bạn đã cung cấp" chỉ hiện khi yêu cầu còn có thể được hoàn; ẩn với `REJECTED`, `RETURN_FAILED`, `REFUNDED`
-- [ ] **SL02.08** Soát cùng lỗi ở Kênh Người bán (`seller-orders`), Admin (`admin-disputes`), email và thông báo trong ứng dụng
+- [x] **SL02.01** Hàm thuần `RefundCloseReason.of(...)` theo bảng 3.2, test đủ bốn nhánh và mốc đúng 48 giờ
+- [x] **SL02.02** `BuyerOrderQuery.refund` và `RefundQueries` trả `close_reason`, `message_from`; bỏ `resolution_note` do hệ thống tự ghi khỏi ô lời nhắn
+- [x] **SL02.03** Web: DTO, kiểu miền, mapper, mock của `refunds` và `orders` nhận hai trường mới
+- [x] **SL02.04** `REFUND_TONE` đủ chín trạng thái, khai báo kiểu `Record<RefundStatus, …>` để thiếu là lỗi biên dịch; `isOpenRefund` lấy đúng tập `RefundStatus.OPEN` của backend
+- [x] **SL02.05** Thêm `CARRIER_LOST` vào `SYSTEM_REFUND_REASONS`, `refunds.auto.*`, `refunds.reason.*`; thêm `refunds.reason.ORDER_CANCELLED`; đủ vi và en
+- [x] **SL02.06** Backend thêm `CARRIER_LOST` vào `RefundReasonCode` (chỉ hệ thống dùng, khách không chọn được); cập nhật API_SPEC 16 và ENTITY phụ lục
+- [x] **SL02.07** Dòng "nhân viên sàn chuyển khoản về tài khoản bạn đã cung cấp" chỉ hiện khi yêu cầu còn có thể được hoàn; ẩn với `REJECTED`, `RETURN_FAILED`, `REFUNDED`
+- [x] **SL02.08** Soát cùng lỗi ở Kênh Người bán (`seller-orders`), Admin (`admin-disputes`), email và thông báo trong ứng dụng
 
 ### SL03. Trạng thái hoạt động thật của shop
 
@@ -102,3 +102,4 @@
 |---|---|---|
 | 2026-12-24 | Lập plan; bổ sung SL07 (tự hủy sau 7 ngày trễ) và TL08 (tài liệu đi cùng thay đổi). Chưa sửa code | |
 | 2026-12-25 | SL00, SL01: 7 test đỏ trước khi sửa (đơn của shop bị khóa đặt thành công thật), xanh sau khi sửa. Khối Flash Sale dùng cache 30 giây sẵn có nên không thêm đường xóa cache riêng | |
+| 2026-12-25 | SL02: `RefundClosure` ở `common/domain` dùng chung cho đơn mua và trả hàng (không đặt được ở `support` vì `order` không import). Test IT so hai API ở 5 đường đóng. SL02.08: thông báo và email đã nói đúng lý do, không phải sửa. Nhánh `bugfix/refund-close-reason` | |

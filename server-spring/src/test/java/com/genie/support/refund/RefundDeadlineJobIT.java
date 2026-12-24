@@ -38,9 +38,11 @@ class RefundDeadlineJobIT extends RefundTestSupport {
         assertThat(rrStatus(noEvidenceId)).isEqualTo("REJECTED");
         assertThat(orderStatus(noEvidence.orderId())).isEqualTo("COMPLETED");
         assertThat(escrowStatus(noEvidence.orderId())).isEqualTo("HELD");
+        assertClosure(noEvidence, noEvidenceId, "EVIDENCE_TIMEOUT", null, null);
 
         assertThat(rrStatus(rejectedId)).isEqualTo("REJECTED");
         assertThat(orderStatus(rejected.orderId())).isEqualTo("COMPLETED");
+        assertClosure(rejected, rejectedId, "COMPLAINT_TIMEOUT", null, null);
 
         assertThat(rrStatus(notShippedId)).isEqualTo("AWAITING_RETURN_SHIPMENT");
         clock.advance(Duration.ofDays(6));
@@ -48,6 +50,7 @@ class RefundDeadlineJobIT extends RefundTestSupport {
         assertThat(rrStatus(notShippedId)).isEqualTo("RETURN_FAILED");
         assertThat(orderStatus(notShipped.orderId())).isEqualTo("COMPLETED");   // RETURN_APPROVED → COMPLETED
         assertThat(escrowStatus(notShipped.orderId())).isEqualTo("HELD");
+        assertClosure(notShipped, notShippedId, null, null, null);
 
         // chạy lại không đổi gì thêm
         var again = deadlines.run();

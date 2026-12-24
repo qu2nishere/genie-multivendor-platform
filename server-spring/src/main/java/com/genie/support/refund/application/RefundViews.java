@@ -13,13 +13,14 @@ public final class RefundViews {
     // ===== khách (7.2 refund_request, 7.5, 7.6, D19) =====
 
     public record Buyer(long id, String code, long orderId, String status, String requestType, String reasonCode,
-                        long refundAmount, String shopMessage, OffsetDateTime deadlineAt, String refundBankMasked,
-                        OffsetDateTime resolvedAt) {
+                        long refundAmount, String shopMessage, String messageFrom, String closeReason,
+                        OffsetDateTime deadlineAt, String refundBankMasked, OffsetDateTime resolvedAt) {
     }
 
     public record BuyerDetail(long id, String code, long orderId, String orderCode, String status, String requestType,
                               String reasonCode, String note, long refundAmount, long shippingRefundAmount,
-                              long coinRefundAmount, String shopMessage, OffsetDateTime deadlineAt,
+                              long coinRefundAmount, String shopMessage, String messageFrom, String closeReason,
+                              OffsetDateTime deadlineAt,
                               String refundBankMasked, OffsetDateTime requestedAt, OffsetDateTime resolvedAt,
                               List<Item> items, List<Evidence> evidence, List<String> allowedActions) {
     }
