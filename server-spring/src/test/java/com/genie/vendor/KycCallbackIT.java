@@ -60,6 +60,22 @@ class KycCallbackIT extends KycTestSupport {
                 .contains("AI_TIMEOUT");
     }
 
+    /** Backend tắt sau khi lưu hồ sơ nhưng trước khi gửi AI: hồ sơ không được nằm mãi ở PENDING. */
+    @Test
+    void dossiersNeverSentToTheWorkerGoToManualReviewAfterOneMinute() throws Exception {
+        long[] s = newShop();
+        jdbc.update("UPDATE vendor_profiles SET kyc_status = 'PENDING', kyc_submitted_at = ? WHERE id = ?",
+                java.time.OffsetDateTime.now(clock), s[1]);
+        clock.advance(Duration.ofSeconds(50));
+        timeoutJob.run();
+        assertThat(kycStatus(s[1])).isEqualTo("PENDING");
+        clock.advance(Duration.ofSeconds(15));
+        timeoutJob.run();
+        assertThat(kycStatus(s[1])).isEqualTo("MANUAL_REVIEW");
+        assertThat(jdbc.queryForObject("SELECT errors FROM kyc_results WHERE vendor_profile_id = ?", String.class, s[1]))
+                .contains("AI_WORKER_UNAVAILABLE");
+    }
+
     @Test
     void workerDownRoutesToManualReviewImmediately() throws Exception {
         aiWorker.failNext(true);

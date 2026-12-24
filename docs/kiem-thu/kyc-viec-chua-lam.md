@@ -40,7 +40,7 @@ UC-VND-01, 02, 03, 04, 07, 21 **đã chạy thật 2026-11-25** (Chromium / Play
 | G | **Ảnh nhòe chỉ biết sau khi gửi** | Web chỉ chặn ảnh < 20 KB lúc tải; ảnh nhòe dung lượng lớn vẫn tải lên, AI mới bắt (`UNREADABLE_IMAGE`) | Đo độ nét ngay trên trình duyệt (canvas, cùng công thức AI) → cảnh báo chụp lại, vẫn cho gửi |
 | C | **Shop có chủ bị khóa** vẫn `is_purchasable = true` trong wishlist | Đúng spec hiện tại (spec chỉ nêu không còn bán / hết hàng / shop nghỉ) nhưng về nghiệp vụ shop bị khóa không nên bán | Bàn với nhóm → bổ sung spec rồi sửa |
 | D | **Bộ ảnh CCCD mẫu để demo AI thật** | Không được commit giấy tờ thật; ảnh bất kỳ luôn ra `UNREADABLE_IMAGE` | Dùng `tests/fixtures/build_card.py` sinh thẻ giả có QR + MRZ đúng để demo |
-| E | **Hồ sơ có thể kẹt mãi ở `PENDING`** | Nộp hồ sơ: transaction commit `PENDING` → sự kiện **trong bộ nhớ** (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`) mới chuyển `AI_PROCESSING` và gọi AI (`KycAiDispatcher`). Backend sập / khởi động lại **đúng khoảng giữa** → sự kiện mất, hồ sơ nằm `PENDING`: `KycAiTimeoutJob` chỉ quét `AI_PROCESSING`; "Đưa lại hàng chờ" chỉ nhận `VERIFIED / REJECTED / SUPPLEMENT_REQUESTED`; người bán nộp lại bị `409 GNE-VND-4095`. Xác suất thấp nhưng xảy ra thì phải sửa tay trong DB | Cho `KycAiTimeoutJob` quét thêm hồ sơ **`PENDING` quá ~1 phút** (theo `kyc_submitted_at`) → gửi lại AI (hoặc chuyển `MANUAL_REVIEW`) — bản thu gọn của mẫu *outbox*, không cần thêm hạ tầng. Kèm test IT giả lập "đã commit nhưng chưa dispatch" |
+| E | ~~Hồ sơ có thể kẹt mãi ở `PENDING`~~ **Đã sửa 2026-12-24** | Backend tắt đúng khoảng giữa lúc lưu hồ sơ và lúc gửi AI thì việc gửi bị mất. `KycAiTimeoutJob` nay quét cả hồ sơ `PENDING` quá 1 phút (`genie.kyc.dispatch-timeout`) và chuyển `MANUAL_REVIEW`, ghi `AI_WORKER_UNAVAILABLE` | Test `KycCallbackIT.dossiersNeverSentToTheWorkerGoToManualReviewAfterOneMinute` |
 
 ### Ghi chú thiết kế: vì sao gọi AI bằng HTTP + callback, không dùng RabbitMQ
 
@@ -58,16 +58,16 @@ RabbitMQ:  Backend ──► tin "kyc.verify" (broker lưu đĩa) ──► Work
 |---|---|---|
 | Tốc độ 1 hồ sơ | Ngang nhau — chênh vài ms, AI mất 0,5–3 giây | Ngang nhau |
 | Nhiều hồ sơ dồn cùng lúc | Worker xếp hàng trong RAM (1 hồ sơ / lần); quá 30 giây → duyệt tay | Tốt hơn: tin nằm trong broker, thêm worker để tăng tốc |
-| Sập giữa chừng | Việc dở trong RAM mất → hồ sơ về duyệt tay (không mất hồ sơ, mất kết quả AI); khoảng commit → dispatch có thể kẹt `PENDING` (mục **E**) | Tốt hơn: giao lại tin chưa ack; dùng kèm *outbox* thì không kẹt |
+| Sập giữa chừng | Việc dở trong RAM mất → hồ sơ về duyệt tay (không mất hồ sơ, mất kết quả AI); khoảng commit → dispatch thì job quét sau 1 phút cũng chuyển duyệt tay (mục **E**) | Tốt hơn: giao lại tin chưa ack; dùng kèm *outbox* thì không kẹt |
 | Thử lại | Tự viết (worker thử 1 / 2 / 4 giây; backend lỗi → duyệt tay) | Có sẵn: requeue, dead-letter queue |
 | Độ phức tạp, tài nguyên | Thấp, không thêm dịch vụ, debug bằng log / Swagger | Thêm broker phải chạy, giám sát, cấu hình; thêm ~150–300 MB RAM máy dev |
 
 **Kết luận:** quy mô TLCN (ít hồ sơ, 1 worker) dùng HTTP + callback **tiện hơn, không chậm hơn**; nguyên tắc bù rủi ro là "AI lỗi → người duyệt".
-Cần sửa mục **E** để không kẹt `PENDING`. Lên DATN, lượng hồ sơ lớn / cần không mất việc → cân nhắc thêm RabbitMQ + outbox.
+Lên DATN, lượng hồ sơ lớn / cần không mất việc → cân nhắc thêm RabbitMQ + outbox.
 
 ## 4. Gợi ý thứ tự làm tiếp (trong phạm vi TLCN)
 
-1. **E** — job quét hồ sơ kẹt `PENDING` (lỗi tiềm ẩn, sửa nhỏ, có test).
+1. ~~**E** — job quét hồ sơ kẹt `PENDING`~~ Đã làm 2026-12-24.
 2. **G** — cảnh báo ảnh nhòe ngay khi tải lên.
 3. ~~Chạy lại AI thật bằng thẻ CCCD giả~~ Đã chạy 2026-12-24 ([kết quả](ket-qua-chay-that.md)); dựng thẻ bằng `scripts/dev/kyc-cards.py`.
 4. Bấm đủ kịch bản Mở shop & KYC trên giao diện → tick cột **Chạy** cho UC-VND-01/02/04/07/21.
