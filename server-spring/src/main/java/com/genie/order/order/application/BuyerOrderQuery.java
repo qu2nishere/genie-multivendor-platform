@@ -235,16 +235,16 @@ public class BuyerOrderQuery {
         if (orderIds.isEmpty()) {
             return out;
         }
-        record Line(long id, long orderId, long variantId, String nameSnapshot, int quantity, BigDecimal unitPrice,
-                    BigDecimal lineTotal, BigDecimal proratedDiscount) {
+        record Line(long id, long orderId, long variantId, String nameSnapshot, String variantName, int quantity,
+                    BigDecimal unitPrice, BigDecimal lineTotal, BigDecimal proratedDiscount) {
         }
         List<Line> lines = jdbc.query("""
-                SELECT id, order_id, product_variant_id, product_name_snapshot, quantity, unit_price, line_total,
-                       prorated_discount
+                SELECT id, order_id, product_variant_id, product_name_snapshot, variant_name_snapshot, quantity, unit_price,
+                       line_total, prorated_discount
                 FROM order_items WHERE order_id = ANY (CAST(? AS bigint[])) ORDER BY order_id, id""",
                 (rs, n) -> new Line(rs.getLong("id"), rs.getLong("order_id"), rs.getLong("product_variant_id"),
-                        rs.getString("product_name_snapshot"), rs.getInt("quantity"), rs.getBigDecimal("unit_price"),
-                        rs.getBigDecimal("line_total"), rs.getBigDecimal("prorated_discount")),
+                        rs.getString("product_name_snapshot"), rs.getString("variant_name_snapshot"),
+                        rs.getInt("quantity"), rs.getBigDecimal("unit_price"), rs.getBigDecimal("line_total"), rs.getBigDecimal("prorated_discount")),
                 VariantFacade.pgArray(orderIds.toArray(Long[]::new)));
         Map<Long, VariantFacade.VariantLine> info = variants.lines(lines.stream().map(Line::variantId).distinct().toList());
         for (Line l : lines) {
@@ -257,7 +257,7 @@ public class BuyerOrderQuery {
             String name = l.nameSnapshot() != null ? l.nameSnapshot() : v == null ? null : v.productName();
             out.computeIfAbsent(l.orderId(), k -> new ArrayList<>()).add(new BuyerOrderViews.Item(l.id(),
                     v == null ? 0 : v.productId(), l.variantId(), v == null ? null : v.productSlug(), name,
-                    v == null ? null : v.imageUrl(), v == null ? null : v.variantName(), l.quantity(),
+                    v == null ? null : v.imageUrl(), l.variantName(), l.quantity(),
                     l.unitPrice().longValue(), paid));
         }
         return out;

@@ -45,8 +45,8 @@ describe('order.rules', () => {
     expect(
       itemCount({
         items: [
-          { name: 'a', variant: '', quantity: 2, unitPrice: 1 },
-          { name: 'b', variant: '', quantity: 1, unitPrice: 1 },
+          { name: 'a', variant: '', sku: '', quantity: 2, unitPrice: 1 },
+          { name: 'b', variant: '', sku: '', quantity: 1, unitPrice: 1 },
         ],
       }),
     ).toBe(3);

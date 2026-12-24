@@ -1,6 +1,12 @@
 import type { SellerOrder } from '../domain/order.types';
 import type { SellerOrderDto } from './order.dto';
 
+/** Server trả SKU thay tên khi biến thể không có tên — tách ra để màn hình không hiện hai lần một mã. */
+export const variantOf = (d: { variant_name: string | null; sku?: string | null }) => ({
+  variant: d.variant_name && d.variant_name !== d.sku ? d.variant_name : '',
+  sku: d.sku ?? '',
+});
+
 export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   id: d.id,
   code: d.code,
@@ -11,7 +17,7 @@ export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   shipTo: d.ship_to,
   items: d.items.map((i) => ({
     name: i.product_name,
-    variant: i.variant_name,
+    ...variantOf(i),
     quantity: i.quantity,
     unitPrice: i.unit_price,
   })),

@@ -31,7 +31,7 @@ import { CARRIER_NAME, PAYMENT_NAME, REJECT_REASONS, pickQuote } from '../domain
 import { rejectSchema, type RejectValues } from '../domain/fulfillment.schema';
 import { orderBadge } from '../domain/order.rules';
 import type { PaymentMethod, SellerOrder } from '../domain/order.types';
-import { Row, When } from './OrderParts';
+import { Row, SkuLine, When } from './OrderParts';
 
 export function RejectModal({
   order,
@@ -233,9 +233,10 @@ export function DetailModal({ id, onClose }: { id: number | null; onClose: () =>
                 <div key={idx} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-strong leading-snug">{item.name}</div>
+                    {item.sku && <SkuLine sku={item.sku} />}
                     <div className="mt-1.5 flex items-center gap-2 flex-wrap text-xs text-muted">
                       {item.variant && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-subtle border border-solid border-line-subtle font-mono text-[11px] text-body">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-subtle border border-solid border-line-subtle text-[11px] text-body">
                           {item.variant}
                         </span>
                       )}

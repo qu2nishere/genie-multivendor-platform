@@ -82,3 +82,8 @@ export function Row({ k, v, strong }: { k: ReactNode; v: ReactNode; strong?: boo
 }
 
 export const labelCls = 'block font-semibold text-sm text-strong mb-1.5';
+
+/** Mã SKU ở dòng phụ dưới tên hàng — để tìm đúng món trong kho. */
+export function SkuLine({ sku }: { sku: string }) {
+  return <span className="block font-mono text-[11px] text-subtle break-all">SKU {sku}</span>;
+}

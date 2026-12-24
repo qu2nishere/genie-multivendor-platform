@@ -4,6 +4,7 @@ import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { sellerRefundsStore, type MockSellerRefund } from '@/shared/api/mock/seller';
+import { variantOf } from './order.mapper';
 import { nextStatus, refundActions } from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
 
@@ -19,7 +20,7 @@ const toRefund = (d: RefundDto): SellerRefund => ({
   customerName: d.customer_name,
   items: d.items.map((i) => ({
     name: i.product_name,
-    variant: i.variant_name,
+    ...variantOf(i),
     quantity: i.quantity,
   })),
   type: d.request_type,

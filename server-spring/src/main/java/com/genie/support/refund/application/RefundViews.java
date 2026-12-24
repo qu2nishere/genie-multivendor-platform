@@ -24,7 +24,8 @@ public final class RefundViews {
                               List<Item> items, List<Evidence> evidence, List<String> allowedActions) {
     }
 
-    public record Item(long orderItemId, String productName, String variantName, int quantity, long amount) {
+    public record Item(long orderItemId, String productName, String variantName, int quantity, long amount,
+                       String sku) {
     }
 
     /** Bằng chứng: link ký tạm 10 phút; {@code uploaded_by} ∈ {@code CUSTOMER, VENDOR}. */
@@ -47,7 +48,7 @@ public final class RefundViews {
     public record OrderRef(long id, String code) {
     }
 
-    public record SellerItem(String productName, String variantName, int quantity) {
+    public record SellerItem(String productName, String variantName, String sku, int quantity) {
     }
 
     public record Seller(long id, String code, OrderRef order, String customerName, List<SellerItem> items,

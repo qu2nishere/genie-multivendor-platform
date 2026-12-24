@@ -40,7 +40,7 @@ public interface CarrierGateway {
     }
 
     /** Dòng hàng trên vận đơn — chỉ tên + số lượng, không giá (UC-LOG-02). */
-    record Item(String name, int quantity) {
+    record Item(String name, String code, int quantity) {
     }
 
     /** Báo giá một hãng; {@code isSelected} = hãng được đề xuất (D6). */

@@ -157,7 +157,7 @@ public class RefundQueries {
     @Transactional(readOnly = true)
     public RefundViews.Seller seller(Row r) {
         List<RefundViews.SellerItem> items = items(r.id()).stream()
-                .map(i -> new RefundViews.SellerItem(i.productName(), i.variantName(), i.quantity())).toList();
+                .map(i -> new RefundViews.SellerItem(i.productName(), i.variantName(), i.sku(), i.quantity())).toList();
         return new RefundViews.Seller(r.id(), r.code(), new RefundViews.OrderRef(r.orderId(), r.orderCode()),
                 r.customerName(), items, r.requestType(), r.reason(), evidence(r.id()), r.refundAmount(), r.status(),
                 deadline(r), r.evidenceRequestedAt() != null, shopMessage(r), r.atFaultParty(), shippingCharge(r));
@@ -280,10 +280,12 @@ public class RefundQueries {
 
     public List<RefundViews.Item> items(long refundRequestId) {
         return jdbc.query("""
-                SELECT i.order_item_id, oi.product_name_snapshot, oi.sku_snapshot, i.quantity, i.item_refund_amount
+                SELECT i.order_item_id, oi.product_name_snapshot, coalesce(oi.variant_name_snapshot, oi.sku_snapshot),
+                       i.quantity, i.item_refund_amount, oi.sku_snapshot
                 FROM refund_request_items i JOIN order_items oi ON oi.id = i.order_item_id
                 WHERE i.refund_request_id = ? ORDER BY i.id""", (rs, n) -> new RefundViews.Item(rs.getLong(1),
-                rs.getString(2), rs.getString(3), rs.getInt(4), money(rs.getBigDecimal(5))), refundRequestId);
+                rs.getString(2), rs.getString(3), rs.getInt(4), money(rs.getBigDecimal(5)), rs.getString(6)),
+                refundRequestId);
     }
 
     public List<RefundViews.Evidence> evidence(long refundRequestId) {

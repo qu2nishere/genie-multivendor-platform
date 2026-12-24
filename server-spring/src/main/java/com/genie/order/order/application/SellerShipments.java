@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -167,6 +168,13 @@ public class SellerShipments {
         lines.add(address.path("full_address").asText());
         for (JsonNode item : detail.path("items")) {
             lines.add(item.path("quantity").asText() + " × " + item.path("product_name").asText());
+            String variant = item.path("variant_name").asText("");
+            String sku = item.path("sku").asText("");
+            String detailLine = Stream.of(variant, sku.isEmpty() || sku.equals(variant) ? "" : "SKU " + sku)
+                    .filter(s -> !s.isBlank()).collect(Collectors.joining(" · "));
+            if (!detailLine.isEmpty()) {
+                lines.add("    " + detailLine);   // dòng phụ để người đóng gói lấy đúng biến thể
+            }
         }
         if ("COD".equals(detail.path("payment_method").asText())) {
             lines.add("Thu hộ: " + detail.path("grand_total").asLong() + " ₫");
@@ -208,14 +216,16 @@ public class SellerShipments {
         List<Item> items = new ArrayList<>();
         int[] size = {0, 0, 0, 0};   // gram, dài (max), rộng (max), cao (cộng dồn)
         jdbc.query("""
-                SELECT i.product_name_snapshot, i.quantity, p.weight, p.length, p.width, p.height
+                SELECT i.product_name_snapshot, i.quantity, p.weight, p.length, p.width, p.height,
+                       i.variant_name_snapshot, coalesce(i.sku_snapshot, '')
                 FROM order_items i
                 JOIN product_variants pv ON pv.id = i.product_variant_id
                 JOIN products p ON p.id = pv.product_id
                 WHERE i.order_id = ? ORDER BY i.id
                 """, rs -> {
             int qty = rs.getInt(2);
-            items.add(new Item(rs.getString(1), qty));
+            String variant = rs.getString(7);
+            items.add(new Item(variant == null ? rs.getString(1) : rs.getString(1) + " (" + variant + ")", rs.getString(8), qty));
             size[0] += qty * positive(rs.getDouble(3), DEFAULT_GRAMS);
             size[1] = Math.max(size[1], positive(rs.getDouble(4), DEFAULT_LENGTH));
             size[2] = Math.max(size[2], positive(rs.getDouble(5), DEFAULT_WIDTH));

@@ -73,7 +73,8 @@ public class SellerOrderQuery {
                     'name', coalesce(o.full_name, o.shipping_address_snapshot_json ->> 'recipient_name'),
                     'avatar_url', o.avatar_url),
                 'items', coalesce((SELECT jsonb_agg(jsonb_build_object('product_name', i.product_name_snapshot,
-                                      'variant_name', i.sku_snapshot, 'quantity', i.quantity, 'unit_price', i.unit_price)
+                                      'variant_name', coalesce(i.variant_name_snapshot, i.sku_snapshot),
+                                      'sku', i.sku_snapshot, 'quantity', i.quantity, 'unit_price', i.unit_price)
                                       ORDER BY i.id)
                                    FROM order_items i WHERE i.order_id = o.id), '[]'::jsonb),
                 'shipment', (SELECT jsonb_build_object('carrier', s.carrier_type, 'tracking_code', s.tracking_code,

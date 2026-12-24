@@ -1812,7 +1812,7 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 {
   "id": 141, "code": "TR-20260608-000141", "status": "CONFIRMED", "payment_method": "VNPAY", "created_at": "2026-06-08T14:22:00+07:00",
   "shipping_address": "$AddressSnapshot",
-  "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Đen / Pro", "quantity": 1, "unit_price": 389000 } ],
+  "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Đen / Pro", "sku": "ANC5-BLK-PRO", "quantity": 1, "unit_price": 389000 } ],
   "grand_total": 778000,
   "buyer_note": "Gói kỹ giúp mình, đồ làm quà.",
   "shipment": null,
@@ -1858,7 +1858,7 @@ Gửi `{carrier?}` và Idempotency-Key. Đơn chuyển `READY_FOR_PICKUP`. Đã 
 
 #### `GET /seller/orders/{id}/shipping-label` — Phiếu gửi hàng
 **Màn hình:** modal "Phiếu gửi hàng" / "In lại vận đơn"
-Phản hồi application/pdf, khổ 100 × 150 mm, Code128, điện thoại che giữa, số tiền thu hộ cho COD.
+Phản hồi application/pdf, khổ 100 × 150 mm, Code128, điện thoại che giữa, số tiền thu hộ cho COD. Mỗi món: số lượng × tên hàng, dòng phụ là tên biến thể và SKU.
 
 ### 10.4 Trả hàng (phía shop)
 UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, mã đơn, trạng thái, hạn "còn 31 giờ", khách, sản phẩm, phương án, lý do, ảnh + video bằng chứng, số tiền; nút Yêu cầu bổ sung / Từ chối / Đồng ý nhận lại hàng / Đồng ý hoàn tiền / Đã nhận hàng hoàn / Nhờ Sàn phân xử)
@@ -1870,7 +1870,7 @@ UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, 
     "id": 231, "code": "RFN-0231",
     "order": { "id": 129, "code": "TR-20260608-000129" },
     "customer_name": "Hoàng Thu Trang",
-    "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Trắng", "quantity": 1 } ],
+    "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Trắng", "sku": "ANC5-WHT", "quantity": 1 } ],
     "request_type": "RETURN_AND_REFUND",
     "reason_code": "WRONG_SIZE_COLOR",
     "evidence": [ "$Media" ],

@@ -226,21 +226,22 @@ public class OrderMailListener {
     }
 
     private Map<Long, List<Map<String, Object>>> items(Collection<Long> orderIds) {
-        record Line(long orderId, long variantId, String name, int quantity, BigDecimal lineTotal) {
+        record Line(long orderId, long variantId, String name, String variantName, int quantity, BigDecimal lineTotal) {
         }
         List<Line> lines = jdbc.query("""
-                SELECT order_id, product_variant_id, product_name_snapshot, quantity, line_total
+                SELECT order_id, product_variant_id, product_name_snapshot, variant_name_snapshot, quantity, line_total
                 FROM order_items WHERE order_id IN (:ids) ORDER BY order_id, id""",
                 new MapSqlParameterSource("ids", orderIds),
                 (rs, i) -> new Line(rs.getLong("order_id"), rs.getLong("product_variant_id"),
-                        rs.getString("product_name_snapshot"), rs.getInt("quantity"), rs.getBigDecimal("line_total")));
+                        rs.getString("product_name_snapshot"), rs.getString("variant_name_snapshot"),
+                        rs.getInt("quantity"), rs.getBigDecimal("line_total")));
         Map<Long, VariantFacade.VariantLine> info = variants.lines(lines.stream().map(Line::variantId).toList());
         Map<Long, List<Map<String, Object>>> out = new LinkedHashMap<>();
         for (Line l : lines) {
             VariantFacade.VariantLine v = info.get(l.variantId());
             Map<String, Object> it = new LinkedHashMap<>();
             it.put("name", l.name() != null ? l.name() : v == null ? "" : v.productName());
-            it.put("variant", v == null || v.variantName() == null ? "" : v.variantName());
+            it.put("variant", l.variantName() == null ? "" : l.variantName());
             it.put("quantity", l.quantity());
             it.put("total", MailFormat.vnd(l.lineTotal()));
             out.computeIfAbsent(l.orderId(), k -> new ArrayList<>()).add(it);
