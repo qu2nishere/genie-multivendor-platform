@@ -64,8 +64,13 @@ class CheckoutRetryPaymentIT extends PaymentTestSupport {
         assertThat(txStatus(first)).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT payment_method FROM orders WHERE checkout_session_id = ?", String.class,
                 p.sessionId())).isEqualTo("VIETQR");
-        // VNPay báo thành công cho giao dịch đã hủy → 02, không chốt đơn
+        // khách vẫn trả ở trang VNPay cũ → ghi nhận, tự hoàn về VNPay, không chốt đơn; IPN gửi lại → 02
+        ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
         ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(txStatus(first)).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForList("SELECT purpose || ':' || status FROM payment_refunds WHERE "
+                + "source_payment_transaction_id = ?", String.class, Long.parseLong(first.substring(2))))
+                .containsExactly("LATE_PAYMENT:SUCCESS");
         assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
                 .isEqualTo("PAYMENT_PENDING");
     }

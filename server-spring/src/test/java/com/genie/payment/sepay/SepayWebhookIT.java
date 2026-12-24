@@ -99,13 +99,57 @@ class SepayWebhookIT extends PaymentTestSupport {
         assertThat(bankRows(id)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM financial_ledger", Integer.class)).isEqualTo(ledger);
 
-        // khách chuyển thêm lần nữa (id khác) → không khớp, Staff xử lý
+        // khách quét lại cùng mã và chuyển số khác (id khác) → lệnh hoàn đúng số vừa nhận, đơn và lần trả đầu giữ nguyên
         long again = nextId();
         int before = alerts();
-        webhook("test-sepay-key", again, "in", p.amount(), code).andExpect(status().isOk());
-        assertThat(bankRow(again).get("status")).isEqualTo("UNMATCHED");
-        assertThat(bankRow(again).get("note")).isEqualTo("ALREADY_PAID");
+        webhook("test-sepay-key", again, "in", p.amount() + 5_000, code).andExpect(status().isOk());
+        assertThat(bankRow(again).get("status")).isEqualTo("MATCHED");
+        assertThat(bankRow(again).get("note")).isEqualTo("DUPLICATE_PAYMENT_REFUND");
         assertThat(alerts()).isEqualTo(before + 1);
+        long extra = ((Number) bankRow(again).get("matched_id")).longValue();
+        assertThat("TR" + extra).isNotEqualTo(code);
+        assertThat(refundOf(extra)).isEqualTo("DUPLICATE_PAYMENT:PENDING:MANUAL_TRANSFER:" + (p.amount() + 5_000));
+        assertThat(txStatus(code)).isEqualTo("SUCCESS");
+        assertThat(jdbc.queryForObject("SELECT sum(credit) - sum(debit) FROM financial_ledger WHERE reference_id = ? AND "
+                + "account = 'CUSTOMER_REFUND_PAYABLE'", BigDecimal.class, "TR" + extra))
+                .isEqualByComparingTo(BigDecimal.valueOf(p.amount() + 5_000));
+
+        // SePay gửi lại lần chuyển thứ hai → không mở thêm lệnh
+        webhook("test-sepay-key", again, "in", p.amount() + 5_000, code).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_transactions WHERE checkout_session_id = ?",
+                Integer.class, p.sessionId())).isEqualTo(2);
+        // trang thanh toán vẫn báo theo lần trả đầu
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/me/checkout-sessions/" + p.sessionId())
+                        .header(org.springframework.http.HttpHeaders.AUTHORIZATION, auth(p.buyer())))
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.payment.status").value("SUCCESS"));
+    }
+
+    @Test
+    void transferToACodeReplacedByAnotherMethodIsRefundedAndTheSessionKeepsWaiting() throws Exception {
+        Placed p = placeOneShop("VIETQR", 120_000);
+        String old = latestCode(p.sessionId());
+        mvc.perform(post("/api/v1/me/checkout-sessions/" + p.sessionId() + "/payments")
+                .header(org.springframework.http.HttpHeaders.AUTHORIZATION, auth(p.buyer()))
+                .header("Idempotency-Key", com.genie.support.OrderTestData.key()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payment_method\":\"VNPAY\",\"return_url\":\"http://localhost:4321/checkout/result\"}"))
+                .andExpect(status().isOk());
+        long id = nextId();
+
+        webhook("test-sepay-key", id, "in", p.amount(), old).andExpect(status().isOk());
+
+        assertThat(bankRow(id).get("note")).isEqualTo("LATE_PAYMENT_REFUND");
+        assertThat(refundOf(((Number) bankRow(id).get("matched_id")).longValue()))
+                .isEqualTo("LATE_PAYMENT:PENDING:MANUAL_TRANSFER:" + p.amount());
+        assertThat(txStatus(old)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
+                .isEqualTo("PAYMENT_PENDING");
+    }
+
+    private String refundOf(long txId) {
+        return jdbc.queryForObject("SELECT purpose || ':' || status || ':' || method || ':' || amount::bigint FROM payment_refunds "
+                + "WHERE source_payment_transaction_id = ?", String.class, txId);
     }
 
     @Test

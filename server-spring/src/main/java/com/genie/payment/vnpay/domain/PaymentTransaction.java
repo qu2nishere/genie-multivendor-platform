@@ -73,6 +73,13 @@ public class PaymentTransaction {
                 .idempotencyKey("PAY-" + UUID.randomUUID()).status(PaymentStatus.PENDING).returnUrl(returnUrl).build();
     }
 
+    /** Khoản chuyển vào mã VietQR không còn chờ: giao dịch riêng cùng phiên, để có lệnh hoàn riêng — UC-PAY-03 */
+    public static PaymentTransaction extraFor(PaymentTransaction first, BigDecimal received) {
+        return PaymentTransaction.builder().checkoutSessionId(first.checkoutSessionId).paymentMethod(first.paymentMethod)
+                .amount(received).idempotencyKey("PAY-" + UUID.randomUUID()).status(PaymentStatus.PENDING)
+                .returnUrl(first.returnUrl).build();
+    }
+
     /** Mã thanh toán {@code TR{id}} — UC-PAY-01 */
     public String paymentCode() {
         return CODE_PREFIX + this.id;
@@ -83,6 +90,12 @@ public class PaymentTransaction {
         return this.status == PaymentStatus.PENDING || this.status == PaymentStatus.REQUIRES_ACTION;
     }
 
+    /** Đã nhận tiền (kể cả đã hoàn một phần hoặc toàn bộ) */
+    public boolean isReceived() {
+        return this.status == PaymentStatus.SUCCESS || this.status == PaymentStatus.PARTIALLY_REFUNDED
+                || this.status == PaymentStatus.REFUNDED;
+    }
+
     /** Bị thay bằng giao dịch mới (thanh toán lại / đổi phương thức — API 6.12) hoặc phiên đã kết thúc — UC-PAY-01 */
     public void cancel(String reason) {
         if (!isPending()) return;
@@ -90,10 +103,13 @@ public class PaymentTransaction {
         this.webhookPayload = "{\"reason\":\"" + reason + "\"}";
     }
 
-    /** Ghi nhận IPN thành công (idempotent) — UC-PAY-03 */
+    /**
+     * Ghi nhận IPN thành công (idempotent) — UC-PAY-03. Giao dịch đã hủy / thất bại vẫn nhận: khách trả ở trang cũ thì
+     * tiền là thật và phải có dòng để hoàn.
+     */
     public void markSuccess(String gatewayTxId, String payload) {
         if (this.status == PaymentStatus.SUCCESS) return;   // IPN lặp → idempotent
-        if (this.status != PaymentStatus.PENDING && this.status != PaymentStatus.REQUIRES_ACTION) throw new IllegalStateException("Giao dịch đã kết thúc: " + this.status);
+        if (isReceived()) throw new IllegalStateException("Giao dịch đã kết thúc: " + this.status);
         this.status = PaymentStatus.SUCCESS;
         this.gatewayTransactionId = gatewayTxId;
         this.webhookPayload = payload;

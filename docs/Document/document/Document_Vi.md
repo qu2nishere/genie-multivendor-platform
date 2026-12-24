@@ -215,7 +215,7 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 - **FR-PAY-04** Mọi biến động tiền ghi **sổ cái kép bất biến** (`financial_ledger`: nợ / có cân bằng, chỉ ghi thêm, bút toán đảo khi điều chỉnh) — UC-PAY-06.
 - **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`, trừ nợ cũ của shop (`vendor_debts`) nếu có; ví không âm, có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
 - **FR-PAY-06** Mức tối thiểu theo phương thức: tổng khách trả dưới 5.000đ thì khóa VNPay, dưới 1.000đ thì khóa VietQR (cấu hình được), COD không giới hạn; kiểm ở xem trước, đặt hàng và thanh toán lại (`GNE-PAY-4221`); luật chi tiết ở Policy_Thanh_Toan_Toi_Thieu.md — UC-PAY-01, UC-ORD-07.
-- **FR-PAY-07** Khách trả trùng hoặc trả sau khi phiên đã hủy: hệ thống tự tạo lệnh hoàn riêng. Giao dịch ngân hàng lỗi lúc ghi nhận được tự khớp lại trong 24 giờ; sai mã, lệch tiền thì nhân viên khớp tay — UC-PAY-03.
+- **FR-PAY-07** Khách trả trùng, trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi phiên đã hủy: hệ thống tự tạo lệnh hoàn riêng đúng số vừa nhận. Giao dịch ngân hàng lỗi lúc ghi nhận được tự khớp lại trong 24 giờ; sai mã, lệch tiền thì nhân viên khớp tay — UC-PAY-03.
 - **FR-PAY-08** Tất toán: nhân viên tài chính lập phiếu gắn với giao dịch ngân hàng thật để đưa tiền cổng thanh toán, cước hãng, tiền hãng đền và tiền hoàn trả trùng về 0; một giao dịch chỉ dùng một lần — UC-PAY-06.
 - **FR-PAY-09** Đối soát sổ cái mỗi đêm và khi nhân viên bấm; lệch thì cảnh báo, không tự sửa. Bút toán chỉ ghi thêm — UC-PAY-06.
 
@@ -422,7 +422,7 @@ Client xin Presigned PUT URL (15 phút) cho từng ảnh, tải thẳng lên Sil
 Nhóm dòng giỏ theo `vendorId` → phí ship từng shop theo hãng khách chọn (mặc định GHN) → xét shop tự miễn ship → áp voucher (shop cho từng đơn con, sàn cho cả phiên, phân bổ xuống `order_items.prorated_discount`) → 1 transaction: tạo `checkout_sessions`, N `orders` (`PENDING_PAYMENT`), `order_items` (snapshot), `order_discounts`, `stock_reservations` (ACTIVE, hết hạn 15 phút, `reserved_count += q` có điều kiện) → VNPay: tạo `payment_transactions` và URL thanh toán; COD: tạo ký quỹ `PENDING_FUNDING` trong cùng transaction, đơn chờ shop xác nhận. Trước khi ghi, tổng khách trả phải đạt mức tối thiểu của phương thức (VNPay 5.000đ) — thiếu thì `422 GNE-PAY-4221`, chưa giữ hàng.
 
 ### 2.4.5 IPN VNPay & ký quỹ (UC-PAY-03, UC-PAY-05)
-Kiểm tra `vnp_SecureHash` (HMAC-SHA512, sai trả `97`) → tìm và khóa giao dịch theo `vnp_TxnRef` (không có trả `01`) → số tiền khớp (lệch trả `04`) → đã xử lý thì trả `02` → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop. VNPay báo thất bại thì đơn vẫn chờ, khách thanh toán lại được tới khi hết 15 phút giữ hàng. Khách trả trùng hoặc trả sau khi phiên đã hủy: tạo lệnh hoàn riêng (`payment_refunds.purpose`), không đụng ký quỹ.
+Kiểm tra `vnp_SecureHash` (HMAC-SHA512, sai trả `97`) → tìm và khóa giao dịch theo `vnp_TxnRef` (không có trả `01`) → số tiền khớp (lệch trả `04`) → đã nhận tiền thì trả `02` → 1 transaction: `PaymentTransaction.markSuccess()`, `StockReservation.confirm()` + `ProductVariant.commitSale()`, `Order.markPaid()`, `EscrowLedger.fund(ONLINE_GATEWAY)` → `HELD` → commit → sự kiện `OrderPaid` gửi thông báo shop. VNPay báo thất bại thì đơn vẫn chờ, khách thanh toán lại được tới khi hết 15 phút giữ hàng. Khách trả trùng, trả vào mã đã thay bằng cách trả khác hoặc trả sau khi phiên đã hủy: tạo lệnh hoàn riêng (`payment_refunds.purpose`), không đụng ký quỹ.
 
 ### 2.4.6 COD kết hợp ký quỹ & đối soát (UC-PAY-05, UC-LOG-03)
 Bưu tá GHN thu tiền khi giao (`DELIVERED`) → GHN chuyển tiền thu hộ về tài khoản sàn theo chu kỳ kèm bảng kê → Staff tải bảng kê → hệ thống khớp `trackingCode` + số tiền → `EscrowLedger.fund(COD_CASH)` → `HELD`, `Order.markPaid()`, ghi bút toán sổ cái. Ký quỹ COD chỉ giải ngân sau bước này — COD dùng **cùng** cơ chế Escrow 7 ngày với VNPay / VietQR, khác ở thời điểm tiền vào ký quỹ.
@@ -642,7 +642,7 @@ end
 alt số tiền lệch
   C --> P : {"RspCode":"04"}
 end
-alt đã xử lý trước đó
+alt đã nhận tiền, hoặc báo thất bại lần nữa
   C --> P : {"RspCode":"02"}
 end
 alt vnp_ResponseCode = 00 và vnp_TransactionStatus = 00
@@ -650,7 +650,7 @@ alt vnp_ResponseCode = 00 và vnp_TransactionStatus = 00
     S -> DB : markSuccess(); chốt giữ chỗ, trừ tồn
     S -> DB : order.markPaid() ×N; escrow.fund(ONLINE_GATEWAY) → HELD; bút toán
     S -> S : OrderPaidEvent (sau commit → báo shop)
-  else khách trả trùng / phiên đã hủy
+  else khách trả trùng / mã đã bị thay / phiên đã hủy
     S -> DB : tạo payment_refunds (DUPLICATE_PAYMENT / LATE_PAYMENT)
   end
 else thất bại

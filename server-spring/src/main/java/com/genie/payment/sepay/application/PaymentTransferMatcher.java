@@ -2,11 +2,11 @@
 package com.genie.payment.sepay.application;
 
 import com.genie.common.domain.PaymentMethod;
-import com.genie.common.domain.PaymentStatus;
 import com.genie.payment.escrow.application.EscrowFacade.OnlineChannel;
 import com.genie.payment.vnpay.application.PaymentSuccessHandler;
 import com.genie.payment.vnpay.domain.PaymentTransaction;
 import com.genie.payment.vnpay.domain.PaymentTransactionRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.springframework.stereotype.Component;
@@ -44,7 +44,10 @@ public class PaymentTransferMatcher implements BankTransferMatcher {
             return Result.unmatched("NOT_VIETQR_PAYMENT");
         }
         if (!tx.isPending()) {
-            return Result.unmatched(tx.getStatus() == PaymentStatus.SUCCESS ? "ALREADY_PAID" : "PAYMENT_" + tx.getStatus());
+            PaymentTransaction extra = success.onExtraTransfer(tx, BigDecimal.valueOf(in.amount()),
+                    "SEPAY:" + in.sepayId(), in.rawJson());
+            return Result.matched("PAYMENT", extra.getId(),
+                    tx.isReceived() ? "DUPLICATE_PAYMENT_REFUND" : "LATE_PAYMENT_REFUND");
         }
         long expected = tx.getAmount().longValueExact();
         if (in.amount() != expected) {
