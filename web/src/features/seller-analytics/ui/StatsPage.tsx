@@ -12,7 +12,8 @@ import {
   formatPercent,
   formatVND,
 } from '@/shared/lib/format';
-import { Button, buttonClass, Icon, Select, Skeleton } from '@/shared/ui';
+import { rangeIssueKey, todayVN } from '@/shared/lib/vnDate';
+import { Button, buttonClass, DateRangeField, Icon, Select, Skeleton } from '@/shared/ui';
 import { Delta, SegBar, StatTile, TimeChart } from '@/shared/ui/dash';
 import {
   useAnalyticsOverview,
@@ -31,9 +32,6 @@ import {
 import type { AnalyticsRange } from '../domain/analytics.types';
 
 const RANGES: AnalyticsRange[] = ['today', '7d', '30d', 'custom'];
-const dateCls =
-  'h-11 border-[1.5px] border-solid border-line rounded-md px-3 text-base text-strong bg-surface-card outline-none focus:border-primary';
-
 export default function StatsPage() {
   const { t, locale } = useT();
   const [range, setRange] = useState<AnalyticsRange>('7d');
@@ -51,7 +49,9 @@ export default function StatsPage() {
   const num = (n: number) => formatNumber(n, { locale });
   const sub = t(`seller-analytics.range_sub.${range}`);
   const against = t(`seller-analytics.against.${range}`);
-  const needDates = range === 'custom' && (!from || !to || from > to);
+  const today = todayVN();
+  const issue = range === 'custom' ? rangeIssueKey(from, to, today) : null;
+  const needDates = range === 'custom' && (!from || !to || !!issue);
   const d = needDates ? undefined : ov.data;
 
   const exportCsv = () => {
@@ -101,24 +101,23 @@ export default function StatsPage() {
         </div>
         <div className="ml-auto flex items-center gap-2 flex-wrap max-md:ml-0">
           {range === 'custom' && (
-            <>
-              <input
-                type="date"
-                aria-label={t('seller-analytics.from')}
-                value={from}
-                max={to || undefined}
-                onChange={(e) => setFrom(e.target.value)}
-                className={dateCls}
-              />
-              <input
-                type="date"
-                aria-label={t('seller-analytics.to')}
-                value={to}
-                min={from || undefined}
-                onChange={(e) => setTo(e.target.value)}
-                className={dateCls}
-              />
-            </>
+            <DateRangeField
+              compact
+              error={issue && t(`ui.date.${issue}`)}
+              start={{
+                label: t('seller-analytics.from'),
+                value: from,
+                max: to && to < today ? to : today,
+                onChange: (e) => setFrom(e.target.value),
+              }}
+              end={{
+                label: t('seller-analytics.to'),
+                value: to,
+                min: from || undefined,
+                max: today,
+                onChange: (e) => setTo(e.target.value),
+              }}
+            />
           )}
           <div className="w-[180px]">
             <Select

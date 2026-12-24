@@ -6,7 +6,7 @@ import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
 import { SEED_SHOPS } from '@/shared/api/mock/seed';
 import { isMocked } from '@/shared/config/env';
 import type { Page } from '@/shared/api/types';
-import { isoDateVN as todayVN } from '@/shared/lib/format';
+import { dayEndIso, dayStartIso, localToIso, todayVN } from '@/shared/lib/vnDate';
 import {
   bannerStateOf,
   inVoucherTab,
@@ -220,13 +220,11 @@ export async function getCampaign(id: number): Promise<FlashCampaignDetail> {
   return toCampaignDetail(await api.get<FlashCampaignDetailDto>(`/admin/flash-sales/${id}`));
 }
 
-const toIsoVN = (local: string) => (local.length === 16 ? `${local}:00+07:00` : local);
-
 export async function createCampaign(f: FlashCampaignInput): Promise<number> {
   const body = {
     name: f.name.trim(),
-    starts_at: toIsoVN(f.startsAt),
-    ends_at: toIsoVN(f.endsAt),
+    starts_at: localToIso(f.startsAt),
+    ends_at: localToIso(f.endsAt),
     max_items_per_shop: f.maxItemsPerShop,
     registration_deadline: f.registrationDeadline,
   };
@@ -366,8 +364,8 @@ export async function saveBanner(
     position: b.position,
     category_id: b.position === 'CATEGORY_TOP' ? b.categoryId : null,
     sort_order: b.sortOrder,
-    starts_at: `${b.startsAt}T00:00:00+07:00`,
-    ends_at: `${b.endsAt}T23:59:59+07:00`,
+    starts_at: dayStartIso(b.startsAt),
+    ends_at: dayEndIso(b.endsAt),
     is_active: b.active,
   };
   if (id) await api.put(`/admin/banners/${encodeURIComponent(id)}`, body);
@@ -495,7 +493,7 @@ export async function savePlatformNotification(
       image_url: n.imagePreview ?? prev?.image_url ?? null,
       target: n.target,
       created_by: prev?.created_by ?? sender,
-      send_at: n.sendAt ? toIsoVN(n.sendAt) : new Date().toISOString(),
+      send_at: n.sendAt ? localToIso(n.sendAt) : new Date().toISOString(),
       is_scheduled: !!n.sendAt,
       read_count: 0,
       reach_count: reach,
@@ -504,7 +502,7 @@ export async function savePlatformNotification(
     notificationsStore.set(prev ? rows.map((x) => (x.id === id ? row : x)) : [row, ...rows]);
     return;
   }
-  const payload = { ...body, send_at: n.sendAt ? toIsoVN(n.sendAt) : null };
+  const payload = { ...body, send_at: n.sendAt ? localToIso(n.sendAt) : null };
   if (id) await api.put(`/admin/platform-notifications/${id}`, payload);
   else await api.post('/admin/platform-notifications', payload);
 }

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Plan** | [plan_giao_dien.md](./plan_giao_dien.md) |
-| **Cập nhật gần nhất** | 2026-12-24: xong U02 (hộp thoại không làm mất chữ đang gõ); đánh dấu xong danh sách nơi dùng |
-| **Trạng thái** | 16 / 52 task |
+| **Cập nhật gần nhất** | 2026-12-24: U03: ba ô ngày dùng chung thay ở 8 màn; hàm giờ Việt Nam gom một chỗ, chạy đúng ở 4 múi giờ; e2e 7/7 ở 360 và 1440. |
+| **Trạng thái** | 21 / 52 task |
 
 **Cách dùng:** xong task đổi `[ ]` thành `[x]`; làm dở ghi `[~]`; bỏ qua thì ghi `[-]` kèm lý do ở Ghi chú. Sau mỗi buổi cập nhật bảng Tổng quan, dòng *Cập nhật gần nhất* và Nhật ký.
 
@@ -15,13 +15,13 @@
 | U00 Hiện trạng và ADR | 3 | 3 | | `docs/floating-layer-adr` | Xong |
 | U01 Danh sách thả xuống | 7 | 7 | | `bugfix/floating-select` | Xong |
 | U02 Hộp thoại không làm mất dữ liệu | 6 | 6 | | `bugfix/modal-unsaved-changes` | Xong |
-| U03 Ô ngày dùng chung | 5 | 0 | | `feature/date-fields` | Chưa làm |
+| U03 Ô ngày dùng chung | 5 | 5 | | `feature/date-fields` | Xong |
 | U04 Phân trang | 8 | 0 | | `feature/admin-list-paging` | Chưa làm |
 | U05 Bộ lọc | 6 | 0 | | `feature/missing-filters` | Chưa làm |
 | U06 Bố cục | 7 | 0 | | `bugfix/responsive-layout` | Chưa làm |
 | U07 Bảng trống, chữ và số | 5 | 0 | | `bugfix/empty-states-and-copy` | Chưa làm |
 | U08 Test chống lỗi quay lại, nghiệm thu | 5 | 0 | | `feature/ui-regression-tests` | Chưa làm |
-| **Tổng** | **52** | **16** | | | |
+| **Tổng** | **52** | **21** | | | |
 
 ## Quyết định
 
@@ -63,11 +63,11 @@
 
 ### U03. Ô ngày dùng chung
 
-- [ ] U03.01 Ba component ở mục 3.3, thêm vào trang `/dev/ui`.
-- [ ] U03.02 Hàm thuần đổi ngày theo giờ Việt Nam; test lúc 23:59 và máy đặt múi giờ khác.
-- [ ] U03.03 Thay ở 8 màn: hồ sơ, banner, Flash Sale, thông báo sàn, nhật ký, thống kê, voucher, cài đặt shop.
-- [ ] U03.04 Schema `zod` kiểm cùng ràng buộc; câu lỗi vi, en.
-- [ ] U03.05 Lỗi `IN_PAST` từ backend hiện ngay dưới ô ngày.
+- [x] U03.01 Ba component ở mục 3.3, thêm vào trang `/dev/ui`.
+- [x] U03.02 Hàm thuần đổi ngày theo giờ Việt Nam; test lúc 23:59 và máy đặt múi giờ khác.
+- [x] U03.03 Thay ở 8 màn: hồ sơ, banner, Flash Sale, thông báo sàn, nhật ký, thống kê, voucher, cài đặt shop.
+- [x] U03.04 Schema `zod` kiểm cùng ràng buộc; câu lỗi vi, en.
+- [x] U03.05 Lỗi `IN_PAST` từ backend hiện ngay dưới ô ngày.
 
 ### U04. Phân trang
 
@@ -121,6 +121,7 @@
 - U01.05: ngoài 5 nơi trong plan còn đổi chuông Admin, thương hiệu và tên nhóm phân loại (gõ tự do kèm gợi ý, component `Combobox` mới)
 - U02.03: hộp thoại tự so các ô nhập với lúc mở nên màn mới không cần khai gì; `dirty` chỉ để báo thêm, `guard={false}` cho hộp chỉ để chọn
 - U02.06: mở tự động mọi hộp thoại ở khoảng 60 trang; 26 file chưa mở được bằng dữ liệu giả sẽ mở khi chạy thật (plan K)
+- Sửa banner: chỉ kiểm ngày vừa đổi, giống backend, nên banner đang chạy hoặc hết hạn vẫn lưu được phần khác.
 
 ## Nhật ký
 
@@ -130,3 +131,4 @@
 | 2026-12-24 | xong U00 (hiện trạng, danh sách nơi dùng, ADR 0012) | |
 | 2026-12-24 | xong U01 (danh sách thả xuống vẽ ra ngoài khung); còn đánh dấu từng dòng của danh sách nơi dùng, làm cùng lượt mở hộp thoại ở U02 | |
 | 2026-12-24 | xong U02 (hộp thoại không làm mất chữ đang gõ); đánh dấu xong danh sách nơi dùng | |
+| 2026-12-24 | U03: ba ô ngày dùng chung thay ở 8 màn; hàm giờ Việt Nam gom một chỗ, chạy đúng ở 4 múi giờ; e2e 7/7 ở 360 và 1440. | |

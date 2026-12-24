@@ -18,6 +18,7 @@ import {
   Badge,
   Button,
   Icon,
+  DateField,
   Input,
   Modal,
   ModalCancel,
@@ -40,6 +41,7 @@ import {
   useVerifyPayout,
 } from '../application/useSettings';
 import {
+  VACATION_MAX_DAYS,
   autoReplyValid,
   pendingOrderCodes,
   toggleCarrier,
@@ -303,20 +305,18 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div>
-            <label htmlFor="vac-until" className={labCls}>
-              {t('seller-settings.vacation.until')}
-            </label>
-            <input
-              id="vac-until"
-              type="date"
-              min={range.min}
-              max={range.max}
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-              className="mt-1.5 w-full h-11 border-[1.5px] border-solid border-line rounded-md px-3 text-base text-strong bg-surface-card outline-none focus:border-primary"
-            />
-          </div>
+          <DateField
+            label={t('seller-settings.vacation.until')}
+            min={range.min}
+            max={range.max}
+            value={until}
+            error={
+              until && !valid
+                ? t('seller-settings.vacation.until_range', { days: VACATION_MAX_DAYS })
+                : undefined
+            }
+            onChange={(e) => setUntil(e.target.value)}
+          />
           <Input
             label={t('seller-settings.vacation.msg')}
             value={msg}

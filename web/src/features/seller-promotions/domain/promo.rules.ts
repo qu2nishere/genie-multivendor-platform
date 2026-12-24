@@ -68,12 +68,6 @@ export function lockedKeys(apiFields: readonly string[]): Set<string> {
   return out;
 }
 
-/** Ngày "YYYY-MM-DD" của form → ISO giờ VN; bắt đầu HÔM NAY thì gửi thời điểm hiện tại (API không nhận quá khứ). */
-export function voucherStartIso(day: string, today: string, now: Date = new Date()): string {
-  if (!day) return '';
-  return day === today ? now.toISOString() : `${day}T00:00:00+07:00`;
-}
-
 /**
  * Form chỉ giữ NGÀY; khi sửa mà ngày không đổi thì gửi lại đúng mốc ISO gốc — nếu không, giờ bị đổi (00:00 / bây giờ)
  * khiến server coi là đổi thời gian của voucher đang chạy (409 GNE-VCH-4094). Lỗi phát hiện khi chạy thật V09.04.

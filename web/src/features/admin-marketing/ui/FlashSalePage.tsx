@@ -5,14 +5,18 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
-import { errorMessage } from '@/shared/api/errors';
+import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatDateTime, formatVND } from '@/shared/lib/format';
+import { showFieldErrors } from '@/shared/api/formErrors';
+import { earliestLocalVN, todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Badge,
   Button,
+  DateField,
+  DateRangeField,
   EmptyState,
   Icon,
   Input,
@@ -47,9 +51,14 @@ const ST: Record<FlashStatus, BadgeVariant> = {
 };
 const th = 'px-4 py-[11px] whitespace-nowrap font-semibold text-xs text-muted text-left bg-gray-25';
 const td = 'px-4 py-[11px] whitespace-nowrap';
-const box =
-  'flex-1 min-w-0 h-[42px] border-[1.5px] border-solid rounded-md px-2.5 text-sm bg-surface-card text-body outline-none focus:border-primary';
-const lab = 'block text-sm font-semibold text-strong';
+/** Tên trường trong `errors[]` của API 11.15 → ô của form tạo. */
+const FIELD_OF: Record<string, keyof FlashValues | undefined> = {
+  name: 'name',
+  starts_at: 'startsAt',
+  ends_at: 'endsAt',
+  max_items_per_shop: 'maxItemsPerShop',
+  registration_deadline: 'registrationDeadline',
+};
 
 function CreateModal({
   open,
@@ -82,9 +91,14 @@ function CreateModal({
         onCreated(id);
         onClose();
       },
-      onError: (err) => toast.error(errorMessage(err, t)),
+      onError: (err) => {
+        if (!isApiError(err) || !showFieldErrors(err, form.setError, (f) => FIELD_OF[f]))
+          toast.error(errorMessage(err, t));
+      },
     }),
   );
+  const startsAt = form.watch('startsAt');
+  const earliest = earliestLocalVN(new Date(), 60_000);
   const timeErr = m(e.startsAt?.message ?? e.endsAt?.message);
   return (
     <Modal
@@ -110,30 +124,23 @@ function CreateModal({
           error={m(e.name?.message)}
           {...form.register('name')}
         />
-        <fieldset className="border-0 p-0 m-0">
-          <legend className={lab}>{t('admin-marketing.flash.window')}</legend>
-          <div className="flex items-center gap-2 mt-1.5">
-            <input
-              type="datetime-local"
-              aria-label={t('admin-marketing.flash.start')}
-              className={cn(box, e.startsAt ? 'border-red-500' : 'border-line')}
-              {...form.register('startsAt')}
-            />
-            <Icon name="arrow-right" size={16} className="text-subtle flex-none" />
-            <input
-              type="datetime-local"
-              aria-label={t('admin-marketing.flash.end')}
-              className={cn(box, e.endsAt ? 'border-red-500' : 'border-line')}
-              {...form.register('endsAt')}
-            />
-          </div>
-          {timeErr && (
-            <p role="alert" className="m-0 mt-1.5 flex items-center gap-1 text-xs text-red-600">
-              <Icon name="circle-alert" size={13} />
-              {timeErr}
-            </p>
-          )}
-        </fieldset>
+        <DateRangeField
+          time
+          label={t('admin-marketing.flash.window')}
+          error={timeErr}
+          start={{
+            label: t('admin-marketing.flash.start'),
+            invalid: !!e.startsAt,
+            min: earliest,
+            ...form.register('startsAt'),
+          }}
+          end={{
+            label: t('admin-marketing.flash.end'),
+            invalid: !!e.endsAt,
+            min: startsAt || earliest,
+            ...form.register('endsAt'),
+          }}
+        />
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Input
             label={t('admin-marketing.flash.max')}
@@ -141,26 +148,13 @@ function CreateModal({
             error={m(e.maxItemsPerShop?.message)}
             {...form.register('maxItemsPerShop', { valueAsNumber: true })}
           />
-          <div>
-            <label className={lab} htmlFor="fs-deadline">
-              {t('admin-marketing.flash.deadline')}
-            </label>
-            <input
-              id="fs-deadline"
-              type="date"
-              className={cn(
-                box,
-                'w-full mt-1.5',
-                e.registrationDeadline ? 'border-red-500' : 'border-line',
-              )}
-              {...form.register('registrationDeadline')}
-            />
-            {e.registrationDeadline && (
-              <p role="alert" className="m-0 mt-1.5 text-xs text-red-600">
-                {m(e.registrationDeadline.message)}
-              </p>
-            )}
-          </div>
+          <DateField
+            label={t('admin-marketing.flash.deadline')}
+            min={todayVN()}
+            max={startsAt ? startsAt.slice(0, 10) : undefined}
+            error={m(e.registrationDeadline?.message)}
+            {...form.register('registrationDeadline')}
+          />
         </div>
       </form>
     </Modal>

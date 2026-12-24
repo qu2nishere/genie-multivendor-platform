@@ -8,7 +8,6 @@ import {
   normalizeCode,
   voucherActions,
   voucherFieldOf,
-  voucherStartIso,
 } from './promo.rules';
 import { voucherSchema, voucherSchemaFor } from './promo.schema';
 
@@ -122,6 +121,20 @@ describe('voucherSchemaFor platform (voucher sàn G12.33)', () => {
     const edit = voucherSchemaFor('platform', { isNew: false, today: '2026-06-20' });
     expect(edit.safeParse(ok).success).toBe(true);
   });
+  it('sửa: không đổi sang ngày kết thúc đã qua, voucher đã hết hạn vẫn lưu được phần khác', () => {
+    const o = { isNew: false, today: '2026-07-05', currentTo: '2026-06-30' };
+    const edit = voucherSchemaFor('platform', o);
+    expect(edit.safeParse(ok).success).toBe(true);
+    const r = edit.safeParse({ ...ok, validTo: '2026-07-01' });
+    expect(r.error?.issues.map((x) => x.message)).toEqual(['seller-promotions.form.err.past_end']);
+  });
+  it('voucher của shop cũng không bắt đầu ở quá khứ khi tạo mới', () => {
+    const shop = voucherSchemaFor('shop', { isNew: true, today: '2026-06-16' });
+    const r = shop.safeParse(ok);
+    expect(r.error?.issues.map((x) => [x.path[0], x.message])).toEqual([
+      ['validFrom', 'seller-promotions.form.err.past'],
+    ]);
+  });
 });
 
 describe('voucher — nối API thật (plan 2026-11-26 voucher V06)', () => {
@@ -134,13 +147,6 @@ describe('voucher — nối API thật (plan 2026-11-26 voucher V06)', () => {
       'discountValue',
       'scope',
     ]);
-  });
-
-  it('bắt đầu hôm nay gửi thời điểm hiện tại, ngày khác gửi 00:00 giờ VN', () => {
-    const now = new Date('2026-06-08T03:15:00Z');
-    expect(voucherStartIso('2026-06-08', '2026-06-08', now)).toBe('2026-06-08T03:15:00.000Z');
-    expect(voucherStartIso('2026-06-10', '2026-06-08', now)).toBe('2026-06-10T00:00:00+07:00');
-    expect(voucherStartIso('', '2026-06-08', now)).toBe('');
   });
 });
 

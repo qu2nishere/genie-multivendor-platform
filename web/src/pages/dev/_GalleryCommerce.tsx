@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { Avatar } from '@/shared/ui/Avatar';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { DataTable } from '@/shared/ui/DataTable';
-import { DateInput, FormGrid, FormSection } from '@/shared/ui/FormSection';
+import { DateField, DateRangeField, DateTimeField } from '@/shared/ui/DateField';
+import { FormGrid, FormSection } from '@/shared/ui/FormSection';
 import { Price } from '@/shared/ui/Price';
 import { HeartToggle, ProductCard, type ProductCardData } from '@/shared/ui/ProductCard';
 import { QrPlaceholder } from '@/shared/ui/QrPlaceholder';
@@ -197,7 +198,7 @@ export function GalleryCommerce() {
         <QrPlaceholder seed="TR141" size={160} />
       </Section>
 
-      <Section id="g-table" title="DataTable / FormSection / DateInput">
+      <Section id="g-table" title="DataTable / FormSection / DateField">
         <DataTable<Withdrawal>
           caption="Lệnh rút tiền"
           minWidth={640}
@@ -234,8 +235,20 @@ export function GalleryCommerce() {
         />
         <FormSection title="Khung giờ Flash Sale" icon="zap" id="fs-demo">
           <FormGrid>
-            <DateInput label="Ngày bắt đầu" required />
-            <DateInput label="Giờ bắt đầu" kind="time" />
+            <DateField label="Hạn đăng ký" required hint="Không sau ngày mở bán" />
+            <DateTimeField label="Giờ gửi" error="Chọn thời điểm từ hiện tại trở đi" />
+            <DateRangeField
+              time
+              label="Khung giờ"
+              start={{ label: 'Bắt đầu' }}
+              end={{ label: 'Kết thúc' }}
+            />
+            <DateRangeField
+              label="Thời gian hiển thị"
+              start={{ label: 'Ngày bắt đầu', defaultValue: '2026-12-24', invalid: false }}
+              end={{ label: 'Ngày kết thúc', defaultValue: '2026-12-20' }}
+              error="Kết thúc phải sau bắt đầu"
+            />
           </FormGrid>
         </FormSection>
       </Section>

@@ -341,6 +341,13 @@
       "prev": "Previous",
       "next": "Next",
       "page": "Page {page} / {pages}"
+    },
+    "date": {
+      "past": "Choose a time from now on",
+      "future": "Dates after today aren't available",
+      "order": "The end must be after the start",
+      "range": "“To” can't be before “From”",
+      "too_soon": "The send time must be at least 1 minute from now"
     }
   },
   "layout": {
@@ -3151,7 +3158,8 @@
         "shop_freeship": "Shops cannot create free shipping vouchers. Choose another discount type.",
         "ship_cap": "Enter a maximum shipping discount of at least 1,000₫",
         "vendors": "Choose at least 1 shop",
-        "vendors_max": "Choose at most 200 shops"
+        "vendors_max": "Choose at most 200 shops",
+        "past_end": "End date can't be in the past"
       },
       "title_new_platform": "Create platform voucher",
       "title": "Voucher campaign name",
@@ -3356,7 +3364,8 @@
       "turn_on": "Turn on vacation mode",
       "pending": "Some orders are not handed over yet — handle them first:",
       "on": "Vacation mode on",
-      "off": "Vacation mode off, your shop is open again"
+      "off": "Vacation mode off, your shop is open again",
+      "until_range": "Choose a date from tomorrow up to {days} days ahead"
     },
     "security": {
       "change": "Change password",
@@ -4657,7 +4666,8 @@
         "order": "End must be after start",
         "max": "1 to 100 products",
         "deadline": "Choose a registration deadline",
-        "deadline_after": "The deadline must be before the sale starts"
+        "deadline_after": "The deadline must be before the sale starts",
+        "too_long": "A Flash Sale window can last at most 24 hours"
       }
     },
     "banner": {
@@ -4849,7 +4859,8 @@
         "email_format": "Some emails are invalid",
         "unknown": "No account found for: {emails}",
         "upload_type": "Image must be JPG, PNG or WebP",
-        "upload_size": "Image is at most {mb} MB"
+        "upload_size": "Image is at most {mb} MB",
+        "send_too_late": "Schedule within the next 90 days"
       }
     }
   },

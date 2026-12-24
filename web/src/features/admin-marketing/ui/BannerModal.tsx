@@ -13,10 +13,13 @@ import { uploadFile, UploadError } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatVND } from '@/shared/lib/format';
+import { showFieldErrors } from '@/shared/api/formErrors';
 import { maxMb } from '@/shared/lib/upload.rules';
+import { addDays, todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Button,
+  DateRangeField,
   Icon,
   Input,
   Modal,
@@ -38,7 +41,7 @@ import {
   sitePath,
   type LinkType,
 } from '../domain/marketing.rules';
-import { bannerSchema, type BannerValues } from '../domain/marketing.schema';
+import { bannerSchemaFor, type BannerValues } from '../domain/marketing.schema';
 import type { AdminBanner, BannerPosition } from '../domain/marketing.types';
 
 /** Tên trường trong `errors[]` của 422 (API thật, snake_case) → ô của form banner. */
@@ -54,8 +57,6 @@ const SERVER_FIELD: Record<string, keyof BannerValues> = {
 };
 
 const lab = 'block text-sm font-semibold text-strong';
-const box =
-  'flex-1 min-w-0 h-[42px] border-[1.5px] border-solid rounded-md px-2.5 text-sm bg-surface-card text-body outline-none focus:border-primary';
 
 function ProductPicker({ value, onChange }: { value: string; onChange: (href: string) => void }) {
   const { t, locale } = useT();
@@ -383,7 +384,14 @@ export function BannerModal({
     active: true,
   });
   const form = useForm<BannerValues>({
-    resolver: zodResolver(bannerSchema),
+    resolver: zodResolver(
+      bannerSchemaFor(
+        editing && {
+          startsAt: editing.startsAt.slice(0, 10),
+          endsAt: editing.endsAt.slice(0, 10),
+        },
+      ),
+    ),
     defaultValues: blank(),
   });
   useEffect(() => {
@@ -410,6 +418,7 @@ export function BannerModal({
   const v = form.watch();
   const e = form.formState.errors;
   const m = (x?: string) => (x ? t(x) : undefined);
+  const today = todayVN();
   const position = v.position as BannerPosition;
   const slotCount = rows.filter(
     (b) =>
@@ -484,15 +493,9 @@ export function BannerModal({
             form.setError('targetUrl', { message: 'errors.GNE-BNR-4222' });
           else if (isApiError(err) && err.code === 'GNE-VAL-4220' && err.fieldErrors.length > 0) {
             // 422 của API thật: errors[].field (snake_case) → đúng ô trong modal
-            let shown = false;
-            for (const fe of err.fieldErrors) {
-              const name = SERVER_FIELD[fe.field ?? ''];
-              if (name) {
-                form.setError(name, { message: 'errors.GNE-VAL-4220' });
-                shown = true;
-              }
-            }
-            if (!shown) toast.error(errorMessage(err, t));
+            const field = (f: string) => SERVER_FIELD[f];
+            if (!showFieldErrors(err, form.setError, field, 'errors.GNE-VAL-4220'))
+              toast.error(errorMessage(err, t));
           } else toast.error(errorMessage(err, t));
         },
       },
@@ -610,30 +613,22 @@ export function BannerModal({
             </p>
           </div>
         </div>
-        <fieldset className="border-0 p-0 m-0">
-          <legend className={lab}>{t('admin-marketing.banner.period')}</legend>
-          <div className="flex items-center gap-2.5 mt-1.5">
-            <input
-              type="date"
-              aria-label={t('admin-marketing.banner.start')}
-              className={cn(box, e.startsAt ? 'border-red-500' : 'border-line')}
-              {...form.register('startsAt')}
-            />
-            <Icon name="arrow-right" size={16} className="text-subtle flex-none" />
-            <input
-              type="date"
-              aria-label={t('admin-marketing.banner.end')}
-              min={v.startsAt || undefined}
-              className={cn(box, e.endsAt ? 'border-red-500' : 'border-line')}
-              {...form.register('endsAt')}
-            />
-          </div>
-          {(e.startsAt || e.endsAt) && (
-            <p role="alert" className="m-0 mt-1.5 text-xs text-red-600">
-              {m(e.endsAt?.message ?? e.startsAt?.message)}
-            </p>
-          )}
-        </fieldset>
+        <DateRangeField
+          label={t('admin-marketing.banner.period')}
+          error={m(e.startsAt?.message ?? e.endsAt?.message)}
+          start={{
+            label: t('admin-marketing.banner.start'),
+            invalid: !!e.startsAt,
+            min: editing ? undefined : today,
+            ...form.register('startsAt'),
+          }}
+          end={{
+            label: t('admin-marketing.banner.end'),
+            invalid: !!e.endsAt,
+            min: v.startsAt && v.startsAt >= today ? addDays(v.startsAt, 1) : today,
+            ...form.register('endsAt'),
+          }}
+        />
         <label className="flex items-center gap-2.5 text-sm text-body">
           <Switch
             checked={v.active}

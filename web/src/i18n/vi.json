@@ -341,6 +341,13 @@
       "prev": "Trước",
       "next": "Sau",
       "page": "Trang {page} / {pages}"
+    },
+    "date": {
+      "past": "Chọn thời điểm từ hiện tại trở đi",
+      "future": "Không chọn ngày sau hôm nay",
+      "order": "Thời điểm kết thúc phải sau thời điểm bắt đầu",
+      "range": "“Đến ngày” không được trước “Từ ngày”",
+      "too_soon": "Giờ gửi phải sau hiện tại ít nhất 1 phút"
     }
   },
   "layout": {
@@ -3151,7 +3158,8 @@
         "shop_freeship": "Shop không tạo voucher freeship. Hãy chọn loại giảm khác.",
         "ship_cap": "Nhập mức giảm phí ship tối đa, từ 1.000₫",
         "vendors": "Chọn ít nhất 1 shop",
-        "vendors_max": "Chọn tối đa 200 shop"
+        "vendors_max": "Chọn tối đa 200 shop",
+        "past_end": "Ngày kết thúc không được ở quá khứ"
       },
       "title_new_platform": "Tạo Voucher Sàn",
       "title": "Tên chương trình voucher",
@@ -3356,7 +3364,8 @@
       "turn_on": "Bật chế độ nghỉ",
       "pending": "Còn đơn chưa bàn giao, cần xử lý trước khi nghỉ:",
       "on": "Đã bật chế độ nghỉ",
-      "off": "Đã tắt chế độ nghỉ, shop mở bán lại"
+      "off": "Đã tắt chế độ nghỉ, shop mở bán lại",
+      "until_range": "Chọn ngày từ ngày mai đến {days} ngày tới"
     },
     "security": {
       "change": "Đổi mật khẩu",
@@ -4657,7 +4666,8 @@
         "order": "Giờ kết thúc phải sau giờ bắt đầu",
         "max": "Từ 1 đến 100 sản phẩm",
         "deadline": "Chọn hạn đăng ký",
-        "deadline_after": "Hạn đăng ký phải trước ngày mở bán"
+        "deadline_after": "Hạn đăng ký phải trước ngày mở bán",
+        "too_long": "Một khung giờ Flash Sale dài tối đa 24 giờ"
       }
     },
     "banner": {
@@ -4849,7 +4859,8 @@
         "email_format": "Có email sai định dạng",
         "unknown": "Không tìm thấy tài khoản: {emails}",
         "upload_type": "Ảnh phải là JPG, PNG hoặc WebP",
-        "upload_size": "Ảnh tối đa {mb} MB"
+        "upload_size": "Ảnh tối đa {mb} MB",
+        "send_too_late": "Chỉ hẹn giờ trong vòng 90 ngày"
       }
     }
   },

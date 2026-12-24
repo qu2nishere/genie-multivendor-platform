@@ -69,13 +69,35 @@ export type VoucherValues = z.infer<typeof voucherSchema>;
 
 export type VoucherFormMode = 'shop' | 'platform';
 
-/**
- * Lược đồ theo chế độ. `today` ("YYYY-MM-DD", giờ VN) chỉ dùng khi tạo mới voucher sàn:
- * ngày bắt đầu không ở quá khứ (API 11.14).
- */
-export function voucherSchemaFor(mode: VoucherFormMode, opts: { isNew: boolean; today: string }) {
-  if (mode === 'shop') return voucherSchema;
+export interface VoucherSchemaOptions {
+  isNew: boolean;
+  /** Hôm nay "YYYY-MM-DD" giờ VN. */
+  today: string;
+  /** Ngày kết thúc đang lưu (khi sửa). */
+  currentTo?: string;
+}
+
+/** Tạo mới: ngày bắt đầu không ở quá khứ (API 10.7, 11.14). Sửa: ngày kết thúc vừa đổi không ở quá khứ. */
+function dateChecks(v: Core, ctx: z.RefinementCtx, o: VoucherSchemaOptions): void {
+  if (o.isNew && v.validFrom && v.validFrom < o.today)
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['validFrom'],
+      message: 'seller-promotions.form.err.past',
+    });
+  if (!o.isNew && v.validTo && v.validTo !== o.currentTo && v.validTo < o.today)
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['validTo'],
+      message: 'seller-promotions.form.err.past_end',
+    });
+}
+
+/** Lược đồ theo chế độ, kèm ràng buộc ngày. */
+export function voucherSchemaFor(mode: VoucherFormMode, opts: VoucherSchemaOptions) {
+  if (mode === 'shop') return voucherSchema.superRefine((v, ctx) => dateChecks(v, ctx, opts));
   return fields.superRefine((v, ctx) => {
+    dateChecks(v, ctx, opts);
     baseChecks(v, ctx);
     const add = (path: keyof Core, message: string) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
@@ -87,7 +109,5 @@ export function voucherSchemaFor(mode: VoucherFormMode, opts: { isNew: boolean; 
       add('vendors', 'seller-promotions.form.err.vendors');
     if (v.discountType === 'FREESHIP' && v.vendorScope === 'EXCLUDED' && !v.excludedVendors.length)
       add('excludedVendors', 'seller-promotions.form.err.vendors');
-    if (opts.isNew && v.validFrom && v.validFrom < opts.today)
-      add('validFrom', 'seller-promotions.form.err.past');
   });
 }

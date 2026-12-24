@@ -1,4 +1,4 @@
-import { isoDateVN } from '@/shared/lib/format';
+import { dayEndIso, dayOfIso, startIsoOf } from '@/shared/lib/vnDate';
 import type {
   AdminBanner,
   FlashCampaign,
@@ -34,15 +34,9 @@ export const toVoucher = (d: PlatformVoucherDto): PlatformVoucher => ({
   isCoinReward: d.is_coin_reward ?? false,
 });
 
-/** "YYYY-MM-DD" (giờ VN) ⇄ ISO đầu / cuối ngày. */
-const dayStart = (d: string) => `${d}T00:00:00+07:00`;
-const dayEnd = (d: string) => `${d}T23:59:59+07:00`;
-const dayOf = (iso: string) => isoDateVN(new Date(iso));
-/** Bắt đầu hôm nay → thời điểm hiện tại (API không nhận quá khứ khi tạo — 11.14). */
 /** Ngày không đổi khi sửa → gửi lại mốc ISO gốc (server khóa đổi giờ của voucher đang chạy — 11.14). */
 const keep = (day: string, iso: string | undefined, fallback: string) =>
-  iso && day && dayOf(iso) === day ? iso : fallback;
-const startOf = (d: string) => (d && d === isoDateVN() ? new Date().toISOString() : dayStart(d));
+  iso && day && dayOfIso(iso) === day ? iso : fallback;
 
 export const toVoucherInputDto = (v: PlatformVoucherInput): PlatformVoucherInputDto => ({
   title: v.title.trim(),
@@ -54,8 +48,8 @@ export const toVoucherInputDto = (v: PlatformVoucherInput): PlatformVoucherInput
   usage_limit: v.usageLimit ?? 0,
   usage_per_user: v.usagePerUser ?? 1,
   budget: v.budget,
-  valid_from: keep(v.validFrom, v.validFromIso, startOf(v.validFrom)),
-  valid_to: keep(v.validTo, v.validToIso, dayEnd(v.validTo)),
+  valid_from: keep(v.validFrom, v.validFromIso, startIsoOf(v.validFrom)),
+  valid_to: keep(v.validTo, v.validToIso, dayEndIso(v.validTo)),
   scope: v.scope,
   category_ids: v.scope === 'CATEGORY' ? v.categoryIds : [],
   excluded_category_ids: v.excludedCategoryIds,
@@ -84,8 +78,8 @@ export const toVoucherInput = (d: PlatformVoucherInputDto): PlatformVoucherInput
   usageLimit: d.usage_limit,
   usagePerUser: d.usage_per_user,
   budget: d.budget,
-  validFrom: dayOf(d.valid_from),
-  validTo: dayOf(d.valid_to),
+  validFrom: dayOfIso(d.valid_from),
+  validTo: dayOfIso(d.valid_to),
   scope: d.scope,
   categoryIds: d.category_ids,
   excludedCategoryIds: d.excluded_category_ids,
@@ -135,9 +129,9 @@ export const toBanner = (d: AdminBannerDto): AdminBanner => ({
     ? { id: d.category.id, name: d.category.name ?? '', slug: d.category.slug ?? '' }
     : null,
   sortOrder: d.sort_order,
-  // màn quản lý làm việc theo ngày; API trả giờ +07:00 nên 10 ký tự đầu là ngày Việt Nam
-  startsAt: d.starts_at.slice(0, 10),
-  endsAt: d.ends_at.slice(0, 10),
+  // màn quản lý làm việc theo ngày Việt Nam (mock đã là "YYYY-MM-DD")
+  startsAt: dayOfIso(d.starts_at),
+  endsAt: dayOfIso(d.ends_at),
   active: d.is_active,
   state: d.state,
   impressions: d.impressions,
