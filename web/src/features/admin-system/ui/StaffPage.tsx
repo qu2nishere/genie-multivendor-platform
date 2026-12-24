@@ -204,7 +204,7 @@ export default function StaffPage() {
                           {admin ? (
                             <span
                               title={t('admin-system.staff.all_perms_desc')}
-                              className="font-mono text-[11px] bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
+                              className="text-xs bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
                             >
                               {t('admin-system.staff.all_perms')}
                             </span>
@@ -212,10 +212,10 @@ export default function StaffPage() {
                             s.permissions.map((p) => (
                               <span
                                 key={p}
-                                title={t(`admin.perm.${p}`)}
-                                className="font-mono text-[11px] bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
+                                title={p}
+                                className="text-xs bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
                               >
-                                {p}
+                                {t(`admin.perm.${p}`)}
                               </span>
                             ))
                           )}

@@ -7,6 +7,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { can } from '@/shared/auth/permissions';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
+import { hasKey } from '@/shared/lib/i18n';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
 import {
   Badge,
@@ -296,7 +297,11 @@ function ClaimModal({ id, onClose }: { id: number | null; onClose: () => void })
                   <span className="font-mono text-xs text-muted">
                     {formatDateTime(e.occurredAt, { locale })}
                   </span>{' '}
-                  <b>{e.status}</b>
+                  <b>
+                    {hasKey(`seller-orders.shipment.${e.status}`)
+                      ? t(`seller-orders.shipment.${e.status}`)
+                      : e.status}
+                  </b>
                   {e.location && ` · ${e.location}`}
                   {e.description && ` · ${e.description}`}
                 </li>

@@ -91,21 +91,21 @@ export default function AuditLogPage() {
       downloadCsv('nhat-ky-he-thong.csv', [
         [
           t('admin-system.audit.col.time'),
-          'User',
+          t('admin-system.audit.csv.user'),
           t('admin-system.audit.col.role'),
           t('admin-system.audit.col.action'),
           t('admin-system.audit.col.detail'),
-          'IP',
+          t('admin-system.audit.csv.ip'),
           t('admin-system.audit.col.result'),
         ],
         ...all.map((r) => [
           formatDateTime(r.createdAt, { locale }),
           r.actorEmail,
           label.role(r.actorRole),
-          r.action,
+          label.action(r.action),
           r.target,
           r.ip,
-          r.result,
+          label.result(r.result),
         ]),
       ]);
     } catch (e) {
@@ -265,7 +265,7 @@ export default function AuditLogPage() {
                           }
                           size={14}
                         />
-                        {r.result}
+                        {label.result(r.result)}
                       </span>
                     </td>
                   </tr>

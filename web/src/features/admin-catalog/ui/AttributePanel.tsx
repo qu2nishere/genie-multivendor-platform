@@ -168,7 +168,7 @@ function AttrModal({
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Input
             label={t('admin-catalog.attr.code')}
-            placeholder="warranty"
+            placeholder={t('admin-catalog.attr.code_placeholder')}
             readOnly={!!editing}
             error={msg(err.code?.message)}
             {...form.register('code')}
@@ -188,7 +188,10 @@ function AttrModal({
             hint={editing ? t('admin-catalog.attr.type_locked') : undefined}
             error={msg(err.dataType?.message)}
             onChange={(x) => form.setValue('dataType', x, { shouldDirty: true })}
-            options={ATTR_TYPES.map((x) => ({ value: x, label: x }))}
+            options={ATTR_TYPES.map((x) => ({
+              value: x,
+              label: t(`admin-catalog.attr.types.${x}`),
+            }))}
           />
           {v.dataType === 'NUMBER' && (
             <Input
@@ -310,7 +313,7 @@ export default function AttributePanel() {
                   <td className={cn(td, 'font-mono')}>{r.code}</td>
                   <td className={td}>{r.name}</td>
                   <td className={td}>
-                    <Badge variant="neutral">{r.dataType}</Badge>
+                    <Badge variant="neutral">{t(`admin-catalog.attr.types.${r.dataType}`)}</Badge>
                   </td>
                   <td className={cn(td, 'max-w-[200px] overflow-hidden text-ellipsis')}>
                     {r.values.join(', ') || r.unit || '—'}
@@ -387,7 +390,7 @@ export default function AttributePanel() {
                     <td className={cn(td, 'font-mono')}>{r.code}</td>
                     <td className={td}>{r.name}</td>
                     <td className={td}>
-                      <Badge variant="neutral">{r.dataType}</Badge>
+                      <Badge variant="neutral">{t(`admin-catalog.attr.types.${r.dataType}`)}</Badge>
                     </td>
                     <td className={td}>{yes(r.required, t('admin-catalog.attr.required'))}</td>
                     <td className={td}>

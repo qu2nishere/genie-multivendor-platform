@@ -18,6 +18,7 @@ export function useAuditLabels() {
     action: (code: string) => pick('admin-system.audit.actions', code),
     field: (code: string) => pick('admin-system.audit.fields', code),
     role: (code: string) => pick('admin-system.audit.roles', code),
+    result: (code: string) => pick('admin-system.audit.results', code),
   };
 }
 
@@ -51,7 +52,7 @@ export function AuditLogDetail({
     [t('admin-system.audit.detail.reference'), value(entry.referenceId)],
     [t('admin-system.audit.detail.ip'), <code key="ip">{entry.ip || '—'}</code>],
     [t('admin-system.audit.detail.user_agent'), value(entry.userAgent)],
-    [t('admin-system.audit.detail.result'), entry.result],
+    [t('admin-system.audit.detail.result'), label.result(entry.result)],
   ];
 
   return (

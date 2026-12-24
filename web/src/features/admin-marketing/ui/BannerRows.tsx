@@ -163,7 +163,7 @@ export function BannerRows({ rows, ...act }: BannerRowsProps) {
             <th className={th}>{t('admin-marketing.banner.col.position')}</th>
             <th className={th}>{t('admin-marketing.banner.col.time')}</th>
             <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.views')}</th>
-            <th className={cn(th, 'text-right')}>CTR</th>
+            <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.ctr')}</th>
             <th className={th}>{t('admin-marketing.banner.col.status')}</th>
             <th className={cn(th, 'text-right')}>{t('admin-marketing.banner.col.action')}</th>
           </tr>
