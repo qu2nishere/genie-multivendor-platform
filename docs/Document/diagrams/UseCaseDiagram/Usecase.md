@@ -1399,7 +1399,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng thay thế / Ngoại lệ:**
   - *Ghi sai:* không sửa / xóa dòng cũ — ghi **bút toán đảo** có cùng `referenceId`.
   - *Tất toán (policy 9.4, `V45`):* nhân viên tài chính (`PROCESS_PAYOUT`) lập phiếu tất toán gắn một giao dịch ngân hàng thật cho ba loại: VNPay chuyển tiền về (Nợ `BANK` + `GATEWAY_FEE_EXPENSE` / Có `GATEWAY_CLEARING`), sàn trả hãng (Nợ `SHIPPING_PAYABLE` / Có `BANK`, phiếu `PENDING` tới khi SePay báo tiền ra `TRST{id}`), hãng đền (Nợ `BANK` / Có `CARRIER_CLAIM_RECEIVABLE`, chênh lệch vào `CARRIER_LOSS_EXPENSE`). Bút toán tất toán `order_id = NULL`. Vượt số dư → `422 GNE-PAY-4222`; giao dịch đã dùng → `409 GNE-PAY-4096`.
-  - *Đối soát hằng đêm mở rộng:* ví ↔ `VENDOR_PAYABLE`, ký quỹ đóng mà `ESCROW_LIABILITY` của đơn ≠ 0, ký quỹ kẹt `HELD`, tiền ra chưa khớp quá 1 giờ, lệnh hoàn chờ quá 3 ngày, vận đơn `LOST` thiếu khoản đòi, khoản đòi ↔ `CARRIER_CLAIM_RECEIVABLE`, lệnh trả trùng ↔ `CUSTOMER_REFUND_PAYABLE`.
+  - *Đối soát hằng đêm mở rộng:* ví ↔ `VENDOR_PAYABLE`, ký quỹ đóng mà `ESCROW_LIABILITY` của đơn ≠ 0, ký quỹ kẹt `HELD` (trừ đơn còn lệnh hoàn đang chờ), tiền ra chưa khớp quá 1 giờ, lệnh hoàn chờ quá 3 ngày, vận đơn `LOST` thiếu khoản đòi, khoản đòi ↔ `CARRIER_CLAIM_RECEIVABLE`, lệnh trả trùng ↔ `CUSTOMER_REFUND_PAYABLE`.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-PAY-05`, `UC-PAY-07`, `UC-ADM-05`, `UC-SUP-04`, `UC-PAY-03`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản CSDL của ứng dụng chỉ có quyền `INSERT, SELECT` trên `financial_ledger` (cấm `UPDATE`, `DELETE`).

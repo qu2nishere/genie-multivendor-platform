@@ -16,11 +16,13 @@ JOIN (SELECT order_id, sum(credit) - sum(debit) AS n FROM financial_ledger
       WHERE account = 'ESCROW_LIABILITY' AND order_id IS NOT NULL GROUP BY order_id) l ON l.order_id = e.order_id
 WHERE e.status IN ('RELEASED', 'REFUNDED') AND l.n <> 0;
 
--- 3. Ký quỹ kẹt HELD của đơn đã kết thúc, quá hạn giải ngân hơn 1 ngày
+-- 3. Ký quỹ kẹt HELD của đơn đã kết thúc, quá hạn giải ngân hơn 1 ngày (bỏ qua đơn đang chờ hoàn tiền cho khách)
 SELECT e.order_id, o.status, e.release_eligible_at, e.vendor_entitled_at
 FROM escrow_ledgers e JOIN orders o ON o.id = e.order_id
 WHERE e.status = 'HELD' AND o.status IN ('COMPLETED', 'REFUNDED', 'CANCELLED', 'RETURNED_TO_VENDOR')
-  AND (e.release_eligible_at IS NULL OR e.release_eligible_at < now() - interval '1 day');
+  AND (e.release_eligible_at IS NULL OR e.release_eligible_at < now() - interval '1 day')
+  AND NOT EXISTS (SELECT 1 FROM payment_refunds pr JOIN refund_requests rr ON rr.id = pr.refund_request_id
+                  WHERE rr.order_id = e.order_id AND pr.status = 'PENDING');
 
 -- 4. Tiền ra mang mã của sàn mà chưa khớp quá 1 giờ
 SELECT id, sepay_id, amount, content, note, created_at FROM bank_transactions

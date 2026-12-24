@@ -2714,7 +2714,7 @@ UTF-8 có BOM, ghi dần (stream), tối đa 100.000 dòng (bị cắt → heade
 |---|---|
 | `VENDOR_PAYABLE_MISMATCH` | Tiền phải trả shop trong sổ khác số dư ví |
 | `CLOSED_ESCROW_LIABILITY` | Ký quỹ đã đóng mà sổ còn nợ |
-| `STUCK_HELD_ESCROW` | Ký quỹ quá hạn giải ngân mà vẫn giữ |
+| `STUCK_HELD_ESCROW` | Đơn đã kết thúc mà ký quỹ vẫn giữ quá hạn giải ngân 1 ngày; không tính đơn còn lệnh hoàn đang chờ chuyển |
 | `UNMATCHED_OUTGOING` | Tiền ra ngân hàng chưa khớp |
 | `REFUND_PENDING_TOO_LONG` | Lệnh hoàn chờ quá lâu |
 | `LOST_WITHOUT_CLAIM` | Vận đơn thất lạc chưa có khoản đòi hãng |
