@@ -60,9 +60,10 @@ export function QuantityStepper({
     }
   };
   const h = size === 'sm' ? 'h-9' : 'h-11';
+  // Khung bo tròn cắt phần tràn ra ngoài nên viền tiêu điểm phải vẽ lùi vào trong.
   const btn =
     'w-10 flex items-center justify-center bg-surface-card text-body border-0 cursor-pointer hover:bg-gray-100 ' +
-    'disabled:text-disabled disabled:cursor-not-allowed disabled:hover:bg-surface-card focus-visible:outline-none focus-visible:bg-gray-100';
+    'disabled:text-disabled disabled:cursor-not-allowed disabled:hover:bg-surface-card focus-visible:-outline-offset-2 focus-visible:bg-gray-100';
   return (
     <div
       className={cn(
@@ -106,7 +107,7 @@ export function QuantityStepper({
             set(value - 1);
           }
         }}
-        className="w-12 text-center border-0 border-x-[1.5px] border-solid border-line font-semibold text-base tabular-nums text-strong focus:outline-none disabled:bg-gray-50"
+        className="w-12 text-center border-0 border-x-[1.5px] border-solid border-line font-semibold text-base tabular-nums text-strong focus-visible:-outline-offset-2 disabled:bg-gray-50"
       />
       <button
         type="button"
