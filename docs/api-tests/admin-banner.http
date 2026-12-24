@@ -33,7 +33,7 @@ Content-Type: application/json
 
 { "title": "Siêu sale cuối tuần", "image_object_key": "{{img}}", "mobile_image_object_key": null,
   "target_url": "/flash-sale", "position": "HOME_MIDDLE", "category_id": null, "sort_order": 3,
-  "starts_at": "2026-11-18T00:00:00+07:00", "ends_at": "2026-12-31T23:59:59+07:00", "is_active": true }
+  "starts_at": "{{$datetime iso8601}}", "ends_at": "{{$datetime iso8601 30 d}}", "is_active": true }
 
 @id = <id bước 4>
 
@@ -67,7 +67,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "X", "image_object_key": "{{img}}", "target_url": "//evil.com", "position": "POPUP",
-  "starts_at": "2026-11-18T00:00:00+07:00", "ends_at": "2026-11-30T00:00:00+07:00", "is_active": true }
+  "starts_at": "{{$datetime iso8601 1 d}}", "ends_at": "{{$datetime iso8601 10 d}}", "is_active": true }
 
 ### 11. LỖI — thiếu ảnh / CATEGORY_TOP thiếu danh mục / lịch ngược → 422 GNE-VAL-4220, errors[] theo trường
 POST {{base}}/admin/banners
@@ -75,7 +75,7 @@ Authorization: Bearer {{fo}}
 Content-Type: application/json
 
 { "title": "Y", "target_url": "/c/dien-tu", "position": "CATEGORY_TOP",
-  "starts_at": "2026-11-30T00:00:00+07:00", "ends_at": "2026-11-18T00:00:00+07:00", "is_active": true }
+  "starts_at": "{{$datetime iso8601 10 d}}", "ends_at": "{{$datetime iso8601 1 d}}", "is_active": true }
 
 ### 12. LỖI — xóa banner đang hiển thị (vd. banner seed) → 409 GNE-BNR-4091
 DELETE {{base}}/admin/banners/1

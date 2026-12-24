@@ -22,7 +22,7 @@ PUT {{base}}/seller/vacation
 Authorization: Bearer {{shop}}
 Content-Type: application/json
 
-{ "ends_at": "2026-12-11T00:00:00+07:00", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
+{ "ends_at": "{{$datetime iso8601 10 d}}", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
 
 ### 3. SAI — ends_at trong quá khứ hoặc quá 30 ngày → 422 GNE-VND-4224; message > 300 ký tự → 422 GNE-VAL-4220
 PUT {{base}}/seller/vacation
@@ -37,7 +37,7 @@ PUT {{base}}/seller/vacation
 Authorization: Bearer {{shop}}
 Content-Type: application/json
 
-{ "ends_at": "2026-12-11T00:00:00+07:00", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
+{ "ends_at": "{{$datetime iso8601 10 d}}", "message": "Shop nghỉ Tết, hẹn gặp lại!" }
 
 ### 5. ĐÚNG — tắt nghỉ sớm → 204 (gọi lại khi đã tắt vẫn 204)
 DELETE {{base}}/seller/vacation
@@ -54,11 +54,11 @@ GET {{base}}/seller/analytics/revenue?range=12m
 Authorization: Bearer {{shop}}
 
 ### 8. Phân tích — range ∈ today (theo giờ), 7d, 30d, custom (from / to ≤ 365 ngày)
-GET {{base}}/seller/analytics/overview?range=custom&from=2026-11-01&to=2026-11-30
+GET {{base}}/seller/analytics/overview?range=custom&from={{$datetime 'YYYY-MM-DD' -30 d}}&to={{$datetime 'YYYY-MM-DD' 0 d}}
 Authorization: Bearer {{shop}}
 
 ### 9. SAI — from > to hoặc quá 365 ngày → 422 GNE-VAL-4220
-GET {{base}}/seller/analytics/overview?range=custom&from=2026-12-01&to=2026-11-01
+GET {{base}}/seller/analytics/overview?range=custom&from={{$datetime 'YYYY-MM-DD' 0 d}}&to={{$datetime 'YYYY-MM-DD' -30 d}}
 Authorization: Bearer {{shop}}
 
 ### 10. Nguồn truy cập — 4 kênh SEARCH, HOME, PROMOTION, EXTERNAL; conversion_rate = null (chưa đo theo nguồn)
@@ -114,5 +114,5 @@ GET {{base}}/admin/ledger-entries?event_type=NOPE
 Authorization: Bearer {{finance}}
 
 ### 22. Xuất sổ cái → so-cai-tai-chinh.csv (≤ 100.000 dòng, quá thì header X-Truncated: true); 5 lần / phút
-GET {{base}}/admin/ledger-entries/export?from=2026-12-01&to=2026-12-31
+GET {{base}}/admin/ledger-entries/export?from={{$datetime 'YYYY-MM-DD' -30 d}}&to={{$datetime 'YYYY-MM-DD' 0 d}}
 Authorization: Bearer {{finance}}

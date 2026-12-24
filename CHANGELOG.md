@@ -1,5 +1,74 @@
-# Changelog
+# Nhật ký thay đổi
 
-Mọi thay đổi đáng chú ý của Genie được ghi ở đây (SemVer, sinh tự động bằng git-cliff).
+Mỗi phiên bản ghi những gì người dùng hoặc người vận hành thấy khác đi. Danh sách từng commit: `npm run changelog`.
+Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ngày. Đánh số theo SemVer.
 
 ## [Unreleased]
+
+### Cần làm khi nâng cấp
+
+- Chạy migration `V36` đến `V48` (tự động khi khởi động). `V46` thêm danh sách mã nhật ký hợp lệ: chạy
+  `SELECT DISTINCT action_type FROM system_logs` trên CSDL thật trước, có mã lạ thì xử lý xong mới nâng cấp.
+- `deploy/.env` cần đủ các nhóm trong `PUBLIC_REAL_API` như `deploy/.env.example`, và các biến mới `GHN_MODE`, `GHTK_MODE`,
+  `GHN_PICKUP_MODE`, `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`.
+- Có máy đứng trước backend mà mang địa chỉ công khai (CDN, cân bằng tải) thì khai vào `genie.security.trusted-proxies` (ADR 0013).
+
+### Thêm
+
+- **Vận chuyển** (12-18): khách chọn hãng lúc đặt hàng; hàng bị hãng trả về thì shop chọn giao lại hoặc hoàn tiền; phí ship GHTK.
+- **Tiền** (12-22): shop tự chịu phí ship; mức tối thiểu cho VNPay và VietQR; voucher freeship của sàn chọn được shop áp dụng;
+  phí ship trả hàng tính cho bên có lỗi; ghi nợ shop và trừ dần vào các đơn sau.
+- **Sổ cái** (12-22, 12-23): khớp lại giao dịch ngân hàng, xử lý hàng thất lạc và đòi hãng, hoàn khoản khách trả trùng, tất toán
+  với cổng thanh toán và hãng vận chuyển, đối soát hằng đêm.
+- **Sàn** (12-23): hoa hồng riêng cho từng shop, chọn ngành 3 cấp khi tạo voucher, nhật ký thay đổi danh mục.
+- **Shop** (12-23): tìm nhanh đơn và sản phẩm, nhắc đánh giá tiêu cực.
+- **Khách** (12-23, 12-24): trang chiến dịch, đổi email đăng nhập, đánh giá đơn COD ngay sau khi bấm "Đã nhận hàng".
+- **Danh sách và bộ lọc** (12-24): phân trang ở các màn quản trị, trang và bộ lọc nằm trên đường dẫn; lọc đơn theo ngày và SKU;
+  lọc thêm ở các màn shop, sàn; ô chọn ngày, ngày giờ và khoảng ngày riêng.
+- **Quản trị người dùng** (12-24): số đơn, số cảnh báo, bộ đếm trên thanh đầu trang có số thật.
+- **Email** (12-24): shop nhận thư khi kiện hàng bị thất lạc.
+
+### Sửa
+
+- Một khách mở nhiều trang làm khách khác bị chặn vì quá lượt gọi (12-24).
+- Backend tắt thì trang báo "không tìm thấy" hoặc trắng; nay có trang báo bận riêng (12-24).
+- Danh sách chọn bị khung hộp thoại cắt mất; bấm Esc đóng danh sách làm đóng luôn hộp thoại (12-24).
+- Đóng hộp thoại khi đang nhập dở mà không hỏi (12-24).
+- Người đóng gói thấy mã SKU thay vì "Đen / 42" (12-24).
+- Gõ `%` hoặc `_` vào ô tìm kiếm ra cả danh sách; tên thuộc tính của ngành cha không hiện (12-24).
+- Xóa được tài khoản chủ shop khi ví hoặc ký quỹ còn tiền (12-24).
+- Tràn ngang ở khổ điện thoại, câu báo danh sách rỗng, chữ và số trong bảng (12-24).
+- `.env`: ghi chú cuối dòng bị tính vào giá trị (12-24).
+- Mô tả API ở `/v3/api-docs` ghi sai tên trường và lẫn thân yêu cầu giữa các API (12-24).
+- Sổ cái và tiền trả shop sai khi ký quỹ đang phong tỏa; khoản hoàn bị trừ hai lần khỏi doanh thu shop (12-23).
+
+### Gỡ bỏ
+
+- Voucher freeship do shop phát hành và voucher đồng tài trợ (12-22). Dữ liệu cũ vẫn đọc được.
+- Phân cụm khách hàng khỏi phạm vi (12-23).
+- Các lớp và gói trống ở backend (12-24).
+
+### Nội bộ
+
+- Chỉ mục cho các khóa ngoại còn thiếu (`V47`).
+- Phép kiểm tài liệu khớp code chạy trong CI; bộ Playwright cho lỗi giao diện đã gặp; file gọi mẫu cho mọi nhóm API.
+- Đồng bộ lại toàn bộ tài liệu trong `docs/`.
+
+## [0.1.0] - 2026-12-18
+
+Bản gộp đầu tiên lên `main`. Đủ luồng mua, bán và vận hành trên máy dev; các dịch vụ ngoài chạy giả lập khi chưa có khóa.
+
+- **Giao diện** (từ 11-11): Storefront, Seller Center, Admin Portal; 9 theme; tiếng Việt và tiếng Anh.
+- **Tài khoản** (11-14 → 11-24): đăng ký, đăng nhập, Google, quên mật khẩu, địa chỉ, thiết bị, xóa tài khoản; nhân viên và 13 quyền; khóa có thời hạn.
+- **Mở shop và KYC** (11-16 → 11-25): hồ sơ mã hóa, AI đọc QR, MRZ và so khuôn mặt, kho lấy hàng.
+- **Sản phẩm** (11-17 → 11-28): tìm kiếm tiếng Việt, trang sản phẩm, danh mục và thuộc tính, đăng bán, kiểm duyệt bằng Gemini và bằng người.
+- **Mua hàng** (11-25 → 12-03): giỏ, đặt hàng, giữ hàng 15 phút, voucher shop và sàn, Điểm Genie, Flash Sale.
+- **Thanh toán** (11-28 → 12-06): VNPay, VietQR qua SePay, COD, ký quỹ, sổ cái, ví shop và rút tiền.
+- **Vận chuyển** (11-30 → 12-04): vận đơn, theo dõi hành trình, đối soát COD.
+- **Sau bán hàng** (11-30 → 12-05): nhận hàng, hủy, mua lại, đánh giá có phân tích cảm xúc, trả hàng, tranh chấp, hoàn tiền.
+- **Liên lạc** (11-26 → 12-06): thông báo thời gian thực, chat với shop, email giao dịch.
+- **Báo cáo** (12-05 → 12-06): doanh thu shop, tổng quan sàn, chế độ nghỉ.
+- **Triển khai**: file compose production, sao lưu, workflow phát hành và triển khai (chưa chạy lần nào).
+
+[Unreleased]: https://github.com/qu2nishere/genie-multivendor-platform/compare/v0.1.0...develop
+[0.1.0]: https://github.com/qu2nishere/genie-multivendor-platform/releases/tag/v0.1.0

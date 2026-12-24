@@ -1,0 +1,88 @@
+### UC-CAT-14, UC-CAT-17 — Hoa hồng riêng của shop, đề xuất danh mục (API_SPEC 11.8, 11.11)
+# REST Client (VS Code): chạy TỪ TRÊN XUỐNG. Backend profile local + dữ liệu mẫu (mật khẩu Genie@123).
+# Hoa hồng theo ngành: catalog-category.http.
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập Admin (UPDATE_COMMISSION, MANAGE_CATALOG) → 201
+# @name admin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "yen.dh@genie.example", "password": "Genie@123" }
+
+### 2. Tìm shop để đặt mức riêng (bỏ q → chỉ các shop đang có mức riêng) → 200
+# @name shops
+GET {{base}}/admin/shop-commissions?q=TechZone
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 3. Đặt 3,5% → 200 (đơn mới áp dụng, đơn cũ giữ mức cũ)
+PATCH {{base}}/admin/shops/{{shops.response.body.data[0].shop_id}}/commission
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "rate": 3.5, "reason": "Hợp đồng quý 1" }
+
+### 4. SAI — ngoài khung 0–8% → 422
+PATCH {{base}}/admin/shops/{{shops.response.body.data[0].shop_id}}/commission
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "rate": 12, "reason": "Thử" }
+
+### 5. SAI — thiếu rate → 422 (bỏ mức riêng phải ghi rõ null, tránh bỏ nhầm)
+PATCH {{base}}/admin/shops/{{shops.response.body.data[0].shop_id}}/commission
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "reason": "Quên rate" }
+
+### 6. Bỏ mức riêng, quay về hoa hồng theo ngành → 200
+PATCH {{base}}/admin/shops/{{shops.response.body.data[0].shop_id}}/commission
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "rate": null, "reason": "Hết hợp đồng" }
+
+### 7. Đăng nhập chủ shop → 201
+# @name seller
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+### 8. Shop đề xuất danh mục mới → 201 (tối đa 3 đề xuất chờ duyệt)
+# @name prop
+POST {{base}}/seller/category-proposals
+Authorization: Bearer {{seller.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "name": "Danh mục thử {{$timestamp}}", "parent_id": 1, "reason": "Shop có 20 sản phẩm chưa có chỗ phù hợp" }
+
+### 9. Đề xuất của shop → 200
+GET {{base}}/seller/category-proposals
+Authorization: Bearer {{seller.response.body.data.access_token}}
+
+### 10. Hàng chờ của sàn → 200
+GET {{base}}/admin/category-proposals?status=PENDING
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 11. SAI — từ chối mà không ghi lý do → 422
+POST {{base}}/admin/category-proposals/{{prop.response.body.data.id}}/reject
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "reason": "" }
+
+### 12. Từ chối → 200 (duyệt: POST …/approve với { "commission_rate": 5.5 } hoặc null)
+POST {{base}}/admin/category-proposals/{{prop.response.body.data.id}}/reject
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "reason": "Đã có danh mục tương đương" }
+
+### 13. SAI — duyệt đề xuất đã xử lý → 409
+POST {{base}}/admin/category-proposals/{{prop.response.body.data.id}}/approve
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "commission_rate": 5.5 }

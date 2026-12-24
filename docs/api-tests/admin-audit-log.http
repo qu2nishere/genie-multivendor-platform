@@ -26,7 +26,7 @@ GET {{base}}/admin/audit-logs?category=AUTH&limit=20&cursor=<next_cursor>
 Authorization: Bearer {{admin}}
 
 ### 5. ĐÚNG — tìm theo email / IP / mã tham chiếu, khoảng theo ngày (giờ Việt Nam, "to" tính hết ngày)
-GET {{base}}/admin/audit-logs?from=2026-11-10&to=2026-11-17&q=mai.tran
+GET {{base}}/admin/audit-logs?from={{$datetime 'YYYY-MM-DD' -7 d}}&to={{$datetime 'YYYY-MM-DD' 0 d}}&q=mai.tran
 Authorization: Bearer {{admin}}
 
 ### 6. ĐÚNG — xuất CSV (UTF-8 có BOM, tối đa 50.000 dòng; X-Truncated: true khi bị cắt)
@@ -38,7 +38,7 @@ GET {{base}}/admin/audit-logs
 Authorization: Bearer {{cs}}
 
 ### 8. LỖI — khoảng > 90 ngày → 422 GNE-VAL-4220, errors[0].field = from, code = RANGE_TOO_LONG
-GET {{base}}/admin/audit-logs?from=2026-01-01&to=2026-11-17
+GET {{base}}/admin/audit-logs?from={{$datetime 'YYYY-MM-DD' -300 d}}&to={{$datetime 'YYYY-MM-DD' 0 d}}
 Authorization: Bearer {{admin}}
 
 ### 9. LỖI — nhóm sai + limit vượt + con trỏ hỏng → 422 với 3 lỗi trường
