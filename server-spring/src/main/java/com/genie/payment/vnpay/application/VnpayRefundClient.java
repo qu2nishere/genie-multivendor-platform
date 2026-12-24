@@ -65,6 +65,9 @@ public class VnpayRefundClient implements VnpayRefundGateway {
         if (r == null) {
             return Outcome.failed("NETWORK", "Không gọi được VNPay");
         }
+        if (unsignedError(r)) {
+            return unsigned(r, c.txnRef());
+        }
         if (!VnpayRefundSignature.verify(VnpayRefundSignature.REFUND_RESPONSE_FIELDS, r, props.vnpay().hashSecret())) {
             log.warn("Phản hồi hoàn tiền VNPay sai chữ ký — TxnRef {} RequestId {}", c.txnRef(), c.requestId());
             return Outcome.failed("97", "Phản hồi VNPay sai chữ ký");
@@ -97,6 +100,9 @@ public class VnpayRefundClient implements VnpayRefundGateway {
         if (r == null) {
             return Outcome.failed("NETWORK", "Không gọi được VNPay");
         }
+        if (unsignedError(r)) {
+            return unsigned(r, c.txnRef());
+        }
         if (!VnpayRefundSignature.verify(VnpayRefundSignature.QUERY_RESPONSE_FIELDS, r, props.vnpay().hashSecret())) {
             return Outcome.failed("97", "Phản hồi VNPay sai chữ ký");
         }
@@ -112,6 +118,21 @@ public class VnpayRefundClient implements VnpayRefundGateway {
             return Outcome.pending(status, "VNPay / ngân hàng đang xử lý hoàn tiền");
         }
         return Outcome.failed(status, r.get("vnp_Message"));
+    }
+
+    /** VNPay báo lỗi hệ thống bằng một thân chỉ có mã và câu báo, không ký (sandbox trả {@code 99} cho mọi lệnh hoàn, tra cứu). */
+    private static boolean unsignedError(Map<String, String> r) {
+        String hash = r.get(VnpaySignature.SECURE_HASH);
+        return (hash == null || hash.isBlank()) && !"00".equals(r.get("vnp_ResponseCode"));
+    }
+
+    /**
+     * Ghi nguyên mã và câu báo cho nhân viên đọc, nhưng giữ mã {@code ERROR}: không có chữ ký thì không kết luận được VNPay đã
+     * hoàn hay chưa, nên không mở đường chuyển khoản tay (tránh trả khách hai lần).
+     */
+    private static Outcome unsigned(Map<String, String> r, String txnRef) {
+        log.warn("VNPay báo lỗi không kèm chữ ký — TxnRef {}: {} {}", txnRef, r.get("vnp_ResponseCode"), r.get("vnp_Message"));
+        return Outcome.failed("ERROR", "VNPay báo lỗi " + r.get("vnp_ResponseCode") + ": " + r.get("vnp_Message"));
     }
 
     private Map<String, String> post(Map<String, String> body) {
