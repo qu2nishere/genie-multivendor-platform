@@ -1,6 +1,6 @@
 # BÁO CÁO ĐỐI CHIẾU GIAO DIỆN ↔ TÀI LIỆU (client + prototype)
 
-> **Ngày lập:** 2026-10-28
+> **Ngày lập:** 2026-10-28 · **số liệu và câu "chưa có" là hiện trạng tại ngày ghi ở từng mục**, mục mới nhất 2026-11-18. Hiện trạng bây giờ: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md) (use case), [API_SPEC mục 14](document/API_SPEC.md) (màn hình và API).
 > **Ghi chú 2026-12-22:** các dòng về voucher freeship của shop, đồng tài trợ (co-sponsor) và ai chịu ship trong báo cáo này là hiện trạng tại ngày lập. Luật đang áp dụng: [policy tiền 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** Liệt kê mọi màn hình / chức năng đang có trên giao diện (`prototype/` và `client/`) mà tài liệu **bản ngoài = `DATN/`** (`DATN/diagrams/`, `DATN/document/`, `DATN/kien-thuc/`, `DATN/implement.md`) và/hoặc **bản TLCN** (`TLCN/`) chưa đặc tả. Báo cáo dùng làm danh sách việc cần sửa sau.
 > **Nguyên tắc phạm vi (bắt buộc):** TLCN phải đặc tả **toàn bộ** chức năng xuất hiện trên giao diện. Cụ thể là **hợp của client và prototype**:
