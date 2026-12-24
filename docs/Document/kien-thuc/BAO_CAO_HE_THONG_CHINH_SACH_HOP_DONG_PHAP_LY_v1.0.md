@@ -2,6 +2,7 @@
 
 **Dự án Genie — Sàn TMĐT đa người bán (phạm vi đồ án)** · TLCN v1.4 (2026-11-16 — đồng bộ với mã nguồn)
 
+> **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** xác định văn bản chính sách / hợp đồng **tối thiểu** mà MVP cần có trên giao diện và trong quy trình, cùng các nghĩa vụ pháp lý phải hoàn tất **trước khi** vận hành thương mại.
 > **Nguồn:** rút gọn từ bản đầy đủ `DATN/kien-thuc/BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md` (14 nhóm). Căn cứ pháp lý giữ nguyên tên văn bản như bản đầy đủ.
 > ⚖️ **Tuyên bố:** tài liệu phục vụ học tập / đồ án, **không phải tư vấn pháp lý**. Trước khi mở cho người dùng thật phải có pháp chế / luật sư rà soát, và kiểm tra văn bản pháp luật hiện hành tại thời điểm triển khai.

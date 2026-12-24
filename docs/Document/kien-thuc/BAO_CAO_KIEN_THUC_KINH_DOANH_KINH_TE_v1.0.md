@@ -2,6 +2,7 @@
 
 **Dự án Genie — Sàn TMĐT đa người bán (phạm vi đồ án)** · TLCN v1.1 (2026-10-29)
 
+> **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** nắm đủ logic kinh doanh để hiện thực đúng 87 use case của TLCN và trả lời được hội đồng câu hỏi *"sàn kiếm tiền thế nào, tiền đi đâu, ai chịu rủi ro"*.
 > **Nguồn:** tham số giữ nguyên từ DATN `DATN/kien-thuc/BAO_CAO_KIEN_THUC_KINH_DOANH_KINH_TE_v1.0.md`; các phần chỉ phục vụ tính năng của DATN (hạng thành viên, affiliate, gói VIP, PPC, tài xế, BNPL, B2B) được lược bỏ. Điểm, Flash Sale, voucher 3 tầng có trong TLCN (Phần 5B).
 > **Lưu ý:** các con số dự báo là **giả định minh họa** cho lập luận khả thi, không phải số liệu thị trường đã kiểm chứng.
@@ -207,7 +208,7 @@ Sàn không có người bán thì không có người mua và ngược lại. C
 | Lượt truy cập từ link chia sẻ | `view_count` nguồn `EXTERNAL_LINK` / tổng | `product_view_stats` | Theo dõi |
 | Tỷ lệ bán hết suất Flash Sale | Σ `sold_count` / Σ `flash_stock` | `flash_sale_items` | ≥ 70% |
 
-Tất cả tính được bằng SQL trên 64 bảng — dashboard UC-ADM-06 hiển thị các chỉ số chính.
+Tất cả tính được bằng SQL trên CSDL của sàn — dashboard UC-ADM-06 hiển thị các chỉ số chính.
 
 ---
 

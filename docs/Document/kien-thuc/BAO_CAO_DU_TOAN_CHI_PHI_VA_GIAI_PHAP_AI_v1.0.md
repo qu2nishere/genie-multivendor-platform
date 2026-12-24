@@ -1,7 +1,8 @@
 # BÁO CÁO DỰ TOÁN CHI PHÍ TRIỂN KHAI & GIẢI PHÁP AI — BẢN TLCN
 ## Sàn TMĐT Đa người bán Genie — Phạm vi Tiểu luận chuyên ngành (TLCN v1.1)
 
-> **Phạm vi:** chi phí để **xây, demo và chạy thử** bản TLCN (87 use case, 64 bảng, 1 VPS) và các phương án AI: **KYC người bán** và **phân tích cảm xúc đánh giá bằng PhoBERT** (cùng AI Worker tự host) và **kiểm duyệt sản phẩm bằng Google Gemini API** (UC-CAT-12).
+> **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
+> **Phạm vi:** chi phí để **xây, demo và chạy thử** bản TLCN (87 use case, 1 VPS) và các phương án AI: **KYC người bán** và **phân tích cảm xúc đánh giá bằng PhoBERT** (cùng AI Worker tự host) và **kiểm duyệt sản phẩm bằng Google Gemini API** (UC-CAT-12).
 > **Nguồn số liệu:** đơn giá và giả định lấy từ bản DATN `DATN/kien-thuc/BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md` để hai bản so sánh được; các giai đoạn T2–T3 của DATN không lặp lại ở đây.
 > **Lưu ý:** mọi giá là **giả định để lập dự toán**, chưa gồm VAT; cần lấy báo giá thật trước khi chi.
 

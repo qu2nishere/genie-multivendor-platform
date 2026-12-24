@@ -97,7 +97,7 @@ flowchart TD
 | Dữ liệu | Trả lời 4 câu | Nơi lưu |
 |---|---|---|
 | Số lượng tồn của một SKU | Sai → bán vượt | PostgreSQL `product_variants` |
-| "Còn 3 sản phẩm" hiển thị trên trang | Tính lại được, cũ vài phút không sao | Redis `product:detail:{id}` (5 phút) — đặt hàng vẫn kiểm DB |
+| "Còn 3 sản phẩm" hiển thị trên trang | Tính lại được, cũ vài phút không sao | Redis `cache:catalog:product:{id}` (5 phút) — đặt hàng vẫn kiểm DB |
 | Mã OTP xác nhận rút tiền | Sống 5 phút | Redis (lưu bản băm) |
 | Số lần đăng nhập sai | Phải nhớ qua lần khởi động lại để khóa 15 phút | PostgreSQL `users.failed_login_attempts`, `locked_until` |
 | Ảnh đánh giá | Là tệp | Silo `review-media` |
@@ -105,7 +105,7 @@ flowchart TD
 | Giỏ hàng sau khi đăng nhập | Mất là mất dữ liệu người dùng, cần trên mọi thiết bị | PostgreSQL `carts` |
 | Access token | Nhạy cảm, sống 15 phút | Bộ nhớ JS |
 | Kết quả PhoBERT của một đánh giá | Tính lại tốn kém, cần thống kê | PostgreSQL `product_reviews.aspect_sentiment_json` |
-| Tỉ lệ cảm xúc của một shop | Tính lại được từ DB | Redis `sentiment:vendor:{id}` (10 phút) |
+| Tỉ lệ cảm xúc của một shop | Tính lại được từ DB | Redis `cache:sentiment:vendor:{id}:…` (10 phút) |
 
 ---
 
@@ -185,10 +185,10 @@ Dùng cho dữ liệu chụp lại một lần và ít khi lọc theo từng tr�
 | Thiết lập | Giá trị | Vì sao |
 |---|---|---|
 | Một instance Redis 7, có `requirepass` | — | MVP một VPS |
-| `appendonly yes`, `appendfsync everysec` | Ghi xuống đĩa mỗi giây | Khởi động lại không mất OTP / idempotency đang dùng |
-| `maxmemory 256mb`, `maxmemory-policy volatile-lru` | Đầy bộ nhớ thì xóa khóa có TTL ít dùng nhất | Mọi khóa đều có TTL nên luôn có cái để xóa |
+| `appendonly yes`, `appendfsync everysec` | Ghi xuống đĩa mỗi giây | Khởi động lại không mất OTP / idempotency / bộ đếm chưa ghi gộp |
+| `maxmemory 256mb`, `maxmemory-policy volatile-lru` | Đầy bộ nhớ thì xóa khóa có TTL ít dùng nhất | Cache và OTP đều có TTL nên luôn có cái để xóa; bộ đếm chờ ghi gộp không có TTL nên không bị xóa mất |
 | Giá trị dạng chuỗi JSON (Jackson) | — | Xem được bằng `redis-cli`, không phụ thuộc class Java |
-| Đặt tên `<miền>:<đối tượng>:<id>[:<trường>]`, chữ thường | `product:stats:123` | Đọc là biết của ai, xóa theo mẫu được |
+| Đặt tên `<miền>:<đối tượng>:<id>[:<trường>]`, chữ thường | `catalog:product:123` | Đọc là biết của ai, xóa theo mẫu được |
 
 ### 4.2 Nhóm khóa xác thực & chống lạm dụng
 
@@ -202,13 +202,20 @@ Dùng cho dữ liệu chụp lại một lần và ít khi lọc theo từng tr�
 | `auth:pwreset_lock:{email}` | `"1"` | 30 phút | Sai OTP quên mật khẩu lần thứ 5 | Hết hạn | AUTH-04 |
 | `auth:locked_by:{userId}` | `PASSWORD` \| `OTP` | Bằng thời gian khóa (15 phút) | Khóa tạm do sai mật khẩu / sai OTP đăng nhập (khóa thật nằm ở `users.locked_until`) | Mở khóa qua email / hết hạn | AUTH-02 |
 | `auth:denylist:{jti}` | `"1"` | Thời gian còn lại của access token (≤ 15 phút) | Đăng xuất phiên hiện tại | Hết hạn | AUTH-11 |
-| `auth:revoked_before:{userId}` | epoch giây — token có `iat` nhỏ hơn bị từ chối | 15 phút | Đặt lại mật khẩu, phát hiện dùng lại refresh token, đình chỉ tài khoản, đổi vai trò | Hết hạn | AUTH-02/04, ADM-02/03 |
+| `auth:revoked_before:{userId}` | epoch giây — token có `iat` nhỏ hơn bị từ chối | 16 phút (hạn access token + 1) | Đặt lại mật khẩu, phát hiện dùng lại refresh token, đình chỉ tài khoản, đổi vai trò | Hết hạn | AUTH-02/04, ADM-02/03 |
 | `rl:login:{ip}` | `7` | 1 phút (tối đa 10) | Mỗi lần gọi đăng nhập | Hết hạn | AUTH-02 |
 | `rl:otp:{email}` · `rl:otp:hour:{email}` | `1` | 60 giây · 1 giờ (tối đa 5) | Mỗi lần xin / gửi lại OTP | Hết hạn | AUTH-01/02/04 |
 | `rl:pwverify:{userId}` | `3` | 1 phút (tối đa 10) | Kiểm mật khẩu hiện tại (đổi mật khẩu, gỡ liên kết Google) | Hết hạn | AUTH-03/06 |
-| `region:provinces` · `region:districts:{provinceId}` · `region:wards:{districtId}` | JSON danh mục hành chính GHN | 24 giờ | Lần đọc đầu (cache-aside) | Hết hạn | AUTH-09 |
-| `rl:search:{ip}` | `42` | 1 phút | Mỗi lần tìm kiếm | Hết hạn | CAT-02 |
-| `idempotency:{userId}:{key}` | `{state: "DONE", status: 201, body: "{…}"}` | **24 giờ** | Gọi API tiền có header `Idempotency-Key` | Hết hạn | ORD-07, PAY-01, ADM-04, SUP-04 |
+| `oauth:signup:{token}` | Thông tin Google / Zalo của người chưa có tài khoản, chờ xác nhận tạo mới | 15 phút | Callback của nhà cung cấp, email chưa dùng | Tạo tài khoản xong | AUTH-03 |
+| `auth:staff_invite:{sha256(token)}` · `auth:staff_invite:user:{userId}` | Lời mời nhân viên; mỗi người một lời mời còn hiệu lực | 48 giờ | Admin tạo nhân viên / gửi lại lời mời | Đặt mật khẩu xong, hoặc bị lời mời mới thay | ADM-02 |
+| `rl:search:{ip}` | `42` | 1 phút (tối đa 60) | Mỗi lần tìm kiếm, gợi ý | Hết hạn | CAT-02/04 |
+| `rl:geocode:{ip}` | `2` | 1 phút (tối đa 10) | Đổi tọa độ ra địa chỉ | Hết hạn | AUTH-09 |
+| `rl:bannerevt:{ip}` | `5` | 1 phút (tối đa 60) | Gửi lượt xem / bấm banner | Hết hạn | ADM-12 |
+| `rl:chat:{userId}` | `4` | 10 giây (tối đa 20) | Mỗi tin nhắn | Hết hạn | SOC-01 |
+| `rl:payout-verify:{vendorProfileId}` | `1` | 1 phút (tối đa 5) | Tra tên chủ tài khoản ngân hàng | Hết hạn | VND-07 |
+| `rl:staffinv:{staffId}` | `1` | 1 giờ (tối đa 3) | Gửi lại lời mời nhân viên | Hết hạn | ADM-02 |
+| `rl:auditexport:` · `rl:dashboardexport:` · `rl:ledgerexport:` · `rl:walletexport:` + `{userId}` | `1` | 1 phút (tối đa 5; ví shop 10) | Tải tệp CSV / Excel | Hết hạn | ADM-06/07, PAY-10, PAY-08 |
+| `idem:{phạm vi}:{userId}:{key}` | Dấu "đang xử lý", sau đó là mã kết quả (vd id phiên checkout) | Đang xử lý **2 phút**, xong **24 giờ** | Gọi API tiền có header `Idempotency-Key` | Việc bị lỗi thì xóa ngay để gửi lại được | ORD-07, PAY-01/09, SUP-01/04 |
 
 **Mẫu code — OTP (chỉ lưu bản băm, đếm số lần sai — theo `OtpChallengeService` thật)**
 ```java
@@ -238,36 +245,49 @@ public OtpChallenge verify(String id, String input, OtpPurpose expected) {
 }
 ```
 
-**Mẫu code — chống bấm trùng (Idempotency-Key)**
+> `{ip}` là địa chỉ của khách: web gửi tiếp địa chỉ này cho backend khi render phía máy chủ, backend chỉ tin khi kết nối đến từ máy chủ trong mạng nội bộ (`genie.security.trusted-proxies`, ADR 0013). Vì vậy nhiều khách không bị tính chung một lượt.
+
+**Mẫu code — chống bấm trùng (Idempotency-Key, theo `IdempotencyStore` thật)**
 ```java
-// 1. Trước khi xử lý
-Boolean first = redis.opsForValue().setIfAbsent(key, "{\"state\":\"PROCESSING\"}", Duration.ofHours(24));
-if (Boolean.FALSE.equals(first)) {
-    Stored s = read(key);
-    if (s.state() == DONE) return s.replay();             // trả lại đúng kết quả lần đầu
-    throw conflict("Yêu cầu đang được xử lý");            // lần đầu chưa xong
+Optional<String> done = idempotency.begin("checkout", userId, key);  // SET idem:checkout:15:<key> NX EX 120
+if (done.isPresent()) return replay(done.get());     // đã xong trước đó: trả lại đúng kết quả lần đầu
+// lần đầu chưa xong, hoặc Redis lỗi → begin() ném 503 GNE-SYS-5030, client giữ nguyên khóa và gửi lại
+try {
+    Session created = create(command);               // nghiệp vụ trong transaction
+    idempotency.complete("checkout", userId, key, String.valueOf(created.id()));   // giữ 24 giờ
+    return created;
+} catch (RuntimeException e) {
+    idempotency.abort("checkout", userId, key);      // lỗi thì xóa khóa để gửi lại được
+    throw e;
 }
-// 2. Xử lý nghiệp vụ trong transaction (tạo phiên checkout…)
-// 3. Sau khi thành công: lưu kết quả để lần sau trả lại
-redis.opsForValue().set(key, json(DONE, 201, body), Duration.ofHours(24));
-// Lỗi nghiệp vụ (4xx) cũng lưu để không chạy lại; lỗi hệ thống (5xx) thì xóa khóa cho phép thử lại
 ```
 
 ### 4.3 Nhóm cache đọc
 
 | Khóa | Chứa | TTL | Xóa khi | UC |
 |---|---|---|---|---|
-| `categories:tree:all` | Cây danh mục 3 cấp | 1 giờ | Thêm / sửa / xóa danh mục, duyệt đề xuất | CAT-01, 14, 17 |
-| `product:detail:{id}` **(tên đề xuất)** | Thông tin hiển thị trang sản phẩm (không gồm giá Flash Sale đang chạy) | 5 phút | Sửa giá / tồn / thông tin, đổi trạng thái | CAT-06, CAT-10 |
-| `product:stats:{id}` | Điểm đánh giá, số đã bán, lượt xem | 10 phút | Đánh giá mới, đơn hoàn tất | CAT-06 |
-| `similar:{productId}` | Danh sách ID sản phẩm tương tự | 30 phút | Hết hạn | CAT-07 |
-| `shop:stats:{vendorId}` | Điểm shop, người theo dõi, tỉ lệ phản hồi chat | 10 phút | Đánh giá mới, theo dõi / bỏ theo dõi | CAT-16 |
-| `ship:fee:{hash}` | Phí ship theo (hãng, nơi gửi, nơi nhận, cân nặng) | 30 phút | Hết hạn | ORD-06 |
-| `banner:live:{position}` | Banner đang hiển thị ở một vị trí | 60 giây | Sửa / tắt banner | ADM-12 |
-| `flashsale:active` | Chiến dịch đang chạy + danh sách sản phẩm | 30 giây | Mở / đóng chiến dịch | PRO-06 |
-| `search:trending` **(đề xuất)** | 10 từ khóa xu hướng | 10 phút | Hết hạn | CAT-04 |
-| `sentiment:vendor:{id}:{range}[:{from}:{to}]` | Tỉ lệ 3 nhãn cảm xúc + xu hướng tuần + top 5 sản phẩm tiêu cực của shop theo kỳ | 10 phút | Kết quả PhoBERT mới của shop (xóa theo tiền tố `sentiment:vendor:{id}:`) | AI-07, VND-08 |
-| `dashboard:admin:{kỳ}` **(đề xuất)** | Số liệu dashboard một kỳ | 5 phút | Hết hạn | ADM-06 |
+| `cache:catalog:categories:all` | Cây danh mục 3 cấp | 1 giờ | Thêm / sửa / xóa danh mục, duyệt đề xuất | CAT-01, 14, 17 |
+| `cache:catalog:categories:published-counts` | Số sản phẩm đang bán theo ngành | 10 phút | Như trên / hết hạn | CAT-01 |
+| `cache:catalog:attrs:{categoryId}` | Thuộc tính của ngành cho màn đăng sản phẩm, bộ lọc | 1 giờ | Sửa bộ thuộc tính | CAT-02, 09, 15 |
+| `cache:catalog:product:{id}` | Thông tin trang sản phẩm (không gồm giá Flash Sale đang chạy, tồn kho lấy riêng) | 5 phút | Sửa giá / thông tin, đổi trạng thái, sửa danh mục | CAT-06, CAT-10 |
+| `cache:catalog:similar:{id}:{số lượng}` | Sản phẩm tương tự | 30 phút | Hết hạn | CAT-07 |
+| `cache:catalog:reco:{seed}` | Danh sách gợi ý chung (phần theo khách xếp lại lúc đọc) | 30 phút | Hết hạn | CAT-18 |
+| `cache:catalog:trending:{số lượng}` | Từ khóa xu hướng | 10 phút | Hết hạn | CAT-04 |
+| `cache:catalog:verified_brands` | Thương hiệu đã xác minh | 10 phút | Sửa thương hiệu | CAT-16 |
+| `cache:vendor:shop:{shopId}` | Trang shop: điểm, số người theo dõi, tỉ lệ phản hồi | 10 phút | Sửa shop, kho, tạm nghỉ; đánh giá mới; cập nhật tỉ lệ phản hồi | CAT-16 |
+| `chat:stats:{vendorId}` | Tỉ lệ và thời gian phản hồi chat 30 ngày | 1 giờ | Hết hạn | SOC-01 |
+| `cache:shipping:fee:{hash}` · `cache:shipping:fee:ghtk:{hash}` | Phí ship GHN / GHTK theo nơi gửi, nơi nhận, cân nặng, kích thước | 10 phút | Hết hạn | ORD-06 |
+| `region:ghn:…` | Danh mục tỉnh / phường GHN | 24 giờ | Hết hạn | AUTH-09 |
+| `geo:rev:{vĩ độ}:{kinh độ}` | Địa chỉ suy từ tọa độ (Nominatim) | 7 ngày | Hết hạn | AUTH-09 |
+| `banner:live:{position}` · `banner:live:ids` | Banner đang hiển thị ở một vị trí; tập id banner hợp lệ | 60 giây | Sửa / tắt banner | ADM-12 |
+| `cache:promotion:flash:current:…` | Chiến dịch Flash Sale đang chạy và sắp chạy | 30 giây | Mở / đóng / sửa chiến dịch | PRO-06 |
+| `cache:promotion:public_vouchers:…` | Voucher công khai để lưu | 60 giây | Sửa voucher | PRO-01 |
+| `cache:promotion:shop_voucher_vendors` | Shop đang có voucher (ô lọc tìm kiếm) | 60 giây | Tạo / sửa / tắt voucher shop | CAT-02 |
+| `cache:sentiment:vendor:{id}:{range}[:{from}:{to}]` | Tỉ lệ 3 nhãn cảm xúc + xu hướng tuần + top 5 sản phẩm tiêu cực của shop | 10 phút (`genie.sentiment.stats-ttl`) | Kết quả PhoBERT mới của shop (xóa theo tiền tố) | AI-07, VND-08 |
+| `cache:analytics:vendor:{id}:…` | Báo cáo của shop theo kỳ | 5 phút | Hết hạn | VND-08 |
+| `cache:dashboard:admin:…` | Số liệu dashboard sàn theo kỳ | 5 phút | Hết hạn | ADM-06 |
+
+> Mọi khóa của lớp `JsonCache` tự có tiền tố `cache:` (`common/cache/JsonCache`); gọi `evict("catalog:product:88")` không kèm tiền tố. Quyền của nhân viên **không** nằm ở Redis mà ở bộ nhớ backend 60 giây (mục 7).
 
 **Không cache chung:** dữ liệu riêng của một người (giỏ, đơn, ví, thông báo, quyền). Những thứ này đọc thẳng DB theo ID người dùng — đã có index.
 
@@ -275,21 +295,27 @@ redis.opsForValue().set(key, json(DONE, 201, body), Duration.ofHours(24));
 
 | Khóa | Lệnh | Ghi vào DB | UC |
 |---|---|---|---|
-| `pv:{yyyyMMdd}:{productId}:{source}` | `INCR` mỗi lượt xem | `product_view_stats` (ngày + nguồn) | CAT-06, VND-08 |
-| `pv:uv:{yyyyMMdd}:{productId}` | `PFADD` (đếm số khách khác nhau, rất ít RAM) | cột khách duy nhất | VND-08 |
-| `search:kw:{yyyyMMdd}` | `ZINCRBY` mỗi lần tìm | `search_keyword_stats` | CAT-04 |
-| `banner:{id}:imp`, `banner:{id}:clk` | `INCR` | `home_banners.impression_count`, `click_count` | ADM-12 |
+| `pv:pending` (hash, trường `ngày\|sản phẩm\|nguồn`) | `HINCRBY` mỗi lượt xem được tính | `product_view_stats` | CAT-06, VND-08 |
+| `pv:flushing` | `RENAME` từ `pv:pending` khi job bắt đầu ghi | (đang ghi, xong thì xóa) | — |
+| `pv:uv:{yyyy-MM-dd}:{productId}:{source}` | `PFADD` (đếm số khách khác nhau, rất ít RAM), giữ 2 ngày | cột khách duy nhất | VND-08 |
+| `pv:seen:{khách}:{productId}` | `SET NX`, giữ 30 phút | Không ghi: chặn đếm lặp khi tải lại trang | CAT-06 |
+| `search:kw:{ngày}` · `search:kw:pending` · `search:kw:flushing` | `ZINCRBY` mỗi lần tìm; khóa theo ngày giữ 8 ngày | `search_keyword_stats` | CAT-04 |
+| `search:dedupe:{băm ip}:{từ khóa}` | `SET NX`, giữ 10 phút | Không ghi: một người tìm lặp chỉ tính một lần | CAT-04 |
+| `banner:{id}:imp`, `banner:{id}:clk` + tập `banner:stats:dirty` | `INCR`, `SADD` id cần ghi | `home_banners.impression_count`, `click_count` | ADM-12 |
+| `recent:cat:{userId}` | Ngành khách vừa xem, giữ 30 ngày | Không ghi: dùng để xếp gợi ý | CAT-18 |
 
-Tất cả có TTL an toàn **2 ngày** để khóa bị bỏ quên không nằm mãi.
+Các khóa chờ ghi (`…:pending`, `banner:{id}:…`) không có TTL: job ghi xong thì xóa, và `volatile-lru` không đụng tới chúng. Job giữ khóa `job:pv-flush`, `job:search-kw-flush` 4 phút để hai lượt chạy không chồng nhau; đổi tên sang `flushing` trước khi ghi nên lượt mới không bị mất.
 
 **Mẫu code — job ghi gộp 5 phút (không đếm trùng)**
 ```java
 @Scheduled(fixedDelay = 300_000)
 void flushBannerCounters() {
-    for (Long id : bannerRepo.findLiveIds()) {
+    for (String id : redis.opsForSet().members("banner:stats:dirty")) {
+        redis.opsForSet().remove("banner:stats:dirty", id);
         long imp = toLong(redis.opsForValue().getAndDelete("banner:" + id + ":imp"));   // GETDEL: đọc và xóa một lần
         long clk = toLong(redis.opsForValue().getAndDelete("banner:" + id + ":clk"));
-        if (imp + clk > 0) bannerRepo.addStats(id, imp, clk);                          // UPDATE … SET count = count + ?
+        try { bannerRepo.addStats(Long.parseLong(id), imp, clk); }                      // UPDATE … SET count = count + ?
+        catch (RuntimeException e) { putBack(id, imp, clk); }                           // CSDL lỗi: cộng trả lại, lượt sau ghi
     }
 }
 ```
@@ -297,32 +323,33 @@ void flushBannerCounters() {
 ### 4.5 Mẫu cache-aside chuẩn
 
 ```java
-public ProductDetail getDetail(long id) {
-    String key = "product:detail:" + id;
-    String cached = redis.opsForValue().get(key);
-    if (cached != null) return json.read(cached, ProductDetail.class);         // 1. có trong cache
-    ProductDetail fresh = loadFromDatabase(id);                                   // 2. không có → đọc DB
-    redis.opsForValue().set(key, json.write(fresh), jitter(Duration.ofMinutes(5))); // 3. ghi cache, TTL ±10%
-    return fresh;
+public ProductSnapshot snapshot(long id) {
+    // có trong cache → trả; không có → gọi load(id) rồi lưu 5 phút; Redis lỗi → đọc thẳng CSDL, trang vẫn chạy
+    return cache.getOrLoad("catalog:product:" + id, snapshotType, Duration.ofMinutes(5), () -> load(id));
 }
 
 // Xóa cache SAU KHI commit — nếu transaction lỗi thì cache vẫn đúng
 @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 void onProductChanged(ProductChangedEvent e) {
-    redis.delete(List.of("product:detail:" + e.productId(), "product:stats:" + e.productId()));
+    productDetail.evict(e.productId());          // cache:catalog:product:{id}
 }
 ```
 
 - **Xóa, không sửa cache:** lần đọc sau tự nạp bản mới — đơn giản và không lệch.
-- **TTL ±10% ngẫu nhiên:** tránh nhiều khóa cùng hết hạn một lúc làm DB bị dồn.
+- **Không cache "không tìm thấy":** hàm nạp trả `null` thì không lưu, sản phẩm vừa đăng hiện ngay.
 - **Hiển thị có thể cũ một chút, quyết định thì không:** trang sản phẩm đọc tồn kho từ cache; đặt hàng luôn chạy `UPDATE` có điều kiện trên DB.
 
 ### 4.6 Khóa ngắn & trạng thái trực tuyến
 
 | Khóa | Lệnh | TTL | Dùng cho |
 |---|---|---|---|
-| `lock:checkin:{userId}:{yyyyMMdd}` | `SET NX EX 5` | 5 giây | Chặn bấm điểm danh 2 lần liền — ràng buộc thật vẫn là `UNIQUE(user_id, checkin_date)` |
-| `presence:user:{id}` | `SET … EX 60`, gia hạn theo nhịp WebSocket | 60 giây | Nhãn "Đang hoạt động" trong chat |
+| `lock:checkin:{userId}` · `lock:coin:{userId}` | `SET NX EX 5` | 5 giây | Chặn bấm điểm danh / đổi Điểm hai lần liền; ràng buộc thật vẫn ở CSDL (`UNIQUE(user_id, checkin_date)`, khóa dòng `user_coins`) |
+| `presence:last:{userId}` | `SET` thời điểm khi ngắt WebSocket | 30 ngày | Nhãn "Hoạt động … trước" trong chat; đang trực tuyến thì hỏi thẳng danh sách kết nối trong bộ nhớ |
+| `chat:cmid:{userId}:{client_message_id}` | `SET NX` | 24 giờ | Gửi lại cùng một tin không tạo hai dòng |
+| `chat:typing:{conversationId}:{người gửi}` | `SET NX` | 2 giây | Báo "đang nhập" tối đa một lần mỗi 2 giây |
+| `chat:away:{conversationId}` | `SET` | 2 giờ | Tin tự động "shop vắng mặt" cách nhau ít nhất 60 phút |
+| `order:seq:{yyyyMMdd}` | `INCR` | 48 giờ | Số chạy trong mã đơn `TR-yyyyMMdd-NNNNNN`; mất khóa thì nối tiếp số lớn nhất trong CSDL |
+| `kyc:views` | Danh sách bản giải mã tạm kèm giờ hết hạn | — | Job xóa bản xem tạm `tmp/view/` sau 10 phút |
 
 ### 4.7 Không bao giờ đặt ở Redis
 
@@ -379,7 +406,8 @@ Giỏ hàng tài khoản · tồn kho · số dư Điểm · suất / số đã 
 |---|---|
 | Tải lên (PUT) — mọi bucket trừ KYC | 15 phút |
 | Tải lên ảnh KYC | 10 phút |
-| Xem tệp riêng tư (GET) | 5 phút (NFR-07) |
+| Xem tệp riêng tư (GET): giấy tờ sản phẩm, hồ sơ KYC | 5 phút (NFR-07); bản giải mã của hồ sơ KYC bị xóa sau 10 phút |
+| Xem ảnh chat, bằng chứng trả hàng | 10 phút |
 | Xem tệp công khai | Không cần ký — `https://s3.genie.vn/<bucket>/<object key>` |
 
 ### 5.4 Luồng tải lên chuẩn (5 bước)
@@ -491,9 +519,16 @@ Người bán tải ảnh lên `tmp/` → khi nộp hồ sơ, backend đọc ả
 | Nháp checkout | `sessionStorage` | `genie.checkout.draft` | Phiên tab | `{"selected_item_ids":[11,12],"notes":{"15":"Gói kỹ giúp mình"},"voucher_codes":["GENIE30K"],"use_coins":true}` |
 | Idempotency-Key của lần đặt hàng | `sessionStorage` | `genie.checkout.idem` | Tới khi đặt thành công | `"6f1c2a9e-…"` |
 | Popup banner đã xem | `sessionStorage` | `genie.popup.seen` | Phiên | `"1"` |
-| Tìm kiếm gần đây **(đề xuất)** | `localStorage` | `genie.search.recent` | Tối đa 10 | `["tai nghe","ốp lưng"]` |
-| Sản phẩm vừa xem **(đề xuất)** | `localStorage` | `genie.recent.viewed` | Tối đa 20 ID | `[88,102,7]` |
-| Tùy chọn giao diện Seller / Admin **(đề xuất)** | `localStorage` | `genie.ui.{seller\|admin}.{tùy chọn}` | Không hạn | `genie.ui.admin.sidebar = "collapsed"` |
+| Đang đăng nhập (chỉ là gợi ý cho giao diện) | Cookie thường | `genie_logged_in` | Như refresh token | `1` |
+| Giao diện đã chọn | `localStorage` | `genie.theme` | Không hạn | `"hoian"` |
+| Nháp sản phẩm của Seller | `localStorage` | `genie.seller.product_draft.{…}` | Tới khi đăng xong / đăng xuất | nội dung ô đang nhập |
+| Menu Admin thu gọn | `localStorage` | `genie.admin.nav_collapsed` | Không hạn | `true` |
+| Báo gộp giỏ sau đăng nhập | `sessionStorage` | `genie.cart.merge_notice` | Hiện xong thì xóa | số dòng đã gộp |
+| Đang đăng nhập / liên kết bằng nhà cung cấp nào | `sessionStorage` | `genie.oauth.intent` | Tới khi quay về trang callback | `{"provider":"google","link":false}` |
+| Lý do bị đăng xuất | `sessionStorage` | `genie.forced_logout` | Đọc xong thì xóa | `SESSION_EXPIRED` |
+| Đã báo "tài khoản nội bộ không mua hàng" | `sessionStorage` | `genie.internal_no_buy` | Phiên | `1` |
+
+> `storage.ts` còn khai tên `search.recent`, `recent.viewed`, `ui.seller`, `ui.admin` nhưng chưa màn nào ghi vào. Khóa `genie.mock.*`, `genie.wishlist`, `genie.notifications` chỉ có khi chạy bằng dữ liệu giả.
 
 ### 6.3 Giỏ khách vãng lai
 
@@ -553,6 +588,7 @@ export function writeJson(area: Storage, key: string, value: object) {
 export function clearUserData() {                           // gọi khi đăng xuất
   ['checkout.draft', 'checkout.idem'].forEach((k) => sessionStorage.removeItem(PREFIX + k));
   ['search.recent', 'recent.viewed'].forEach((k) => localStorage.removeItem(PREFIX + k));
+  removeByPrefix('local', 'seller.product_draft.');         // nháp sản phẩm của shop
 }
 ```
 
@@ -560,7 +596,8 @@ export function clearUserData() {                           // gọi khi đăng 
 
 - Frontend xóa token trong bộ nhớ, gọi `clearUserData()`.
 - Backend thu hồi refresh token hiện tại (hoặc mọi thiết bị) và trả `Set-Cookie: genie_rt=; Max-Age=0`.
-- Giữ lại: `lang`, `genie.ui.*`.
+- Xóa cả nháp sản phẩm `genie.seller.product_draft.*` (máy dùng chung không để lại dữ liệu của shop).
+- Giữ lại: `lang`, `genie.theme`, `genie.admin.nav_collapsed`.
 
 ### 6.7 Không bao giờ lưu ở trình duyệt
 
@@ -574,6 +611,7 @@ Access / refresh token trong storage · họ tên + số điện thoại + đị
 |---|---|---|
 | Kết nối WebSocket / đăng ký kênh | STOMP simple broker trong backend | Chỉ chạy được 1 instance backend; DATN chuyển sang broker relay |
 | Khóa công khai JWKS của Google / Apple | Cache trong bộ nhớ theo `Cache-Control` của nhà cung cấp | Không cần Redis |
+| Mã quyền của nhân viên | `StaffPermissionAuthorityProvider` | Giữ 60 giây theo người; đổi quyền thì xóa ngay |
 | Mô hình ONNX (KYC, PhoBERT) | RAM của AI Worker | Nạp một lần khi khởi động, giới hạn container 2 GB |
 | Cấu hình từ biến môi trường | Bean `@ConfigurationProperties` | Không lưu bí mật trong DB |
 
@@ -593,7 +631,7 @@ sequenceDiagram
     participant R as Redis
     S->>DB: BEGIN · UPDATE products … · INSERT system_logs · COMMIT
     S-->>L: ProductChangedEvent (chỉ chạy nếu commit thành công)
-    L->>R: DEL product:detail:88, product:stats:88
+    L->>R: DEL cache:catalog:product:88
     Note over R: lần đọc sau nạp lại từ DB
 ```
 
@@ -634,14 +672,14 @@ sequenceDiagram
 
 | Bước | Trình duyệt | Redis | PostgreSQL | Silo |
 |---|---|---|---|---|
-| Xem sản phẩm khi chưa đăng nhập | — | Đọc `product:detail:88`; `INCR pv:20261106:88:SEARCH` | (chỉ khi cache trống) | Ảnh công khai từ `product-media` |
+| Xem sản phẩm khi chưa đăng nhập | — | Đọc `cache:catalog:product:88`; `HINCRBY pv:pending` | (chỉ khi cache trống) | Ảnh công khai từ `product-media` |
 | Thêm vào giỏ | Ghi `genie.cart.guest` | — | — | — |
 | Đăng nhập | Access token vào bộ nhớ; cookie `genie_rt` | `INCR rl:login:{ip}` | Đọc `users`; ghi `refresh_tokens` (băm) | — |
 | Gộp giỏ | Xóa `genie.cart.guest` | — | Ghi `carts`, `cart_items` | — |
-| Chọn voucher, Điểm | Ghi `genie.checkout.draft` | Đọc `ship:fee:{hash}` | Đọc voucher, `user_coins` | — |
-| Bấm "Đặt hàng" | Tạo / dùng lại `genie.checkout.idem` | `SET NX idempotency:{userId}:{key}` | **1 transaction:** `checkout_sessions`, 2 `orders`, `order_items` (snapshot), `order_discounts`, `stock_reservations`, `reserved_count += …` | — |
+| Chọn voucher, Điểm | Ghi `genie.checkout.draft` | Đọc `cache:shipping:fee:{hash}` | Đọc voucher, `user_coins` | — |
+| Bấm "Đặt hàng" | Tạo / dùng lại `genie.checkout.idem` | `SET NX idem:checkout:{userId}:{key}` | **1 transaction:** `checkout_sessions`, 2 `orders`, `order_items` (snapshot), `order_discounts`, `stock_reservations`, `reserved_count += …` | — |
 | Chuyển khoản → SePay báo tiền | — | — | `payment_transactions` (`UNIQUE` mã SePay), đơn → `PAID`, `escrow_ledgers` `HELD`, `financial_ledger` | — |
-| Nhận hàng, đánh giá có ảnh | Xóa nháp checkout | `DEL product:stats:88` sau commit | `product_reviews`; sau đó PhoBERT ghi `aspect_sentiment_json` | Ảnh vào `review-media` |
+| Nhận hàng, đánh giá có ảnh | Xóa nháp checkout | `DEL cache:catalog:product:88` sau commit | `product_reviews`; sau đó PhoBERT ghi `aspect_sentiment_json` | Ảnh vào `review-media` |
 | Sau 7 ngày / bấm "Đã nhận hàng" | — | `DEL sentiment:vendor:15` | Cron giải ngân: `vendor_wallets`, `wallet_transactions`, `financial_ledger` | — |
 
 ### 10.2 Minh mở shop và đăng sản phẩm
@@ -649,7 +687,7 @@ sequenceDiagram
 | Bước | Redis | PostgreSQL | Silo |
 |---|---|---|---|
 | Nộp KYC | — | `vendor_profiles` `PENDING`, sau đó `kyc_results` | Ảnh `tmp/` → mã hóa → `kyc-dossiers` |
-| Đăng sản phẩm 6 ảnh | `DEL categories:tree:all` (nếu đề xuất danh mục được duyệt) | `products`, `product_variants`, `product_images` (object key) | Ảnh `tmp/` → `product-media/vendor/…` |
+| Đăng sản phẩm 6 ảnh | `DEL cache:catalog:categories:*` (nếu đề xuất danh mục được duyệt) | `products`, `product_variants`, `product_images` (object key) | Ảnh `tmp/` → `product-media/vendor/…` |
 | Gemini chấm | — | `product_moderation_results`, `products.status` | — |
 | Moderator duyệt | — | `products` `PUBLISHED`, `system_logs` | — |
 
@@ -709,6 +747,7 @@ Không. Giá và tồn kho khi đặt hàng luôn tính lại từ PostgreSQL; c
 
 ## LỊCH SỬ PHIÊN BẢN
 
+- **v2.3 (2026-12-24):** đối chiếu toàn bộ khóa Redis, thời hạn, link ký tạm và khóa trình duyệt với mã nguồn: khóa cache có tiền tố `cache:`, `idem:` thay `idempotency:`, phí ship 10 phút, bộ đếm `pv:pending` / `search:kw:pending`, `presence:last`, thêm nhóm `rl:*`, `chat:*`, `order:seq`, `oauth:signup`, `auth:staff_invite`; bỏ khóa chưa từng có (`product:stats`, `shop:stats`).
 - **v2.2 (2026-11-16):** đồng bộ với mã nguồn: kho tệp MinIO → **Silo** (ADR 0009); bảng khóa xác thực mục 4.2 theo hiện thực AUTH (`otp:challenge:{id}` thay `otp:email_verify` / `otp:forgot_pw` / `otp:action`, thêm `otp:active`, `auth:reset`, `auth:pwreset_lock`, `auth:locked_by`, `auth:revoked_before`, `rl:otp:hour`, `rl:pwverify`, `region:*`); mẫu code OTP theo `OtpChallengeService`; purpose `AVATAR` chỉ JPG / PNG 1 MB, khóa `tmp/user/{id}/…` → `user/{id}/…`; refresh `POST /auth/sessions/refresh` trả kèm `user`.
 - **v2.1 (2026-11-06):** chốt chính thức: khóa `otp:action:*`, `pv:*`, `pv:uv:*`, `presence:user:*`; Redis `maxmemory-policy volatile-lru`; Redis lỗi → API tiền trả `503 GNE-SYS-5030`.
 - **v2.0 (2026-11-06):** viết lại cho dễ hiểu: thêm khái niệm (mục 1), cách chọn có ví dụ (mục 2), 5 mẫu lưu trữ PostgreSQL và dữ liệu "trông tạm nhưng phải ở DB" (mục 3), ví dụ giá trị + mẫu code OTP / idempotency / cache-aside / ghi gộp (mục 4), luồng tải lên 5 bước + bảng `purpose` + ảnh KYC + vòng đời tệp (mục 5), so sánh chỗ lưu trình duyệt + luồng token + mẫu `storage.ts` (mục 6), đồng bộ giữa các nơi lưu (mục 8), ví dụ trọn luồng (mục 10), lỗi hay gặp (mục 11), hỏi đáp (mục 12), checklist (mục 13).

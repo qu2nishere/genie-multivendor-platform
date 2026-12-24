@@ -1,6 +1,6 @@
 # POLICY VOUCHER, FREESHIP, COMMISSION, ESCROW & REFUND
 
-**Phiên bản:** 2.4 · **Ngày:** 2026-12-23 · **Thay thế:** bản 2.3 (thêm loại trừ vô nghĩa ở 4.2, khoảng thỏa thuận Commission riêng ở mục 7)
+**Phiên bản:** 2.5 · **Ngày:** 2026-12-24 · **Thay thế:** bản 2.4 (không đổi luật tính tiền; thêm luật đánh giá đơn COD ở 9.1, tiền của shop khi xóa tài khoản ở 9.1, bảng tham số ở 14.1)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
 Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong. Từ 2026-12-23 ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md) xong) tài liệu không còn luật nào chưa làm.
@@ -248,6 +248,9 @@ Số này chưa trừ phí cổng thanh toán và chi phí vận hành. "Net Amo
 | Đã giao, trong 7 ngày | Sàn vẫn giữ, khách được yêu cầu trả hàng |
 | Khách bấm "Đã nhận hàng", hoặc hết 7 ngày không khiếu nại | Đơn hoàn tất, tiền vào **Vendor Wallet**. COD phải Reconciliation xong mới Release |
 | Shop rút tiền | Từ 100.000đ, chuyển về tài khoản ngân hàng của shop |
+
+- **Đánh giá không làm tiền chạy sớm hơn.** Khách nhận hàng COD và bấm "Đã nhận hàng" thì được đánh giá ngay, dù hãng chưa chuyển tiền thu hộ. Release cho shop vẫn phải chờ Reconciliation xong như bảng trên.
+- **Shop còn tiền thì chưa xóa được tài khoản.** Còn số dư Vendor Wallet hoặc Escrow chưa Release thì yêu cầu xóa bị từ chối. Tới ngày thứ 30 hệ thống kiểm lại lần nữa, còn tiền thì hoãn.
 
 ### 9.2. Ledger Entry (bút toán)
 
@@ -619,6 +622,29 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 22 | ✅ Đối soát hằng đêm bắt các lỗi trên | 9 |
 
 Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md).
+
+### 14.1. Bảng tham số
+
+Giá trị mặc định trong code. Đổi số nào thì sửa bảng này trước, rồi sửa code và test cùng một lần.
+
+| Tham số | Giá trị | Nơi đặt | Test |
+|---|---|---|---|
+| Trần Shop Voucher + Platform Voucher mỗi dòng | 85% | `StackingEngine.CAP_PERCENT` | `PolicyScenariosIT` K1 |
+| Điểm dùng tối đa | 50% tiền hàng sau voucher | `StackingEngine.COIN_PERCENT` | `PolicyScenariosIT` K3 |
+| Tiền hàng còn lại tối thiểu | 1.000đ | `CHECKOUT_MIN_NET_GOODS` | `PolicyScenariosIT` D4 |
+| Tổng tối thiểu trả VNPay / VietQR | 5.000đ / 1.000đ | `VNPAY_MIN_AMOUNT` / `VIETQR_MIN_AMOUNT` | `PaymentMinAmountIT` |
+| Commission theo danh mục | 3,5% đến 8%, mặc định 5% | `CommissionRates` + bảng `platform_settings` | `PolicyScenariosIT` D1 |
+| Commission riêng của shop | 0% đến 8% | `ShopCommissionService` | `ShopCommissionIT` |
+| Phí ship dự phòng cùng tỉnh / khác tỉnh | 15.000đ / 30.000đ | `FlatFeeTable` | `PolicyScenariosIT` D1 |
+| Max Discount của Freeship Voucher | bắt buộc, từ 1.000đ | `VoucherInputValidator.MIN_MONEY` | — |
+| Giữ hàng chờ thanh toán | 15 phút | `genie.checkout.reservation-ttl` | — |
+| Giữ tiền sau khi giao, hạn yêu cầu trả hàng | 7 ngày | `EscrowLedger.scheduleRelease`, `OrderActions.RETURN_WINDOW`, `genie.order.auto-complete-after` | `PolicyScenariosIT` K8 |
+| Shop phản hồi, khách bổ sung, khách khiếu nại | 48 giờ mỗi bước | `RefundRequest`, `RefundRequestService` | `PolicyScenariosIT` K8, `RefundDeadlineJobIT` |
+| Khách gửi hàng trả | 7 ngày | `RefundRequest` | `PolicyScenariosIT` K8 |
+| Shop quyết định khi giao thất bại | 48 giờ | `genie.order.return-decision-window` | — |
+| Nhắc nhân viên xác minh hàng thất lạc | sau 24 và 48 giờ | `LostParcelReminderJob` | `LostParcelIT` |
+| Rút tiền tối thiểu | 100.000đ | `genie.wallet.min-withdrawal` | `WithdrawalRequestIT` |
+| Điểm hết hạn | 12 tháng | `genie.coin.expiry-months` | — |
 
 ## 15. Checklist QA
 
