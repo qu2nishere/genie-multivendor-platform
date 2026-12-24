@@ -39,19 +39,23 @@ public class GhnCarrierGateway implements CarrierGateway {
     private final RestClient quoteHttp;
     private final RestClient orderHttp;
     private final ObjectMapper json;
+    private final long maxDeclaredValue;
 
     @Autowired
     public GhnCarrierGateway(RestClient.Builder builder, ObjectMapper json,
                              @Value("${GHN_API_URL:" + DEFAULT_API + "}") String url,
+                             @Value("${genie.shipping.ghn.max-declared-value:5000000}") long maxDeclaredValue,
                              @Value("${genie.shipping.ghn.token:}") String token) {
-        this(client(builder, url, token, QUOTE_TIMEOUT_MS), client(builder, url, token, ORDER_TIMEOUT_MS), json);
+        this(client(builder, url, token, QUOTE_TIMEOUT_MS), client(builder, url, token, ORDER_TIMEOUT_MS), json,
+                maxDeclaredValue);
     }
 
     /** Cho test: hai client dựng sẵn (MockRestServiceServer). */
-    GhnCarrierGateway(RestClient quoteHttp, RestClient orderHttp, ObjectMapper json) {
+    GhnCarrierGateway(RestClient quoteHttp, RestClient orderHttp, ObjectMapper json, long maxDeclaredValue) {
         this.quoteHttp = quoteHttp;
         this.orderHttp = orderHttp;
         this.json = json;
+        this.maxDeclaredValue = maxDeclaredValue;
     }
 
     private static RestClient client(RestClient.Builder builder, String url, String token, int timeoutMs) {
@@ -126,7 +130,7 @@ public class GhnCarrierGateway implements CarrierGateway {
         return fee.asLong();
     }
 
-    private static Map<String, Object> body(Parcel p) {
+    private Map<String, Object> body(Parcel p) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("client_order_code", p.code());
         body.put("payment_type_id", 1);          // shop trả phí ship (sàn thu của khách ở checkout)
@@ -141,6 +145,8 @@ public class GhnCarrierGateway implements CarrierGateway {
         body.put("length", p.length());
         body.put("width", p.width());
         body.put("height", p.height());
+        // Khai giá cùng công thức với lúc báo phí (HttpGhnFeeClient): không khai thì mất hàng GHN chỉ đền mức tối thiểu
+        body.put("insurance_value", Math.min(p.goodsValue(), maxDeclaredValue));
         body.put("cod_amount", p.cod());
         body.put("items", p.items());
         return body;
