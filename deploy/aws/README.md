@@ -57,6 +57,8 @@ tĩnh); chuyển sang role là việc của DATN.
 - Backend khởi động với profile `prod`: log Flyway `Successfully applied … migrations`, `/actuator/health` = `UP`.
 - Tải ảnh đại diện trên web → tệp xuất hiện ở `genie-prod-avatar-assets/user/…`, ảnh mở được bằng URL
   `https://genie-prod-avatar-assets.s3.ap-southeast-1.amazonaws.com/…`.
+- CSDL mới chỉ có tài khoản Admin, chưa có danh mục nào: đăng nhập Admin, tạo cây danh mục trước, shop mới đăng bán được.
+- `docker compose ps`: cả năm container `healthy`. Chọn một ảnh ở form đăng sản phẩm: ảnh xem trước hiện ngay.
 - Mở thử một tệp trong `genie-prod-kyc-dossiers` bằng URL không ký → **403** (đúng — bucket riêng tư).
 
 ## 5. Chi phí (ước lượng, giá 2026 — kiểm lại trước khi tạo)
