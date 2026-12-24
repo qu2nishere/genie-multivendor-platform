@@ -300,6 +300,7 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | Hoàn khoản trả trùng, trả trễ | Customer Refund Payable | Gateway Clearing (VNPay) hoặc Bank (VietQR) |
 
 - **Tiền vào mã không còn chờ đều được hoàn, không gán cho đơn:** khách trả lại mã đã trả, trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi đơn đã hủy. Hoàn đúng số vừa nhận, kể cả khi khác tổng đơn. Khách trả VNPay thì hệ thống tự hoàn; khách chuyển khoản thì nhập tài khoản nhận để nhân viên chuyển lại.
+- **Ngoại lệ, bấm trả lại bằng chính VNPay:** đơn vẫn chờ trả bằng VNPay và khách trả xong ở trang cũ thì khoản đó tính cho đơn, mã mới bị hủy. Trả cả hai trang thì khoản sau được hoàn như trả trùng.
 - Nhân viên tài chính lập phiếu tất toán và gắn với giao dịch ngân hàng thật. Một giao dịch ngân hàng chỉ dùng cho một phiếu.
 - Không tất toán nhiều hơn số dư đang có của tài khoản.
 - Phí ship chỉ tất toán cho đơn đã đóng Escrow, vì khi đó phí mới chốt.
