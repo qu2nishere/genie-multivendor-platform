@@ -11224,6 +11224,23 @@
     },
     "type": "object"
    },
+   "RefundRequestBodiesSwitchToTransferBody": {
+    "properties": {
+     "account_holder": {
+      "type": "string"
+     },
+     "account_number": {
+      "type": "string"
+     },
+     "bank_code": {
+      "type": "string"
+     },
+     "gateway_check": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "RefundViewsAdminOrder": {
     "properties": {
      "code": {
@@ -18386,7 +18403,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RefundRequestBodiesBankBody"
+        "$ref": "#/components/schemas/RefundRequestBodiesSwitchToTransferBody"
        }
       }
      }

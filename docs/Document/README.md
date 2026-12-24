@@ -11,7 +11,7 @@ Khối số liệu dưới đây do script sinh, không sửa tay. Các tài li�
 | Chỉ mục tạo riêng | 131 | [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) mục 13.1 |
 | Migration mới nhất | V48 | `server-spring/src/main/resources/db/migration` |
 | API | 317 | [API_SPEC.md](document/API_SPEC.md) |
-| Mã lỗi | 135 | [API_SPEC.md](document/API_SPEC.md) mục 15 |
+| Mã lỗi | 136 | [API_SPEC.md](document/API_SPEC.md) mục 15 |
 <!-- so-lieu:cuoi -->
 
 ## Đọc gì ở đâu

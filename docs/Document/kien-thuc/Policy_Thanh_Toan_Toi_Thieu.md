@@ -1,6 +1,6 @@
 # POLICY THANH TOÁN TỐI THIỂU & ĐƠN GIÁ TRỊ NHỎ
 
-**Phiên bản:** 1.1 (đã làm cả; mục 6 làm cùng phần hoàn tiền: hệ thống tự gọi `querydr`, chỉ cho chuyển khoản tay khi VNPay xác nhận chưa hoàn)
+**Phiên bản:** 1.2 (đã làm cả; mục 6 làm cùng phần hoàn tiền: hệ thống tự gọi `querydr`, chỉ cho chuyển khoản tay khi VNPay xác nhận chưa hoàn, hoặc VNPay không trả lời được và Staff đã tự kiểm trên cổng)
 **Ngày:** 2026-12-24
 **Liên quan:** UC-PAY-01, UC-ORD-04, UC-ORD-07, UC-PRO-04, UC-PRO-10, UC-SUP-04 · API_SPEC 6.8, 6.10, 6.12 · `Policy_Voucher_Commission_Escrow_Refund.md`
 
@@ -94,7 +94,7 @@ Ngưỡng 5.000đ là của **thanh toán**. Tài liệu VNPay đã tra không n
 
 1. Hoàn đúng số khách được nhận, kể cả vài trăm đồng. Không giữ lại, không quy đổi thành Điểm nếu khách chưa đồng ý.
 2. Giao dịch VNPay: gọi API hoàn như bình thường.
-3. VNPay từ chối và Staff kiểm tra xác nhận **chưa hoàn**: chuyển lệnh sang chuyển khoản tay `TRRF{id}`, dùng tài khoản nhận hoàn do khách cung cấp. Phải truy vấn `querydr` trước khi chuyển để tránh hoàn hai lần.
+3. VNPay từ chối và Staff kiểm tra xác nhận **chưa hoàn**: chuyển lệnh sang chuyển khoản tay `TRRF{id}`, dùng tài khoản nhận hoàn do khách cung cấp. Phải truy vấn `querydr` trước khi chuyển để tránh hoàn hai lần. VNPay không trả lời được (lỗi mạng, tài khoản chưa được cấp quyền truy vấn) thì Staff tự xem giao dịch trên cổng VNPay, ghi lại kết quả (10–500 ký tự, lưu nhật ký) rồi mới được chuyển. Lời ghi này không lấn át câu trả lời của VNPay: VNPay báo đã hoàn thì đóng lệnh, báo đang xử lý thì phải chờ.
 4. Khi chuyển khoản tay, Ledger ghi Credit (ghi có) `BANK`, không ghi Credit `GATEWAY_CLEARING`.
 5. Tiền mặt phải hoàn bằng 0 (phần trả chỉ gồm Điểm): không tạo lệnh hoàn, chỉ hoàn Điểm và đóng yêu cầu.
 

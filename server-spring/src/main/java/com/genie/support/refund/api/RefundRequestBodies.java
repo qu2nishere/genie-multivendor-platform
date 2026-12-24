@@ -19,6 +19,10 @@ public final class RefundRequestBodies {
     public record BankBody(String bankCode, String accountNumber, String accountHolder) {
     }
 
+    /** API 11.4: tài khoản của khách + kết quả tự kiểm trên cổng VNPay (chỉ cần khi server hỏi VNPay không ra). */
+    public record SwitchToTransferBody(String bankCode, String accountNumber, String accountHolder, String gatewayCheck) {
+    }
+
     /** API 7.5. */
     public record Create(Long orderId, String requestType, String reasonCode, String note, List<ItemBody> items,
                          List<EvidenceBody> evidence, BankBody refundBank) {

@@ -4,7 +4,7 @@
 // khối "Trạng thái hoàn tiền Gateway" (đồng bộ, thử lại, đã chuyển khoản tay nội dung TRRF…).
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { errorMessage } from '@/shared/api/errors';
+import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
@@ -13,6 +13,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Checkbox,
   EmptyState,
   Icon,
   Input,
@@ -36,6 +37,7 @@ import {
 } from '../domain/dispute.rules';
 import {
   freezeSchema,
+  gatewayCheckSchema,
   resolveSchema,
   type FreezeValues,
   type ResolveValues,
@@ -49,13 +51,18 @@ const val = 'text-sm font-medium text-body';
 function useCommand() {
   const { t } = useT();
   const cmd = useDisputeCommand();
-  const exec = (c: DisputeCommand, done: string, after?: () => void) =>
+  const exec = (
+    c: DisputeCommand,
+    done: string,
+    after?: () => void,
+    onError: (e: unknown) => void = (e) => toast.error(errorMessage(e, t)),
+  ) =>
     cmd.mutate(c, {
       onSuccess: () => {
         toast.success(done);
         after?.();
       },
-      onError: (e) => toast.error(errorMessage(e, t)),
+      onError,
     });
   return { exec, pending: cmd.isPending };
 }
@@ -240,18 +247,33 @@ function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }
     resolver: zodResolver(refundBankSchema),
     defaultValues: { code: 'VCB', accountNumber: '', holder: '' },
   });
+  // Server hỏi VNPay không ra (GNE-SUP-4094) → hiện phần tự kiểm trên cổng
+  const [unverified, setUnverified] = useState(false);
+  const [check, setCheck] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const checked = gatewayCheckSchema.safeParse(check);
   const err = (m?: string) => (m ? t(m) : undefined);
-  const submit = form.handleSubmit((v) =>
+  const submit = form.handleSubmit((v) => {
+    if (unverified && (!checked.success || !confirmed)) {
+      setShowErrors(true);
+      return;
+    }
     exec(
       {
         kind: 'switch_to_transfer',
         refundId: r.id,
         account: { bankCode: v.code, accountNumber: v.accountNumber, accountHolder: v.holder },
+        gatewayCheck: unverified && checked.success ? checked.data : null,
       },
       t('admin-disputes.transfer.done'),
       onClose,
-    ),
-  );
+      (e) =>
+        isApiError(e) && e.code === 'GNE-SUP-4094'
+          ? setUnverified(true)
+          : toast.error(errorMessage(e, t)),
+    );
+  });
   return (
     <Modal
       open
@@ -261,7 +283,11 @@ function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }
         <>
           <ModalCancel />
           <Button loading={pending} onClick={() => void submit()}>
-            {t('admin-disputes.transfer.submit')}
+            {t(
+              unverified
+                ? 'admin-disputes.transfer.submit_checked'
+                : 'admin-disputes.transfer.submit',
+            )}
           </Button>
         </>
       }
@@ -289,6 +315,32 @@ function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }
           error={err(form.formState.errors.holder?.message)}
           {...form.register('holder')}
         />
+        {unverified && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 border border-solid border-line-subtle rounded-md p-3.5"
+          >
+            <p className="m-0 text-sm text-strong leading-normal">
+              {t('admin-disputes.transfer.unverified', { txn: r.originalTransactionId ?? '' })}
+            </p>
+            <Textarea
+              label={t('admin-disputes.transfer.check')}
+              placeholder={t('admin-disputes.transfer.check_ph')}
+              value={check}
+              onChange={(e) => setCheck(e.target.value)}
+              maxLength={500}
+              error={
+                showErrors && !checked.success ? t('admin-disputes.transfer.err.check') : undefined
+              }
+            />
+            <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)}>
+              {t('admin-disputes.transfer.confirm')}
+            </Checkbox>
+            {showErrors && !confirmed && (
+              <p className="m-0 text-xs text-red-600">{t('admin-disputes.transfer.err.confirm')}</p>
+            )}
+          </div>
+        )}
       </form>
     </Modal>
   );

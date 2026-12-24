@@ -100,6 +100,7 @@ export const ERROR_CODES = [
   'GNE-SUP-4091',
   'GNE-SUP-4092',
   'GNE-SUP-4093',
+  'GNE-SUP-4094',
   'GNE-SUP-4221',
   'GNE-SUP-4222',
   'GNE-SYS-4040',

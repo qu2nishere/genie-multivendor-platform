@@ -29,7 +29,12 @@ export type DisputeCommand =
   | { kind: 'unfreeze'; id: number; escrowId: number }
   | { kind: 'sync'; refundId: number }
   | { kind: 'retry'; refundId: number }
-  | { kind: 'switch_to_transfer'; refundId: number; account: TransferAccount }
+  | {
+      kind: 'switch_to_transfer';
+      refundId: number;
+      account: TransferAccount;
+      gatewayCheck: string | null;
+    }
   | { kind: 'mark_transferred'; refundId: number; bankReference: string | null };
 
 async function run(c: DisputeCommand): Promise<unknown> {
@@ -49,7 +54,7 @@ async function run(c: DisputeCommand): Promise<unknown> {
     case 'retry':
       return retryRefund(c.refundId, newIdempotencyKey());
     case 'switch_to_transfer':
-      return switchRefundToTransfer(c.refundId, c.account);
+      return switchRefundToTransfer(c.refundId, c.account, c.gatewayCheck);
     case 'mark_transferred':
       return markRefundTransferred(c.refundId, c.bankReference);
   }

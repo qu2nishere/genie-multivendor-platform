@@ -1280,6 +1280,7 @@ Admin có thể thêm / bớt từng quyền cho từng nhân viên; bảng trê
 | `GNE-PRO-4225` | 422 Unprocessable | Số dư Điểm lệch băm — tạm khóa dùng Điểm khi đặt hàng | Hiển thị lỗi ngay tại ô / bước tương ứng |
 | `GNE-SUP-4041` | 404 Not Found | Không tìm thấy yêu cầu trả hàng (hoặc không phải của người gọi) | Hiển thị "không tìm thấy" và gợi ý thay thế |
 | `GNE-SUP-4093` | 409 Conflict | Yêu cầu trả hàng không ở bước cho phép thao tác (kể cả mở lại phán quyết DENY / đã hoàn) | Tải lại dữ liệu, hiển thị lý do kèm `details` |
+| `GNE-SUP-4094` | 409 Conflict | Không hỏi được VNPay là tiền đã hoàn hay chưa | Nhân viên tự kiểm trên cổng VNPay, gửi lại kèm `gateway_check` |
 | `GNE-SUP-4222` | 422 Unprocessable | Số lượng / số tiền trả vượt phần đã mua / đã hoàn | Hiển thị lỗi ngay tại ô / bước tương ứng |
 | `GNE-SOC-4095` | 409 Conflict | Theo dõi shop của chính mình | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-SOC-4096` | 409 Conflict | Nhắn tin với shop của chính mình | Tải lại dữ liệu, hiển thị lý do kèm `details` |

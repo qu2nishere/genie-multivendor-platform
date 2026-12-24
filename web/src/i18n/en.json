@@ -160,6 +160,7 @@
     "GNE-SUP-4091": "Additional evidence has already been requested once.",
     "GNE-SUP-4092": "The 7-day window has passed or a return is already open.",
     "GNE-SUP-4093": "This return request is not at a step that allows this action.",
+    "GNE-SUP-4094": "VNPay couldn't tell whether the money was refunded. Check the VNPay portal yourself.",
     "GNE-SUP-4221": "Photo or video evidence is required.",
     "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
     "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
@@ -3907,6 +3908,15 @@
       "title": "Refund by bank transfer",
       "desc": "Ask the customer for an account to receive {amount} and enter it here. The system checks VNPay first: if the refund already went through, no transfer is created.",
       "submit": "Create transfer",
+      "unverified": "The system couldn't ask VNPay whether the money was refunded. Look up the original transaction {txn} on the VNPay portal first. If it was already refunded there, don't transfer: the customer would be paid twice.",
+      "check": "What the VNPay portal shows",
+      "check_ph": "For example: portal shows not refunded, checked at 10:30 on Dec 24",
+      "confirm": "I checked the VNPay portal and this transaction has not been refunded",
+      "submit_checked": "Checked, create transfer",
+      "err": {
+        "check": "Write what you saw, 10–500 characters",
+        "confirm": "Confirm that you checked the VNPay portal"
+      },
       "done": "Refund updated."
     },
     "claims": {

@@ -196,10 +196,13 @@ public class RefundPaymentFacade {
 
     /**
      * Trước khi chuyển sang chuyển khoản tay: hỏi VNPay để chắc tiền <b>chưa</b> hoàn, tránh trả khách hai lần. VNPay báo đã hoàn
-     * → ghi nhận luôn và trả lệnh {@code SUCCESS} (không cần chuyển nữa); đang xử lý / không hỏi được → {@code 409}. Gọi ngoài
-     * transaction.
+     * → ghi nhận luôn và trả lệnh {@code SUCCESS} (không cần chuyển nữa); đang xử lý → {@code 409 GNE-SUP-4093}; không hỏi được
+     * → {@code 409 GNE-SUP-4094}, trừ khi nhân viên đã tự kiểm trên cổng VNPay. Gọi ngoài transaction.
+     *
+     * @param checkedByStaff nhân viên xác nhận đã xem trên cổng VNPay là chưa hoàn; chỉ có tác dụng khi hỏi không ra, không
+     *                       bao giờ lấn át câu trả lời của VNPay
      */
-    public RefundView confirmNotRefunded(long paymentRefundId) {
+    public RefundView confirmNotRefunded(long paymentRefundId, boolean checkedByStaff) {
         RefundView current = view(paymentRefundId);
         if (current.manual() || !PaymentRefundStatus.FAILED.name().equals(current.status())) {
             throw notSwitchable();
@@ -212,9 +215,15 @@ public class RefundPaymentFacade {
         // "00" = giao dịch gốc vẫn là thanh toán, chưa có hoàn; "09" = VNPay từ chối hoàn. Lần hoàn thấy được là của đơn khác
         // thì chỉ tin khi chính VNPay (không phải lỗi mạng / chữ ký) đã từ chối lệnh này.
         boolean refused = o.result() == VnpayRefundGateway.Result.FAILED && NOT_REFUNDED.contains(o.code());
-        if (!refused && !(others && rejectedByGateway(current.failureReason()))) {
+        if (refused || (others && rejectedByGateway(current.failureReason()))) {
+            return current;
+        }
+        if (o.result() == VnpayRefundGateway.Result.PENDING) {
             throw new BusinessException(ErrorCode.REFUND_INVALID_STEP,
-                    "VNPay chưa xác nhận được là tiền chưa hoàn. Thử lại sau ít phút trước khi chuyển khoản tay.");
+                    "VNPay đang xử lý lệnh hoàn này. Chờ có kết quả rồi hãy chuyển khoản tay.");
+        }
+        if (!checkedByStaff) {
+            throw new BusinessException(ErrorCode.REFUND_GATEWAY_UNVERIFIED);
         }
         return current;
     }

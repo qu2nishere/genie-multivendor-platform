@@ -107,13 +107,14 @@ public class AdminDisputeController {
     @Operation(summary = "UC-SUP-04 — VNPay từ chối hoàn: nhập tài khoản của khách, đổi sang chuyển khoản tay (hỏi VNPay trước)")
     @PostMapping("/refunds/{id}/switch-to-transfer")
     public ResponseEntity<ApiResponse<RefundViews.RefundBlock>> switchToTransfer(
-            @CurrentUser AuthUser me, @PathVariable long id, @RequestBody(required = false) RefundRequestBodies.BankBody b,
+            @CurrentUser AuthUser me, @PathVariable long id,
+            @RequestBody(required = false) RefundRequestBodies.SwitchToTransferBody b,
             ClientInfo client) {
         if (b == null) {
             throw InvalidRequestException.of("bank_code", "REQUIRED", null, "Nhập tài khoản ngân hàng của khách.");
         }
         return responses.ok(refunds.switchToTransfer(me.id(), id,
-                banks.validate(b.bankCode(), b.accountNumber(), b.accountHolder()), client));
+                banks.validate(b.bankCode(), b.accountNumber(), b.accountHolder()), b.gatewayCheck(), client));
     }
 
     @Operation(summary = "UC-SUP-04 — Xác nhận đã chuyển khoản tay (VietQR / COD; webhook SePay TRRF… cũng tự đánh dấu)")
