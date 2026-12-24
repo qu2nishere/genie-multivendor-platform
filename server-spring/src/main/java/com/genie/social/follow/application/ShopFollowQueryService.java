@@ -85,9 +85,14 @@ public class ShopFollowQueryService {
                         v.followerCount()));
             }
         }
-        long total = shops.findVisibleByVendorUserIds(
+        return new ListResult(new CursorPage<>(items, new CursorPage.Pagination(size, hasMore, next)), total(userId));
+    }
+
+    /** Số shop đang theo dõi còn hiển thị được — dùng chung cho trang theo dõi và {@code GET /me}. */
+    @Transactional(readOnly = true)
+    public long total(long userId) {
+        return shops.findVisibleByVendorUserIds(
                 follows.findVendorIdsByCustomerId(userId, PageRequest.of(0, MAX_IDS))).size();
-        return new ListResult(new CursorPage<>(items, new CursorPage.Pagination(size, hasMore, next)), total);
     }
 
     /** Con trỏ = Base64URL({@code <created_at ISO>|<id>}). Hỏng → 422 trường {@code cursor}. */

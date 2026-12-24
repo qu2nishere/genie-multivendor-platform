@@ -37,7 +37,10 @@ class MeQueryIT extends IntegrationTestBase {
         assertThat(json(r, "$.data.counters.cart_items")).isEqualTo("0");
         assertThat(json(r, "$.data.counters.unread_notifications")).isEqualTo("0");
         assertThat(json(r, "$.data.counters.unread_chats")).isEqualTo("0");
-        assertThat(json(r, "$.data.counters.available_vouchers")).isEqualTo("0");
+        // voucher toàn sàn nằm sẵn trong kho của mọi tài khoản → so với màn Kho Voucher
+        assertThat(json(r, "$.data.counters.available_vouchers")).isEqualTo(json(mvc.perform(get("/api/v1/me/vouchers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(accessTokenOf(login(email, PASSWORD))))).andReturn(),
+                "$.summary.counts.ALL"));
         assertThat(json(r, "$.data.counters.following_shops")).isEqualTo("0");
     }
 
@@ -57,7 +60,6 @@ class MeQueryIT extends IntegrationTestBase {
         assertThat(json(r, "$.data.shop.kyc_status")).isEqualTo("VERIFIED");
         assertThat(json(r, "$.data.counters.cart_items")).isEqualTo("11");
         assertThat(json(r, "$.data.counters.unread_notifications")).isEqualTo("3");
-        assertThat(json(r, "$.data.counters.available_vouchers")).isEqualTo("0");
     }
 
     @Test

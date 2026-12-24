@@ -4,9 +4,8 @@ import java.util.Collection;
 import java.util.Map;
 
 /**
- * Cổng đảo ngược tra danh mục cho banner {@code CATEGORY_TOP} (plan banner B03.02): module {@code catalog} cài đặt khi có
- * nghiệp vụ danh mục — {@code admin} không phụ thuộc {@code catalog}. Chưa có bean → chỉ kiểm {@code category_id} khác
- * {@code null}, API trả {@code category.name = null}.
+ * Tra danh mục cho banner {@code CATEGORY_TOP} (plan banner B03.02). Cài ở {@link BannerCategoryLookupImpl} bằng
+ * {@code CategoryFacade}: để {@code catalog} cài thì {@code catalog → admin} tạo vòng.
  */
 public interface BannerCategoryLookup {
 

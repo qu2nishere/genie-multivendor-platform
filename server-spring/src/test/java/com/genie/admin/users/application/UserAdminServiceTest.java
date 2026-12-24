@@ -1,10 +1,24 @@
 package com.genie.admin.users.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.genie.auth.profile.application.MemberDirectory;
 import com.genie.auth.profile.application.MemberDirectory.Member;
+import com.genie.auth.profile.application.UserFacade;
+import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 /** Lưu / tách lý do khóa (plan B1 D11) và ánh xạ trạng thái API 11.13. */
 class UserAdminServiceTest {
@@ -34,5 +48,38 @@ class UserAdminServiceTest {
         assertThat(UserAdminService.statusOf(member("LOCKED", null, null), NOW)).isEqualTo("LOCKED");
         assertThat(UserAdminService.statusOf(member("ACTIVE", NOW.plusMinutes(5), null), NOW)).isEqualTo("LOCKED");
         assertThat(UserAdminService.statusOf(member("ACTIVE", NOW.minusMinutes(5), null), NOW)).isEqualTo("ACTIVE");
+    }
+
+    /** Trang 20 người: mỗi nguồn đếm chỉ bị hỏi một lần với cả 20 id, và hai nguồn cảnh báo được cộng lại (N05.05). */
+    @Test
+    void countsAreFetchedOncePerPageAndWarningsAreSummed() {
+        List<Member> members = LongStream.rangeClosed(1, 20).mapToObj(i -> new Member(i, i + "@genie.test", "CUSTOMER",
+                "ACTIVE", null, null, null, "A", null)).toList();
+        MemberDirectory directory = mock(MemberDirectory.class);
+        when(directory.search(any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new MemberDirectory.MemberPage(members, 20, Map.of()));
+        UserOrderStats orders = mock(UserOrderStats.class);
+        when(orders.orderCounts(any())).thenReturn(Map.of(7L, 3));
+        UserWarningStats reviews = mock(UserWarningStats.class);
+        when(reviews.warningCounts(any())).thenReturn(Map.of(7L, 2));
+        UserWarningStats disputes = mock(UserWarningStats.class);
+        when(disputes.warningCounts(any())).thenReturn(Map.of(7L, 1, 9L, 4));
+
+        var rows = new UserAdminService(directory, mock(UserFacade.class), provider(orders), List.of(reviews, disputes),
+                provider(null), Clock.fixed(NOW.toInstant(), ZoneOffset.UTC)).list(null, null, null, null).page().getContent();
+
+        assertThat(rows.get(6)).extracting(PlatformUserView::orderCount, PlatformUserView::warningCount).containsExactly(3, 3);
+        assertThat(rows.get(8)).extracting(PlatformUserView::orderCount, PlatformUserView::warningCount).containsExactly(0, 4);
+        List<Long> ids = members.stream().map(Member::id).toList();
+        verify(orders, times(1)).orderCounts(ids);
+        verify(reviews, times(1)).warningCounts(ids);
+        verify(disputes, times(1)).warningCounts(ids);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> ObjectProvider<T> provider(T bean) {
+        ObjectProvider<T> p = mock(ObjectProvider.class);
+        when(p.getIfAvailable()).thenReturn(bean);
+        return p;
     }
 }
