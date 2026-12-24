@@ -18,6 +18,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       web: ${{ steps.filter.outputs.web }}
       ai: ${{ steps.filter.outputs.ai }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
       - id: filter
@@ -27,6 +28,16 @@ jobs:
             backend: ['server-spring/**']
             web: ['web/**', 'scripts/check-*.mjs', 'deploy/.env.example', 'deploy/docker-compose.yml']
             ai: ['server-python/**']
+            docs:
+              - '**/*.md'
+              - 'docs/**'
+              - 'scripts/check-docs*.mjs'
+              - 'scripts/docs-check-allow.json'
+              - 'server-spring/src/main/resources/db/migration/**'
+              - 'server-spring/src/main/java/com/genie/**/*Controller.java'
+              - 'server-spring/src/main/java/com/genie/**/domain/**'
+              - 'server-spring/src/main/java/com/genie/common/error/ErrorCode.java'
+              - 'web/src/shared/api/error-codes.ts'
 
   commitlint:
     if: github.event_name == 'pull_request'
@@ -39,6 +50,18 @@ jobs:
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: echo "$PR_TITLE" | npx commitlint
+
+  # Tài liệu phải khớp với code; cách sửa ở docs/Document/README.md
+  docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test scripts/check-docs.test.mjs
+      - run: node scripts/check-docs.mjs
 
   backend:
     needs: changes
