@@ -106,7 +106,7 @@ Theme: `?theme=genie|classic|dongho|dongson|hoian|polymer|buudien|saigon|sleeve`
     social · support · notification · admin · common · web · seller-ui · admin-ui · ai-worker · db · deploy · deps · release · api
   - `subject`: **tiếng Anh**, mệnh lệnh, **chữ thường**, không dấu chấm cuối; header ≤ 100 ký tự. **Body cũng viết tiếng Anh** (toàn bộ nội dung commit bằng tiếng Anh).
   - Chưa có mã Jira thì bỏ `[#GNE-…]` (lịch sử hiện tại đều bỏ).
-- PR vào `develop`, squash merge, CI xanh, ≥ 2 duyệt, PR ≤ ~400 dòng. Release: tag `vX.Y.Z` trên `main`.
+- PR vào `develop`, merge commit, CI xanh, ≥ 2 duyệt, PR ≤ ~400 dòng. Release: tag `vX.Y.Z` trên `main`.
 - **Không** `--no-verify`, không `--author`. Một commit = một thay đổi logic, build được, test xanh.
 - Ví dụ: `feat(seller-ui): add voucher and flash sale screens`, `fix(web): resolve hydration issue on cart`.
 
@@ -115,6 +115,11 @@ Theme: `?theme=genie|classic|dongho|dongson|hoian|polymer|buudien|saigon|sleeve`
 2. Khi được yêu cầu: chia commit theo từng thay đổi logic, `git add` đúng từng file (không `git add .`), mỗi lệnh có chú thích `#` tiếng Việt giải thích commit dùng để làm gì; nội dung commit (tiêu đề + body) bằng tiếng Anh.
 3. Tác giả commit là người dùng (`Khoa18062005`). **Không** thêm dòng `Co-Authored-By: Claude`, `Claude-Session` hay bất kỳ dấu vết AI nào vào commit / PR.
 4. **Đưa lệnh commit xong mới hỏi lại** người dùng có cần tạo nội dung PR không — chỉ viết nội dung PR khi người dùng đồng ý. PR luôn vào `develop` (không phải `main`), theo mẫu `.github/pull_request_template.md`, tiêu đề PR đúng chuẩn commit (CI kiểm bằng commitlint).
+
+**Tài liệu đi cùng code (bắt buộc):**
+- Đổi API, bảng, mã lỗi, luật tiền, biến môi trường… thì sửa tài liệu trong cùng PR; bảng "đổi gì thì sửa file nào" và nơi gốc của từng thông tin ở `docs/Document/README.md`.
+- Không chép số bảng, enum, API, use case sang tài liệu khác; số nằm ở khối sinh tự động đầu file đó (`node scripts/check-docs.mjs --write`).
+- `node scripts/check-docs.mjs` phải xanh trước khi báo xong; CI chặn PR khi lệch.
 
 **Cập nhật tiến độ sau mỗi việc (bắt buộc):**
 1. Xong một task trong plan đang chạy (vd `plan/2026-11-14/auth.md`) → tick task, cập nhật bảng **Tiến độ** đầu file và ghi một dòng **Nhật ký** (ngày, việc đã làm, mã commit / PR).
