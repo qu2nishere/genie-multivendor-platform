@@ -238,7 +238,9 @@ docker compose up -d                                     # nginx, frontend, back
 - `docker-compose.yml` **không** còn container `postgres`, `silo`: CSDL là RDS, tệp nằm trên S3. Compose tự đặt
   `SPRING_PROFILES_ACTIVE=prod`, `REDIS_HOST=redis`, `AI_WORKER_URL=http://ai-worker:8000`.
 - Redis, AI Worker **không mở cổng ra ngoài**; RDS chỉ cho security group của máy chạy backend vào cổng 5432.
-- `GENIE_SEED_DEMO=false` — production không bao giờ có dữ liệu mẫu.
+- `GENIE_SEED_DEMO=false` — production không bao giờ có dữ liệu mẫu. Bản trưng bày đã lỡ nạp dữ liệu mẫu thì **giữ `true`**: đổi về
+  `false` là Flyway thiếu các file `db/seed` đã chạy và backend dừng lúc khởi động. Phải khóa ngay bốn tài khoản nội bộ mẫu
+  (`yen.dh`, `phat.nt`, `linh.tm`, `truc.ht`) vì mật khẩu của chúng ghi công khai trong repo.
 - Sao lưu: RDS automated backups 7 ngày + snapshot trước release; `deploy/backup/backup.sh` thêm bản `pg_dump`.
 - Đổi vùng AWS → đổi đồng bộ `STORAGE_REGION`, `MINIO_ENDPOINT`, `PUBLIC_S3_URL`, tham số `s3-init.sh`, CSP trong
   `deploy/nginx/conf.d/web.conf`.

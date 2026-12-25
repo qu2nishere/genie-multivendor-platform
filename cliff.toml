@@ -33,7 +33,7 @@ commit_parsers = [
   { message = "^docs", group = "Tài liệu" },
   { message = "^test", group = "Kiểm thử" },
   { message = "^(build|ci)", group = "Build & CI" },
-  { message = "^chore\(release\)", skip = true },
+  { message = '^chore\(release\)', skip = true },
   { message = "^chore", group = "Việc vặt" },
   { message = "^revert", group = "Hoàn tác" },
 ]

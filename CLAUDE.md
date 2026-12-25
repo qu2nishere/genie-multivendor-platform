@@ -36,7 +36,7 @@ Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chi
 | Dữ liệu giả ở web | Vẫn giữ để xem giao diện khi không có backend và cho Playwright. Nhóm nào gọi thật do cờ `PUBLIC_REAL_API` quyết định; `web/.env.example` đã bật đủ |
 | AI Worker | KYC (QR, MRZ, khuôn mặt) và PhoBERT chạy thật với `AI_WORKER_MODE=http`; `stub` không cần worker |
 | Dịch vụ ngoài | Chạy thật khi có khóa: VNPay, SePay, GHN, GHTK (phí), Gemini, Google. **Luôn giả lập**: ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. **Chưa chạy thật**: đăng nhập Zalo (code xong, Zalo đòi tên miền thật). Không làm đăng nhập Apple |
-| Production | `deploy/` (VPS + AWS RDS + S3, ADR 0010) và workflow `release.yml`, `deploy.yml` đã viết, **chưa chạy lần nào**. Bản production dựng bằng Docker trên máy đã chạy được (2026-12-24) |
+| Production | Chạy trên EC2 + RDS + S3 (ADR 0010) từ `v0.1.0` (2026-12-18), có dữ liệu mẫu nên phải giữ `GENIE_SEED_DEMO=true`; thanh toán và tạo vận đơn để `stub`. Đẩy tag `v*` → `release.yml` xanh thì `deploy.yml` **tự chạy**: cập nhật `deploy/.env` trên máy chủ trước khi đẩy tag |
 | Chạy thật | Mọi luồng đã chạy tự động với backend thật 2026-12-25, còn phần cần khóa hoặc tài khoản cá nhân: `docs/kiem-thu/ket-qua-chay-that.md`. Chạy lại: `scripts/dev/e2e-stack.md`, `scripts/dev/real-run.mjs` |
 | CI | `ci.yml`: backend, web, ai-worker, tài liệu, tiêu đề PR. **Playwright không nằm trong CI**: chạy tay `npm run test:e2e` |
 

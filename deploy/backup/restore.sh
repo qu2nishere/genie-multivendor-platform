@@ -4,8 +4,12 @@
 # Dùng: ./restore.sh /backup/pg/2026-11-10.dump [tên_db_đích]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# shellcheck disable=SC1091
-source .env
+
+# Đọc từng biến thay vì `source .env`: tên tài khoản có dấu cách và chuỗi băm có $$ không phải cú pháp shell.
+env_value() { sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r' | sed -E "s/^\"(.*)\"\$/\1/; s/^'(.*)'\$/\1/"; }
+DB_URL=$(env_value DB_URL)
+DB_USER=$(env_value DB_USER)
+DB_PASSWORD=$(env_value DB_PASSWORD)
 
 DUMP=${1:?Cần đường dẫn file .dump}
 TARGET_DB=${2:-genie_restore_test}
