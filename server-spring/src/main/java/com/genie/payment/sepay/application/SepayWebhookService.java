@@ -231,7 +231,7 @@ public class SepayWebhookService {
         alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Giao dịch ngân hàng chưa khớp — cần xử lý tay",
                 (b.getTransferType() == TransferType.IN ? "Tiền vào " : "Tiền ra ") + b.getAmount().toPlainString()
                         + "₫, nội dung \"" + (b.getContent() == null ? "" : b.getContent()) + "\" (SePay #" + b.getSepayId()
-                        + "): " + b.getNote(), "/admin/finance");
+                        + "): " + b.getNote(), "/admin/bank-transactions");
     }
 
     private boolean authorized(String header) {

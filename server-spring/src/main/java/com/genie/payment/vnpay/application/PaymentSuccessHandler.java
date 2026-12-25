@@ -78,7 +78,7 @@ public class PaymentSuccessHandler {
                 alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Khách thanh toán trùng — cần hoàn tiền",
                         "Giao dịch " + tx.paymentCode() + " (" + tx.getAmount().toPlainString() + "₫) thành công cho phiên #"
                                 + sessionId + " đã được thanh toán trước đó. Hệ thống đã mở lệnh hoàn (TRDP).",
-                        "/admin/finance");
+                        "/admin/refunds");
                 return Outcome.ALREADY_COMPLETED;
             }
             default -> {
@@ -86,7 +86,7 @@ public class PaymentSuccessHandler {
                 alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Tiền về sau khi đơn đã tự hủy — cần hoàn tiền",
                         "Giao dịch " + tx.paymentCode() + " (" + tx.getAmount().toPlainString() + "₫) của phiên #" + sessionId
                                 + " tới sau khi phiên hết hạn và đơn đã tự hủy (" + orderCodes(r) + "). Hệ thống đã mở lệnh hoàn (TRDP).",
-                        "/admin/finance");
+                        "/admin/refunds");
                 return Outcome.LATE;
             }
         }
@@ -124,7 +124,7 @@ public class PaymentSuccessHandler {
                 : PaymentRefundPurpose.LATE_PAYMENT, s.userId());
         alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Khách trả vào mã không còn chờ — cần hoàn tiền",
                 "Khách trả " + tx.getAmount().toPlainString() + "₫ vào mã " + paidCode + " của phiên #" + sessionId
-                        + ". Hệ thống đã mở lệnh hoàn (TRDP) cho giao dịch " + tx.paymentCode() + ".", "/admin/finance");
+                        + ". Hệ thống đã mở lệnh hoàn (TRDP) cho giao dịch " + tx.paymentCode() + ".", "/admin/refunds");
     }
 
     /**
