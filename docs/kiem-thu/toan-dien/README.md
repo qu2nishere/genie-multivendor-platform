@@ -112,7 +112,7 @@ UPDATE vendor_profiles SET vacation_ends_at = now() - interval '1 minute' WHERE 
 | Nhắc và tự hủy đơn trễ bàn giao | Mỗi giờ, phút 20 |
 | Điểm hết hạn 00:15 · hạn bổ sung KYC 01:00 · đối soát sổ cái 02:00 · ẩn danh tài khoản 02:30 · dọn phiên 03:00 · tỷ lệ phản hồi chat 03:30 · nhắc lệnh rút 09:00 | Hằng ngày, giờ Việt Nam |
 
-Ở profile `local` có sẵn hai lệnh chạy ngay: `POST /api/v1/dev/orders/auto-complete` và `POST /api/v1/dev/orders/return-timeout`. Các tác vụ ban đêm: để môi trường chạy qua giờ đó; không chờ được thì ghi "Chưa kiểm được" kèm tên test tự động đã phủ.
+Ở profile `local` có sẵn ba lệnh chạy ngay (cần đăng nhập): `POST /api/v1/dev/orders/auto-complete`, `POST /api/v1/dev/orders/return-timeout` và `POST /api/v1/dev/orders/handover`. Các tác vụ ban đêm: để môi trường chạy qua giờ đó; không chờ được thì ghi "Chưa kiểm được" kèm tên test tự động đã phủ.
 
 ## 5. Dùng chung cho ca Đồng thời và ca Quyền
 

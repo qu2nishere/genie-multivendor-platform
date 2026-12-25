@@ -1,4 +1,6 @@
-# Kết quả chạy thật ngày 2026-12-24
+# Kết quả chạy thật
+
+Lần chạy đầy đủ, gồm dịch vụ thật: 2026-12-24 (mục 1 đến 5). Lần chạy lại sau khi sửa theo plan đồng bộ: 2026-12-25 (mục 6).
 
 Backend, web và CSDL chạy thật trên máy dev, tách khỏi dữ liệu đang dùng. Mọi luồng tiền, trả hàng, rút tiền, đăng bán và quản trị đều đạt;
 lần chạy này tìm ra 16 nhóm lỗi (mục 3), đã sửa hết. VNPay, GHN, GHTK, Gemini và AI Worker được gọi thật ở mức tài khoản cho phép.
@@ -95,3 +97,26 @@ Mở giao diện theo từng kịch bản, đúng thì báo để tick cột **C
 | UC-AUTH-06, 08, 10, 11 | [Tài khoản và đăng bán](kich-ban-tai-khoan-va-dang-ban.md) | `ACCOUNT` | Đạt |
 | UC-CAT-08 · UC-ADM-07, 12 | [Chức năng chung](kich-ban-2026-11-16-chuc-nang-chung.md), [rà soát](kich-ban-ra-soat.md) | `ADMIN` | Đạt |
 | UC-PRO-04, 05, 06, 08, 09, 10 | [C6](kich-ban-2026-11-28-c6.md), [chức năng chung](kich-ban-2026-11-16-chuc-nang-chung.md) | `PROMO` | Đạt |
+
+## 6. Chạy lại ngày 2026-12-25
+
+Chạy sau khi sửa xong [plan đồng bộ toàn diện](../../plan/2026-12-24/dong-bo-toan-dien/README.md), migration tới `V49`, mọi dịch vụ ngoài ở chế độ giả lập.
+Vẫn do script và trình duyệt tự động làm, **chưa ai thao tác tay**.
+
+| Phép kiểm | Kết quả |
+|---|---|
+| 18 luồng của `real-run.mjs`, thêm hai luồng mới `HANDOVER` và `SUSPENDED_SHOP` | 155 / 155 phép kiểm đạt |
+| Đối chiếu sổ cái sau các luồng tiền | 8 khối, không dòng lệch |
+| Mở mọi trang của khách, người mua, shop, Admin × 2 khổ với backend thật; hai trình duyệt nhắn tin | Đạt |
+| 9 giao diện màu × tiếng Việt, tiếng Anh × 2 khổ trên 8 trang vừa đổi chữ | Không tràn ngang, không trang trống |
+| Câu SQL tua thời gian ở [README bộ kịch bản](toan-dien/README.md) mục 4 | Câu nào cũng chạy được. Đã xem tác vụ phản ứng đúng với: phiên quá 15 phút, đơn quá 24 giờ chưa xác nhận, trễ bàn giao, hết hạn đình chỉ |
+| Test tự động: backend, web, AI Worker, Playwright | Đạt |
+
+Lần chạy này tìm thêm 4 nhóm lỗi, đã sửa:
+
+| Lỗi | Ảnh hưởng | Nhánh |
+|---|---|---|
+| Trang sản phẩm và trang shop còn mở tới 10 phút sau khi khóa shop, vì lấy từ bộ nhớ đệm | Khách vẫn xem được hàng của shop đã khóa (không đặt mua được) | `bugfix/suspended-shop-cached-pages` |
+| 7 cảnh báo gửi nhân viên dẫn tới trang không tồn tại | Bấm vào báo cần hoàn tiền thì gặp "Không tìm thấy trang" | `bugfix/dead-alert-links` |
+| Ví shop, tệp CSV, tiêu đề cột còn "escrow", "GMV", "Gross", "Net", mã trạng thái | Người dùng không hiểu | `bugfix/leftover-wording`, `bugfix/dead-alert-links` |
+| Tên cột mới dài hơn đẩy nút của bảng banner ra ngoài màn 1280 px | Phải cuộn ngang mới bấm được | `bugfix/leftover-wording` |

@@ -274,6 +274,8 @@ Thêm tên luồng để chạy riêng, ví dụ `… real-run.mjs COD LEDGER`. 
 | `ADMIN` | Banner, danh mục, nhật ký không sửa được, voucher loại trừ ngành, hoa hồng riêng, tìm nhanh, chiến dịch, yêu thích |
 | `PRODUCT` | Đăng sản phẩm, gỡ mã độc, duyệt, từ chối, gửi lại, hai người cùng duyệt, khóa, đề xuất danh mục |
 | `CHAT` | Gửi trùng, ảnh, thẻ đơn, người ngoài đọc trộm, theo dõi shop, thông báo |
+| `HANDOVER` | Shop trễ bàn giao: nhắc một lần, cảnh báo ngày thứ 6, tự hủy sau 7 ngày và hoàn đủ tiền, đơn còn hạn không bị đụng |
+| `SUSPENDED_SHOP` | Khóa shop đang có đơn: ngừng bán ở mọi nơi, báo khách, khách hủy được, mở khóa thì bán lại |
 | `LEDGER` | 8 khối của `ledger-reconciliation.sql` không có dòng lệch, tổng Nợ bằng tổng Có, phép đối soát hằng đêm sạch |
 
 **Phải gọi đích danh** (cần dịch vụ thật hoặc chạy lâu; cách bật ở `e2e-stack.md` mục 3 và 4)
