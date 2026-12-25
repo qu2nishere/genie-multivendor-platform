@@ -28,6 +28,7 @@ Khối số liệu dưới đây do script sinh, không sửa tay. Các tài li�
 | Redis, PostgreSQL, kho tệp lưu gì | [LUU_TRU_DU_LIEU.md](kien-thuc/LUU_TRU_DU_LIEU.md) |
 | Vì sao chọn cách làm này | [adr/](../adr/README.md) |
 | Chạy trên máy, biến môi trường | [huong-dan-chay-local.md](../huong-dan-chay-local.md), [cau-hinh-moi-truong.md](../cau-hinh-moi-truong.md) |
+| Chữ trên giao diện: từ nên dùng, từ tránh | [tu-dien-giao-dien.md](../tu-dien-giao-dien.md) |
 | Kịch bản kiểm thử | [kiem-thu/](../kiem-thu/README.md) |
 
 ## Mỗi thông tin có một nơi gốc

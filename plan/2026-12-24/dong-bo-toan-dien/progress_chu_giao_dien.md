@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
-| Cập nhật | 2026-12-24 |
-| Trạng thái | Chưa bắt đầu (0/28) |
+| Cập nhật | 2026-12-25 |
+| Trạng thái | Đang làm (2/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,21 +12,21 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| CU01 | Từ điển chuẩn | 2 | 0 | | `docs/ui-glossary` | Chưa làm |
+| CU01 | Từ điển chuẩn | 2 | 2 | | `docs/ui-glossary` | Xong |
 | CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 0 | | `chore/i18n-apply-script` | Chưa làm |
 | CU03 | Người mua | 4 | 0 | | `bugfix/buyer-wording` | Chưa làm |
 | CU04 | Kênh Người bán | 4 | 0 | | `bugfix/seller-wording` | Chưa làm |
 | CU05 | Admin và mã thô trong code | 9 | 0 | | `bugfix/admin-wording` | Chưa làm |
 | CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **0** | | | |
+| **Tổng** | | **28** | **2** | | | |
 
 ## Công việc
 
 ### CU01. Từ điển chuẩn
 
-- [ ] **CU01.01** Đưa bảng trên vào `docs/tu-dien-giao-dien.md`, thêm vào mục lục tài liệu
-- [ ] **CU01.02** Chốt cách viết: khóa, hủy, hóa đơn, thỏa thuận (dấu ở nguyên âm đầu); "đăng nhập" không "login"; giờ dạng `14:30, 24/12/2026`
+- [x] **CU01.01** Đưa bảng trên vào `docs/tu-dien-giao-dien.md`, thêm vào mục lục tài liệu
+- [x] **CU01.02** Chốt cách viết: khóa, hủy, hóa đơn, thỏa thuận (dấu ở nguyên âm đầu); "đăng nhập" không "login"; giờ dạng `14:30, 24/12/2026`
 
 ### CU02. Chuẩn bị cho việc thay hàng loạt
 
@@ -77,3 +77,4 @@
 | Ngày | Việc | PR |
 |---|---|---|
 | 2026-12-24 | Lập plan, chưa sửa code | |
+| 2026-12-25 | CU01 xong (docs/tu-dien-giao-dien.md); thêm hàng Seller Center, Admin Console, webhook | |
