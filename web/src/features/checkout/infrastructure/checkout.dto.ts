@@ -17,6 +17,8 @@ export type PaymentDto =
           qr_payload: string;
           /** Ảnh QR của SePay (plan C3 E05) — bản mock không có. */
           qr_image_url?: string | null;
+          /** Backend đang giả lập SePay: không có mã ngân hàng, khách bấm nút giả lập. */
+          simulated?: boolean;
           expires_at: string;
         } | null;
       }

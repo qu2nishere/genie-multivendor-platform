@@ -5,6 +5,11 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
+- Công tắc riêng cho từng cổng thanh toán: `VNPAY_MODE`, `SEPAY_MODE`; không khai thì theo `PAYMENT_MODE`.
+- SePay giả lập: màn chuyển khoản không còn hiện mã ngân hàng quét được, thay bằng thông báo và nút giả lập.
+
 ## [0.2.0] - 2026-12-25
 
 ### Cần làm khi nâng cấp

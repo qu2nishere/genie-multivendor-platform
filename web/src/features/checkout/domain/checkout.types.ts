@@ -47,6 +47,8 @@ export interface VietQrInfo {
   qrPayload: string;
   /** Ảnh QR do SePay vẽ (`qr.sepay.vn`); không có → vẽ từ `qrPayload`. */
   qrImageUrl?: string;
+  /** Chuyển khoản giả lập: không hiện mã ngân hàng. */
+  simulated?: boolean;
   expiresAt: string;
 }
 

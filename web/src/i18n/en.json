@@ -1029,7 +1029,11 @@
       "waiting": "Waiting for your transfer. This page updates by itself.",
       "change": "Change method",
       "image_alt": "VietQR code for transfer {content}",
-      "simulate": "Simulate the bank transfer (dev only)"
+      "simulate": "Simulate the bank transfer",
+      "simulated_title": "Demo version, no real transfer needed",
+      "simulated_note": "Press the button below to mark the order as paid. Do not send money to any account.",
+      "simulated_valid": "Items held for",
+      "simulated_expired": "The hold has expired. The order was cancelled and the stock was released."
     },
     "modal": {
       "pick_title": "Choose a payment method",

@@ -27,6 +27,7 @@ export const toPayment = (p: PaymentDto): PaymentInstruction | null =>
             transferContent: p.vietqr.transfer_content,
             qrPayload: p.vietqr.qr_payload,
             ...(p.vietqr.qr_image_url ? { qrImageUrl: p.vietqr.qr_image_url } : {}),
+            ...(p.vietqr.simulated ? { simulated: true } : {}),
             expiresAt: p.vietqr.expires_at,
           },
         }

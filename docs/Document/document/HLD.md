@@ -286,8 +286,8 @@ Mỗi tích hợp có hai cách chạy, chọn bằng biến môi trường. B�
 
 | Dịch vụ | Biến chọn | Bản thật | Bản giả lập |
 |---|---|---|---|
-| VNPay (trả tiền, hoàn tiền) | `PAYMENT_MODE` | Sandbox / production, cần `VNPAY_*` | Trang thanh toán giả của backend, IPN ký như VNPay |
-| SePay (chuyển khoản VietQR, tiền ra) | `PAYMENT_MODE` | Webhook thật, cần `SEPAY_*` | Nút giả lập webhook ở máy dev |
+| VNPay (trả tiền, hoàn tiền) | `VNPAY_MODE`, mặc định theo `PAYMENT_MODE` | Sandbox / production, cần `VNPAY_*` | Trang thanh toán giả của backend, IPN ký như VNPay |
+| SePay (chuyển khoản VietQR, tiền ra) | `SEPAY_MODE`, mặc định theo `PAYMENT_MODE` | Webhook thật, cần `SEPAY_*` | Không hiện mã ngân hàng; nút giả lập webhook ngay ở màn chuyển khoản |
 | GHN tính phí | `GHN_MODE` | Gọi GHN, cần `GHN_TOKEN` | Bảng phí 15.000 / 30.000đ |
 | GHN tạo vận đơn, tra hành trình | `CARRIER_MODE` | Gọi GHN | Vận đơn giả, tiến trình bấm tay |
 | GHN đăng ký kho của shop | `GHN_PICKUP_MODE` | Gọi GHN; **chưa kiểm với tài khoản thật** | Mã kho giả |

@@ -13,6 +13,8 @@ export interface VietQrView {
   qrPayload: string;
   /** Ảnh QR thật (SePay) — không có thì vẽ mã từ `qrPayload`. */
   qrImageUrl?: string;
+  /** Chuyển khoản giả lập: không hiện mã và số tài khoản, chỉ có nút xác nhận giả lập. */
+  simulated?: boolean;
   expiresAt: string;
 }
 

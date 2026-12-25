@@ -51,6 +51,24 @@ describe('checkout.mapper payment', () => {
     expect(toCheckoutSession(base).paymentStatus).toBeNull();
   });
 
+  it('SePay giả lập → đánh dấu simulated để không hiện mã ngân hàng', () => {
+    const p = toPayment({
+      method: 'VIETQR',
+      vietqr: {
+        bank_name: 'MB',
+        account_number: '1',
+        account_name: 'A',
+        amount: 1,
+        transfer_content: 'TR1',
+        qr_payload: 'GENIE-DEMO-TR1',
+        qr_image_url: null,
+        simulated: true,
+        expires_at: '2026-06-08T14:37:00+07:00',
+      },
+    });
+    expect(p).toMatchObject({ method: 'VIETQR', vietqr: { simulated: true } });
+  });
+
   it('không có ảnh QR → không đặt qrImageUrl (UI vẽ từ payload)', () => {
     const p = toPayment({
       method: 'VIETQR',
