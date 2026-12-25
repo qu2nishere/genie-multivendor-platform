@@ -41,6 +41,7 @@ export const RULES = [
     use: 'viết đủ chữ',
   },
   { words: ['CTR'], who: ALL, use: 'tỷ lệ bấm' },
+  { words: ['RBAC'], who: ALL, use: 'phân quyền' },
   {
     words: [
       'webhook',

@@ -140,9 +140,9 @@ public class WalletPoster {
         VendorWallet w = wallets.lockByVendorId(vendorUserId)
                 .orElseThrow(() -> new IllegalStateException("Không tạo được ví của shop " + vendorUserId));
         if (!hasher.matches(w)) {
-            alerts.raiseNow(StaffAlertKind.ESCROW_DISCREPANCY, "Ví shop lệch hash — đã chặn biến động số dư",
-                    "Ví của shop (users.id " + vendorUserId + ") có balance_hash không khớp số dư. Kiểm tra lịch sử sửa "
-                            + "CSDL trước khi mở lại.", "/admin/finance/ledger");
+            alerts.raiseNow(StaffAlertKind.ESCROW_DISCREPANCY, "Số dư ví shop không khớp — đã tạm khóa ví",
+                    "Số dư ví của chủ shop #" + vendorUserId + " có dấu hiệu bị sửa ngoài hệ thống. Báo đội kỹ thuật kiểm tra "
+                            + "trước khi mở lại ví.", "/admin/ledger");
             throw new WalletIntegrityException(vendorUserId);
         }
         return w;

@@ -179,9 +179,9 @@ public class LedgerReconciliationJob {
     /** Bản tin gọn: mỗi loại lệch một dòng, kèm số lượng và tối đa {@value #SAMPLE} mã. */
     static String digest(Report r) {
         List<String> parts = new ArrayList<>();
-        line(parts, "Ví lệch hash", r.hashMismatchVendors().stream().map(String::valueOf).toList());
-        line(parts, "Ví lệch tổng giao dịch", r.sumMismatchVendors().stream().map(String::valueOf).toList());
-        line(parts, "Bút toán lệch Nợ/Có", r.unbalancedReferences());
+        line(parts, "Số dư ví có dấu hiệu bị sửa (chủ shop)", r.hashMismatchVendors().stream().map(String::valueOf).toList());
+        line(parts, "Số dư ví khác tổng giao dịch (chủ shop)", r.sumMismatchVendors().stream().map(String::valueOf).toList());
+        line(parts, "Bút toán lệch Nợ và Có", r.unbalancedReferences());
         r.findings().forEach((k, v) -> line(parts, LABELS.getOrDefault(k, k), v));
         return String.join(" · ", parts);
     }
@@ -195,12 +195,12 @@ public class LedgerReconciliationJob {
     }
 
     static final Map<String, String> LABELS = Map.of(
-            VENDOR_PAYABLE_MISMATCH, "Ví khác sổ VENDOR_PAYABLE (shop)",
-            CLOSED_ESCROW_LIABILITY, "Ký quỹ đóng nhưng ESCROW_LIABILITY ≠ 0 (đơn)",
-            STUCK_HELD_ESCROW, "Ký quỹ kẹt HELD (đơn)",
+            VENDOR_PAYABLE_MISMATCH, "Số dư ví khác sổ cái (chủ shop)",
+            CLOSED_ESCROW_LIABILITY, "Đơn đã xong nhưng sổ cái còn ghi tiền đang giữ (đơn)",
+            STUCK_HELD_ESCROW, "Tiền giữ quá lâu chưa trả shop (đơn)",
             UNMATCHED_OUTGOING, "Tiền ra chưa khớp quá 1 giờ (giao dịch)",
             REFUND_PENDING_TOO_LONG, "Lệnh hoàn chờ quá 3 ngày",
-            LOST_WITHOUT_CLAIM, "Vận đơn LOST không có khoản đòi",
-            CLAIM_LEDGER_MISMATCH, "Khoản đòi hãng khác sổ",
-            CUSTOMER_REFUND_MISMATCH, "Lệnh hoàn trả trùng khác sổ");
+            LOST_WITHOUT_CLAIM, "Kiện thất lạc chưa mở khoản đòi hãng",
+            CLAIM_LEDGER_MISMATCH, "Khoản đòi hãng khác sổ cái",
+            CUSTOMER_REFUND_MISMATCH, "Lệnh hoàn khoản trả trùng khác sổ cái");
 }

@@ -125,7 +125,7 @@ public class LedgerEntryQueryService {
     /** CSV mới nhất trước, tối đa {@code max} dòng, ghi dần từng dòng. */
     public void exportCsv(Filter f, int max, Writer writer) throws IOException {
         SafeCsv csv = new SafeCsv(writer).bom();
-        csv.row("Seq", "Thời gian", "Sự kiện", "Tham chiếu", "Tài khoản", "Nợ", "Có");
+        csv.row("Số thứ tự", "Thời gian", "Sự kiện", "Tham chiếu", "Tài khoản", "Nợ", "Có");
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         jdbc.query(SELECT + where(f) + " ORDER BY seq DESC LIMIT :lim", params(f).addValue("lim", max), rs -> {
             LedgerEntryView v = view(rs);

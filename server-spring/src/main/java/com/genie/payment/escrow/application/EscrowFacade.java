@@ -197,7 +197,7 @@ public class EscrowFacade {
             } else if (fee > 0) {
                 String code = escrows.orderCodeOf(orderId).orElse("#" + orderId);
                 staff.raise(StaffAlertKind.SYSTEM_ALERT, "Phí giao lại chưa thu được " + code,
-                        "Ký quỹ đơn " + code + " đã " + e.getStatus() + " nên không trừ được " + fee
+                        "Tiền của đơn " + code + " không còn được giữ nên không trừ được " + fee
                                 + "đ phí giao lại shop phải chịu. Kiểm tra và thu tay nếu cần.", "/admin/ledger");
             }
         });
@@ -442,7 +442,7 @@ public class EscrowFacade {
         staff.raise(StaffAlertKind.SYSTEM_ALERT, "Đã ghi sổ hoàn tiền khi tiền đang bị phong tỏa",
                 "Tiền hoàn " + p.reference() + " (" + p.cash() + "đ) của đơn " + code + " đã ra trong lúc tiền của đơn bị phong tỏa. "
                         + "Hệ thống đã ghi sổ; " + (e.getStatus() == EscrowStatus.REFUNDED ? "đơn không còn tiền đang giữ."
-                        : "phần còn lại vẫn phong tỏa, gỡ phong tỏa thì shop mới nhận được."), "/admin/disputes");
+                        : "phần còn lại vẫn phong tỏa, gỡ phong tỏa thì shop mới nhận được."), "/admin/refunds");
     }
 
     /** Tiền ship shop phải chịu cho một lần trả hàng do lỗi của shop (policy 11.4). */

@@ -195,7 +195,7 @@ public class SellerWalletQuery {
     /** CSV (D7): BOM UTF-8, cột Thời gian / Mã tham chiếu / Loại / Diễn giải / Gross / Hoa hồng / Net — cùng bộ lọc. */
     public void exportCsv(long vendorUserId, Filter f, Writer writer) throws IOException {
         SafeCsv csv = new SafeCsv(writer).bom();
-        csv.row("Thời gian", "Mã tham chiếu", "Loại", "Diễn giải", "Gross", "Hoa hồng", "Net");
+        csv.row("Thời gian", "Mã tham chiếu", "Loại", "Diễn giải", "Doanh thu", "Phí hoa hồng", "Shop thực nhận");
         jdbc.query(ROWS + "SELECT * FROM rows" + where(f) + " ORDER BY created_at DESC, id DESC LIMIT :lim",
                 params(vendorUserId, f).addValue("lim", EXPORT_MAX), rs -> {
                     StatementRow r = row(rs);
@@ -231,8 +231,8 @@ public class SellerWalletQuery {
     private static final String ROWS = """
             WITH rows AS (
                 SELECT e.id * 3 AS id, e.created_at, o.order_code AS reference_code, 'SALE' AS type,
-                       CASE WHEN e.status = 'PENDING_FUNDING' THEN 'Bán hàng COD — chờ đối soát'
-                            ELSE 'Bán hàng — vào escrow' END AS description,
+                       CASE WHEN e.status = 'PENDING_FUNDING' THEN 'Bán hàng COD, chờ đơn vị vận chuyển nộp tiền'
+                            ELSE 'Bán hàng, Genie đang giữ tiền' END AS description,
                        e.gross_amount, e.commission_fee AS commission_amount,
                        CASE WHEN e.status = 'REFUNDED' THEN 0 ELSE e.net_amount END AS net_amount,
                        CASE e.status WHEN 'RELEASED' THEN 'AVAILABLE' WHEN 'REFUNDED' THEN 'REFUNDED' ELSE 'HELD' END AS state
@@ -244,10 +244,10 @@ public class SellerWalletQuery {
                        CASE t.type WHEN 'CREDIT_ESCROW_RELEASE' THEN 'RELEASE' WHEN 'CREDIT_ADJUSTMENT' THEN 'RELEASE'
                                    WHEN 'DEBIT_WITHDRAWAL' THEN 'PAYOUT' WHEN 'DEBIT_RETURN_SHIPPING' THEN 'RETURN_SHIPPING'
                                    WHEN 'DEBIT_DEBT_REPAYMENT' THEN 'RETURN_SHIPPING' ELSE 'REFUND' END,
-                       CASE t.type WHEN 'CREDIT_ESCROW_RELEASE' THEN 'Giải ngân — đơn hoàn tất'
+                       CASE t.type WHEN 'CREDIT_ESCROW_RELEASE' THEN 'Đơn hoàn tất, tiền về ví'
                                    WHEN 'CREDIT_ADJUSTMENT' THEN 'Điều chỉnh tăng'
                                    WHEN 'DEBIT_WITHDRAWAL' THEN 'Rút tiền về ngân hàng'
-                                   WHEN 'DEBIT_REFUND' THEN 'Hoàn tiền — thu hồi từ ví'
+                                   WHEN 'DEBIT_REFUND' THEN 'Hoàn tiền cho khách, trừ vào ví'
                                    WHEN 'DEBIT_RETURN_SHIPPING' THEN 'Phí ship trả hàng do lỗi của shop'
                                    WHEN 'DEBIT_DEBT_REPAYMENT' THEN t.note
                                    ELSE 'Điều chỉnh giảm' END,

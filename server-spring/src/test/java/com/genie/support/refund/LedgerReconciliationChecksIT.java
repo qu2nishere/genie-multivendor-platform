@@ -64,7 +64,7 @@ class LedgerReconciliationChecksIT extends RefundTestSupport {
         assertThat(r.of(LedgerReconciliationJob.CLOSED_ESCROW_LIABILITY)).contains(String.valueOf(bad.orderId()))
                 .doesNotContain(String.valueOf(clean.orderId()));
         assertThat(jdbc.queryForObject("SELECT content FROM admin_notifications WHERE type = 'ESCROW_DISCREPANCY' "
-                + "ORDER BY id DESC LIMIT 1", String.class)).contains("Ký quỹ đóng nhưng ESCROW_LIABILITY");
+                + "ORDER BY id DESC LIMIT 1", String.class)).contains("Đơn đã xong nhưng sổ cái còn ghi tiền đang giữ");
     }
 
     @Test

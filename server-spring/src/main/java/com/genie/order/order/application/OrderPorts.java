@@ -25,7 +25,7 @@ public class OrderPorts {
             log.info("Đơn {} ({}) đã trả tiền online bị hủy — chờ Staff hoàn tiền tay (lý do {})", orderCode, orderId, cause);
             alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Đơn " + orderCode + " cần hoàn tiền",
                     "Đơn " + orderCode + " đã thanh toán online bị hủy (" + cause + "). Hoàn tiền cho khách theo "
-                            + "phương thức đã thanh toán; tiền của đơn vẫn đang được giữ.", "/admin/finance");
+                            + "phương thức đã thanh toán; tiền của đơn vẫn đang được giữ.", "/admin/refunds");
         };
     }
 

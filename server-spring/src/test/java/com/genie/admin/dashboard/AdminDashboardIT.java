@@ -224,8 +224,8 @@ class AdminDashboardIT extends CartTestSupport {
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         org.hamcrest.Matchers.containsString("bao-cao-03-2021.csv")))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(res).startsWith("\uFEFF").contains("GMV,1950000,500000").contains("Khuyến mãi đảo lại khi hoàn tiền,-6000")
-                .contains("Lợi nhuận ròng,14000")
+        assertThat(res).startsWith("\uFEFF").contains("Tổng giá trị đơn,1950000,500000").contains("Khuyến mãi đảo lại khi hoàn tiền,-6000")
+                .contains("Lợi nhuận ròng,14000").doesNotContain("HELD", "RELEASED", "PENDING_FUNDING", "AWAITING_PAYMENT", "GMV")
                 .contains(fx.code(orderA)).contains("Cửa hàng Đèn Lồng " + word).doesNotContain("9000000");
     }
 }

@@ -32,7 +32,7 @@ describe('wallet.rules', () => {
       createdAt: at,
       reference: ref,
       type,
-      description: 'Bán hàng — vào escrow',
+      description: 'Bán hàng, Genie đang giữ tiền',
       gross: 1,
       commission: 0,
       net: 1,
