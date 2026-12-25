@@ -60,7 +60,7 @@ export function SocialButtons({ next }: { next: string | null }) {
             onClick={() => pick(p)}
             className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center gap-[9px] rounded-md border-[1.5px] border-solid border-line bg-surface-card text-sm font-semibold text-strong hover:border-line-strong focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <SocialLogo provider={p} />
+            <SocialLogo provider={p} size={24} />
             {SOCIAL_LABEL[p]}
           </button>
         ))}
