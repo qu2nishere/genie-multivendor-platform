@@ -310,6 +310,7 @@ scripts/
 ├── seed/{seed.sh, seed.ps1}          # nạp R__seed_demo + db/seed vào CSDL local bất kỳ (từ chối host không phải local)
 ├── seed/{upload-assets.sh, .ps1}     # đẩy ảnh mẫu web/public/img lên Silo (seed/product, seed/banner)
 ├── check-i18n.mjs                    # so khóa vi.json / en.json
+├── check-wording.mjs                 # chặn từ kỹ thuật, viết tắt trong vi.json / en.json
 ├── check-api-flags.mjs               # cờ PUBLIC_REAL_API phải có ở mọi file cấu hình
 ├── check-docs.mjs                    # so tài liệu với code (bảng, enum, API, mã lỗi, link); --write sinh khối số liệu
 ├── sync-usecase-status.py            # chép trạng thái use case từ checklist sang Usecase.md và Excel

@@ -72,8 +72,8 @@
   },
   "errors": {
     "unknown": "Something went wrong, please try again.",
-    "network": "Can't reach the server. Check your connection and try again.",
-    "timeout": "The server took too long to respond. Please try again.",
+    "network": "Can't reach Genie. Check your connection and try again.",
+    "timeout": "Genie took too long to respond. Please try again.",
     "not_found": "We couldn't find what you were looking for.",
     "GNE-SEC-4010": "Your session has expired. Please sign in again.",
     "GNE-SEC-4030": "You don't have permission to do this.",
@@ -171,17 +171,17 @@
     "GNE-SOC-4095": "You cannot follow your own shop.",
     "GNE-SOC-4096": "You cannot message your own shop.",
     "GNE-SOC-4221": "Replies can't contain phone numbers.",
-    "GNE-VND-4031": "The shop isn't verified (KYC) yet.",
+    "GNE-VND-4031": "The shop's identity isn't verified yet.",
     "GNE-VND-4041": "This shop doesn't exist or is no longer active.",
     "GNE-VND-4091": "The shop name can be changed once every 30 days.",
     "GNE-VND-4092": "Some orders still need to be handed over, so you can't pause your shop yet.",
     "GNE-VND-4093": "This account already has a shop.",
     "GNE-VND-4094": "This shop name is taken.",
-    "GNE-VND-4095": "The KYC file is being processed or already approved.",
-    "GNE-VND-4096": "You've already asked staff to review the KYC file.",
+    "GNE-VND-4095": "Your verification documents are being processed or already approved.",
+    "GNE-VND-4096": "You've already asked us to review your documents.",
     "GNE-VND-4221": "Turn on at least one carrier.",
     "GNE-VND-4222": "Auto-reply needs a message.",
-    "GNE-VND-4223": "The KYC file is missing documents.",
+    "GNE-VND-4223": "Some verification documents are missing.",
     "GNE-VND-4224": "The reopening date must be within the next 30 days.",
     "GNE-LOG-4091": "This order already has a waybill.",
     "GNE-LOG-4092": "No carrier serves this route.",
@@ -572,7 +572,7 @@
       "orders": "My orders",
       "seller": "Seller Center",
       "switch": "Switch to Seller Center",
-      "admin": "Admin portal",
+      "admin": "Admin site",
       "admin_switch": "Switch to admin",
       "logout_confirm": "Are you sure you want to sign out of {name}?"
     },
@@ -709,7 +709,7 @@
       "err_otp": "Please enter all 6 digits.",
       "submit": "Activate and sign in",
       "sending": "Sending a verification code to the invited email…",
-      "signing_in": "Activated, taking you to the admin portal…",
+      "signing_in": "Activated, taking you to the admin site…",
       "expired_title": "This invitation has expired",
       "expired_text": "The activation link is no longer valid (older than 48 hours, already used or replaced by a newer invitation). Please ask an administrator to resend the invitation.",
       "blocked_title": "Too many wrong codes",
@@ -1044,9 +1044,9 @@
       "back": "Back to order",
       "moving": "Transferring...",
       "payee": "Payee:",
-      "escrow": "Genie escrow account",
+      "escrow": "Genie, holding account",
       "orders": "{count} orders",
-      "note": "Money goes to Genie's escrow account, not to the shop yet. No real transaction happens in this prototype."
+      "note": "Genie holds the money, it has not reached the shop yet. No real transaction happens in this prototype."
     },
     "result": {
       "title": "Payment result"
@@ -2066,7 +2066,7 @@
   "seller-onboarding": {
     "landing": {
       "page_title": "Become a seller",
-      "meta_description": "Open a free shop on Genie: escrow payments, built-in shipping, marketing tools and sales reports.",
+      "meta_description": "Open a free shop on Genie: Genie holds each payment until delivery, built-in shipping, marketing tools and sales reports.",
       "badge": "Genie seller channel",
       "title": "Open a shop and sell on Genie",
       "lead": "Open a shop for free, manage orders, your shop wallet and payouts — all in one place.",
@@ -2163,17 +2163,17 @@
           "desc": "Complete the form below to unlock listings, orders and your wallet."
         },
         "PENDING": {
-          "title": "Your KYC is under review",
+          "title": "Your documents are under review",
           "chip": "Pending",
           "desc": "AI is checking your file; flagged files are handled by staff within 24 working hours. You cannot sell until it is approved."
         },
         "VERIFIED": {
-          "title": "Your KYC is verified",
+          "title": "Your shop is verified",
           "chip": "Verified",
           "desc": "Your account is verified — you can list products and receive payments."
         },
         "REJECTED": {
-          "title": "KYC rejected",
+          "title": "Your documents were rejected",
           "chip": "Rejected",
           "desc": "Reason: {reason}. Please upload again and resubmit."
         },
@@ -4113,7 +4113,7 @@
           "stub": "Test mode, AI not called"
         },
         "updated": "Last changed {time} by {name}",
-        "not_configured": "AI can't run because the server has no connection key, so people review every product. Whoever runs the server must add the key and restart; this switch can't replace that.",
+        "not_configured": "AI can't run because its connection key hasn't been set up, so people review every product. Whoever runs the system must add the key and restart it; this switch can't replace that.",
         "admin_only": "Only administrators can turn this on or off.",
         "toggle": "Turn automatic moderation on or off",
         "confirm_on": "Turn on automatic moderation? Each submitted product is sent to Google's AI and costs money.",
@@ -4545,14 +4545,14 @@
         "BANK": "Bank",
         "COD_RECEIVABLE": "Cash on delivery due",
         "ESCROW_LIABILITY": "Held order money",
-        "VENDOR_PAYABLE": "Vendor Payable",
+        "VENDOR_PAYABLE": "Owed to shops",
         "COMMISSION_REVENUE": "Commission fee revenue",
         "SHIPPING_PAYABLE": "Shipping Payable",
         "MARKETING_EXPENSE": "Marketing and absorbed shipping",
         "GATEWAY_FEE_EXPENSE": "VNPay fee expense",
         "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
         "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable",
-        "VENDOR_RECEIVABLE": "Vendor Receivable",
+        "VENDOR_RECEIVABLE": "Owed by shops",
         "CARRIER_LOSS_EXPENSE": "Carrier shortfall loss"
       },
       "account_filter": "Filter by account",

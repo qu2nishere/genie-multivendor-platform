@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (22/28) |
+| Trạng thái | Đang làm (26/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,8 +18,8 @@
 | CU04 | Kênh Người bán | 4 | 3 | | `bugfix/seller-wording` | Đang làm |
 | CU05 | Admin và mã thô trong code | 9 | 9 | | `bugfix/admin-wording` | Xong |
 | CU06 | Chính tả và thống nhất | 2 | 2 | | `bugfix/spelling-consistency` | Xong |
-| CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **22** | | | |
+| CU07 | Phép kiểm từ kỹ thuật | 4 | 4 | | `feature/wording-check` | Xong |
+| **Tổng** | | **28** | **26** | | | |
 
 ## Công việc
 
@@ -67,10 +67,10 @@
 
 ### CU07. Phép kiểm từ kỹ thuật
 
-- [ ] **CU07.01** `scripts/check-wording.mjs`: đọc `vi.json`, `en.json`, đỏ khi có từ trong danh sách cấm
-- [ ] **CU07.02** Ngoại lệ khai theo khóa, mỗi khóa kèm lý do: `_meta.convention`; `auth.login.demo`, `auth.otp.demo` (chỉ dữ liệu mẫu); CSV khi nói về tệp; KYC và "MRZ" trong ngoặc ở Admin
-- [ ] **CU07.03** Test cho chính phép kiểm: từ cấm, chữ hoa thường, từ nằm trong từ khác
-- [ ] **CU07.04** Gắn vào `npm run verify` và `ci.yml`; thêm một dòng ở CLAUDE.md mục 5
+- [x] **CU07.01** `scripts/check-wording.mjs`: đọc `vi.json`, `en.json`, đỏ khi có từ trong danh sách cấm
+- [x] **CU07.02** Ngoại lệ khai theo khóa, mỗi khóa kèm lý do: `_meta.convention`; `auth.login.demo`, `auth.otp.demo` (chỉ dữ liệu mẫu); CSV khi nói về tệp; KYC và "MRZ" trong ngoặc ở Admin
+- [x] **CU07.03** Test cho chính phép kiểm: từ cấm, chữ hoa thường, từ nằm trong từ khác
+- [x] **CU07.04** Gắn vào `npm run verify` và `ci.yml`; thêm một dòng ở CLAUDE.md mục 5
 
 ## Nhật ký
 
@@ -82,3 +82,4 @@
 | 2026-12-25 | CU04 xong; thêm 51 khóa ngoài bảng (giải ngân, ký quỹ, hãng, OTP) | |
 | 2026-12-25 | CU05 xong; thêm khoảng 80 khóa ngoài bảng để Admin không còn 'ký quỹ', 'cổng', 'cấu hình hoa hồng' | |
 | 2026-12-25 | CU06: thống nhất chính tả vi.json, đổi chữ thông báo / email / câu lỗi backend theo từ điển | |
+| 2026-12-25 | CU07: phép kiểm từ kỹ thuật cho vi và en, 6 test, 3 ngoại lệ; sửa thêm 27 câu còn sót, chủ yếu bản tiếng Anh | |

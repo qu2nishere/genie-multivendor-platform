@@ -99,6 +99,7 @@ jobs:
       - run: npm run build
       - run: node ../scripts/check-i18n.mjs
       - run: npm run check:flags
+      - run: npm run check:wording
 
   ai-worker:
     needs: changes

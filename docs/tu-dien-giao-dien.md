@@ -38,4 +38,4 @@ Thương hiệu: "Genie", "Điểm Genie" hoặc "Điểm" (không "Xu"), "Chín
 
 ## 3. Thêm từ mới
 
-Thêm vào bảng mục 1 trước, rồi dùng cùng một tên ở mọi màn. Thêm khóa ở `vi.json` thì thêm luôn ở `en.json`.
+Thêm vào bảng mục 1 trước, rồi thêm từ bị cấm vào `RULES` của `scripts/check-wording.mjs` (chạy trong `npm run verify` và CI), rồi dùng cùng một tên ở mọi màn. Thêm khóa ở `vi.json` thì thêm luôn ở `en.json`.
