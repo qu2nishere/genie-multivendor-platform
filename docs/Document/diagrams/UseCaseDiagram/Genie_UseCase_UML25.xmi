@@ -7,7 +7,7 @@
       <packagedElement xmi:type="uml:Package" xmi:id="EAPK_FBCB786D_E7FA_53B5_805D_2D47C955930E" name="00. Tác nhân" visibility="public">
         <packagedElement xmi:type="uml:Package" xmi:id="EAPK_3A4D3C08_B2FB_5096_A39C_625AAAC59E22" name="Con người &amp; chức danh nhân viên" visibility="public">
           <packagedElement xmi:type="uml:Actor" xmi:id="EAID_9DED7606_7839_56A0_B897_B950ECF6059C" name="Guest (khách vãng lai)" visibility="public">
-            <ownedComment xmi:type="uml:Comment" xmi:id="EAID_6CBA466E_0C9C_506D_8BD2_FEA0AB18D8B0" body="Mã: ACT-GST. Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Apple."/>
+            <ownedComment xmi:type="uml:Comment" xmi:id="EAID_6CBA466E_0C9C_506D_8BD2_FEA0AB18D8B0" body="Mã: ACT-GST. Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Zalo."/>
           </packagedElement>
           <packagedElement xmi:type="uml:Actor" xmi:id="EAID_EA99B4B1_096D_54CC_A6F2_A5BAD0368351" name="Customer (khách hàng)" visibility="public">
             <ownedComment xmi:type="uml:Comment" xmi:id="EAID_26347749_967E_52FF_859F_D9E86A52C354" body="Mã: ACT-CUS. Đã đăng ký và kích hoạt tài khoản. Quản lý hồ sơ, sổ địa chỉ, giỏ hàng; đặt hàng nhiều shop trong 1 lần, thanh toán VNPay / VietQR (SePay) / COD; lưu và xếp chồng voucher 3 tầng, dùng Điểm; mua Flash Sale; theo dõi đơn, xác nhận đã nhận, đánh giá, bấm Hữu ích, báo cáo đánh giá; chat, theo dõi shop; yêu cầu trả hàng / hoàn tiền; xóa tài khoản."/>
@@ -50,7 +50,7 @@
           <packagedElement xmi:type="uml:Actor" xmi:id="EAID_00B938EF_D39B_5177_A808_8F158AC46ED3" name="Google Gemini API" visibility="public">
             <ownedComment xmi:type="uml:Comment" xmi:id="EAID_C24EDE10_A36D_57DB_9386_D3062C56DAF8" body="Mã: ACT-GEM. Mô hình ngôn ngữ lớn của Google gọi qua REST API (structured output JSON). Dùng cho kiểm duyệt sản phẩm tự động (UC-CAT-12): nhận tên, mô tả, danh mục, ảnh sản phẩm; trả quyết định APPROVE / REJECT / NEED_REVIEW, điểm rủi ro và lý do."/>
           </packagedElement>
-          <packagedElement xmi:type="uml:Actor" xmi:id="EAID_BC9C6FD8_560E_59A2_8F57_F2D84D836952" name="Identity Provider (Google, Apple)" visibility="public">
+          <packagedElement xmi:type="uml:Actor" xmi:id="EAID_BC9C6FD8_560E_59A2_8F57_F2D84D836952" name="Identity Provider (Google, Zalo)" visibility="public">
             <ownedComment xmi:type="uml:Comment" xmi:id="EAID_7E130C2E_23DF_539C_AF76_F995334136AD" body="Mã: ACT-IDP. Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03)."/>
           </packagedElement>
           <packagedElement xmi:type="uml:Actor" xmi:id="EAID_5943FC68_FF6F_55AF_A6A5_F2EA9860A921" name="Silo S3 Storage" visibility="public">
@@ -75,11 +75,11 @@
           <extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="EAID_E066EBF0_23F1_5D17_ACE5_7FDF2151DCC0" name="Chọn đăng nhập mạng xã hội" visibility="public"/>
           <include xmi:type="uml:Include" xmi:id="EAID_9467C351_B61A_5EBF_9A17_2C29D14593B5" addition="EAID_5DE1CAAA_A699_5E42_9745_C040442519A2"/>
         </packagedElement>
-        <packagedElement xmi:type="uml:UseCase" xmi:id="EAID_8EE83D19_2926_566A_929E_4B77FAA1C8EC" name="UC-AUTH-03: Đăng nhập &amp; Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect)" visibility="public" subject="EAID_5F0062B3_8384_50A6_85D7_8D88C628FA21">
-          <ownedComment xmi:type="uml:Comment" xmi:id="EAID_BE13AC7B_ADD2_5AF6_A727_5AB0F73132B9" body="UC-AUTH-03 — Đăng nhập &amp; Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect). Trạng thái: Đang triển khai — Google xong (đăng nhập, liên kết / gỡ liên kết), Apple chưa làm. Tác nhân chính: Guest (khách vãng lai) [ACT-GST]; Customer (khách hàng) [ACT-CUS]. Tác nhân phụ: Identity Provider (Google, Apple) [ACT-IDP]."/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="EAID_8EE83D19_2926_566A_929E_4B77FAA1C8EC" name="UC-AUTH-03: Đăng nhập &amp; Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect)" visibility="public" subject="EAID_5F0062B3_8384_50A6_85D7_8D88C628FA21">
+          <ownedComment xmi:type="uml:Comment" xmi:id="EAID_BE13AC7B_ADD2_5AF6_A727_5AB0F73132B9" body="UC-AUTH-03 — Đăng nhập &amp; Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect). Trạng thái: Đang triển khai — Google xong (đăng nhập, liên kết / gỡ liên kết), Zalo chờ tên miền thật. Tác nhân chính: Guest (khách vãng lai) [ACT-GST]; Customer (khách hàng) [ACT-CUS]. Tác nhân phụ: Identity Provider (Google, Zalo) [ACT-IDP]."/>
           <extend xmi:type="uml:Extend" xmi:id="EAID_02228012_E6E0_50C7_92C3_60B20CE17B59" extendedCase="EAID_E014A49B_E562_50AC_A6E4_ED67F44906C2" extensionLocation="EAID_E066EBF0_23F1_5D17_ACE5_7FDF2151DCC0">
-            <condition xmi:type="uml:Constraint" xmi:id="EAID_C8659362_E23E_5DED_825A_94D8D1DBB172" name="người dùng bấm “Đăng nhập với Google / Apple”">
-              <specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_1EF2A0CD_B152_5A22_93BB_5784AF141FA9" body="người dùng bấm “Đăng nhập với Google / Apple”"/>
+            <condition xmi:type="uml:Constraint" xmi:id="EAID_C8659362_E23E_5DED_825A_94D8D1DBB172" name="người dùng bấm “Đăng nhập với Google / Zalo”">
+              <specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_1EF2A0CD_B152_5A22_93BB_5784AF141FA9" body="người dùng bấm “Đăng nhập với Google / Zalo”"/>
             </condition>
           </extend>
         </packagedElement>
@@ -2112,7 +2112,7 @@
       <element xmi:idref="EAID_A96B8EA1_ECCD_59E8_AE21_B9D0148D5741" xmi:type="uml:Actor" name="Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&amp;T)" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
       <element xmi:idref="EAID_E4CECCCD_86F0_5E45_ADF0_46AD0E686AE3" xmi:type="uml:Actor" name="AI Worker Service (KYC &amp; PhoBERT)" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
       <element xmi:idref="EAID_00B938EF_D39B_5177_A808_8F158AC46ED3" xmi:type="uml:Actor" name="Google Gemini API" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
-      <element xmi:idref="EAID_BC9C6FD8_560E_59A2_8F57_F2D84D836952" xmi:type="uml:Actor" name="Identity Provider (Google, Apple)" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
+      <element xmi:idref="EAID_BC9C6FD8_560E_59A2_8F57_F2D84D836952" xmi:type="uml:Actor" name="Identity Provider (Google, Zalo)" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
       <element xmi:idref="EAID_5943FC68_FF6F_55AF_A6A5_F2EA9860A921" xmi:type="uml:Actor" name="Silo S3 Storage" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
       <element xmi:idref="EAID_41AB068C_CEB7_58CB_9E7F_2EC3F833787C" xmi:type="uml:Actor" name="Email Service" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>
       <element xmi:idref="EAID_EE75B949_3608_548C_92D3_608CDFEE0BE4" xmi:type="uml:Actor" name="Platform Cron / Scheduler" scope="public"><properties sType="Actor" nType="0" scope="public" stereotype="system"/></element>

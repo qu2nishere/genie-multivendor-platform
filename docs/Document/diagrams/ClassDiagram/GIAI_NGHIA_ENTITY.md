@@ -119,7 +119,7 @@
 |---|---|---|:---:|---|
 | `id` | mã định danh (khóa chính) | số nguyên lớn | Có | Khoá chính, ID định danh duy nhất của tài khoản. Khóa chính, CSDL tự tăng khi thêm dòng mới — không tự nhập. |
 | `email` | email | chuỗi ≤ 255 ký tự | Có | Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username. Giá trị **không được trùng** giữa các dòng, **không phân biệt hoa thường** (luôn lưu chữ thường; index `uk_users_email_lower` — V14). |
-| `password` | mật khẩu | chuỗi ≤ 255 ký tự | Không | Mật khẩu đã băm (Argon2id chuẩn OWASP 2024, `m = 19456 KiB, t = 2, p = 1`). NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" — đăng nhập bằng mật khẩu khi đó trả `GNE-AUTH-4012`. |
+| `password` | mật khẩu | chuỗi ≤ 255 ký tự | Không | Mật khẩu đã băm (Argon2id chuẩn OWASP 2024, `m = 19456 KiB, t = 2, p = 1`). NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" — đăng nhập bằng mật khẩu khi đó trả `GNE-AUTH-4012`. |
 | `role` | vai trò | danh sách cố định `UserRole` | Có | 4 vai trò MVP: CUSTOMER, VENDOR, STAFF, ADMIN (Phụ lục A — nhóm 1). Spring Security cấp authority dạng ROLE_<giá trị>; RoleHierarchy: ROLE_VENDOR > ROLE_CUSTOMER, ROLE_ADMIN > ROLE_STAFF — chủ shop dùng cùng tài khoản để mua hàng ở shop khác. Giá trị: `CUSTOMER` (khách hàng), `VENDOR` (người bán (shop)), `STAFF` (nhân viên), `ADMIN` (quản trị viên). |
 | `status` | trạng thái | danh sách cố định `AccountStatus` | Có | Trạng thái tài khoản: UNVERIFIED, ACTIVE, LOCKED, SUSPENDED, ANONYMIZED, DELETED. Thực tế TLCN: đăng ký thường tạo thẳng `ACTIVE`; `UNVERIFIED` chỉ cho nhân viên được mời chưa kích hoạt; khóa tạm do sai mật khẩu / OTP **không** đổi trạng thái (dùng `lockedUntil`) nên `LOCKED` để dành. Giá trị: `UNVERIFIED` (chưa xác thực email), `ACTIVE` (đang hoạt động), `LOCKED` (bị khóa), `SUSPENDED` (bị đình chỉ), `ANONYMIZED` (đã ẩn danh hóa), `DELETED` (đã xóa). |
 | `emailVerifiedAt` | thời điểm xác thực email | ngày + giờ (có múi giờ) | Không | Thời điểm user bấm link xác thực email. NULL = chưa xác thực. |
@@ -130,8 +130,8 @@
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống 2 request cùng sửa 1 tài khoản. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo tài khoản. Hệ thống tự ghi khi tạo dòng. |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm cập nhật gần nhất. Hệ thống tự ghi mỗi lần sửa. |
-| `oauthProvider` | nhà cung cấp đăng nhập (Google / Apple) | chuỗi ≤ 30 ký tự | Không | Nhà cung cấp OAuth: "google", "apple". |
-| `oauthProviderId` | mã người dùng bên Google / Apple | chuỗi ≤ 255 ký tự | Không | ID của user bên phía nhà cung cấp OAuth (claim `sub`, không đổi kể cả khi người dùng đổi email bên Google). Cặp (`oauthProvider`, `oauthProviderId`) **không được trùng** giữa các dòng (`uk_users_oauth`) — một tài khoản Google / Apple chỉ gắn với một user. |
+| `oauthProvider` | nhà cung cấp đăng nhập (Google / Zalo) | chuỗi ≤ 30 ký tự | Không | Nhà cung cấp OAuth: "google", "zalo". |
+| `oauthProviderId` | mã người dùng bên Google / Zalo | chuỗi ≤ 255 ký tự | Không | ID của user bên phía nhà cung cấp OAuth (claim `sub`, không đổi kể cả khi người dùng đổi email bên Google). Cặp (`oauthProvider`, `oauthProviderId`) **không được trùng** giữa các dòng (`uk_users_oauth`) — một tài khoản Google / Zalo chỉ gắn với một user. |
 | `deletionRequestedAt` | thời điểm yêu cầu xóa tài khoản | ngày + giờ (có múi giờ) | Không | *(Bổ sung V14)* Lúc khách yêu cầu xóa tài khoản (UC-AUTH-10). NULL = không có yêu cầu. Quá 30 ngày thì cron 02:30 ẩn danh tài khoản; trong 30 ngày khách hủy được. |
 | `customerProfile` | hồ sơ khách hàng | đối tượng `CustomerProfile` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `CustomerProfile` liên quan (JPA nạp khi cần). Hồ sơ khách hàng (chỉ có khi role = CUSTOMER). |
 | `vendorProfile` | hồ sơ người bán (shop) | đối tượng `VendorProfile` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `VendorProfile` liên quan (JPA nạp khi cần). Hồ sơ người bán (chỉ có khi role = VENDOR). |
@@ -2675,8 +2675,8 @@ Dùng ở: SystemLog.actionType (mở rộng: MFA_ENABLED, MFA_DISABLED, MFA_CHA
 | `PASSWORD_CHANGED` | đổi / thiết lập mật khẩu khi đang đăng nhập *(V14)* |
 | `PASSWORD_RESET` | đặt lại mật khẩu qua quên mật khẩu *(V14)* |
 | `EMAIL_CHANGED` | đổi email đăng nhập *(V14)* |
-| `OAUTH_LINKED` | liên kết Google / Apple *(V14)* |
-| `OAUTH_UNLINKED` | gỡ liên kết Google / Apple *(V14)* |
+| `OAUTH_LINKED` | liên kết Google / Zalo *(V14)* |
+| `OAUTH_UNLINKED` | gỡ liên kết Google / Zalo *(V14)* |
 | `SESSION_REVOKED` | đăng xuất một thiết bị từ xa *(V14)* |
 | `ACCOUNT_DELETION_REQUESTED` | khách yêu cầu xóa tài khoản *(V14)* |
 | `ACCOUNT_DELETION_CANCELLED` | khách hủy yêu cầu xóa *(V14)* |

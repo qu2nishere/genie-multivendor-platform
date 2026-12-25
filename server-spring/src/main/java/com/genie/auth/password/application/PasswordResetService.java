@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Quên mật khẩu (UC-AUTH-04, API_SPEC 2.2 / 2.4 / 2.8; plan AUTH A08).
  * <ol>
  *   <li>Xin mã: luôn {@code 202} — email không tồn tại, đang bị khóa khôi phục thì không gửi thư. Tài khoản chỉ có
- *       Google / Apple (chưa có mật khẩu) VẪN nhận mã: luồng này thành "thiết lập mật khẩu qua OTP email"
+ *       Google / Zalo (chưa có mật khẩu) VẪN nhận mã: luồng này thành "thiết lập mật khẩu qua OTP email"
  *       (Kien_Thuc_Can_Nam Phần 20 — tình huống đặc biệt);</li>
  *   <li>mã đúng → {@code reset_token} ({@code rst_…}, 10 phút, dùng một lần, Redis {@code auth:reset:{sha256}});
  *       sai 5 lần → khóa khôi phục email này 30 phút ({@code auth:pwreset_lock:{email}});</li>

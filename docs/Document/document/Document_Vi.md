@@ -17,7 +17,7 @@
 | **Thanh toán** | VNPay (sandbox, có API hoàn tiền), chuyển khoản VietQR xác nhận tự động qua **SePay**, **COD kết hợp ký quỹ** (tiền thu hộ về sàn rồi mới vào Escrow); ký quỹ Escrow 7 ngày, sổ cái kép, ví shop & rút tiền |
 | **Vận chuyển** | GHN mặc định (tính phí, vận đơn, webhook, thu hộ COD); GHTK / ViettelPost / J&T Express khi shop bật — điều phối đa hãng qua một adapter chung (UC-LOG-15) |
 | **Thông báo** | In-app (WebSocket STOMP) + Email (SMTP) + thông báo toàn sàn; **mọi OTP gửi qua email** (không SMS / Zalo ZNS) |
-| **Xác thực** | Email + mật khẩu (Argon2id), OTP email, đăng nhập Google / Apple (OAuth2 / OIDC); RBAC 4 vai trò + 13 mã quyền cho nhân viên (3 chức danh, không có Super Admin) |
+| **Xác thực** | Email + mật khẩu (Argon2id), OTP email, đăng nhập Google / Zalo (OAuth2 / OIDC); RBAC 4 vai trò + 13 mã quyền cho nhân viên (3 chức danh, không có Super Admin) |
 | **Triển khai** | Docker Compose trên 1 VPS (4 vCPU / 8 GB RAM), CSDL AWS RDS, tệp AWS S3, Nginx reverse proxy + HTTPS (Let's Encrypt), GitHub Actions CI |
 
 ---
@@ -60,7 +60,7 @@ Tài liệu này đặc tả phạm vi **khép kín và phủ toàn bộ giao di
 
 | Mảng | Trong TLCN |
 |---|---|
-| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Apple, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
+| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Zalo, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
 | Danh mục & sản phẩm | Cây danh mục 3 cấp + thuộc tính chuẩn theo ngành, thương hiệu, tìm kiếm full-text PostgreSQL + từ khóa gợi ý / xu hướng, lọc & sắp xếp, chi tiết SKU (lượt xem, nút ♥ yêu thích, nút Chia sẻ deeplink), sản phẩm tương tự, trang shop (điểm đánh giá, người theo dõi, số sản phẩm, tỉ lệ phản hồi chat); shop CRUD sản phẩm, hàng đặt trước, giấy tờ chứng thực, đề xuất danh mục mới; kiểm duyệt **Gemini** + Moderator |
 | Đơn hàng | Giỏ hàng (cả khách vãng lai, gộp khi đăng nhập), tách đơn theo shop, phí ship theo hãng, ghi chú cho shop, tự hủy đơn quá hạn 15 phút, hủy đơn, xác nhận đã nhận, tự hoàn tất sau 7 ngày |
 | Thanh toán | VNPay (Return URL + IPN idempotent, refund API), chuyển khoản VietQR qua SePay (webhook tiền vào / tiền ra), **COD kết hợp Escrow**; ký quỹ 7 ngày; hoa hồng theo ngành / theo shop; sổ cái kép bất biến |
@@ -121,7 +121,7 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 | SMTP (Gmail / Mailtrap) | OTP (kênh OTP duy nhất), email giao dịch | OTP: thử 3 lần liền, người dùng gửi lại được. Email giao dịch: gửi lại sau 1, 5, 25 phút |
 | AI Worker (nội bộ) | KYC tự động; phân tích cảm xúc đánh giá (PhoBERT) | KYC: hết thời gian / lỗi → hồ sơ chuyển `MANUAL_REVIEW` cho Staff. Cảm xúc: để `NULL`, Cron chạy lại; Phân tích bán hàng chỉ dùng số sao |
 | Google Gemini API | Kiểm duyệt sản phẩm tự động (UC-CAT-12) | Hết thời gian / vượt hạn mức / JSON sai → sản phẩm vào hàng đợi Moderator (`decision = MANUAL_REVIEW`) |
-| Google / Apple (OAuth2 / OIDC) | Đăng nhập mạng xã hội (UC-AUTH-03) | Ẩn nút đăng nhập mạng xã hội, người dùng đăng nhập email + mật khẩu / OTP |
+| Google / Zalo (OAuth2 / OIDC) | Đăng nhập mạng xã hội (UC-AUTH-03) | Ẩn nút đăng nhập mạng xã hội, người dùng đăng nhập email + mật khẩu / OTP |
 | GHTK / ViettelPost / J&T Express | Hãng vận chuyển phụ khi shop bật (UC-LOG-15) | Bỏ qua hãng lỗi khi điều phối, dùng GHN |
 | Kho tệp (Silo ở máy dev, AWS S3 ở production) | Ảnh, hồ sơ KYC | Mất kết nối thì không tải tệp được, nghiệp vụ khác vẫn chạy |
 
@@ -133,7 +133,7 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 
 | Mã | Tác nhân | Kế thừa | Mô tả |
 |---|---|---|---|
-| `ACT-GST` | Guest (khách vãng lai) | — | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Apple. |
+| `ACT-GST` | Guest (khách vãng lai) | — | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Zalo. |
 | `ACT-CUS` | Customer (khách hàng) | `ACT-GST` | Đã đăng ký và kích hoạt tài khoản. Quản lý hồ sơ, sổ địa chỉ, giỏ hàng; đặt hàng nhiều shop trong 1 lần, thanh toán VNPay / VietQR (SePay) / COD; lưu và xếp chồng voucher 3 tầng, dùng Điểm; mua Flash Sale; theo dõi đơn, xác nhận đã nhận, đánh giá, bấm Hữu ích, báo cáo đánh giá; chat, theo dõi shop; yêu cầu trả hàng / hoàn tiền; xóa tài khoản. |
 | `ACT-VND` | Vendor (người bán/shop) | `ACT-CUS` | Khách hàng đã mở shop và được duyệt KYC (cùng 1 tài khoản, có thêm chế độ Bán). Quản lý sản phẩm / SKU / giấy tờ chứng thực, đề xuất danh mục, xác nhận và xử lý đơn, voucher shop, đăng ký Flash Sale, phản hồi và báo cáo đánh giá, chat (trả lời tự động), cài đặt gian hàng / vận chuyển / tạm nghỉ, ví & sổ giao dịch, tài khoản nhận tiền và rút tiền. |
 | `ACT-STF` | Staff (Nhân viên sàn) | — | Nhân viên vận hành sàn (role STAFF). Tác nhân tổng quát của 3 chức danh MOD / CS / FIN — quyền thật do Admin cấp theo từng mã quyền (UC-ADM-02). Dùng chung các use case tài khoản (đăng nhập, đổi mật khẩu, thông báo). |
@@ -152,7 +152,7 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 | `ACT-3PL` | Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T) | GHN là hãng mặc định: API địa giới, tính phí, tạo vận đơn, in phiếu gửi, webhook hành trình, thu hộ COD và đối soát. GHTK / ViettelPost / J&T Express dùng cùng giao thức qua lớp adapter khi shop bật hãng đó (UC-LOG-15). |
 | `ACT-AIW` | AI Worker Service (KYC & PhoBERT) | Dịch vụ Python FastAPI chạy riêng: (1) KYC — giải mã QR CCCD, đọc MRZ, so khớp khuôn mặt (ONNX) và chấm điểm rủi ro; (2) phân tích cảm xúc đánh giá bằng mô hình PhoBERT nhóm đã fine-tune (UC-AI-07). |
 | `ACT-GEM` | Google Gemini API | Mô hình ngôn ngữ lớn của Google gọi qua REST API (structured output JSON). Dùng cho kiểm duyệt sản phẩm tự động (UC-CAT-12): nhận tên, mô tả, danh mục, ảnh sản phẩm; trả quyết định APPROVE / REJECT / NEED_REVIEW, điểm rủi ro và lý do. |
-| `ACT-IDP` | Identity Provider (Google, Apple) | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). |
+| `ACT-IDP` | Identity Provider (Google, Zalo) | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). |
 | `ACT-MIN` | Silo S3 Storage | Lưu trữ đối tượng tương thích S3: ảnh sản phẩm / mô tả / đánh giá, ảnh đại diện, logo và ảnh bìa shop, banner, hồ sơ KYC và giấy tờ chứng thực sản phẩm (bucket riêng tư), bằng chứng trả hàng; cấp Presigned URL. Trong sơ đồ: nối với use case dùng chung «Tải tệp lên Silo (Presigned URL)». |
 | `ACT-EML` | Email Service | Dịch vụ SMTP (Gmail SMTP / Mailtrap khi demo) gửi OTP, lời mời kích hoạt nhân viên, cảnh báo đăng nhập và email giao dịch. Trong sơ đồ: nối với use case dùng chung «Gửi mã OTP xác thực» và trực tiếp với các use case gửi email. |
 | `ACT-CRN` | Platform Cron / Scheduler | Tác vụ định kỳ của Spring (@Scheduled): hủy đơn quá hạn thanh toán, tự hoàn tất đơn sau 7 ngày, giải ngân ký quỹ, mở / đóng Flash Sale, hết hạn Điểm, ẩn danh hóa tài khoản sau 30 ngày, tổng hợp lượt xem / từ khóa, tính chỉ số shop. |
@@ -163,7 +163,7 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 
 | Khu vực | Công nghệ | Màn hình chính |
 |---|---|---|
-| **Storefront** (`/`) | Astro SSR + React islands | Trang chủ (banner do Admin quản lý ở 6 vị trí kể cả popup, khối "Genie giữ tiền đến khi bạn nhận hàng", voucher, Flash Sale, danh mục, "Gợi ý cho bạn" → trang "Gợi ý hôm nay"), trang chiến dịch (đích của banner), tìm kiếm & lọc (từ khóa gợi ý / xu hướng), chi tiết sản phẩm (♥ yêu thích, Chia sẻ, Hữu ích ở đánh giá, sản phẩm tương tự), trang shop, giỏ hàng & mini-cart, checkout (voucher 3 tầng + Điểm), đơn của tôi, chat, thông báo, Điểm Genie & điểm danh, kho voucher, sản phẩm yêu thích, shop đang theo dõi, hồ sơ, liên kết đăng nhập Google / Apple, thiết bị đăng nhập |
+| **Storefront** (`/`) | Astro SSR + React islands | Trang chủ (banner do Admin quản lý ở 6 vị trí kể cả popup, khối "Genie giữ tiền đến khi bạn nhận hàng", voucher, Flash Sale, danh mục, "Gợi ý cho bạn" → trang "Gợi ý hôm nay"), trang chiến dịch (đích của banner), tìm kiếm & lọc (từ khóa gợi ý / xu hướng), chi tiết sản phẩm (♥ yêu thích, Chia sẻ, Hữu ích ở đánh giá, sản phẩm tương tự), trang shop, giỏ hàng & mini-cart, checkout (voucher 3 tầng + Điểm), đơn của tôi, chat, thông báo, Điểm Genie & điểm danh, kho voucher, sản phẩm yêu thích, shop đang theo dõi, hồ sơ, liên kết đăng nhập Google / Zalo, thiết bị đăng nhập |
 | **Kênh Người bán** (`/seller`) | React SPA | Đăng ký shop & KYC, sản phẩm (giấy tờ chứng thực, đề xuất danh mục), đơn hàng (xác nhận / từ chối, in phiếu), vận chuyển (hãng, freeship), voucher shop, Flash Sale của shop, đánh giá, trả hàng, chat & tự trả lời, phân tích bán hàng (kể cả tỉ lệ cảm xúc đánh giá do PhoBERT chấm), ví & sổ giao dịch, rút tiền, thông tin & cài đặt gian hàng, tạm nghỉ |
 | **Admin Portal** (`/admin`) | React SPA | Dashboard, duyệt KYC, duyệt sản phẩm (kết quả Gemini), danh mục, thuộc tính & hoa hồng, đề xuất danh mục, kiểm duyệt đánh giá (ưu tiên đánh giá PhoBERT gắn tiêu cực), voucher sàn, Flash Sale, khiếu nại & hoàn tiền, đối soát COD, rút tiền, sổ cái tài chính, người dùng, nhân viên & phân quyền, nhật ký hệ thống, banner, thông báo toàn sàn — mục nav hiện theo mã quyền |
 
@@ -182,7 +182,7 @@ Chi tiết: [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) Phần I.
 ### 1.7.1 FR-AUTH: Xác thực & Tài khoản
 - **FR-AUTH-01** Đăng ký bằng email, xác thực OTP 6 số (TTL 5 phút, gửi lại sau 60 giây, tối đa 5 mã / giờ, sai quá 5 lần hủy phiên); dữ liệu đăng ký giữ tạm ở Redis 15 phút, chỉ tạo tài khoản khi OTP đúng; email không phân biệt hoa thường — UC-AUTH-01.
 - **FR-AUTH-02** Đăng nhập email + mật khẩu hoặc OTP email; JWT access 15 phút, refresh token 7 ngày lưu băm và xoay vòng khi làm mới; sai 5 lần (mật khẩu hoặc OTP) khóa tạm 15 phút bằng `lockedUntil`, mở khóa sớm qua OTP email; tài khoản chỉ có Google đăng nhập bằng mật khẩu → `GNE-AUTH-4012` (không tính lần sai); cảnh báo email khi đăng nhập từ thiết bị / mạng lạ — UC-AUTH-02.
-- **FR-AUTH-03** Đăng nhập Google / Apple (OAuth2 / OIDC): email đã có thì liên kết, chưa có thì tạo tài khoản khách hàng; tài khoản chỉ có đăng nhập mạng xã hội được đặt mật khẩu sau; mục **Liên kết đăng nhập** ở Tài khoản cho liên kết / gỡ liên kết Google (chỉ gỡ được khi tài khoản đã có mật khẩu); không liên kết khi IdP trả `email_verified = false` hoặc email trùng tài khoản đang bị khóa — UC-AUTH-03 (**SHOULD**). Liên kết thủ công yêu cầu email Google trùng email tài khoản (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; mỗi tài khoản tối đa một nhà cung cấp; Apple bật sau (cần Apple Developer Program).
+- **FR-AUTH-03** Đăng nhập Google / Zalo (OAuth2 / OIDC): email đã có thì liên kết, chưa có thì tạo tài khoản khách hàng; tài khoản chỉ có đăng nhập mạng xã hội được đặt mật khẩu sau; mục **Liên kết đăng nhập** ở Tài khoản cho liên kết / gỡ liên kết Google (chỉ gỡ được khi tài khoản đã có mật khẩu); không liên kết khi IdP trả `email_verified = false` hoặc email trùng tài khoản đang bị khóa — UC-AUTH-03 (**SHOULD**). Liên kết thủ công yêu cầu email Google trùng email tài khoản (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; mỗi tài khoản tối đa một nhà cung cấp; Zalo không trả email nên lần đầu phải nhập email và xác minh OTP.
 - **FR-AUTH-04** Quên mật khẩu qua OTP email (tài khoản chỉ có Google dùng để thiết lập mật khẩu; đặt lại xong thu hồi mọi phiên); đổi mật khẩu cần mật khẩu cũ + OTP bước 2, thiết lập lần đầu chỉ cần OTP; đổi xong thu hồi phiên ở thiết bị khác — UC-AUTH-04, UC-AUTH-06.
 - **FR-AUTH-05** Đăng xuất thu hồi phiên hiện tại (refresh token + chặn access token theo `jti`); màn **Thiết bị đăng nhập** liệt kê phiên (mã phiên `family_id` ổn định), đăng xuất từng thiết bị hoặc mọi thiết bị khác — UC-AUTH-11.
 - **FR-AUTH-06** Hồ sơ cá nhân (ảnh đại diện qua Silo) và sổ địa chỉ có mã tỉnh / huyện / xã GHN, một địa chỉ mặc định — UC-AUTH-08, UC-AUTH-09. Đổi email đăng nhập: mã xác nhận gửi tới email mới, báo cho email cũ, đăng xuất các thiết bị khác — UC-AUTH-08.
@@ -350,7 +350,7 @@ flowchart LR
     end
     AI["AI Worker\nFastAPI · ONNX\n(KYC · PhoBERT cảm xúc)"]
     GEM["Google Gemini API\nkiểm duyệt sản phẩm"]
-    IDP["Google / Apple\nOAuth2 · OIDC"]
+    IDP["Google / Zalo\nOAuth2 · OIDC"]
     PG[("PostgreSQL 16")]
     RD[("Redis 7")]
     MN[("Silo")]
@@ -461,7 +461,7 @@ Cron mở (`activate()`) / đóng (`end()`) chiến dịch theo khung giờ. Khi
 | GHN webhook | GHN → Backend | HTTPS POST | Token bí mật trên URL + kiểm tra đơn tồn tại | `(trackingCode, status, time)` |
 | GHTK / ViettelPost / J&T | Backend ↔ hãng | HTTPS REST + webhook | Token theo hãng (`CarrierAdapter`) | `client_order_code` = `orderCode` |
 | Gemini API | Backend → Google | HTTPS POST `generateContent` | API key trong biến môi trường, không gửi dữ liệu cá nhân / nội dung giấy tờ | Mỗi lần gửi duyệt 1 dòng `product_moderation_results` |
-| Google / Apple OAuth2 | Trình duyệt ↔ IdP ↔ Backend | Authorization Code + PKCE | Kiểm tra `state`, `nonce`, chữ ký `id_token` (JWKS) | `(provider, providerUserId)` UNIQUE |
+| Google / Zalo OAuth2 | Trình duyệt ↔ IdP ↔ Backend | Authorization Code + PKCE | Kiểm tra `state`, `nonce`, chữ ký `id_token` (JWKS) | `(provider, providerUserId)` UNIQUE |
 | AI Worker | Backend ↔ AI Worker | HTTP nội bộ (mạng Docker) | Header `X-Internal-Token` | `vendorProfileId` + lần nộp |
 | Silo | Client ↔ Silo | Presigned URL | Chữ ký S3 v4; tải lên 15 phút (KYC 10 phút), xem tệp riêng tư 5–10 phút | Khóa đối tượng UUID |
 | Client ↔ Backend | | REST JSON + STOMP/WebSocket | JWT Bearer; WebSocket xác thực ở `CONNECT` | Header `Idempotency-Key` cho POST tạo đơn / rút tiền |
@@ -1164,7 +1164,7 @@ Admin có thể thêm / bớt từng quyền cho từng nhân viên; bảng trê
 | `GNE-WAL-4001` | 400 Bad Request | Số dư khả dụng của ví shop không đủ cho lệnh rút (UC-ADM-04) | Hiển thị số dư khả dụng, giảm số tiền rút |
 | `GNE-RAT-4290` | 429 Too Many Req | Vượt giới hạn tần suất (bộ đếm Redis theo IP / tài khoản) | Đọc Header `Retry-After`, thử lại sau |
 | `GNE-AUTH-4011` | 401 Unauthorized | Sai email/mật khẩu (kèm số lần thử còn lại, UC-AUTH-02) | Hiển thị cảnh báo, gợi ý Quên mật khẩu |
-| `GNE-AUTH-4012` | 401 Unauthorized | Tài khoản chỉ có Google / Apple (`password = NULL`) đăng nhập bằng mật khẩu — không tính lần sai (UC-AUTH-02, v1.4) | Gợi ý Đăng nhập Google / bằng mã email / Thiết lập mật khẩu |
+| `GNE-AUTH-4012` | 401 Unauthorized | Tài khoản chỉ có Google / Zalo (`password = NULL`) đăng nhập bằng mật khẩu — không tính lần sai (UC-AUTH-02, v1.4) | Gợi ý Đăng nhập Google / bằng mã email / Thiết lập mật khẩu |
 | `GNE-AUTH-4031` | 403 Forbidden | Tài khoản bị đình chỉ (`users.status = SUSPENDED`, kèm `suspensionReason`) | Hiển thị lý do và kênh khiếu nại |
 | `GNE-AUTH-4091` | 409 Conflict | Email đã được đăng ký (UC-AUTH-01) | Chuyển sang Đăng nhập / Quên mật khẩu |
 | `GNE-AUTH-4101` | 410 Gone | Mã OTP quá hạn 5 phút | Hiển thị nút 'Gửi lại mã' |
@@ -1186,7 +1186,7 @@ Admin có thể thêm / bớt từng quyền cho từng nhân viên; bảng trê
 | `GNE-SYS-5000` | 500 Internal | Lỗi không lường trước — không lộ stack trace, kèm `request_id` (v1.4) | Báo lỗi chung, gửi `request_id` cho hỗ trợ |
 | `GNE-MINIO-5003` | 500 Internal | Presigned URL Silo hết hạn khi tải tệp lớn | Gọi lại API cấp Presigned URL mới |
 | `GNE-AUTH-4001` | 400 Bad Request | OAuth `state` / `nonce` / `id_token` không hợp lệ | Bắt đầu lại luồng |
-| `GNE-AUTH-4032` | 403 Forbidden | Email phía Google/Apple chưa xác minh — không liên kết | Hiển thị lý do, chặn thao tác |
+| `GNE-AUTH-4032` | 403 Forbidden | Email phía Google/Zalo chưa xác minh — không liên kết | Hiển thị lý do, chặn thao tác |
 | `GNE-AUTH-4092` | 409 Conflict | Tài khoản Google đã gắn với người dùng khác | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-AUTH-4093` | 409 Conflict | Không gỡ được cách đăng nhập duy nhất | Tải lại dữ liệu, hiển thị lý do kèm `details` |
 | `GNE-AUTH-4098` | 409 Conflict | Liên kết Google: email Google khác email tài khoản Genie (UC-AUTH-03, v1.4) | Nhắc chọn đúng tài khoản Google (`details.account_email`) |
@@ -1581,7 +1581,7 @@ volumes: {redisdata: {}, models: {}, certbot-www: {}}
 |:---:|---|---|---|---|:---:|:---:|
 | 1 | `UC-AUTH-01` | Đăng ký tài khoản Khách hàng | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai) | S1 | MUST |
 | 2 | `UC-AUTH-02` | Đăng nhập hệ thống | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn), Admin | S1 | MUST |
-| 3 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai), Customer (khách hàng) | S7 | SHOULD |
+| 3 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai), Customer (khách hàng) | S7 | SHOULD |
 | 4 | `UC-AUTH-04` | Khôi phục mật khẩu qua Email OTP (Forgot Password) | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn) | S1 | MUST |
 | 5 | `UC-AUTH-06` | Đổi / Thiết lập mật khẩu | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn), Admin | S1 | MUST |
 | 6 | `UC-AUTH-08` | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Staff (Nhân viên sàn) | S2 | MUST |
@@ -1750,6 +1750,6 @@ Theo dõi tiến độ: `DATN/diagrams/UseCaseDiagram/Quản Lý UseCase.xlsx` �
 
 - Phủ toàn bộ giao diện `client/` + `prototype/` theo [BAO_CAO_DOI_CHIEU_GIAO_DIEN.md](../BAO_CAO_DOI_CHIEU_GIAO_DIEN.md): **86 use case / 11 phân hệ / 16 tác nhân / 65 bảng / 10 sơ đồ lớp / 8 sprint** (từ 57 / 11 / 11 / 38 / 7 / 6).
 - Thêm 24 use case lấy lại từ DATN (cùng mã & tên) và 5 use case mới (UC-CAT-17, UC-CAT-18, UC-VND-20, UC-VND-21, UC-LOG-16 — đã thêm cả vào DATN).
-- Tác nhân mới: 3 chức danh nhân viên (Moderator, CS Specialist, Finance Officer — không có Super Admin), Google Gemini API, Identity Provider (Google / Apple).
+- Tác nhân mới: 3 chức danh nhân viên (Moderator, CS Specialist, Finance Officer — không có Super Admin), Google Gemini API, Identity Provider (Google / Zalo).
 - Viết lại 1.2, 1.5, 1.7 (FR theo 86 UC), 1.9, 2.2, 2.7, 3.2, 3.3, Phụ lục A, C, D; thêm luồng 2.4.8–2.4.10, SD-07, ma trận quyền 3.6, NFR-13…15, ADR-11…13, mã lỗi Flash Sale / tạm nghỉ / phân quyền.
 - Thanh toán: VNPay + VietQR (SePay) + **COD kết hợp Escrow**; voucher xếp chồng 3 tầng + Điểm (tối đa 50%, hết hạn 12 tháng); vận chuyển đa hãng qua adapter.

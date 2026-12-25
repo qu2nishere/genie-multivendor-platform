@@ -76,7 +76,7 @@ Bảng KPI đầy đủ (15 chỉ số, công thức trên bảng CSDL): BAO_CAO
 
 | Mảng | Trong TLCN |
 |---|---|
-| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Apple, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
+| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Zalo, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
 | Danh mục & sản phẩm | Cây danh mục 3 cấp + thuộc tính chuẩn theo ngành, thương hiệu, tìm kiếm full-text PostgreSQL + từ khóa gợi ý / xu hướng, lọc & sắp xếp, chi tiết SKU (lượt xem, nút ♥ yêu thích, nút Chia sẻ deeplink), sản phẩm tương tự, trang shop (điểm đánh giá, người theo dõi, số sản phẩm, tỉ lệ phản hồi chat); shop CRUD sản phẩm, hàng đặt trước, giấy tờ chứng thực, đề xuất danh mục mới; kiểm duyệt **Gemini** + Moderator |
 | Đơn hàng | Giỏ hàng (cả khách vãng lai, gộp khi đăng nhập), tách đơn theo shop, phí ship theo hãng, ghi chú cho shop, tự hủy đơn quá hạn 15 phút, hủy đơn, xác nhận đã nhận, tự hoàn tất sau 7 ngày |
 | Thanh toán | VNPay (Return URL + IPN idempotent, refund API), chuyển khoản VietQR qua SePay (webhook tiền vào / tiền ra), **COD kết hợp Escrow**; ký quỹ 7 ngày; hoa hồng theo ngành / theo shop; sổ cái kép bất biến |
@@ -105,7 +105,7 @@ Ví khách hàng & mã PIN, MoMo / ZaloPay / thẻ quốc tế / BNPL, hóa đơ
 | Nhân viên sàn (Moderator, CS Specialist, Finance Officer) và Admin | Vận hành | Hàng chờ rõ ràng, đúng quyền, có nhật ký | Trung bình |
 | Đối tác thanh toán (VNPay, SePay) | Xử lý tiền | Tích hợp đúng chuẩn, chữ ký, idempotent | Trung bình |
 | Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T) | Giao hàng, thu hộ COD | Vận đơn, webhook, đối soát | Trung bình |
-| Google (Gemini, đăng nhập), Apple | Dịch vụ AI và danh tính | Dùng đúng hạn mức, đúng điều khoản | Thấp |
+| Google (Gemini, đăng nhập), Zalo | Dịch vụ AI và danh tính | Dùng đúng hạn mức, đúng điều khoản | Thấp |
 | Cơ quan quản lý (Bộ Công Thương, thuế, bảo vệ dữ liệu) | Pháp lý | Đăng ký sàn, dữ liệu cá nhân, thuế — khi chạy thương mại | Trung bình (sau đồ án) |
 
 ## 6. Mô hình kinh doanh & doanh thu
@@ -142,7 +142,7 @@ Ví khách hàng & mã PIN, MoMo / ZaloPay / thẻ quốc tế / BNPL, hóa đơ
 
 | Mã | Yêu cầu kinh doanh | Ưu tiên | Hiện thực bởi (SRS) |
 |---|---|:---:|---|
-| BR-01 | Người dùng tạo tài khoản an toàn bằng email + OTP, đăng nhập bằng mật khẩu, OTP hoặc Google / Apple; một tài khoản dùng được cả hai chế độ Mua / Bán | MUST | FR-AUTH |
+| BR-01 | Người dùng tạo tài khoản an toàn bằng email + OTP, đăng nhập bằng mật khẩu, OTP hoặc Google / Zalo; một tài khoản dùng được cả hai chế độ Mua / Bán | MUST | FR-AUTH |
 | BR-02 | Người mua tìm được hàng nhanh (tiếng Việt có / không dấu), xem đủ thông tin người bán, biến thể, tồn kho | MUST | FR-CAT |
 | BR-03 | Người mua đặt hàng nhiều shop trong một lần thanh toán; mỗi shop thành một đơn riêng; không bán vượt tồn kho | MUST | FR-ORD |
 | BR-04 | Tiền người mua được giữ ở tài khoản sàn và chỉ chuyển cho shop sau khi nhận hàng hoặc hết 7 ngày, kể cả COD; sổ sách tiền không thể sửa | MUST | FR-PAY |
@@ -229,7 +229,7 @@ Ranh giới pháp lý của thiết kế: sàn **không giữ ví tiền của n
 | Ràng buộc | Nhóm 4 người, 16 tuần, 8 sprint × 2 tuần; một VPS 4 vCPU / 8 GB RAM |
 | Ràng buộc | Tên bảng, cột, enum, mã use case trùng DATN — chỉ được thêm, không đổi tên |
 | Ràng buộc | OTP chỉ qua email (không SMS / Zalo ZNS) |
-| Phụ thuộc | VNPay, SePay, GHN / GHTK / ViettelPost / J&T, Gemini API, Google / Apple OIDC, SMTP — mỗi dịch vụ có phương án dự phòng (SRS.md, mục 2.6) |
+| Phụ thuộc | VNPay, SePay, GHN / GHTK / ViettelPost / J&T, Gemini API, Google / Zalo OIDC, SMTP — mỗi dịch vụ có phương án dự phòng (SRS.md, mục 2.6) |
 
 ## 12. Rủi ro kinh doanh
 

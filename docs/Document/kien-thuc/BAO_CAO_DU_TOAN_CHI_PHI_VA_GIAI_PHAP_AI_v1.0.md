@@ -95,12 +95,12 @@
 | GHN (mặc định) + GHTK / ViettelPost / J&T | 0 | thu từ khách | Môi trường dev miễn phí; cước giao hàng khách trả; hãng phụ dùng adapter giả lập nếu chưa cấp tài khoản |
 | Google Gemini API (kiểm duyệt sản phẩm) | 0 | ~50k | M0 dùng hạn mức miễn phí của Google AI Studio; M1 trả phí theo token (Phần 6B) |
 | Đăng nhập Google (OAuth2) | 0 | 0 | Miễn phí |
-| Đăng nhập Apple (Sign in with Apple) | 0 (tùy chọn) | ~220k | Cần Apple Developer Program ~99 USD / năm — **chỉ bật khi có tài khoản**, không bắt buộc cho demo |
+| Đăng nhập Google, Zalo | 0 | 0 | Miễn phí; Zalo cần tên miền thật để duyệt ứng dụng. Apple (~99 USD / năm) ngoài phạm vi TLCN |
 | GitHub (repo + Actions) | 0 | 0 | Gói Free đủ cho nhóm |
 | Jira / Apidog / SonarCloud | 0 | 0 | Gói miễn phí |
 | Uptime Kuma | 0 | 0 | Tự host |
 | Dự phòng (tra cứu tên tài khoản ngân hàng thật thay API giả lập) | 0 | ~150k | Theo báo giá đối tác chi hộ |
-| **Tổng** | **~125k** | **~325 – 625k** (chưa tính Apple tùy chọn) | |
+| **Tổng** | **~125k** | **~325 – 625k** (không gồm Apple) | |
 
 ---
 
@@ -235,4 +235,4 @@ M1 ~1.000 lượt / tháng ≈ **40k đ / tháng** (làm tròn 50k cho lượt t
 ## LỊCH SỬ PHIÊN BẢN
 - **TLCN v1.4 (2026-11-16):** kho tệp MinIO → Silo (cùng giấy phép, cùng chi phí 0 đồng tự host; MinIO ngừng phát hành image cộng đồng — ADR 0009); SePay giữ nguyên dòng chi phí "cần lấy báo giá".
 - **MVP v1.0 (2026-10-28):** viết lại từ bản đầy đủ v1.3 cho phạm vi MVP: 2 giai đoạn M0 / M1 thay T0–T3; bỏ chi phí Search / MQ / OSRM / OTP SMS / ZNS / LLM; giữ phương án KYC tự host theo tầng.
-- **TLCN v1.1 (2026-10-29):** phạm vi 86 use case / 64 bảng / 16 tuần; thêm Phần 6B kiểm duyệt sản phẩm bằng Gemini API (~40đ / lượt), chi phí OAuth Google / Apple, đa hãng 3PL; tổng M1 ≈ 2,6–2,9 triệu / tháng.
+- **TLCN v1.1 (2026-10-29):** phạm vi 86 use case / 64 bảng / 16 tuần; thêm Phần 6B kiểm duyệt sản phẩm bằng Gemini API (~40đ / lượt), chi phí OAuth Google / Zalo, đa hãng 3PL; tổng M1 ≈ 2,6–2,9 triệu / tháng.

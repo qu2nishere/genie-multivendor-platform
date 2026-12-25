@@ -48,7 +48,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 ### 1.2 Danh mục tác nhân — 16 tác nhân (8 con người / chức danh + 8 hệ thống)
 
 - **Con người:** `Customer` kế thừa `Guest`; `Vendor` kế thừa `Customer` (một tài khoản hai chế độ Mua / Bán). `ACT-MOD`, `ACT-CS`, `ACT-FIN` là **3 chức danh nhân viên** kế thừa `ACT-STF`; `Admin` kế thừa `ACT-STF` và có thêm use case quản trị riêng — **không có Super Admin**.
-- **Hệ thống:** chỉ các hệ thống **bên ngoài ranh giới** ứng dụng Spring Boot (VNPay / SePay, hãng vận chuyển, AI Worker, Gemini, Google / Apple, Silo, Email) và bộ lập lịch. PostgreSQL, Redis, WebSocket hub **không phải tác nhân**.
+- **Hệ thống:** chỉ các hệ thống **bên ngoài ranh giới** ứng dụng Spring Boot (VNPay / SePay, hãng vận chuyển, AI Worker, Gemini, Google / Zalo, Silo, Email) và bộ lập lịch. PostgreSQL, Redis, WebSocket hub **không phải tác nhân**.
 
 ```
                               [Tác nhân TLCN]
@@ -59,7 +59,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   │     └─△ ACT-CUS Customer                            ├─► ACT-3PL Đối tác vận chuyển (GHN, GHTK, VTP, J&T)
   │           └─△ ACT-VND Vendor                        ├─► ACT-AIW AI Worker Service (KYC & PhoBERT)
   └─► ACT-STF Staff (Nhân viên sàn)                     ├─► ACT-GEM Google Gemini API
-        ├─△ ACT-MOD Moderator (kiểm duyệt)              ├─► ACT-IDP Identity Provider (Google, Apple)
+        ├─△ ACT-MOD Moderator (kiểm duyệt)              ├─► ACT-IDP Identity Provider (Google, Zalo)
         ├─△ ACT-CS  CS Specialist (CSKH)                ├─► ACT-MIN Silo S3 Storage
         ├─△ ACT-FIN Finance Officer (tài chính)         ├─► ACT-EML Email Service
         └─△ ACT-ADM Admin                               └─► ACT-CRN Platform Cron / Scheduler
@@ -71,7 +71,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 
 | Mã Tác Nhân | Tên Tác Nhân | Phân Loại | Vai Trò & Giới Hạn Nghiệp Vụ | Số UC chính / phụ |
 | :--- | :--- | :--- | :--- | :---: |
-| `ACT-GST` | **Guest (khách vãng lai)** | Con người | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Apple. | 11 / 0 |
+| `ACT-GST` | **Guest (khách vãng lai)** | Con người | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Zalo. | 11 / 0 |
 | `ACT-CUS` | **Customer (khách hàng)** | Con người (kế thừa Guest) | Đã đăng ký và kích hoạt tài khoản. Quản lý hồ sơ, sổ địa chỉ, giỏ hàng; đặt hàng nhiều shop trong 1 lần, thanh toán VNPay / VietQR (SePay) / COD; lưu và xếp chồng voucher 3 tầng, dùng Điểm; mua Flash Sale; theo dõi đơn, xác nhận đã nhận, đánh giá, bấm Hữu ích, báo cáo đánh giá; chat, theo dõi shop; yêu cầu trả hàng / hoàn tiền; xóa tài khoản. | 39 / 0 |
 | `ACT-VND` | **Vendor (người bán/shop)** | Con người (kế thừa Customer) | Khách hàng đã mở shop và được duyệt KYC (cùng 1 tài khoản, có thêm chế độ Bán). Quản lý sản phẩm / SKU / giấy tờ chứng thực, đề xuất danh mục, xác nhận và xử lý đơn, voucher shop, đăng ký Flash Sale, phản hồi và báo cáo đánh giá, chat (trả lời tự động), cài đặt gian hàng / vận chuyển / tạm nghỉ, ví & sổ giao dịch, tài khoản nhận tiền và rút tiền. | 29 / 0 |
 | `ACT-STF` | **Staff (Nhân viên sàn)** | Con người | Nhân viên vận hành sàn (role STAFF). Tác nhân tổng quát của 3 chức danh MOD / CS / FIN — quyền thật do Admin cấp theo từng mã quyền (UC-ADM-02). Dùng chung các use case tài khoản (đăng nhập, đổi mật khẩu, thông báo). | 7 / 0 |
@@ -83,7 +83,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 | `ACT-3PL` | **Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T)** | Hệ thống | GHN là hãng mặc định: API địa giới, tính phí, tạo vận đơn, in phiếu gửi, webhook hành trình, thu hộ COD và đối soát. GHTK / ViettelPost / J&T Express dùng cùng giao thức qua lớp adapter khi shop bật hãng đó (UC-LOG-15). | 1 / 7 |
 | `ACT-AIW` | **AI Worker Service (KYC & PhoBERT)** | Hệ thống | Dịch vụ Python FastAPI chạy riêng, phục vụ hai việc: (1) KYC — giải mã QR CCCD, đọc MRZ, so khớp khuôn mặt (ONNX) và chấm điểm rủi ro; (2) phân tích cảm xúc đánh giá bằng PhoBERT (UC-AI-07). | 2 / 0 |
 | `ACT-GEM` | **Google Gemini API** | Hệ thống | Mô hình ngôn ngữ lớn của Google gọi qua REST API (structured output JSON). Dùng cho kiểm duyệt sản phẩm tự động (UC-CAT-12): nhận tên, mô tả, danh mục, ảnh sản phẩm; trả quyết định APPROVE / REJECT / NEED_REVIEW, điểm rủi ro và lý do. | 0 / 1 |
-| `ACT-IDP` | **Identity Provider (Google, Apple)** | Hệ thống | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). | 0 / 1 |
+| `ACT-IDP` | **Identity Provider (Google, Zalo)** | Hệ thống | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). | 0 / 1 |
 | `ACT-MIN` | **Silo S3 Storage** *(trước đây MinIO — đổi 2026-11-15, ADR 0009; giữ mã `ACT-MIN`)* | Hệ thống | Lưu trữ đối tượng tương thích S3: ảnh sản phẩm / mô tả / đánh giá, ảnh đại diện, logo và ảnh bìa shop, banner, hồ sơ KYC và giấy tờ chứng thực sản phẩm (bucket riêng tư), bằng chứng trả hàng; cấp Presigned URL. Trong sơ đồ: nối với use case dùng chung «Tải tệp lên Silo (Presigned URL)». | 0 / 5 |
 | `ACT-EML` | **Email Service** | Hệ thống | Dịch vụ SMTP (Gmail SMTP / Mailtrap khi demo) gửi OTP, lời mời kích hoạt nhân viên, cảnh báo đăng nhập và email giao dịch. Trong sơ đồ: nối với use case dùng chung «Gửi mã OTP xác thực» và trực tiếp với các use case gửi email. | 0 / 6 |
 | `ACT-CRN` | **Platform Cron / Scheduler** | Hệ thống | Tác vụ định kỳ của Spring (@Scheduled): hủy đơn quá hạn thanh toán, tự hoàn tất đơn sau 7 ngày, giải ngân ký quỹ, mở / đóng Flash Sale, hết hạn Điểm, ẩn danh hóa tài khoản sau 30 ngày, tổng hợp lượt xem / từ khóa, tính chỉ số shop. | 3 / 4 |
@@ -130,7 +130,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
 | **UC-AUTH-01** | Đăng ký tài khoản Khách hàng | 01. Xác thực & Tài khoản người dùng | Chính: Guest (khách vãng lai) · Phụ: — | `User`, `CustomerProfile` | Sprint 1 | TLCN v1.0 |
 | **UC-AUTH-02** | Đăng nhập hệ thống | 01. Xác thực & Tài khoản người dùng | Chính: Customer (khách hàng); Vendor (người bán/shop); Staff (Nhân viên sàn); Admin · Phụ: — | `User`, `RefreshToken`, `SystemLog`, `Notification` | Sprint 1 | TLCN v1.0 |
-| **UC-AUTH-03** | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Chính: Guest (khách vãng lai); Customer (khách hàng) · Phụ: Identity Provider (Google, Apple) | `User`, `CustomerProfile`, `RefreshToken` | Sprint 7 | Đưa lại từ DATN |
+| **UC-AUTH-03** | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Chính: Guest (khách vãng lai); Customer (khách hàng) · Phụ: Identity Provider (Google, Zalo) | `User`, `CustomerProfile`, `RefreshToken` | Sprint 7 | Đưa lại từ DATN |
 | **UC-AUTH-04** | Khôi phục mật khẩu qua Email OTP (Forgot Password) | 01. Xác thực & Tài khoản người dùng | Chính: Customer (khách hàng); Vendor (người bán/shop); Staff (Nhân viên sàn) · Phụ: — | `User`, `RefreshToken`, `SystemLog` | Sprint 1 | TLCN v1.0 |
 | **UC-AUTH-06** | Đổi / Thiết lập mật khẩu | 01. Xác thực & Tài khoản người dùng | Chính: Customer (khách hàng); Vendor (người bán/shop); Staff (Nhân viên sàn); Admin · Phụ: — | `User`, `SystemLog` | Sprint 1 | TLCN v1.0 |
 | **UC-AUTH-08** | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | 01. Xác thực & Tài khoản người dùng | Chính: Customer (khách hàng); Staff (Nhân viên sàn) · Phụ: — | `CustomerProfile`, `User` | Sprint 2 | TLCN v1.0 |
@@ -224,7 +224,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 <a id="ph-auth"></a>
 ## PHÂN HỆ 01: XÁC THỰC & TÀI KHOẢN NGƯỜI DÙNG (AUTHENTICATION & ACCOUNT)
 
-> **Phạm vi:** Đăng ký (OTP email), đăng nhập (mật khẩu / OTP email / Google; Apple để sau cờ cấu hình), mở khóa qua email, quên / đổi / thiết lập mật khẩu, đăng xuất & quản lý thiết bị, hồ sơ cá nhân & đổi email, liên kết đăng nhập Google, sổ địa chỉ chuẩn GHN, xóa tài khoản.
+> **Phạm vi:** Đăng ký (OTP email), đăng nhập (mật khẩu / OTP email / Google / Zalo), mở khóa qua email, quên / đổi / thiết lập mật khẩu, đăng xuất & quản lý thiết bị, hồ sơ cá nhân & đổi email, liên kết đăng nhập Google / Zalo, sổ địa chỉ chuẩn GHN, xóa tài khoản.
 > **Use case (9):** `UC-AUTH-01`, `UC-AUTH-02`, `UC-AUTH-03`, `UC-AUTH-04`, `UC-AUTH-06`, `UC-AUTH-08`, `UC-AUTH-09`, `UC-AUTH-10`, `UC-AUTH-11`
 > **Đồng bộ với mã nguồn (TLCN v1.4 — 2026-11-16):** đặc tả dưới đây đã chỉnh theo phần đã hiện thực ở `genie-multivendor-platform` (module `auth`, plan `plan/2026-11-14/auth.md` quyết định D2–D22, ADR 0007 / 0008 / 0009). Quy ước chung của cả phân hệ:
 > - Email luôn chuẩn hóa `trim` + chữ thường trước khi ghi / tìm; CSDL có thêm `uk_users_email_lower` (UNIQUE `lower(email)`).
@@ -290,7 +290,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *3a. Email không tồn tại / tài khoản đã ẩn danh:* `401 GNE-AUTH-4011` "Email hoặc mật khẩu không chính xác" (cùng mã với sai mật khẩu — chống dò email).
   - *4a. Tài khoản đang bị khóa tạm (`lockedUntil > now`):* `423 GNE-AUTH-4230` kèm `locked_until`, `locked_by` (`PASSWORD` / `OTP`); giao diện mở màn "Tài khoản tạm khóa" với đếm ngược và nút **Mở khóa qua email**.
   - *4b. Tài khoản bị Admin đình chỉ (`status = SUSPENDED`):* `403 GNE-AUTH-4031` kèm lý do (`suspensionReason`) và thời hạn.
-  - *4c. Tài khoản chỉ có Google / Apple (`password = NULL`):* `401 GNE-AUTH-4012` — **không** tính là một lần sai; giao diện gợi ý "Đăng nhập bằng Google", "Đăng nhập bằng mã email" hoặc "Thiết lập mật khẩu" (qua Quên mật khẩu — UC-AUTH-04).
+  - *4c. Tài khoản chỉ có Google / Zalo (`password = NULL`):* `401 GNE-AUTH-4012` — **không** tính là một lần sai; giao diện gợi ý "Đăng nhập bằng Google", "Đăng nhập bằng mã email" hoặc "Thiết lập mật khẩu" (qua Quên mật khẩu — UC-AUTH-04).
   - *5a. Mật khẩu không chính xác:* `failedLoginAttempts += 1`, trả `401 GNE-AUTH-4011` kèm `remaining_attempts`. Lần sai thứ 5 → `User.recordFailedLogin()` đặt `lockedUntil = now + 15 phút` (trạng thái vẫn `ACTIVE`), ghi `auth:locked_by = PASSWORD`, `system_logs` `ACCOUNT_LOCKED`, trả `423`.
   - *1a. Đăng nhập bằng mã OTP email (không mật khẩu):* chọn "Đăng nhập bằng OTP", nhập email → `POST /api/v1/auth/otp-challenges` (`purpose = LOGIN`; email không tồn tại / không hoạt động vẫn trả `202` nhưng không gửi thư) → `POST /api/v1/auth/otp-challenges/{id}/verify` → kiểm tra như bước 4 → `200` kèm phiên. Sai 5 lần → khóa 15 phút (`locked_by = OTP`), `422 GNE-AUTH-4221` kèm `locked_until`.
   - *4d. Mở khóa sớm qua email:* trên màn tạm khóa bấm "Mở khóa qua email" → OTP `purpose = ACCOUNT_UNLOCK` (chỉ khi đang bị khóa, ngược lại `409 GNE-AUTH-4096`; đình chỉ → `403 GNE-AUTH-4031`) → mã đúng: xóa khóa, ghi `ACCOUNT_REACTIVATED`, cấp phiên.
@@ -308,11 +308,11 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 
 ---
 
-### UC-AUTH-03: Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect)
+### UC-AUTH-03: Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect)
 - **Mã Use Case:** `UC-AUTH-03`
 - **Tác nhân chính:** `ACT-GST` Guest (khách vãng lai); `ACT-CUS` Customer (khách hàng)
-- **Tác nhân phụ:** `ACT-IDP` Identity Provider (Google, Apple)
-- **Mục đích nghiệp vụ:** Cho phép người dùng đăng nhập hoặc tạo nhanh tài khoản bằng Google (Apple để sau) mà không cần nhớ mật khẩu riêng — nút "Tiếp tục với Google" trên trang đăng nhập / đăng ký; và cho người đang đăng nhập **liên kết / gỡ liên kết** Google ở Tài khoản › **Liên kết đăng nhập**.
+- **Tác nhân phụ:** `ACT-IDP` Identity Provider (Google, Zalo)
+- **Mục đích nghiệp vụ:** Cho phép người dùng đăng nhập hoặc tạo nhanh tài khoản bằng Google hoặc Zalo mà không cần nhớ mật khẩu riêng — nút "Tiếp tục với Google", "Tiếp tục với Zalo" trên trang đăng nhập / đăng ký; và cho người đang đăng nhập **liên kết / gỡ liên kết** Google ở Tài khoản › **Liên kết đăng nhập**.
 - **Tiền điều kiện:** Người dùng có tài khoản hợp lệ bên phía nhà cung cấp danh tính; Google đã cấu hình `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (thiếu → `503`).
 - **Hậu điều kiện:** Đăng nhập vào tài khoản đã liên kết, hoặc liên kết Google vào tài khoản có cùng email, hoặc tạo tài khoản mới; cấp cặp token như UC-AUTH-02.
 - **Luồng sự kiện chính:**
@@ -328,7 +328,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Backend cấp phiên, trả `{ result, tokens, next }` + cookie; web chuyển về trang trước đó.
 - **Luồng thay thế / Ngoại lệ:**
   - *4a. `state` không có / hết hạn / khác nhà cung cấp:* `400 GNE-AUTH-4001` (nghi giả mạo CSRF), yêu cầu đăng nhập lại. Lỗi khi bắt đầu → backend `302` về callback kèm `?error=`.
-  - *4b. Apple "Ẩn email":* dùng email chuyển tiếp do Apple cấp làm email đăng nhập (khi bật Apple).
+  - *4b. Zalo không trả email:* tài khoản Zalo chưa gắn với ai thì trả `SIGNUP_REQUIRED` kèm `signup_token` (15 phút), chưa cấp phiên. Người dùng nhập email → `POST /api/v1/auth/oauth/zalo/signup` gửi OTP (`purpose = OAUTH_SIGNUP`) → mã đúng mới tạo tài khoản đã gắn Zalo và cấp phiên.
   - *5a. Tài khoản đã liên kết / cùng email đang bị khóa tạm hoặc đình chỉ:* `423 GNE-AUTH-4230` / `403 GNE-AUTH-4031` như UC-AUTH-02; không liên kết, không cấp phiên.
   - *5b. IdP trả `email_verified = false`:* `403 GNE-AUTH-4032` — không liên kết / không tạo tài khoản (tránh chiếm tài khoản).
   - *5c. Tài khoản đã liên kết / cùng email là tài khoản nội bộ `STAFF` / `ADMIN` (kể cả nhân viên chờ kích hoạt):* `403 GNE-AUTH-4033` "Tài khoản này hiện không thể tiếp tục với Google, vui lòng chọn tài khoản khác hoặc thử đăng nhập bằng mật khẩu." — không liên kết, không cấp phiên; liên kết Google / Zalo từ trang tài khoản cũng bị chặn. Câu báo không nói lý do để không lộ tài khoản nội bộ; nhật ký ghi `LOGIN_FAILED` lý do `INTERNAL_ACCOUNT` / `PENDING_STAFF_ACTIVATION` (thêm 2026-11-20, plan B1 D17).
@@ -336,15 +336,15 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Liên kết thủ công (đang đăng nhập):* Tài khoản › **Liên kết đăng nhập** › "Liên kết Google" → web gọi `POST /api/v1/me/identities/google/authorize` (XHR có access token, trả URL Google; `state` ghi kèm người đang đăng nhập) → Google → callback → `POST /api/v1/me/identities/google` (`code`, `state`) → `201` + danh sách cách đăng nhập, quay về `/account/logins?linked=google`. Quy tắc: **email Google phải trùng email tài khoản Genie** (khác → `409 GNE-AUTH-4098` kèm `account_email` — một người = một tài khoản = một email); Google đã gắn người khác → `409 GNE-AUTH-4092`; email Google chưa xác minh → `403 GNE-AUTH-4032`; `state` đăng nhập và `state` liên kết không dùng lẫn được (`400 GNE-AUTH-4001`); đã gắn đúng Google này → coi như thành công.
   - *Gỡ liên kết:* "Gỡ liên kết" → nhập lại **mật khẩu hiện tại** → `DELETE /api/v1/me/identities/google` (`current_password`) → `204`, ghi `OAUTH_UNLINKED`. Chưa có mật khẩu → `409 GNE-AUTH-4093` (giao diện yêu cầu "Thiết lập mật khẩu" trước); sai mật khẩu → `401 GNE-AUTH-4011`; tối đa 10 lần / phút.
   - *Xem cách đăng nhập:* `GET /api/v1/me/login-methods` — có mật khẩu chưa, Google đã liên kết chưa (email Google và thời điểm liên kết lấy từ bản ghi `OAUTH_LINKED` gần nhất trong `system_logs`, bảng `users` không lưu email Google).
-- **Quan hệ Use Case:** `<<extend>>` Đăng nhập hệ thống (`UC-AUTH-02`) tại điểm mở rộng «Chọn đăng nhập mạng xã hội» khi {người dùng bấm “Tiếp tục với Google / Apple”}.
+- **Quan hệ Use Case:** `<<extend>>` Đăng nhập hệ thống (`UC-AUTH-02`) tại điểm mở rộng «Chọn đăng nhập mạng xã hội» khi {người dùng bấm “Tiếp tục với Google / Zalo”}.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Tài khoản chỉ đăng nhập mạng xã hội có `password = NULL`; muốn đăng nhập bằng email + mật khẩu thì "Thiết lập mật khẩu" (UC-AUTH-06 khi đang đăng nhập, hoặc UC-AUTH-04 qua OTP email).
   - Đổi email đăng nhập của tài khoản chưa có mật khẩu → `409 GNE-AUTH-4095` (phải thiết lập mật khẩu trước).
-  - Một `sub` chỉ gắn với một user (UNIQUE `uk_users_oauth`); một user chỉ gắn **một** nhà cung cấp (Google **hoặc** Apple) — DATN tách bảng `user_identities`. Nhận diện bằng `sub`, không bằng email.
-  - Apple Sign In để sau cờ `genie.oauth.apple.enabled = false` (cần Apple Developer Program trả phí, tên miền HTTPS, `client_secret` ký ES256) — làm nếu còn thời gian Sprint 7.
+  - Một `sub` chỉ gắn với một user (UNIQUE `uk_users_oauth`); một user chỉ gắn **một** nhà cung cấp (Google **hoặc** Zalo) — DATN tách bảng `user_identities`. Nhận diện bằng `sub`, không bằng email.
+  - Zalo dùng OAuth v4 (PKCE) và Graph API, không có `id_token`; cần tên miền thật để Zalo duyệt ứng dụng. Đăng nhập Apple ngoài phạm vi TLCN (cần tài khoản nhà phát triển trả phí).
   - Hồ sơ tạo bằng Google để trống số điện thoại, giới tính, ngày sinh cho người dùng tự điền.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** — đăng nhập Google (PKCE, tự liên kết theo email, nhập ảnh vào Silo) đã chạy thật; liên kết / gỡ liên kết ở trang tài khoản xong backend + web + test (`OAuthLoginIT`, `OAuthLinkIT`). Chưa làm: Apple.
+  - *Hiện trạng:* **Đang triển khai** — đăng nhập Google (PKCE, tự liên kết theo email, nhập ảnh vào Silo) đã chạy thật; liên kết / gỡ liên kết ở trang tài khoản xong backend + web + test (`OAuthLoginIT`, `OAuthLinkIT`). Zalo: có code và test, chưa chạy thật vì chờ tên miền.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2 (Google đã làm sớm cùng S1–S2).
   - *Thực thể CSDL:* [User](../ClassDiagram/ENTITY.md#11-user--tài-khoản-đăng-nhập), [CustomerProfile](../ClassDiagram/ENTITY.md#12-customerprofile--hồ-sơ-khách-hàng), [RefreshToken](../ClassDiagram/ENTITY.md#17-refreshtoken--phiên-đăng-nhập), [SystemLog](../ClassDiagram/ENTITY.md#121-systemlog--nhật-ký-kiểm-toán).
 
@@ -354,7 +354,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-AUTH-04`
 - **Tác nhân chính:** `ACT-CUS` Customer (khách hàng); `ACT-VND` Vendor (người bán/shop); `ACT-STF` Staff (Nhân viên sàn)
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Cho phép người dùng quên mật khẩu tự đặt lại mật khẩu mới bằng cách chứng minh sở hữu email; với tài khoản chỉ có Google / Apple, đây cũng là đường **thiết lập mật khẩu** lần đầu.
+- **Mục đích nghiệp vụ:** Cho phép người dùng quên mật khẩu tự đặt lại mật khẩu mới bằng cách chứng minh sở hữu email; với tài khoản chỉ có Google / Zalo, đây cũng là đường **thiết lập mật khẩu** lần đầu.
 - **Tiền điều kiện:** Người dùng có hòm thư email đã đăng ký tài khoản trên hệ thống.
 - **Hậu điều kiện:** Mật khẩu được cập nhật; khóa đăng nhập tạm (nếu có) được gỡ; toàn bộ phiên cũ bị thu hồi; gửi email cảnh báo bảo mật.
 - **Luồng sự kiện chính:**
@@ -387,7 +387,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Mã Use Case:** `UC-AUTH-06`
 - **Tác nhân chính:** `ACT-CUS` Customer (khách hàng); `ACT-VND` Vendor (người bán/shop); `ACT-STF` Staff (Nhân viên sàn); `ACT-ADM` Admin
 - **Tác nhân phụ:** —
-- **Mục đích nghiệp vụ:** Cho phép người dùng đang đăng nhập chủ động đổi mật khẩu (menu **Đổi mật khẩu**), hoặc thiết lập mật khẩu lần đầu cho tài khoản tạo bằng Google / Apple (menu **Thiết lập mật khẩu**).
+- **Mục đích nghiệp vụ:** Cho phép người dùng đang đăng nhập chủ động đổi mật khẩu (menu **Đổi mật khẩu**), hoặc thiết lập mật khẩu lần đầu cho tài khoản tạo bằng Google / Zalo (menu **Thiết lập mật khẩu**).
 - **Tiền điều kiện:** Người dùng đã đăng nhập; tài khoản có trạng thái `ACTIVE`.
 - **Hậu điều kiện:** Mật khẩu mới được lưu; các phiên trên thiết bị **khác** bị thu hồi, phiên hiện tại giữ nguyên; gửi email cảnh báo.
 - **Luồng sự kiện chính:**
@@ -404,7 +404,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *4a. Thiếu / sai OTP bước 2:* `422 GNE-AUTH-4222` (thiếu header hoặc sai mã), OTP của mục đích khác hoặc của người khác bị từ chối.
   - *5a. Mật khẩu hiện tại không đúng:* `401 GNE-AUTH-4011` "Mật khẩu hiện tại không chính xác".
   - *6a. Mật khẩu mới trùng mật khẩu hiện tại:* `422 GNE-AUTH-4223`; yếu → `422 GNE-VAL-4220`.
-  - *Thiết lập mật khẩu lần đầu (tài khoản Google / Apple, `password = NULL`):* không hỏi mật khẩu hiện tại; xác thực OTP email rồi đặt mật khẩu mới — sau đó đăng nhập được bằng cả email + mật khẩu lẫn Google. (Người chưa đăng nhập dùng Quên mật khẩu — UC-AUTH-04.)
+  - *Thiết lập mật khẩu lần đầu (tài khoản Google / Zalo, `password = NULL`):* không hỏi mật khẩu hiện tại; xác thực OTP email rồi đặt mật khẩu mới — sau đó đăng nhập được bằng cả email + mật khẩu lẫn Google. (Người chưa đăng nhập dùng Quên mật khẩu — UC-AUTH-04.)
 - **Quan hệ Use Case:** `<<include>>` Gửi mã OTP xác thực — tác nhân phụ: `ACT-EML` Email Service.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Áp dụng cho mọi vai trò (khách, shop, nhân viên, Admin) qua cùng một endpoint; luôn bắt buộc OTP bước 2.
@@ -2878,7 +2878,7 @@ Mã nguồn PlantUML đầy đủ (11 sơ đồ phân hệ + sơ đồ tác nhâ
 ### TLCN v1.1 — 2026-10-29 (đối chiếu giao diện client + prototype)
 
 - Phạm vi mở rộng thành **toàn bộ giao diện client + prototype** (kể cả mục nav đang ẩn, mục chỉ có ở client): **86 use case** (57 → 86): đưa lại 24 use case từ DATN (giữ mã & tên), thêm 5 use case mới `UC-CAT-17`, `UC-CAT-18`, `UC-VND-20`, `UC-VND-21`, `UC-LOG-16` (đã thêm cả DATN).
-- Tác nhân 11 → 16: thêm 3 chức danh nhân viên `ACT-MOD`, `ACT-CS`, `ACT-FIN` (không có Super Admin), `ACT-GEM` Google Gemini API (kiểm duyệt sản phẩm tự động), `ACT-IDP` (đăng nhập Google / Apple).
+- Tác nhân 11 → 16: thêm 3 chức danh nhân viên `ACT-MOD`, `ACT-CS`, `ACT-FIN` (không có Super Admin), `ACT-GEM` Google Gemini API (kiểm duyệt sản phẩm tự động), `ACT-IDP` (đăng nhập Google / Zalo).
 - Thanh toán chốt **VNPay + VietQR (SePay) + COD** (COD dùng chung mô hình ký quỹ); voucher xếp chồng 3 tầng + Điểm (`UC-PRO-04`); `UC-PRO-03` đổi tên theo DATN (chỉ còn thu thập / quản lý kho voucher).
 - Sửa 40 use case cũ theo giao diện (mini-cart, mua lại, lời nhắn cho shop, hủy nhóm đơn, thanh toán lại, màn VietQR, chỉ số trang shop, Hữu ích, cảnh báo thiết bị lạ, đăng nhập OTP email, cấu hình hoa hồng mặc định, phân phối lại việc duyệt…).
 - Kế hoạch 6 → 8 sprint (16 tuần); dòng "Quan hệ Use Case" sinh từ cùng danh sách «include» / «extend» với PlantUML và XMI.

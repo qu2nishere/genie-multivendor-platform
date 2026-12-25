@@ -1,7 +1,7 @@
 # BẢN ĐỒ KIẾN THỨC CẦN NẮM — GENIE BẢN TLCN
 ## Kiến thức kỹ thuật tối thiểu để xây, kiểm thử, triển khai và bảo vệ đồ án
 
-> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case (số bảng, enum, API: khối số liệu ở [docs/Document/README.md](../README.md)). Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
+> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Zalo, Astro + React + i18n, Docker Compose) cho 87 use case (số bảng, enum, API: khối số liệu ở [docs/Document/README.md](../README.md)). Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
 > **Cách dùng:** mỗi phần có **Cần biết** (bắt buộc để code), **Áp dụng trong dự án** (chỗ dùng cụ thể), **Câu hỏi bảo vệ** (hội đồng hay hỏi).
 
 ---
@@ -28,7 +28,7 @@
 | 17 | [Bảng tra lỗi thường gặp](#p17) | Cả nhóm |
 | 18 | [Câu hỏi bảo vệ đồ án & cách trả lời](#p18) | Cả nhóm |
 | 19 | [Google Gemini API & structured output](#p19) | Backend |
-| 20 | [OAuth2 / OpenID Connect (Google, Apple)](#p20) | Backend, Frontend |
+| 20 | [OAuth2 / OpenID Connect (Google, Zalo)](#p20) | Backend, Frontend |
 | 21 | [RBAC 2 tầng & sổ cái kép](#p21) | Backend |
 | 22 | [Deeplink, Open Graph & đa ngôn ngữ (i18n)](#p22) | Frontend |
 | 23 | [PhoBERT — phân tích cảm xúc đánh giá](#p23) | AI, Backend |
@@ -347,7 +347,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | Làm sao biết sổ cái đúng? | Mỗi bút toán có tổng nợ = tổng có; mỗi đêm chạy 8 phép đối soát, lệch thì báo nhân viên; có câu SQL chạy tay `scripts/sql/ledger-reconciliation.sql`, 0 dòng là khớp |
 | Shop còn tiền mà xóa tài khoản thì tiền đi đâu? | Không cho xóa khi ví còn số dư hoặc còn tiền ký quỹ; ngày thứ 30 kiểm lại lần nữa trước khi ẩn danh |
 | Nhiều khách vào web cùng lúc có bị chặn oan do giới hạn lượt gọi? | Không. Web gửi tiếp địa chỉ từng khách, backend đếm theo từng khách. Backend chỉ tin địa chỉ này khi kết nối đến từ Nginx hoặc web của sàn; người ngoài tự ghi địa chỉ giả thì phần đó bị bỏ qua |
-| Phần nào đang là giả lập? | ViettelPost, J&T, tra tên chủ tài khoản ngân hàng; đăng nhập Apple chưa làm. GHN, GHTK, VNPay, SePay, Gemini, Google chạy thật khi có khóa |
+| Phần nào đang là giả lập? | ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. Đăng nhập Zalo có code nhưng chờ tên miền thật. GHN, GHTK, VNPay, SePay, Gemini, Google chạy thật khi có khóa |
 | Phát hiện refresh token bị đánh cắp thế nào? | Mỗi lần làm mới token cũ bị thu hồi; ai dùng lại token cũ (quá 10 giây ân hạn) → thu hồi mọi phiên + chặn access token cũ bằng `revoked_before` |
 
 ---
@@ -366,23 +366,23 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 ---
 
 <a id="p20"></a>
-## PHẦN 20: OAUTH2 / OPENID CONNECT (GOOGLE, APPLE)
+## PHẦN 20: OAUTH2 / OPENID CONNECT (GOOGLE, ZALO)
 
 - **Authorization Code + PKCE:** trình duyệt → trang đồng ý của nhà cung cấp → quay về `redirect_uri` kèm `code` → backend đổi `code` lấy `id_token`.
 - **Kiểm `id_token`:** chữ ký theo JWKS của nhà cung cấp, `iss`, `aud` = client id, `exp`, `nonce`; `state` chống CSRF (Redis 10 phút).
-- **Nguyên tắc:** một người = một tài khoản = tối đa một mật khẩu; Google / Apple chỉ là **thêm một cách đăng nhập** vào cùng tài khoản (cùng đơn hàng, ví, Điểm), không tạo tài khoản thứ hai. Liên kết = gắn `oauthProvider` + `oauthProviderId` (= claim `sub`) vào `users` đã có.
+- **Nguyên tắc:** một người = một tài khoản = tối đa một mật khẩu; Google / Zalo chỉ là **thêm một cách đăng nhập** vào cùng tài khoản (cùng đơn hàng, ví, Điểm), không tạo tài khoản thứ hai. Liên kết = gắn `oauthProvider` + `oauthProviderId` (= claim `sub`) vào `users` đã có.
 - **Luồng khi bấm "Đăng nhập Google" (UC-AUTH-03):**
   1. Tìm `users` theo (`oauthProvider`, `oauthProviderId = sub`) → có thì kiểm `status` rồi đăng nhập luôn.
   2. Không có → `email_verified` phải là `true`, nếu không thì **từ chối liên kết** (chống chiếm tài khoản: kẻ gian tạo tài khoản IdP mang email nạn nhân chưa xác minh).
   3. Tìm theo email → có: kiểm trạng thái (đang khóa tạm `lockedUntil` → `423`, `SUSPENDED` → `403`; không liên kết, không cấp phiên; đã gắn nhà cung cấp khác → `409 GNE-AUTH-4092`), hợp lệ thì **liên kết** rồi đăng nhập; không có: tạo user mới `password = NULL`, `role = CUSTOMER`, `status = ACTIVE`; ảnh Google tải về lưu Silo.
   4. Tài khoản đã có: tên / ảnh Google **chỉ điền khi hồ sơ trống** — không ghi đè thông tin người dùng tự nhập.
 - **Nhận diện bằng `sub`, không bằng email:** email bên Google đổi được, `sub` thì không; sau khi đã liên kết luôn tìm theo `sub` trước.
-- **Ràng buộc CSDL:** `users.email` UNIQUE; `users.password` cho phép NULL (tài khoản chỉ có Google / Apple); UNIQUE (`oauth_provider`, `oauth_provider_id`) — `uk_users_oauth`, một tài khoản Google chỉ gắn với một user. TLCN lưu thẳng trên `users` (mỗi user tối đa 1 nhà cung cấp); khi cần nhiều nhà cung cấp cho cùng user (DATN) tách bảng `user_identities` (`user_id`, `provider`, `provider_user_id`, UNIQUE (`provider`, `provider_user_id`)).
+- **Ràng buộc CSDL:** `users.email` UNIQUE; `users.password` cho phép NULL (tài khoản chỉ có Google / Zalo); UNIQUE (`oauth_provider`, `oauth_provider_id`) — `uk_users_oauth`, một tài khoản Google chỉ gắn với một user. TLCN lưu thẳng trên `users` (mỗi user tối đa 1 nhà cung cấp); khi cần nhiều nhà cung cấp cho cùng user (DATN) tách bảng `user_identities` (`user_id`, `provider`, `provider_user_id`, UNIQUE (`provider`, `provider_user_id`)).
 - **Mật khẩu (UC-AUTH-06):** `password = NULL` → nút "Thiết lập mật khẩu", không hỏi mật khẩu cũ, xác thực OTP email; đã có mật khẩu → "Đổi mật khẩu", bắt buộc mật khẩu cũ. Sau khi thiết lập, đăng nhập được bằng cả email + mật khẩu lẫn Google. Đăng nhập email + mật khẩu với `password = NULL` → `401 GNE-AUTH-4012` ("Tài khoản đăng nhập bằng Google — dùng Google, đăng nhập bằng mã email hoặc thiết lập mật khẩu"), **không** tính là một lần sai.
 - **Liên kết / gỡ liên kết thủ công** (Tài khoản → "Liên kết đăng nhập"): người đang đăng nhập bấm "Liên kết Google" → web gọi `POST /me/identities/google/authorize` (XHR có token, vì trình duyệt chuyển hướng không mang access token) → Google → callback chung → `POST /me/identities/google` gắn `sub` vào tài khoản hiện tại. Luật đã hiện thực: **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`), `sub` đã gắn user khác → `4092`, state đăng nhập và state liên kết không dùng lẫn. "Gỡ liên kết" chỉ cho khi tài khoản đã có mật khẩu (`4093`) **và phải nhập lại mật khẩu hiện tại** (người mượn máy đang đăng nhập không gỡ được).
 - **Tình huống đặc biệt:** quên mật khẩu với tài khoản chỉ có Google → cho "Thiết lập mật khẩu" qua OTP email hoặc nhắc dùng Google; người dùng đổi email bên Google → vẫn vào đúng tài khoản nhờ `sub`, email trong CSDL giữ nguyên; hai email khác nhau (một đăng ký thường, một Google) → hai tài khoản khác nhau, đúng hành vi mong đợi.
 - **Kiểm thử nên có:** đã liên kết → đăng nhập bằng `sub`; email trùng + `email_verified = false` → từ chối; email trùng tài khoản bị khóa → từ chối; email mới → tạo user `password = NULL`; gỡ liên kết khi chưa có mật khẩu → từ chối; liên kết `sub` đang thuộc user khác → vi phạm `uk_users_oauth`. Tài liệu gốc: `account-linking-google-login.md` ở thư mục gốc repo; giao diện mô phỏng ở `genie/ui_kits/auth/` (bảng tình huống Google) và Tài khoản → "Liên kết đăng nhập".
-- Apple: email có thể là địa chỉ chuyển tiếp ẩn danh; chỉ trả họ tên ở lần đầu đồng ý — phải lưu ngay. **Hiện trạng:** Apple tắt bằng cờ `genie.oauth.apple.enabled = false` (cần Apple Developer Program trả phí, tên miền HTTPS, `client_secret` ký ES256) — Google đã chạy thật.
+- Zalo: OAuth v4 + Graph API, không có `id_token` và **không trả email** → lần đầu phải nhập email, xác minh OTP rồi mới tạo tài khoản. **Hiện trạng:** Google đã chạy thật; Zalo có code và test, chờ tên miền thật để Zalo duyệt.
 - **Callback cố định:** backend không nhận `redirect_uri` từ client (chống open redirect); trang cần quay về (`next`) lưu trong `state` ở Redis 10 phút, `state` đọc xong xóa ngay (dùng một lần).
 
 ---

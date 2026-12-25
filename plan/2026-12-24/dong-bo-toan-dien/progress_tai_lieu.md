@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (14/49) |
+| Trạng thái | Đang làm (19/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -13,14 +13,14 @@
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
 | TL01 | Đường dẫn và mục lục | 3 | 3 | | `docs/fix-index-paths` | Xong |
-| TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 0 | | `docs/oauth-google-zalo` | Chưa làm |
+| TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 5 | | `docs/oauth-google-zalo` | Xong |
 | TL03 | Usecase.md khớp với API và hành vi thật | 12 | 0 | | `docs/usecase-api-sync` | Chưa làm |
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **14** | | | |
+| **Tổng** | | **49** | **19** | | | |
 
 ## Công việc
 
@@ -32,11 +32,11 @@
 
 ### TL02. Đăng nhập nhanh là Google và Zalo
 
-- [ ] **TL02.01** Nguồn chuẩn trước: Usecase.md, ENTITY.md, API_SPEC.md, TECH_STACK_VA_QUY_UOC.md
-- [ ] **TL02.02** Tài liệu dẫn lại: SRS, Document_Vi, BRD, PRD, HLD, LLD, GIAI_NGHIA_ENTITY, UML_UseCase_PlantUML, implement, Kien_Thuc_Can_Nam, LUU_TRU_DU_LIEU, hai báo cáo chi phí và pháp lý
-- [ ] **TL02.03** Ba báo cáo phạm vi, đối chiếu giao diện, use case độc lập và CHECKLIST: ghi rõ Apple ngoài phạm vi TLCN
-- [ ] **TL02.04** `Quản Lý UseCase.xlsx`, sheet Tác nhân: "Google, Apple" thành "Google, Zalo"
-- [ ] **TL02.05** Ghi chú code nhắc Apple: `LoginService`, `PasswordChangeService`, `PasswordResetService`, `User`
+- [x] **TL02.01** Nguồn chuẩn trước: Usecase.md, ENTITY.md, API_SPEC.md, TECH_STACK_VA_QUY_UOC.md
+- [x] **TL02.02** Tài liệu dẫn lại: SRS, Document_Vi, BRD, PRD, HLD, LLD, GIAI_NGHIA_ENTITY, UML_UseCase_PlantUML, implement, Kien_Thuc_Can_Nam, LUU_TRU_DU_LIEU, hai báo cáo chi phí và pháp lý
+- [x] **TL02.03** Ba báo cáo phạm vi, đối chiếu giao diện, use case độc lập và CHECKLIST: ghi rõ Apple ngoài phạm vi TLCN
+- [x] **TL02.04** `Quản Lý UseCase.xlsx`, sheet Tác nhân: "Google, Apple" thành "Google, Zalo"
+- [x] **TL02.05** Ghi chú code nhắc Apple: `LoginService`, `PasswordChangeService`, `PasswordResetService`, `User`
 
 ### TL03. Usecase.md khớp với API và hành vi thật
 
@@ -110,3 +110,4 @@
 | 2026-12-25 | TL08.13: BAO_CAO_DOI_CHIEU S27; sơ đồ trang tự sinh từ danh sách trang | |
 | 2026-12-25 | TL08.11: mốc trễ bàn giao có ở ba trang chính sách | |
 | 2026-12-25 | TL01: sửa đường dẫn Usecase.md, thêm bộ plan và bộ kịch bản vào CLAUDE.md; check-docs kiểm đường dẫn trong dấu nháy ngược của CLAUDE.md | |
+| 2026-12-25 | TL02: Google / Zalo ở mọi tài liệu, sơ đồ, java-code, Excel (sửa trong zip để giữ định dạng); bỏ biến APPLE_* ở deploy/.env.example; lịch sử phiên bản và ADR 0007 giữ nguyên | |

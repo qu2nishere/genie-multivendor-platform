@@ -331,7 +331,7 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
 
 ## 2. Xác thực — Auth
 
-**Màn hình:** `auth/index.html` — Đăng nhập (tab *Mật khẩu* / *Mã OTP*), Đăng ký, Nhập OTP, Quên mật khẩu (email → OTP → đặt mật khẩu → xong / tạm khóa), Tài khoản tạm khóa (đếm ngược), Đăng nhập Google/Apple.
+**Màn hình:** `auth/index.html` — Đăng nhập (tab *Mật khẩu* / *Mã OTP*), Đăng ký, Nhập OTP, Quên mật khẩu (email → OTP → đặt mật khẩu → xong / tạm khóa), Tài khoản tạm khóa (đếm ngược), Đăng nhập Google/Zalo.
 
 ### 2.1 `POST /auth/registrations` — Đăng ký người mua
 UC-AUTH-01 · Không cần đăng nhập
@@ -398,7 +398,7 @@ UC-AUTH-02
 | Lỗi | Khi nào | `details` |
 |---|---|---|
 | `401 GNE-AUTH-4011` | Sai email/mật khẩu (email không tồn tại trả cùng mã, không kèm `remaining_attempts`) | `{ "remaining_attempts": 4 }` |
-| `401 GNE-AUTH-4012` | Tài khoản chỉ có Google / Apple (`password = NULL`) — **không** tính là một lần sai; giao diện gợi ý Đăng nhập bằng Google / bằng mã email / Thiết lập mật khẩu | `{ "reason": "PASSWORD_NOT_SET", "provider": "google" }` |
+| `401 GNE-AUTH-4012` | Tài khoản chỉ có Google / Zalo (`password = NULL`) — **không** tính là một lần sai; giao diện gợi ý Đăng nhập bằng Google / bằng mã email / Thiết lập mật khẩu | `{ "reason": "PASSWORD_NOT_SET", "provider": "google" }` |
 | `423 GNE-AUTH-4230` | Sai 5 lần hoặc đang bị khóa | `{ "locked_until": "2026-06-08T14:37:00+07:00", "locked_by": "PASSWORD" }` (`locked_by` ∈ `PASSWORD, OTP`) — màn "Tài khoản tạm khoá" đếm ngược |
 | `403 GNE-AUTH-4031` | Tài khoản bị đình chỉ (đình chỉ đã hết hạn thì tự mở lại) | `{ "reason": "...", "until": "..." }` |
 | `429 GNE-RAT-4290` | Quá 10 lần / phút / IP | `Retry-After` |
@@ -424,10 +424,10 @@ UC-AUTH-04
 | `422 GNE-AUTH-4223` | Mật khẩu mới trùng mật khẩu gần nhất |
 | `410 GNE-AUTH-4102` | `reset_token` hết hạn |
 
-### 2.9 `GET /auth/oauth/{provider}/authorize` — Bắt đầu đăng nhập Google / Apple
-UC-AUTH-03 · `provider` ∈ `google, apple`
+### 2.9 `GET /auth/oauth/{provider}/authorize` — Bắt đầu đăng nhập Google / Zalo
+UC-AUTH-03 · `provider` ∈ `google, zalo`
 
-Query: `next` (trang cần quay về sau khi đăng nhập, chỉ đường dẫn nội bộ). Callback **cố định** của web: `<web>/auth/oauth-callback` (trùng "Authorized redirect URI" khai ở Google Cloud Console) — không nhận `redirect_uri` từ client (chống open redirect). `302` tới trang đăng nhập của nhà cung cấp (Authorization Code + PKCE S256, có `state`, `nonce`; `state` lưu Redis 10 phút kèm `next`). Chưa cấu hình Google → `302` về callback `?error=GNE-SYS-5030`. Apple tắt bằng cờ `genie.oauth.apple.enabled = false` cho tới khi có tài khoản Apple Developer.
+Query: `next` (trang cần quay về sau khi đăng nhập, chỉ đường dẫn nội bộ). Callback **cố định** của web: `<web>/auth/oauth-callback` (trùng "Authorized redirect URI" khai ở Google Cloud Console) — không nhận `redirect_uri` từ client (chống open redirect). `302` tới trang đăng nhập của nhà cung cấp (Authorization Code + PKCE S256, có `state`, `nonce`; `state` lưu Redis 10 phút kèm `next`). Chưa cấu hình Google → `302` về callback `?error=GNE-SYS-5030`. Zalo dùng OAuth v4 (PKCE), không có `nonce` và `id_token`; chưa cấu hình `ZALO_APP_ID` thì trả lỗi như Google.
 
 ### 2.10 `POST /auth/oauth/{provider}/token` — Hoàn tất đăng nhập mạng xã hội
 Web nhận `code` ở trang callback rồi gọi:
@@ -588,7 +588,7 @@ UC-AUTH-03 · **Màn hình:** Tài khoản › Liên kết đăng nhập; Seller
 `Bearer` · gọi bằng XHR (trình duyệt chuyển hướng thẳng không mang access token). `200` `{ "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?..." }` — web chuyển trình duyệt tới URL này; `state` ghi kèm người đang đăng nhập nên chỉ đúng người đó hoàn tất được. Google quay về callback chung `/auth/oauth-callback`, web nhận ra ý định "liên kết" rồi gọi endpoint dưới.
 
 #### `POST /me/identities/{provider}` — Liên kết Google
-`provider` viết thường (`google`, `apple`).
+`provider` viết thường (`google`, `zalo`).
 ```json
 { "code": "4/0AX4XfW...", "state": "st_91ab" }
 ```
@@ -3366,9 +3366,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-RAT-4290` | 429 | Vượt giới hạn tần suất (`Retry-After`) | LLD |
 | `GNE-AUTH-4001` | 400 | OAuth `state` / `nonce` / `id_token` không hợp lệ | mới |
 | `GNE-AUTH-4011` | 401 | Sai email / mật khẩu (`remaining_attempts`) | LLD |
-| `GNE-AUTH-4012` | 401 | Tài khoản chỉ có Google / Apple, chưa thiết lập mật khẩu — không tính lần sai (`reason = PASSWORD_NOT_SET`, `provider`) | mới (v1.4 — có trong `ErrorCode.java`) |
+| `GNE-AUTH-4012` | 401 | Tài khoản chỉ có Google / Zalo, chưa thiết lập mật khẩu — không tính lần sai (`reason = PASSWORD_NOT_SET`, `provider`) | mới (v1.4 — có trong `ErrorCode.java`) |
 | `GNE-AUTH-4031` | 403 | Tài khoản bị đình chỉ (khóa tạm dùng `4230`) | LLD |
-| `GNE-AUTH-4032` | 403 | Email phía Google/Apple chưa xác minh — không liên kết | mới |
+| `GNE-AUTH-4032` | 403 | Email phía Google/Zalo chưa xác minh — không liên kết | mới |
 | `GNE-AUTH-4033` | 403 | Tài khoản nội bộ STAFF / ADMIN không đăng nhập / liên kết Google, Zalo (câu báo không nói lý do) | mới 2026-11-20 |
 | `GNE-AUTH-4091` | 409 | Email đã được đăng ký | LLD |
 | `GNE-AUTH-4092` | 409 | Tài khoản Google đã gắn với người dùng khác | mới |
