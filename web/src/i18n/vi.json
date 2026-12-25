@@ -124,9 +124,9 @@
     "GNE-PAY-4021": "Thanh toán bị từ chối. Hãy thử lại hoặc chọn trả tiền khi nhận hàng.",
     "GNE-PAY-4041": "Không tìm thấy phiên thanh toán.",
     "GNE-PAY-4092": "Giao dịch đã được xử lý trước đó.",
-    "GNE-PAY-4093": "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được.",
+    "GNE-PAY-4093": "Tiền của đơn đã chuyển cho shop hoặc đã hoàn cho khách, không thao tác được nữa.",
     "GNE-PAY-4094": "Phiên này không còn chờ thanh toán — vui lòng xem lại đơn hàng.",
-    "GNE-PAY-4095": "Đơn đang có lệnh hoàn tiền chạy, chưa phong tỏa được ký quỹ.",
+    "GNE-PAY-4095": "Đơn đang hoàn tiền nên chưa phong tỏa được khoản đang giữ.",
     "GNE-PAY-4221": "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này. Vui lòng chọn phương thức khác.",
     "GNE-VCH-4041": "Mã voucher không tồn tại hoặc đã hết hạn.",
     "GNE-VCH-4091": "Bạn đã lưu voucher này.",
@@ -160,7 +160,7 @@
     "GNE-SUP-4091": "Đã yêu cầu bổ sung bằng chứng một lần.",
     "GNE-SUP-4092": "Đã quá hạn 7 ngày hoặc đơn đã có yêu cầu trả hàng đang mở.",
     "GNE-SUP-4093": "Yêu cầu trả hàng không ở bước cho phép thao tác này.",
-    "GNE-SUP-4094": "Chưa hỏi được VNPay là tiền đã hoàn hay chưa. Hãy tự kiểm trên cổng VNPay.",
+    "GNE-SUP-4094": "Chưa hỏi được VNPay là tiền đã hoàn hay chưa. Hãy tự kiểm trên trang quản lý của VNPay.",
     "GNE-SUP-4221": "Cần ảnh hoặc video làm bằng chứng.",
     "GNE-SUP-4222": "Số lượng hoặc số tiền trả vượt phần đã mua / đã hoàn.",
     "GNE-SOC-4031": "Thẻ đơn hàng hoặc sản phẩm không thuộc cuộc trò chuyện này.",
@@ -3466,13 +3466,13 @@
   },
   "admin": {
     "shell": {
-      "title": "Admin Console",
-      "home": "Admin Console — trang đầu",
+      "title": "Trang quản trị",
+      "home": "Trang quản trị, trang đầu",
       "to_store": "Chuyển sang trang mua sắm",
       "account_menu": "Tài khoản quản trị",
       "my_account": "Tài khoản của tôi",
       "buyer_channel": "Kênh người mua",
-      "nav_label": "Điều hướng Admin Console",
+      "nav_label": "Danh mục chức năng quản trị",
       "nav_groups": {
         "moderation": "Kiểm duyệt & Xử lý",
         "finance": "Tài chính",
@@ -3486,7 +3486,7 @@
         "reviews": "Kiểm duyệt đánh giá",
         "withdrawals": "Xử lý rút tiền",
         "cod": "Đối soát COD",
-        "commission": "Cấu hình hoa hồng",
+        "commission": "Phí hoa hồng",
         "ledger": "Sổ cái tài chính",
         "bank_transactions": "Giao dịch chưa khớp",
         "carrier_claims": "Hàng thất lạc & đòi hãng",
@@ -3506,18 +3506,18 @@
       "role_chip": "Quyền: {role}",
       "notif_unread": "Thông báo, {count} chưa đọc",
       "forbidden": {
-        "title": "Bạn không có quyền truy cập",
-        "desc_before": "Màn “{screen}” yêu cầu quyền ",
-        "desc_after": ". Liên hệ Admin để được cấp quyền."
+        "title": "Bạn chưa được mở màn này",
+        "need": "Màn “{screen}” cần quyền “{perm}”. Liên hệ quản trị viên để được cấp quyền.",
+        "code": "Mã quyền: {code}"
       },
       "not_found": {
         "title": "Không tìm thấy trang",
-        "desc": "Đường dẫn này không có trong Admin Console.",
+        "desc": "Trang này không có trong khu quản trị.",
         "back": "Về trang đầu"
       },
       "not_staff": {
         "title": "Tài khoản không phải nhân viên sàn",
-        "desc": "Admin Console chỉ dành cho nhân viên và quản trị viên Genie.",
+        "desc": "Khu quản trị chỉ dành cho nhân viên Genie.",
         "cta": "Về trang chủ Genie"
       },
       "permissions_changed": "Quyền truy cập của bạn vừa được cập nhật.",
@@ -3531,7 +3531,7 @@
       "MODERATE_REVIEW": "Kiểm duyệt đánh giá",
       "HANDLE_DISPUTE": "Trả hàng & hoàn tiền",
       "PROCESS_PAYOUT": "Rút tiền, đối soát COD",
-      "UPDATE_COMMISSION": "Cấu hình hoa hồng",
+      "UPDATE_COMMISSION": "Đặt phí hoa hồng",
       "VIEW_FINANCE": "Xem sổ cái tài chính",
       "MANAGE_VOUCHER": "Voucher sàn, Flash Sale, banner",
       "MANAGE_PLATFORM_NOTIFICATION": "Thông báo sàn",
@@ -3540,9 +3540,9 @@
       "MANAGE_RBAC": "Nhân viên & phân quyền (chỉ Admin)",
       "title": {
         "ADMIN": "Admin",
-        "MODERATOR": "Moderator",
-        "CS_SPECIALIST": "CS Specialist",
-        "FINANCE_OFFICER": "Finance Officer",
+        "MODERATOR": "Kiểm duyệt viên",
+        "CS_SPECIALIST": "Chăm sóc khách hàng",
+        "FINANCE_OFFICER": "Nhân viên tài chính",
         "CUSTOM": "Tùy chỉnh"
       }
     },
@@ -3571,26 +3571,26 @@
     "against": "so với {month}",
     "against_none": "kỳ trước",
     "tiles": {
-      "gmv": "GMV toàn sàn",
-      "commission": "Hoa hồng",
+      "gmv": "Tổng giá trị đơn",
+      "commission": "Phí hoa hồng",
       "voucher": "Voucher sàn và phí ship sàn chịu",
       "net": "Lợi nhuận ròng",
-      "net_note": "Hoa hồng trừ voucher, phí ship sàn chịu, Điểm, phí cổng; đã tính phần đảo khi hoàn tiền"
+      "net_note": "Phí hoa hồng trừ voucher, phí ship sàn chịu, Điểm và phí thanh toán; đã trừ phần trả lại khi hoàn tiền"
     },
     "split": {
-      "title": "Hoa hồng {month} đi về đâu",
-      "desc": "Sàn chỉ thu hoa hồng; voucher sàn, điểm thưởng và phí cổng thanh toán do sàn tự chịu, phần còn lại là lợi nhuận ròng.",
-      "total": "Tổng hoa hồng sàn thu trong kỳ",
+      "title": "Phí hoa hồng {month} đi về đâu",
+      "desc": "Sàn chỉ thu phí hoa hồng. Voucher sàn, Điểm và phí thanh toán do sàn tự chịu, phần còn lại là lợi nhuận.",
+      "total": "Tổng phí hoa hồng thu trong kỳ",
       "net": "Lợi nhuận ròng",
       "voucher": "Voucher sàn, phí ship sàn chịu (đã trừ phần đảo khi hoàn)",
       "coin": "Điểm Genie",
-      "gateway": "Phí cổng thanh toán",
-      "rate": "({rate} trên GMV)"
+      "gateway": "Phí thanh toán VNPay",
+      "rate": "({rate} tổng giá trị đơn)"
     },
     "gmv": {
-      "title": "GMV toàn sàn",
+      "title": "Tổng giá trị đơn toàn sàn",
       "range": "Khoảng biểu đồ",
-      "series": "GMV",
+      "series": "Giá trị đơn",
       "ranges": {
         "7d": "7 ngày",
         "weekly": "Theo tuần",
@@ -3630,11 +3630,11 @@
       "DELIVERING": "Đang giao",
       "DELIVERED": "Đã giao",
       "COMPLETED": "Hoàn thành",
-      "CANCELLED": "Đã huỷ",
+      "CANCELLED": "Đã hủy",
       "RETURNED_REFUNDED": "Trả hàng, hoàn tiền"
     },
     "top": {
-      "shops": "Shop có GMV cao nhất",
+      "shops": "Shop bán được nhiều tiền nhất",
       "products": "Sản phẩm bán chạy",
       "empty": "Chưa có đơn hoàn thành trong kỳ này."
     },
@@ -3644,7 +3644,7 @@
       "all_categories": "Tất cả ngành hàng",
       "search": "Tìm shop",
       "search_placeholder": "Nhập tên shop",
-      "empty": "Không tìm thấy shop phù hợp. Thử đổi ngành hàng hoặc từ khoá.",
+      "empty": "Không tìm thấy shop phù hợp. Thử đổi ngành hàng hoặc từ khóa.",
       "shop": "Shop",
       "sold": "Sản phẩm bán ra",
       "rating": "Đánh giá",
@@ -3655,7 +3655,7 @@
       "period": "Kỳ báo cáo",
       "voucher": "Chi phí voucher",
       "coin": "Chi phí điểm thưởng",
-      "gateway": "Phí cổng thanh toán",
+      "gateway": "Phí thanh toán VNPay",
       "status": "Trạng thái đơn",
       "count": "Số đơn",
       "sold": "Đã bán",
@@ -3720,9 +3720,9 @@
       "not_checked": "chưa kiểm tra",
       "errors": "Lỗi phát hiện",
       "checks": {
-        "qr_code": "QR Code",
+        "qr_code": "Mã QR trên thẻ",
         "national_emblem": "Quốc huy",
-        "mrz": "MRZ",
+        "mrz": "Dãy ký tự mặt sau (MRZ)",
         "fingerprint": "Vân tay",
         "face_match": "Khớp khuôn mặt"
       },
@@ -3747,7 +3747,7 @@
       "id": "Số CCCD (kê khai)",
       "rep": "Người đại diện",
       "tax": "Mã số thuế",
-      "rate": "Hoa hồng riêng của shop",
+      "rate": "Phí hoa hồng riêng của shop",
       "rate_placeholder": "Theo ngành",
       "rate_err": "Nhập từ 0 đến 8%, bỏ trống để theo ngành.",
       "mall": "Gắn nhãn Shop Chính hãng khi duyệt"
@@ -3816,7 +3816,7 @@
     "signals": {
       "title": "Tín hiệu rủi ro (tổng {score} điểm)",
       "codes": {
-        "QR_MRZ_MISMATCH": "Thông tin mã QR và dòng MRZ trên CCCD không khớp nhau",
+        "QR_MRZ_MISMATCH": "Thông tin ở mã QR và dãy ký tự mặt sau CCCD không khớp nhau",
         "ID_STRUCTURE_MISMATCH": "Số CCCD không đúng cấu trúc",
         "EXPIRY_RULE_MISMATCH": "Ngày hết hạn CCCD không đúng quy định",
         "DUPLICATE_ID": "Số CCCD đã được dùng cho một shop khác",
@@ -3844,7 +3844,7 @@
       "REFUNDED": "Đã hoàn tiền",
       "DENIED": "Đã từ chối"
     },
-    "frozen": "Ký quỹ đang phong tỏa",
+    "frozen": "Tiền đang giữ bị phong tỏa",
     "opened": "Mở {at}",
     "buyer": "Người mua",
     "seller": "Người bán",
@@ -3867,7 +3867,7 @@
       "done": {
         "REFUND_NOW": "Đã phân xử: hoàn tiền cho người mua.",
         "RETURN_THEN_REFUND": "Đã phân xử: chờ khách gửi trả hàng.",
-        "DENY": "Đã bác yêu cầu, giải ngân cho shop.",
+        "DENY": "Đã bác yêu cầu, tiền chuyển cho shop.",
         "CARRIER_FAULT": "Đã phân xử lỗi vận chuyển: hoàn khách, đền bù shop."
       },
       "err": {
@@ -3878,15 +3878,15 @@
     "outcomes": {
       "REFUND_NOW": {
         "label": "A. Người mua đúng: hoàn tiền ngay",
-        "note": "Hoàn tiền từ escrow về người mua. Shop chịu phí ship; khoản này được ghi vào sổ cái và tính vào số khiếu nại thua của shop."
+        "note": "Hoàn tiền cho khách từ khoản Genie đang giữ. Shop chịu phí ship và bị tính một khiếu nại thua."
       },
       "RETURN_THEN_REFUND": {
         "label": "A. Người mua đúng: buộc gửi trả hàng rồi hoàn tiền",
         "note": "Hệ thống tạo vận đơn chiều về, shop chịu phí ship. Khách có 7 ngày để giao hàng cho đơn vị vận chuyển; hàng về kho shop mới hoàn tiền."
       },
       "DENY": {
-        "label": "B. Người bán đúng: bác yêu cầu, giải ngân cho shop",
-        "note": "Bác yêu cầu hoàn tiền, mở khóa ký quỹ và gửi cảnh báo tới tài khoản khách hàng."
+        "label": "B. Người bán đúng: bác yêu cầu, chuyển tiền cho shop",
+        "note": "Bác yêu cầu hoàn tiền, chuyển khoản đang giữ cho shop và gửi cảnh báo tới tài khoản khách hàng."
       },
       "CARRIER_FAULT": {
         "label": "C. Lỗi vận chuyển: hoàn khách và đền bù shop",
@@ -3894,22 +3894,22 @@
       }
     },
     "freeze": {
-      "action": "Phong tỏa ký quỹ",
-      "blocked": "Đang có lệnh hoàn tiền chạy nên chưa phong tỏa được. Ký quỹ đã bị khóa vì tranh chấp.",
+      "action": "Phong tỏa tiền đang giữ",
+      "blocked": "Đang hoàn tiền nên chưa phong tỏa được. Khoản này đã bị khóa vì tranh chấp.",
       "remove": "Gỡ phong tỏa",
-      "removed": "Đã gỡ phong tỏa ký quỹ.",
-      "title": "Phong tỏa ký quỹ đơn {order}",
-      "desc": "{amount} của {shop} bị giữ lại, không giải ngân kể cả khi hết 7 ngày, cho tới khi gỡ phong tỏa. Dùng khi nghi gian lận.",
+      "removed": "Đã gỡ phong tỏa.",
+      "title": "Phong tỏa tiền của đơn {order}",
+      "desc": "{amount} của {shop} bị giữ lại, không chuyển cho shop kể cả khi hết 7 ngày, cho tới khi gỡ phong tỏa. Dùng khi nghi gian lận.",
       "reason": "Lý do (ghi vào nhật ký)",
       "submit": "Phong tỏa",
-      "done": "Đã phong tỏa ký quỹ.",
+      "done": "Đã phong tỏa tiền đang giữ.",
       "err": {
         "reason": "Nhập lý do phong tỏa.",
         "long": "Tối đa 500 ký tự."
       }
     },
     "gateway": {
-      "title": "Trạng thái hoàn tiền Gateway",
+      "title": "Hoàn tiền qua VNPay",
       "status": {
         "PENDING": "Đang xử lý",
         "SUCCESS": "Thành công",
@@ -3917,21 +3917,21 @@
       },
       "manual_pending": "Chờ chuyển khoản thủ công",
       "awaiting_cod": "Chờ đối soát tiền COD",
-      "gateway": "Cổng thanh toán",
+      "gateway": "Hoàn qua",
       "bank_transfer": "Chuyển khoản",
       "txn": "Mã GD gốc",
-      "refund_id": "Mã hoàn tiền GW",
+      "refund_id": "Mã hoàn tiền của VNPay",
       "amount": "Số tiền hoàn",
       "created": "Thời gian tạo",
       "to": "Chuyển tới",
       "content": "Nội dung bắt buộc",
       "mark": "Đã chuyển khoản",
       "marked": "Đã ghi nhận chuyển khoản hoàn tiền.",
-      "sync": "Đồng bộ trạng thái",
-      "syncing": "Đang đồng bộ…",
-      "synced": "Đã đồng bộ trạng thái hoàn tiền.",
+      "sync": "Hỏi lại VNPay",
+      "syncing": "Đang hỏi VNPay…",
+      "synced": "Đã cập nhật kết quả từ VNPay.",
       "failed": "Hoàn tiền thất bại",
-      "failed_hint": "Vui lòng kiểm tra trên dashboard gateway hoặc thử lại.",
+      "failed_hint": "Kiểm tra trên trang quản lý của VNPay hoặc thử lại.",
       "retry": "Thử lại hoàn tiền",
       "retried": "Đã gửi lại lệnh hoàn tiền."
     },
@@ -3949,13 +3949,13 @@
       "desc": "Hỏi khách tài khoản nhận {amount} rồi nhập vào đây. Hệ thống hỏi lại VNPay trước: nếu tiền đã hoàn thì không tạo lệnh chuyển khoản nữa.",
       "submit": "Tạo lệnh chuyển khoản",
       "unverified": "Hệ thống không hỏi được VNPay là tiền đã hoàn hay chưa. Mở cổng VNPay xem giao dịch gốc {txn} trước. Nếu ở đó đã hoàn thì không chuyển nữa, khách sẽ nhận tiền hai lần.",
-      "check": "Kết quả kiểm trên cổng VNPay",
-      "check_ph": "Ví dụ: cổng VNPay ghi chưa hoàn, xem lúc 10:30 ngày 24/12",
-      "confirm": "Tôi đã kiểm trên cổng VNPay, giao dịch này chưa được hoàn",
+      "check": "Kết quả kiểm trên trang quản lý của VNPay",
+      "check_ph": "Ví dụ: VNPay ghi chưa hoàn, xem lúc 10:30 ngày 24/12",
+      "confirm": "Tôi đã kiểm trên trang quản lý của VNPay, giao dịch này chưa được hoàn",
       "submit_checked": "Đã kiểm, tạo lệnh chuyển khoản",
       "err": {
         "check": "Ghi kết quả kiểm, 10–500 ký tự",
-        "confirm": "Cần xác nhận đã kiểm trên cổng VNPay"
+        "confirm": "Cần xác nhận đã kiểm trên trang quản lý của VNPay"
       },
       "done": "Đã cập nhật lệnh hoàn tiền."
     },
@@ -3993,7 +3993,7 @@
       },
       "confirm": "Xác nhận thất lạc",
       "confirm_sure": "Chắc chắn xác nhận",
-      "confirm_hint": "Đơn sẽ bị hủy, khách được hoàn tiền và Điểm, shop được giải ngân ngay. Không hoàn tác được.",
+      "confirm_hint": "Đơn sẽ bị hủy, khách được hoàn tiền và Điểm, shop nhận tiền ngay. Không hoàn tác được.",
       "confirm_hint_return": "Yêu cầu trả hàng tính là lỗi hãng: khách được hoàn, shop giữ tiền hàng và không chịu phí ship chiều về.",
       "dismiss": "Hãng đã tìm thấy",
       "dismiss_sure": "Bỏ qua khoản đòi",
@@ -4023,7 +4023,7 @@
   },
   "admin-moderation": {
     "reviews": {
-      "notice": "Ẩn đánh giá vi phạm tiêu chuẩn cộng đồng. Thao tác được ghi log và có thể hoàn tác.",
+      "notice": "Ẩn đánh giá vi phạm tiêu chuẩn cộng đồng. Hệ thống lưu lại người thao tác, và bạn có thể hiện lại đánh giá sau.",
       "tabs_label": "Trạng thái báo cáo",
       "tabs": {
         "PENDING": "Chờ xử lý",
@@ -4037,7 +4037,7 @@
       },
       "empty": "Không có đánh giá nào ở mục này.",
       "ai_negative": "AI: Tiêu cực",
-      "ai_title": "PhoBERT · độ tin cậy {score}",
+      "ai_title": "AI chấm cảm xúc, độ tin cậy {score}. Chỉ để tham khảo.",
       "reports": "{count} báo cáo",
       "product": "Sản phẩm: {name}",
       "flag": "Cờ: {reason}",
@@ -4058,10 +4058,10 @@
     },
     "product": {
       "search": "Tìm sản phẩm",
-      "search_placeholder": "Nhập tên sản phẩm hoặc tên nhà bán...",
+      "search_placeholder": "Nhập tên sản phẩm hoặc tên shop...",
       "tabs_label": "Lọc hàng duyệt",
       "views": {
-        "CONFIG": "Cấu hình nhân viên",
+        "CONFIG": "Nhân viên duyệt",
         "PUBLISHED": "Đã duyệt",
         "REJECTED": "Không duyệt",
         "PENDING": "Chờ duyệt"
@@ -4075,7 +4075,7 @@
       },
       "col": {
         "product": "Sản phẩm",
-        "vendor": "Nhà bán (Vendor)",
+        "vendor": "Người bán",
         "status": "Trạng thái",
         "assignee": "Người duyệt",
         "action": "Thao tác"
@@ -4084,7 +4084,7 @@
         "title": "Hiện tại không có sản phẩm nào",
         "desc": "Tất cả sản phẩm đã được kiểm duyệt xong. Hãy quay lại sau nhé!"
       },
-      "ai_system": "AI Hệ thống",
+      "ai_system": "AI",
       "assignee_for": "Người duyệt cho {name}",
       "unassigned": "-- Chưa phân công --",
       "assigned": "Phân công thành công!",
@@ -4093,8 +4093,8 @@
       "staff": {
         "title": "Nhân viên duyệt sản phẩm",
         "redistribute": "Phân phối lại",
-        "save": "Lưu cấu hình",
-        "saved": "Đã lưu cấu hình nhân viên!",
+        "save": "Lưu thay đổi",
+        "saved": "Đã lưu danh sách nhân viên duyệt",
         "waiting": "{count} sản phẩm đang chờ",
         "toggle": "Nhận việc — {name}",
         "on": "Đang nhận việc",
@@ -4107,24 +4107,24 @@
       },
       "ai_settings": {
         "title": "Kiểm duyệt tự động bằng AI",
-        "desc": "Sản phẩm gửi duyệt được Gemini chấm trước: vi phạm rõ (rủi ro ≥ {threshold}) bị từ chối tự động, nghi ngờ được đưa lên đầu hàng chờ. AI không tự đăng bán.",
-        "meta": "Mô hình: {model} · Chế độ: {mode} · Ngưỡng từ chối: {threshold}",
+        "desc": "AI đọc sản phẩm trước: vi phạm rõ (điểm rủi ro từ {threshold}) thì tự từ chối, nghi ngờ thì đưa lên đầu hàng chờ. AI không tự duyệt đăng bán.",
+        "meta": "Mô hình: {model} · {mode} · Tự từ chối từ điểm {threshold}",
         "mode": {
-          "http": "Thật",
-          "stub": "Giả lập"
+          "http": "Đang chấm thật",
+          "stub": "Đang chấm thử, không gọi AI"
         },
         "updated": "Cập nhật lần cuối: {time} bởi {name}",
-        "not_configured": "Chưa cấu hình GEMINI_API_KEY — mọi lần chấm sẽ chuyển duyệt thủ công.",
+        "not_configured": "AI chưa chạy được vì máy chủ chưa có khóa kết nối, nên mọi sản phẩm do người duyệt. Người vận hành máy chủ cần khai khóa rồi khởi động lại; bật tắt ở màn này không thay được.",
         "admin_only": "Chỉ Quản trị viên được bật / tắt.",
         "toggle": "Bật / tắt kiểm duyệt tự động",
-        "confirm_on": "Bật kiểm duyệt tự động? Mỗi sản phẩm gửi duyệt sẽ được gửi sang Gemini (tốn phí API).",
+        "confirm_on": "Bật kiểm duyệt tự động? Mỗi sản phẩm gửi duyệt sẽ được gửi cho AI của Google và phát sinh phí.",
         "confirm_off": "Tắt kiểm duyệt tự động? Sản phẩm gửi duyệt sẽ vào thẳng hàng chờ thủ công.",
         "saved_on": "Đã bật kiểm duyệt tự động.",
         "saved_off": "Đã tắt kiểm duyệt tự động."
       },
       "ai_check": {
         "NOT_SCREENED": "Chưa chấm AI",
-        "FAILED": "AI lỗi",
+        "FAILED": "AI chưa chấm được",
         "PASSED": "AI: Đạt",
         "SUSPECTED": "AI: Nghi ngờ",
         "REJECTED": "AI: Từ chối"
@@ -4137,18 +4137,18 @@
       "ai_detail": {
         "not_screened": "Chưa được AI đánh giá",
         "not_screened_hint": "AI đang tắt hoặc chưa chấm xong lần gửi này — duyệt thủ công như bình thường.",
-        "failed": "AI lỗi — chuyển duyệt thủ công",
+        "failed": "AI chưa chấm được, cần người duyệt",
         "screened_at": "Chấm lúc {time}"
       },
       "back": "Quay lại danh sách",
       "detail_title": "Duyệt Sản phẩm #{id}",
-      "meta": "Ngày tạo: {at} · Nhà bán: {shop}",
+      "meta": "Ngày tạo: {at} · Shop: {shop}",
       "not_found": "Không tìm thấy sản phẩm cần duyệt",
       "risk": "Điểm rủi ro",
       "no_violation": "Không phát hiện vi phạm",
       "ai_rejected": "Lý do AI từ chối:",
       "rejected_reason": "Lý do từ chối:",
-      "ai_flagged": "Phân tích từ AI (Nghi ngờ):",
+      "ai_flagged": "AI nghi ngờ vì:",
       "images": "Ảnh sản phẩm",
       "zoom": "Phóng to ảnh",
       "thumb": "Xem ảnh {n}",
@@ -4159,7 +4159,7 @@
       "doc_title": "Trình xem tài liệu — {name}",
       "desc": "Mô tả sản phẩm",
       "shipping": "Thông tin Vận chuyển & Kích thước",
-      "skus": "Phân loại hàng (SKU)",
+      "skus": "Phân loại hàng",
       "info": {
         "category": "Danh mục",
         "brand": "Thương hiệu",
@@ -4180,7 +4180,7 @@
         "SELLER": "Shop"
       },
       "sku": {
-        "code": "Mã SKU",
+        "code": "Mã phân loại",
         "name": "Tên Phân Loại",
         "price": "Giá bán",
         "stock": "Tồn kho"
@@ -4221,7 +4221,22 @@
       "view": "Xem",
       "assignee_none": "Chưa phân công",
       "result_count": "{count} sản phẩm",
-      "submitted_at": "Gửi {time}"
+      "submitted_at": "Gửi {time}",
+      "ai_suggest": {
+        "label": "AI đề xuất:",
+        "APPROVE": "Duyệt",
+        "REJECT": "Từ chối",
+        "NEED_REVIEW": "Cần người xem"
+      },
+      "violations": {
+        "COUNTERFEIT": "Hàng giả, hàng nhái",
+        "PROHIBITED_ITEM": "Hàng cấm hoặc hạn chế",
+        "MISLEADING_DESCRIPTION": "Mô tả sai, gây hiểu lầm",
+        "BAD_IMAGE": "Ảnh không đạt",
+        "PRICE_ANOMALY": "Giá bất thường",
+        "WRONG_CATEGORY": "Sai ngành hàng",
+        "other": "Vi phạm khác ({code})"
+      }
     }
   },
   "admin-catalog": {
@@ -4240,7 +4255,7 @@
       "hidden": "Ẩn"
     },
     "detail": {
-      "meta": "{products} sản phẩm · {shops} shop · hoa hồng {rate}%",
+      "meta": "{products} sản phẩm · {shops} shop · phí hoa hồng {rate}%",
       "visible": "Hiển thị",
       "hidden": "Đã ẩn danh mục khỏi sàn.",
       "shown": "Đã hiển thị lại danh mục.",
@@ -4248,7 +4263,7 @@
       "edit": "Sửa",
       "sub": "Danh mục con",
       "products": "Sản phẩm",
-      "rate": "Hoa hồng",
+      "rate": "Phí hoa hồng",
       "action": "Thao tác",
       "view_products": "Xem SP",
       "no_sub": "Danh mục này chưa có danh mục con."
@@ -4276,11 +4291,11 @@
       "edit_title": "Sửa danh mục — {name}",
       "name": "Tên danh mục",
       "name_placeholder": "Thú cưng",
-      "slug": "Slug (URL)",
+      "slug": "Đường dẫn trang",
       "parent": "Danh mục cha",
-      "root": "— Danh mục gốc (root)",
+      "root": "Danh mục cấp 1 (không thuộc danh mục nào)",
       "icon": "Biểu tượng",
-      "rate": "Hoa hồng mặc định (%)",
+      "rate": "Phí hoa hồng mặc định (%)",
       "visible": "Hiển thị",
       "save": "Lưu danh mục",
       "saved": "Đã lưu danh mục thành công",
@@ -4293,18 +4308,18 @@
       "err": {
         "name": "Nhập tên danh mục.",
         "name_long": "Tối đa 100 ký tự.",
-        "slug": "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang.",
-        "rate": "Hoa hồng từ 3,5 đến 8%."
+        "slug": "Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.",
+        "rate": "Phí hoa hồng từ 3,5 đến 8%."
       },
       "license": "Ngành cần giấy tờ"
     },
     "attr": {
       "title": "Bộ thuộc tính — {name}",
-      "desc": "Form đăng bán tự gợi ý theo bộ này; ngành con kế thừa thuộc tính của ngành cha.",
+      "desc": "Shop đăng bán ở ngành này sẽ thấy các ô thông tin dưới đây; ngành con dùng lại thuộc tính của ngành cha.",
       "add": "Thêm thuộc tính",
       "add_title": "Thêm thuộc tính",
       "edit_title": "Sửa thuộc tính",
-      "code": "Mã (code)",
+      "code": "Mã nội bộ",
       "name": "Tên hiển thị",
       "name_placeholder": "Bảo hành",
       "type": "Kiểu dữ liệu",
@@ -4317,7 +4332,7 @@
       "required": "Bắt buộc",
       "filterable": "Lọc được",
       "filterable_long": "Dùng làm bộ lọc",
-      "axis": "Trục biến thể",
+      "axis": "Dùng để chia phân loại",
       "status": "Trạng thái",
       "action": "Thao tác",
       "active": "Đang dùng",
@@ -4337,6 +4352,15 @@
         "name": "Nhập tên hiển thị (tối đa 100 ký tự)",
         "values": "Nhập ít nhất một giá trị",
         "duplicate": "Mã này đã có trong ngành này"
+      },
+      "code_placeholder": "Ví dụ: bao_hanh",
+      "types": {
+        "TEXT": "Chữ",
+        "NUMBER": "Số",
+        "BOOLEAN": "Có hoặc không",
+        "ENUM": "Chọn một",
+        "MULTI_ENUM": "Chọn nhiều",
+        "DATE": "Ngày"
       }
     },
     "products": {
@@ -4415,7 +4439,7 @@
       "reject": "Từ chối",
       "approve": "Duyệt chi",
       "approve_title": "Duyệt chi lệnh {code}",
-      "approve_desc": "Chuyển {amount} cho {shop} vào tài khoản {account}. Lệnh đã duyệt không thể huỷ, hãy kiểm tra đúng số tiền và tài khoản.",
+      "approve_desc": "Chuyển {amount} cho {shop} vào tài khoản {account}. Lệnh đã duyệt không hủy được, hãy kiểm tra đúng số tiền và tài khoản.",
       "approve_submit": "Duyệt và mở chuyển khoản",
       "reject_title": "Từ chối lệnh {code}",
       "reject_reason": "Lý do từ chối",
@@ -4434,9 +4458,9 @@
       "holder": "Chủ tài khoản",
       "amount": "Số tiền",
       "content": "Nội dung bắt buộc",
-      "qr_hint": "Quét mã bằng app ngân hàng của sàn. Hệ thống tự hoàn tất khi SePay báo tiền ra khỏi tài khoản.",
+      "qr_hint": "Quét mã bằng ứng dụng ngân hàng của sàn. Lệnh tự hoàn tất khi ngân hàng báo tiền đã ra.",
       "qr_alt": "Mã VietQR chuyển khoản {code}",
-      "manual_link": "Sau 24 giờ chưa thấy webhook? Xác nhận tay",
+      "manual_link": "Đã chuyển quá 24 giờ mà lệnh chưa hoàn tất? Xác nhận tay",
       "bank_ref": "Mã giao dịch ngân hàng",
       "manual_confirm": "Xác nhận tay",
       "transferred": "Đã chuyển khoản",
@@ -4445,16 +4469,16 @@
     },
     "commission": {
       "default_title": "Phí hoa hồng mặc định",
-      "order": "Thứ tự áp dụng: hoa hồng riêng của shop → theo ngành hàng → mặc định.",
+      "order": "Thứ tự áp dụng: phí riêng của shop → theo ngành hàng → mặc định.",
       "default_label": "Phí sàn (%)",
       "default_save": "Lưu mặc định",
       "default_saved": "Đã lưu phí hoa hồng mặc định!",
-      "by_category": "Hoa hồng theo ngành hàng",
+      "by_category": "Phí hoa hồng theo ngành hàng",
       "use_default": "Đang dùng mặc định {rate}%",
-      "rate_for": "Hoa hồng ngành {name}",
-      "toggle": "Áp dụng hoa hồng riêng cho ngành {name}",
-      "save": "Lưu cấu hình",
-      "saved": "Đã lưu tất cả thay đổi cấu hình",
+      "rate_for": "Phí hoa hồng ngành {name}",
+      "toggle": "Đặt phí hoa hồng riêng cho ngành {name}",
+      "save": "Lưu thay đổi",
+      "saved": "Đã lưu phí hoa hồng",
       "err": "Tỷ lệ phải từ 3,5 đến 8%."
     },
     "shop_commission": {
@@ -4469,21 +4493,21 @@
       "clear": "Bỏ mức riêng",
       "set_for": "Đặt mức riêng cho {name}",
       "clear_for": "Bỏ mức riêng của {name}",
-      "set_title": "Hoa hồng riêng của {name}",
+      "set_title": "Phí hoa hồng riêng của {name}",
       "clear_title": "Bỏ mức riêng của {name}?",
       "set_note": "Shop sẽ nhận thông báo kèm lý do bạn ghi.",
       "clear_note": "Đơn đặt từ bây giờ sẽ tính theo tỷ lệ ngành. Shop sẽ nhận thông báo kèm lý do bạn ghi.",
-      "rate": "Hoa hồng riêng (%)",
+      "rate": "Phí hoa hồng riêng (%)",
       "rate_err": "Nhập từ 0 đến 8%, tối đa 2 số lẻ.",
       "reason": "Lý do",
       "save": "Lưu",
-      "saved": "Đã đổi hoa hồng của {name}",
+      "saved": "Đã đổi phí hoa hồng của {name}",
       "prev": "Trang trước",
       "next": "Trang sau"
     },
     "ledger": {
-      "append_only": "Append-only · bất biến",
-      "desc": "Mỗi dòng là một bút toán không thể sửa/xoá. Điều chỉnh = thêm bút toán đảo.",
+      "append_only": "Chỉ ghi thêm, không sửa được",
+      "desc": "Mọi khoản tiền vào, ra và chuyển nội bộ của sàn. Dòng đã ghi không sửa, không xóa được; ghi sai thì thêm một dòng đảo lại.",
       "export": "Xuất sổ cái",
       "search": "Tìm bút toán",
       "search_placeholder": "Mã tham chiếu, tài khoản...",
@@ -4495,34 +4519,35 @@
         "ref": "Tham chiếu",
         "account": "Tài khoản",
         "debit": "Nợ",
-        "credit": "Có"
+        "credit": "Có",
+        "seq": "Số thứ tự"
       },
       "empty": "Chưa có bút toán nào.",
       "more": "Tải thêm",
       "events": {
-        "ESCROW_IN": "Tiền vào ký quỹ",
-        "COMMISSION": "Hoa hồng",
+        "ESCROW_IN": "Bắt đầu giữ tiền của đơn",
+        "COMMISSION": "Phí hoa hồng",
         "PLATFORM_VOUCHER": "Voucher sàn",
         "FREESHIP_COST": "Phí ship sàn / shop chịu",
         "COIN_COST": "Chi phí Điểm",
-        "ESCROW_RELEASE": "Giải ngân ký quỹ",
+        "ESCROW_RELEASE": "Chuyển tiền cho shop",
         "PAYOUT_ACCRUE": "Ghi có ví shop",
         "PAYOUT_SETTLE": "Chi rút tiền",
         "REFUND": "Hoàn tiền",
-        "GATEWAY_FEE": "Phí cổng thanh toán",
+        "GATEWAY_FEE": "Phí thanh toán VNPay",
         "SETTLEMENT": "Tất toán"
       },
       "export_truncated": "Sổ cái quá lớn — tệp chỉ gồm 100.000 dòng mới nhất. Thu hẹp bộ lọc để xuất đủ.",
       "accounts": {
-        "GATEWAY_CLEARING": "Tiền chờ cổng thanh toán",
+        "GATEWAY_CLEARING": "Tiền còn ở VNPay",
         "BANK": "Tiền gửi ngân hàng",
-        "COD_RECEIVABLE": "Phải thu COD",
-        "ESCROW_LIABILITY": "Ký quỹ phải trả",
+        "COD_RECEIVABLE": "Tiền thu hộ chờ về",
+        "ESCROW_LIABILITY": "Tiền đang giữ của đơn hàng",
         "VENDOR_PAYABLE": "Phải trả shop",
-        "COMMISSION_REVENUE": "Doanh thu hoa hồng",
+        "COMMISSION_REVENUE": "Doanh thu phí hoa hồng",
         "SHIPPING_PAYABLE": "Phải trả vận chuyển",
         "MARKETING_EXPENSE": "Chi phí khuyến mãi và ship sàn chịu",
-        "GATEWAY_FEE_EXPENSE": "Chi phí cổng thanh toán",
+        "GATEWAY_FEE_EXPENSE": "Chi phí thanh toán VNPay",
         "CUSTOMER_REFUND_PAYABLE": "Phải hoàn khách",
         "CARRIER_CLAIM_RECEIVABLE": "Phải thu bồi thường vận chuyển",
         "VENDOR_RECEIVABLE": "Shop còn nợ sàn",
@@ -4533,15 +4558,15 @@
       "check": {
         "run": "Chạy đối soát",
         "title": "Kết quả đối soát",
-        "clean": "Không có lệch. Đã kiểm {count} mục: ví shop, bút toán, ký quỹ, giao dịch ngân hàng, lệnh hoàn và khoản đòi hãng.",
+        "clean": "Không có lệch. Đã kiểm {count} mục: ví shop, bút toán, tiền đang giữ, giao dịch ngân hàng, lệnh hoàn và khoản đòi hãng.",
         "found": "Có chỗ lệch. Genie đã gửi cảnh báo cho nhân viên tài chính; kiểm từng mã dưới đây.",
         "codes": {
           "WALLET_HASH_MISMATCH": "Ví shop bị sửa ngoài hệ thống (mã shop)",
           "WALLET_SUM_MISMATCH": "Số dư ví khác tổng giao dịch ví (mã shop)",
           "UNBALANCED_REFERENCE": "Bút toán lệch Nợ và Có (mã tham chiếu)",
           "VENDOR_PAYABLE_MISMATCH": "Số dư ví khác sổ cái (mã shop)",
-          "CLOSED_ESCROW_LIABILITY": "Ký quỹ đã đóng nhưng sổ còn treo tiền (mã đơn)",
-          "STUCK_HELD_ESCROW": "Đơn đã xong nhưng ký quỹ chưa giải ngân (mã đơn)",
+          "CLOSED_ESCROW_LIABILITY": "Đơn đã xong tiền nhưng sổ còn treo (mã đơn)",
+          "STUCK_HELD_ESCROW": "Đơn đã xong nhưng tiền chưa chuyển cho shop (mã đơn)",
           "UNMATCHED_OUTGOING": "Tiền ra quá 1 giờ chưa khớp lệnh nào (mã giao dịch)",
           "REFUND_PENDING_TOO_LONG": "Lệnh hoàn chờ quá 3 ngày (mã lệnh)",
           "LOST_WITHOUT_CLAIM": "Kiện báo mất mà chưa có khoản đòi (mã vận đơn)",
@@ -4558,9 +4583,9 @@
         "DONE": "Đã đối soát"
       },
       "received": "Đã nhận {amount} từ {carrier}",
-      "sepay": "SePay báo tiền vào lúc {at} · Mã giao dịch",
+      "sepay": "Ngân hàng báo tiền vào lúc {at} · Mã giao dịch",
       "sample": "Dùng bảng kê mẫu",
-      "upload": "Tải bảng kê CSV",
+      "upload": "Tải bảng kê (tệp CSV)",
       "no_statement": "Chưa có bảng kê. Tải tệp CSV của hãng với 3 cột: mã vận đơn, số tiền, phí thu hộ.",
       "totals": "{file}: tổng {gross} − phí {fees} = {net}",
       "balanced": "khớp số tiền đã nhận.",
@@ -4579,12 +4604,12 @@
         "AMOUNT_MISMATCH": "Lệch số tiền",
         "NOT_FOUND": "Không tìm thấy vận đơn"
       },
-      "done": "Đã nạp ký quỹ {count} đơn; đơn đã xác nhận hoặc quá 7 ngày được hoàn tất và giải ngân.",
-      "will_fund": "{count} dòng khớp sẽ chuyển ký quỹ sang giữ tiền.",
+      "done": "Đã nhận tiền của {count} đơn; đơn khách đã xác nhận hoặc quá 7 ngày được hoàn tất và chuyển tiền cho shop.",
+      "will_fund": "{count} dòng khớp: tiền của các đơn này sẽ chuyển sang trạng thái đang giữ.",
       "flagged": "{count} dòng cần xử lý tay với hãng.",
       "export": "Xuất kết quả",
       "confirm": "Xác nhận đối soát",
-      "confirmed": "Đã đối soát, nạp ký quỹ {count} đơn.",
+      "confirmed": "Đã đối soát, nhận tiền của {count} đơn.",
       "err": {
         "type": "Bảng kê phải là tệp CSV.",
         "size": "Tệp quá lớn (tối đa 1 MB).",
@@ -4594,7 +4619,7 @@
       "no_sessions": "Chưa có phiên đối soát COD nào."
     },
     "bank": {
-      "desc": "Giao dịch SePay báo về mà hệ thống chưa khớp được với đơn, lệnh hoàn hay lệnh rút. Lỗi tạm được tự thử lại mỗi 5 phút, tối đa 5 lần.",
+      "desc": "Tiền đã vào hoặc ra tài khoản ngân hàng của sàn nhưng chưa biết thuộc đơn, lệnh hoàn hay lệnh rút nào. Hệ thống tự thử lại mỗi 5 phút, tối đa 5 lần; sau đó cần bạn xử lý.",
       "type_filter": "Lọc chiều tiền",
       "all_types": "Tiền vào và tiền ra",
       "types": {
@@ -4628,14 +4653,14 @@
       "empty": "Không có giao dịch nào chưa khớp."
     },
     "settlement": {
-      "desc": "Đưa các tài khoản trung gian về 0 khi tiền thật đã đến hoặc đi. Mỗi phiếu gắn đúng một giao dịch ngân hàng.",
+      "desc": "Tất toán là chốt sổ những khoản không tự khớp: tiền VNPay trả về, phí ship trả cho đơn vị vận chuyển và tiền họ đền bù. Mỗi phiếu ghi sổ cái đúng một lần.",
       "create": "Lập phiếu tất toán",
       "submit": "Lập phiếu",
       "created": "Đã lập phiếu tất toán.",
       "cancelled": "Đã hủy phiếu.",
       "empty": "Chưa có phiếu tất toán nào.",
       "balance": {
-        "gateway_clearing": "Tiền còn ở cổng VNPay",
+        "gateway_clearing": "Tiền còn ở VNPay",
         "shipping_payable": "Nợ phí ship hãng",
         "carrier_claim_receivable": "Khoản đòi hãng",
         "customer_refund_payable": "Tiền phải hoàn khách"
@@ -4661,12 +4686,12 @@
         "action": "Thao tác"
       },
       "transfer": "Chuyển {amount}, nội dung {content}",
-      "transfer_now": "Phiếu đã lập. Chuyển khoản {amount} cho hãng với nội dung {content}. SePay báo tiền ra đúng số thì phiếu tự ghi sổ.",
+      "transfer_now": "Đã lập phiếu. Chuyển {amount} cho đơn vị vận chuyển với nội dung {content}. Phiếu tự hoàn tất khi ngân hàng báo tiền ra đúng số.",
       "bank_tx": "Giao dịch ngân hàng",
       "pick_bank_tx": "Chọn giao dịch tiền vào chưa khớp",
-      "gross": "Số gộp VNPay đã thu",
+      "gross": "Tổng tiền VNPay đã thu",
       "carrier": "Hãng vận chuyển",
-      "orders": "Đơn còn nợ phí ship (đã đóng ký quỹ)",
+      "orders": "Đơn còn nợ phí ship (đã xong tiền)",
       "no_payables": "Không có đơn nào còn nợ phí ship của hãng này.",
       "invoice": "Số tiền theo hóa đơn hãng",
       "claims": "Khoản đòi đang mở",
@@ -4725,16 +4750,16 @@
       "duplicate": "Nhân bản",
       "edit": "Sửa",
       "disable": "Tắt",
-      "cancel": "Huỷ",
-      "delete": "Xoá",
+      "cancel": "Hủy",
+      "delete": "Xóa",
       "disable_title": "Tắt voucher",
-      "cancel_title": "Huỷ voucher",
+      "cancel_title": "Hủy voucher",
       "disable_desc": "Ngừng voucher {code}? Khách hàng sẽ không thể dùng mã này nữa.",
       "disabled": "Đã ngừng voucher.",
-      "delete_title": "Xoá voucher",
-      "delete_desc": "Bạn có chắc chắn muốn xoá vĩnh viễn voucher {code}? Hành động này không thể hoàn tác.",
-      "delete_confirm": "Xoá vĩnh viễn",
-      "deleted": "Đã xoá voucher.",
+      "delete_title": "Xóa voucher",
+      "delete_desc": "Xóa vĩnh viễn voucher {code}? Bạn không khôi phục lại được.",
+      "delete_confirm": "Xóa vĩnh viễn",
+      "deleted": "Đã xóa voucher.",
       "coin_reward": "Quà đổi Điểm"
     },
     "flash": {
@@ -4765,7 +4790,7 @@
         "end": "Đã kết thúc chiến dịch."
       },
       "items": "Sản phẩm shop đăng ký",
-      "no_items": "Chưa có shop nào đăng ký. Shop đăng ký ở mục Khuyến mãi của Seller Center.",
+      "no_items": "Chưa có shop nào đăng ký. Shop đăng ký ở mục Khuyến mãi của Kênh Người bán.",
       "col": {
         "product": "Sản phẩm",
         "shop": "Shop",
@@ -4805,7 +4830,8 @@
         "time": "Thời gian",
         "views": "Hiển thị / Bấm",
         "status": "Trạng thái",
-        "action": "Thao tác"
+        "action": "Thao tác",
+        "ctr": "Tỷ lệ bấm"
       },
       "state": {
         "LIVE": "Đang hiển thị",
@@ -4828,7 +4854,7 @@
       "positions": {
         "HOME_TOP_CAROUSEL": {
           "label": "Đầu trang chủ",
-          "where": "Băng chuyền dưới đường ray tiền, 6 giây một banner; chiếm hết chiều ngang khi không có banner cạnh băng chuyền"
+          "where": "Ảnh lớn đầu trang chủ, đổi banner mỗi 6 giây; rộng hết trang khi không có banner bên cạnh"
         },
         "HOME_TOP_SIDE": {
           "label": "Cạnh băng chuyền",
@@ -4853,10 +4879,10 @@
       },
       "title": "Tiêu đề",
       "title_placeholder": "VD: SIÊU SALE 12.12",
-      "image": "Ảnh desktop (bắt buộc)",
+      "image": "Ảnh cho máy tính (bắt buộc)",
       "pick_image": "Bấm để chọn ảnh",
-      "mobile_add": "Thêm ảnh mobile (không bắt buộc)",
-      "mobile_change": "Đổi ảnh mobile",
+      "mobile_add": "Thêm ảnh cho điện thoại (không bắt buộc)",
+      "mobile_change": "Đổi ảnh cho điện thoại",
       "position": "Vị trí",
       "category": "Danh mục",
       "order": "Thứ tự",
@@ -4893,7 +4919,7 @@
       },
       "err": {
         "title": "Nhập tiêu đề (tối đa 120 ký tự)",
-        "image": "Chọn ảnh desktop",
+        "image": "Chọn ảnh cho máy tính",
         "link": "Chọn liên kết đích cho banner",
         "link_domain": "Liên kết đích phải thuộc miền sàn",
         "date": "Chọn thời gian hiển thị",
@@ -4905,11 +4931,11 @@
     },
     "notif": {
       "heading": "Thông báo toàn sàn",
-      "sub": "Gửi và quản lý các thông báo broadcast tới người dùng",
+      "sub": "Gửi thông báo tới nhiều người dùng cùng lúc",
       "create": "Tạo thông báo",
       "kpi": {
         "sent": "Đã gửi tháng này",
-        "reach": "Lượt tiếp cận (Reach)",
+        "reach": "Số người nhận",
         "reads": "Tổng lượt đọc"
       },
       "search": "Tìm thông báo",
@@ -4918,8 +4944,8 @@
       "all_targets": "Tất cả đối tượng",
       "targets": {
         "ALL": "Tất cả người dùng",
-        "VENDOR": "Chỉ Vendor",
-        "CUSTOMER": "Chỉ Customer",
+        "VENDOR": "Chỉ người bán",
+        "CUSTOMER": "Chỉ người mua",
         "SPECIFIC_USERS": "Người dùng cụ thể"
       },
       "col": {
@@ -4943,11 +4969,11 @@
       "delete_desc_sent": "Thông báo này đã phát — xóa sẽ gỡ khỏi hộp thư của mọi người nhận (kể cả lượt đọc). Hành động này không thể hoàn tác.",
       "delete_confirm": "Xóa thông báo",
       "deleted": "Đã xóa thông báo.",
-      "compose_title": "Tạo thông báo toàn sàn (Broadcast)",
+      "compose_title": "Tạo thông báo toàn sàn",
       "edit_title": "Sửa thông báo toàn sàn",
-      "target": "Đối tượng nhận (Target Audience)",
+      "target": "Người nhận",
       "emails": "Email người nhận (cách nhau bằng dấu phẩy)",
-      "title": "Tiêu đề (Title)",
+      "title": "Tiêu đề",
       "title_placeholder": "Nhập tiêu đề thông báo (Tối đa 100 ký tự)",
       "image": "Hình ảnh đính kèm (không bắt buộc)",
       "image_preview": "Xem trước ảnh",
@@ -5009,7 +5035,7 @@
       },
       "status": {
         "ACTIVE": "Hoạt động",
-        "LOCKED": "Tạm khoá",
+        "LOCKED": "Tạm khóa",
         "PENDING_ACTIVATION": "Chờ kích hoạt",
         "INVITATION_EXPIRED": "Lời mời hết hạn"
       },
@@ -5031,15 +5057,15 @@
       "lock_placeholder": "VD: Nhân viên đã chấm dứt hợp đồng lao động",
       "lock_confirm": "Xác nhận khóa",
       "locked": "Khóa tài khoản thành công!",
-      "lock_account": "Tạm khoá tài khoản",
-      "locked_note": "Tài khoản đang tạm khoá.",
+      "lock_account": "Tạm khóa tài khoản",
+      "locked_note": "Tài khoản đang tạm khóa.",
       "delete_title": "Xóa tài khoản nhân viên",
       "warning": "CẢNH BÁO:",
-      "delete_desc": "Hành động này sẽ xoá hoàn toàn tài khoản và quyền của nhân viên {name}. Bạn có chắc chắn?",
+      "delete_desc": "Xóa tài khoản và mọi quyền của nhân viên {name}? Bạn không khôi phục lại được.",
       "delete_confirm": "Xóa tài khoản",
       "deleted": "Đã xóa tài khoản nhân viên.",
       "invite_title": "Mời nhân viên mới",
-      "invite_note": "Nhân viên sẽ nhận email lời mời và kích hoạt tài khoản qua OTP. Trạng thái ban đầu là Chờ kích hoạt.",
+      "invite_note": "Nhân viên nhận email mời và nhập mã trong email để kích hoạt. Trạng thái ban đầu là Chờ kích hoạt.",
       "invite_send": "Gửi lời mời",
       "invited": "Đã gửi lời mời tới {email}",
       "name": "Họ và tên",
@@ -5048,13 +5074,13 @@
       "perms_by_title": "Quyền cấp theo chức danh",
       "perm_count": "{n}/{total} quyền",
       "edit_title": "Chỉnh quyền — {name}",
-      "title_hint": "Chọn chức danh sẽ nạp bộ quyền mặc định — bạn có thể tuỳ chỉnh bên dưới.",
+      "title_hint": "Chọn chức danh để điền sẵn bộ quyền; bạn sửa lại được bên dưới.",
       "perms": "Quyền chi tiết",
-      "segregation": "Một người giữ cả PROCESS_PAYOUT và UPDATE_COMMISSION vi phạm tách biệt nhiệm vụ. Vẫn lưu được và sẽ ghi log.",
+      "segregation": "Một người vừa duyệt chi tiền vừa sửa được hoa hồng thì dễ gian lận. Bạn vẫn lưu được, và hệ thống sẽ ghi lại việc này.",
       "segregation_logged": "Đã ghi cảnh báo tách biệt nhiệm vụ vào nhật ký.",
       "save": "Lưu",
       "saved": "Đã lưu quyền nhân viên.",
-      "footnote": "Quyền MANAGE_RBAC chỉ dành cho Admin, không cấp cho nhân viên.",
+      "footnote": "Quyền quản lý nhân viên chỉ dành cho Admin, không cấp cho nhân viên.",
       "err": {
         "name": "Nhập họ tên (tối đa 100 ký tự)",
         "email": "Nhập địa chỉ email hợp lệ"
@@ -5129,8 +5155,8 @@
     "audit": {
       "range_too_long": "Mỗi lần chỉ tra cứu tối đa 90 ngày — hãy thu hẹp khoảng thời gian.",
       "export_truncated": "Chỉ xuất 50.000 dòng mới nhất — hãy thu hẹp bộ lọc để xuất đủ.",
-      "append_only": "Append-only · bất biến",
-      "desc": "Nhật ký ghi nhận mọi hành động nhạy cảm. Bản ghi không thể sửa hoặc xoá — phục vụ điều tra & tuân thủ.",
+      "append_only": "Chỉ ghi thêm, không sửa được",
+      "desc": "Ghi lại mọi thao tác nhạy cảm: ai làm, lúc nào, từ đâu. Không ai sửa hay xóa được bản ghi.",
       "export": "Xuất nhật ký",
       "category": "Loại hành động",
       "all": "Tất cả",
@@ -5140,14 +5166,14 @@
         "FINANCE": "Tài chính",
         "MODERATION": "Kiểm duyệt",
         "SECURITY": "Bảo mật",
-        "CONFIG": "Cấu hình"
+        "CONFIG": "Cài đặt"
       },
       "search": "Tìm kiếm",
-      "search_placeholder": "User, IP, mã tham chiếu…",
+      "search_placeholder": "Email, địa chỉ IP, mã tham chiếu…",
       "denied": "{count} lần truy cập bị từ chối",
       "col": {
         "time": "Thời gian",
-        "user": "User / Vai trò",
+        "user": "Người thao tác / Vai trò",
         "role": "Vai trò",
         "action": "Hành động",
         "detail": "Chi tiết",
@@ -5166,13 +5192,13 @@
         "KYC_APPROVED": "Duyệt KYC",
         "KYC_REJECTED": "Từ chối KYC",
         "ORDER_STATUS_CHANGED": "Đổi trạng thái đơn",
-        "ESCROW_RELEASED": "Giải ngân tạm giữ",
+        "ESCROW_RELEASED": "Chuyển tiền cho shop",
         "PAYOUT_APPROVED": "Duyệt rút tiền",
         "PAYOUT_REJECTED": "Từ chối rút tiền",
         "REFUND_PROCESSED": "Hoàn tiền",
         "REVIEW_HIDDEN": "Ẩn đánh giá",
         "REVIEW_RESTORED": "Hiện lại đánh giá",
-        "COMMISSION_UPDATED": "Sửa hoa hồng",
+        "COMMISSION_UPDATED": "Sửa phí hoa hồng",
         "PERMISSION_GRANTED": "Cấp quyền",
         "PERMISSION_REVOKED": "Thu hồi quyền",
         "RBAC_ROLE_CHANGED": "Đổi chức danh",
@@ -5199,7 +5225,7 @@
         "BANNER_DEACTIVATED": "Tắt banner",
         "BANNER_DELETED": "Xóa banner",
         "REFUND_SWITCHED_TO_TRANSFER": "Chuyển hoàn tiền sang chuyển khoản",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi ký quỹ đang phong tỏa",
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Ghi sổ hoàn tiền khi tiền đang bị phong tỏa",
         "PARCEL_LOST_CONFIRMED": "Xác nhận hàng thất lạc",
         "PARCEL_LOST_DISMISSED": "Bỏ qua báo thất lạc (hãng tìm thấy hàng)",
         "SETTLEMENT_POSTED": "Ghi sổ phiếu tất toán",
@@ -5217,8 +5243,8 @@
         "FLASH_SALE_ENDED": "Kết thúc Flash Sale",
         "FLASH_SALE_ITEM_REVIEWED": "Duyệt sản phẩm Flash Sale",
         "COD_RECONCILED": "Đối soát COD",
-        "ESCROW_FROZEN": "Phong tỏa ký quỹ",
-        "ESCROW_UNFROZEN": "Gỡ phong tỏa ký quỹ",
+        "ESCROW_FROZEN": "Phong tỏa tiền đang giữ",
+        "ESCROW_UNFROZEN": "Gỡ phong tỏa tiền đang giữ",
         "DISPUTE_RESOLVED": "Phân xử khiếu nại",
         "CATEGORY_CREATED": "Tạo danh mục",
         "CATEGORY_UPDATED": "Sửa danh mục",
@@ -5239,8 +5265,8 @@
         "ends_at": "Kết thúc",
         "is_active": "Đang bật",
         "image_url": "Ảnh",
-        "mobile_image_url": "Ảnh mobile",
-        "commission_rate": "Hoa hồng (%)",
+        "mobile_image_url": "Ảnh cho điện thoại",
+        "commission_rate": "Phí hoa hồng (%)",
         "name": "Tên",
         "slug": "Đường dẫn",
         "parent": "Danh mục cha",
@@ -5279,9 +5305,18 @@
         "VENDOR": "Shop",
         "STAFF": "Nhân viên",
         "ADMIN": "Admin",
-        "MODERATOR": "Moderator",
-        "CS_SPECIALIST": "CS Specialist",
-        "FINANCE_OFFICER": "Finance Officer"
+        "MODERATOR": "Kiểm duyệt viên",
+        "CS_SPECIALIST": "Chăm sóc khách hàng",
+        "FINANCE_OFFICER": "Nhân viên tài chính"
+      },
+      "results": {
+        "SUCCESS": "Thành công",
+        "FAILED": "Thất bại",
+        "DENIED": "Bị chặn"
+      },
+      "csv": {
+        "user": "Người thao tác",
+        "ip": "Địa chỉ IP"
       }
     },
     "account": {
@@ -5296,7 +5331,7 @@
       "perms": "Số quyền",
       "status": "Trạng thái",
       "password": "Đổi mật khẩu",
-      "otp_title": "Bắt buộc OTP",
+      "otp_title": "Bắt buộc mã xác nhận",
       "otp_desc": "Tài khoản quản trị bắt buộc xác thực OTP khi đổi mật khẩu để bảo vệ quyền truy cập hệ thống.",
       "err": {
         "name": "Nhập họ tên (tối đa 100 ký tự)",

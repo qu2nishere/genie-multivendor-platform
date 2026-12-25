@@ -202,17 +202,17 @@ export function InviteStaffModal({ open, onClose }: { open: boolean; onClose: ()
                   key={p}
                   type="button"
                   aria-pressed={on}
-                  title={t(`admin.perm.${p}`)}
+                  title={p}
                   onClick={() => setPerms((x) => togglePerm(x, p))}
                   className={cn(
-                    'font-mono text-[11px] px-[9px] py-1 rounded-pill border border-solid cursor-pointer inline-flex items-center gap-[5px] focus-visible:outline-none focus-visible:shadow-focus',
+                    'text-xs text-left px-[9px] py-1 rounded-pill border border-solid cursor-pointer inline-flex items-center gap-[5px] focus-visible:outline-none focus-visible:shadow-focus',
                     on
                       ? 'border-blue-500 bg-blue-50 text-blue-600'
                       : 'border-line bg-surface-card text-muted',
                   )}
                 >
-                  <Icon name={on ? 'check' : 'plus'} size={12} />
-                  {p}
+                  <Icon name={on ? 'check' : 'plus'} size={12} className="flex-none" />
+                  {t(`admin.perm.${p}`)}
                 </button>
               );
             })}
@@ -329,13 +329,13 @@ export function RbacEditor({
                     <span className="min-w-0">
                       <span
                         className={cn(
-                          'block font-mono text-xs font-semibold',
+                          'block text-sm font-semibold',
                           on ? 'text-blue-600' : 'text-strong',
                         )}
                       >
-                        {p}
+                        {t(`admin.perm.${p}`)}
                       </span>
-                      <span className="block text-xs text-muted mt-px">{t(`admin.perm.${p}`)}</span>
+                      <span className="block font-mono text-[11px] text-subtle mt-px">{p}</span>
                     </span>
                   </Checkbox>
                 );

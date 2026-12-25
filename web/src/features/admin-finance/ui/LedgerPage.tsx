@@ -176,7 +176,7 @@ export default function LedgerPage() {
           <table className="w-full min-w-[900px] border-collapse tabular-nums">
             <thead>
               <tr>
-                <th className={th}>Seq</th>
+                <th className={th}>{t('admin-finance.ledger.col.seq')}</th>
                 <th className={th}>{t('admin-finance.ledger.col.time')}</th>
                 <th className={th}>{t('admin-finance.ledger.col.event')}</th>
                 <th className={th}>{t('admin-finance.ledger.col.ref')}</th>

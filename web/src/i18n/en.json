@@ -124,9 +124,9 @@
     "GNE-PAY-4021": "The payment was declined. Try again or choose cash on delivery.",
     "GNE-PAY-4041": "Payment session not found.",
     "GNE-PAY-4092": "This transaction was already processed.",
-    "GNE-PAY-4093": "The escrow was already released or refunded.",
+    "GNE-PAY-4093": "This order's money has already been paid to the shop or refunded.",
     "GNE-PAY-4094": "This session is no longer awaiting payment — please check your order.",
-    "GNE-PAY-4095": "A refund for this order is in progress, so the escrow cannot be frozen.",
+    "GNE-PAY-4095": "This order is being refunded, so the held money can't be frozen.",
     "GNE-PAY-4221": "The amount is below the minimum for this payment method. Please choose another method.",
     "GNE-VCH-4041": "This voucher code doesn't exist or has expired.",
     "GNE-VCH-4091": "You've already saved this voucher.",
@@ -160,7 +160,7 @@
     "GNE-SUP-4091": "Additional evidence has already been requested once.",
     "GNE-SUP-4092": "The 7-day window has passed or a return is already open.",
     "GNE-SUP-4093": "This return request is not at a step that allows this action.",
-    "GNE-SUP-4094": "VNPay couldn't tell whether the money was refunded. Check the VNPay portal yourself.",
+    "GNE-SUP-4094": "VNPay couldn't tell whether the money was refunded. Check the VNPay merchant site yourself.",
     "GNE-SUP-4221": "Photo or video evidence is required.",
     "GNE-SUP-4222": "Quantity or amount exceeds what was bought or already refunded.",
     "GNE-SOC-4031": "This order or product card doesn't belong to this conversation.",
@@ -3466,13 +3466,13 @@
   },
   "admin": {
     "shell": {
-      "title": "Admin Console",
-      "home": "Admin Console — home",
+      "title": "Admin",
+      "home": "Admin home",
       "to_store": "Switch to the shopping site",
       "account_menu": "Admin account",
       "my_account": "My account",
       "buyer_channel": "Buyer channel",
-      "nav_label": "Admin Console navigation",
+      "nav_label": "Admin navigation",
       "nav_groups": {
         "moderation": "Moderation & Ops",
         "finance": "Finance",
@@ -3486,7 +3486,7 @@
         "reviews": "Review moderation",
         "withdrawals": "Payouts",
         "cod": "COD reconciliation",
-        "commission": "Commission settings",
+        "commission": "Commission fee",
         "ledger": "Financial ledger",
         "bank_transactions": "Unmatched bank transactions",
         "carrier_claims": "Lost parcels & claims",
@@ -3506,18 +3506,18 @@
       "role_chip": "Role: {role}",
       "notif_unread": "Notifications, {count} unread",
       "forbidden": {
-        "title": "You don't have access",
-        "desc_before": "The “{screen}” screen requires the permission ",
-        "desc_after": ". Contact an Admin to be granted access."
+        "title": "You can't open this page",
+        "need": "“{screen}” needs the “{perm}” permission. Ask an administrator to grant it.",
+        "code": "Permission code: {code}"
       },
       "not_found": {
         "title": "Page not found",
-        "desc": "This path doesn't exist in the Admin Console.",
+        "desc": "This page doesn't exist in the admin area.",
         "back": "Back to start"
       },
       "not_staff": {
         "title": "This account is not platform staff",
-        "desc": "The Admin Console is only for Genie staff and administrators.",
+        "desc": "The admin area is only for Genie staff.",
         "cta": "Back to Genie"
       },
       "permissions_changed": "Your access has just been updated.",
@@ -3531,7 +3531,7 @@
       "MODERATE_REVIEW": "Moderate reviews",
       "HANDLE_DISPUTE": "Returns & refunds",
       "PROCESS_PAYOUT": "Payouts, COD reconciliation",
-      "UPDATE_COMMISSION": "Commission settings",
+      "UPDATE_COMMISSION": "Set commission fees",
       "VIEW_FINANCE": "View the financial ledger",
       "MANAGE_VOUCHER": "Platform vouchers, Flash Sale, banners",
       "MANAGE_PLATFORM_NOTIFICATION": "Platform notifications",
@@ -3541,8 +3541,8 @@
       "title": {
         "ADMIN": "Admin",
         "MODERATOR": "Moderator",
-        "CS_SPECIALIST": "CS Specialist",
-        "FINANCE_OFFICER": "Finance Officer",
+        "CS_SPECIALIST": "Customer care",
+        "FINANCE_OFFICER": "Finance staff",
         "CUSTOM": "Custom"
       }
     },
@@ -3571,26 +3571,26 @@
     "against": "vs {month}",
     "against_none": "previous period",
     "tiles": {
-      "gmv": "Platform GMV",
-      "commission": "Commission",
+      "gmv": "Total order value",
+      "commission": "Commission fee",
       "voucher": "Platform vouchers and absorbed shipping",
       "net": "Net profit",
-      "net_note": "Commission minus vouchers, absorbed shipping, Points and gateway fees, net of refund reversals"
+      "net_note": "Commission fee minus vouchers, shipping paid by Genie, Points and payment fees; refunds are already taken out"
     },
     "split": {
-      "title": "Where commission for {month} goes",
-      "desc": "The platform only earns commission; platform vouchers, rewards and payment gateway fees are paid by the platform, the rest is net profit.",
-      "total": "Total commission earned in the period",
+      "title": "Where the {month} commission fee goes",
+      "desc": "The platform only earns commission fees. It pays for its own vouchers, Points and payment fees; the rest is profit.",
+      "total": "Total commission fees in the period",
       "net": "Net profit",
       "voucher": "Platform vouchers and absorbed shipping (net of refund reversals)",
       "coin": "Genie Points",
-      "gateway": "Payment gateway fees",
-      "rate": "({rate} of GMV)"
+      "gateway": "VNPay payment fees",
+      "rate": "({rate} of total order value)"
     },
     "gmv": {
-      "title": "Platform GMV",
+      "title": "Total order value",
       "range": "Chart range",
-      "series": "GMV",
+      "series": "Order value",
       "ranges": {
         "7d": "7 days",
         "weekly": "Weekly",
@@ -3634,7 +3634,7 @@
       "RETURNED_REFUNDED": "Returned, refunded"
     },
     "top": {
-      "shops": "Top shops by GMV",
+      "shops": "Top shops by order value",
       "products": "Best-selling products",
       "empty": "No completed orders in this period yet."
     },
@@ -3655,7 +3655,7 @@
       "period": "Reporting period",
       "voucher": "Voucher cost",
       "coin": "Rewards cost",
-      "gateway": "Gateway fees",
+      "gateway": "VNPay payment fees",
       "status": "Order status",
       "count": "Orders",
       "sold": "Sold",
@@ -3720,9 +3720,9 @@
       "not_checked": "not checked",
       "errors": "Issues found",
       "checks": {
-        "qr_code": "QR code",
+        "qr_code": "QR code on the card",
         "national_emblem": "National emblem",
-        "mrz": "MRZ",
+        "mrz": "Character lines on the back (MRZ)",
         "fingerprint": "Fingerprint",
         "face_match": "Face match"
       },
@@ -3747,10 +3747,10 @@
       "id": "ID number (declared)",
       "rep": "Representative",
       "tax": "Tax code",
-      "rate": "Shop-specific commission",
+      "rate": "Shop's own commission fee",
       "rate_placeholder": "By category",
       "rate_err": "Enter 0 to 8%, or leave empty to use the category rate.",
-      "mall": "Mark as an official (Mall) shop on approval"
+      "mall": "Mark as an official shop on approval"
     },
     "rejected_reason": "Rejection reason:",
     "supplement_req": "Documents requested:",
@@ -3816,7 +3816,7 @@
     "signals": {
       "title": "Risk signals ({score} points in total)",
       "codes": {
-        "QR_MRZ_MISMATCH": "QR code and MRZ lines on the ID card don't match",
+        "QR_MRZ_MISMATCH": "The QR code and the character lines on the back don't match",
         "ID_STRUCTURE_MISMATCH": "ID number has an invalid structure",
         "EXPIRY_RULE_MISMATCH": "ID card expiry date breaks the issuing rules",
         "DUPLICATE_ID": "ID number is already used by another shop",
@@ -3844,7 +3844,7 @@
       "REFUNDED": "Refunded",
       "DENIED": "Denied"
     },
-    "frozen": "Escrow frozen",
+    "frozen": "Held money is frozen",
     "opened": "Opened {at}",
     "buyer": "Buyer",
     "seller": "Seller",
@@ -3867,7 +3867,7 @@
       "done": {
         "REFUND_NOW": "Ruled: buyer refunded.",
         "RETURN_THEN_REFUND": "Ruled: waiting for the buyer to return the item.",
-        "DENY": "Request denied, funds released to the shop.",
+        "DENY": "Request denied, the money goes to the shop.",
         "CARRIER_FAULT": "Ruled carrier fault: buyer refunded, shop compensated."
       },
       "err": {
@@ -3878,15 +3878,15 @@
     "outcomes": {
       "REFUND_NOW": {
         "label": "A. Buyer is right: refund now",
-        "note": "Refund the buyer from escrow. The shop pays shipping; this is recorded in the ledger and counts as a lost dispute for the shop."
+        "note": "Refund the buyer from the money Genie is holding. The shop pays shipping and gets one lost dispute."
       },
       "RETURN_THEN_REFUND": {
         "label": "A. Buyer is right: return the item, then refund",
         "note": "A return waybill is created and the shop pays shipping. The customer has 7 days to hand over the item; the refund happens once it reaches the shop."
       },
       "DENY": {
-        "label": "B. Seller is right: deny and release to the shop",
-        "note": "Deny the refund, unlock escrow and warn the buyer's account."
+        "label": "B. Seller is right: deny and pay the shop",
+        "note": "Deny the refund, pay the held money to the shop and warn the buyer's account."
       },
       "CARRIER_FAULT": {
         "label": "C. Carrier fault: refund buyer and compensate shop",
@@ -3894,22 +3894,22 @@
       }
     },
     "freeze": {
-      "action": "Freeze escrow",
-      "blocked": "A refund is in progress, so the escrow cannot be frozen. It is already locked by the dispute.",
+      "action": "Freeze held money",
+      "blocked": "A refund is running, so the money can't be frozen. It is already locked by the dispute.",
       "remove": "Unfreeze",
-      "removed": "Escrow unfrozen.",
-      "title": "Freeze escrow for order {order}",
-      "desc": "{amount} owed to {shop} is held and not released even after 7 days, until unfrozen. Use when fraud is suspected.",
+      "removed": "Money unfrozen.",
+      "title": "Freeze money for order {order}",
+      "desc": "{amount} owed to {shop} stays held, even after 7 days, until you unfreeze it. Use this when you suspect fraud.",
       "reason": "Reason (written to the log)",
       "submit": "Freeze",
-      "done": "Escrow frozen.",
+      "done": "Held money frozen.",
       "err": {
         "reason": "Enter a reason.",
         "long": "At most 500 characters."
       }
     },
     "gateway": {
-      "title": "Gateway refund status",
+      "title": "Refund via VNPay",
       "status": {
         "PENDING": "Processing",
         "SUCCESS": "Succeeded",
@@ -3917,21 +3917,21 @@
       },
       "manual_pending": "Awaiting manual transfer",
       "awaiting_cod": "Awaiting COD remittance",
-      "gateway": "Payment gateway",
+      "gateway": "Refund via",
       "bank_transfer": "Bank transfer",
       "txn": "Original transaction",
-      "refund_id": "Gateway refund ID",
+      "refund_id": "VNPay refund code",
       "amount": "Refund amount",
       "created": "Created",
       "to": "Transfer to",
       "content": "Required reference",
       "mark": "Transferred",
       "marked": "Refund transfer recorded.",
-      "sync": "Sync status",
-      "syncing": "Syncing…",
-      "synced": "Refund status synced.",
+      "sync": "Ask VNPay again",
+      "syncing": "Asking VNPay…",
+      "synced": "Updated with VNPay's answer.",
       "failed": "Refund failed",
-      "failed_hint": "Check the gateway dashboard or try again.",
+      "failed_hint": "Check the VNPay merchant site or try again.",
       "retry": "Retry refund",
       "retried": "Refund resubmitted."
     },
@@ -3949,13 +3949,13 @@
       "desc": "Ask the customer for an account to receive {amount} and enter it here. The system checks VNPay first: if the refund already went through, no transfer is created.",
       "submit": "Create transfer",
       "unverified": "The system couldn't ask VNPay whether the money was refunded. Look up the original transaction {txn} on the VNPay portal first. If it was already refunded there, don't transfer: the customer would be paid twice.",
-      "check": "What the VNPay portal shows",
-      "check_ph": "For example: portal shows not refunded, checked at 10:30 on Dec 24",
-      "confirm": "I checked the VNPay portal and this transaction has not been refunded",
+      "check": "What the VNPay merchant site shows",
+      "check_ph": "For example: VNPay shows not refunded, checked at 10:30 on Dec 24",
+      "confirm": "I checked the VNPay merchant site and this payment has not been refunded",
       "submit_checked": "Checked, create transfer",
       "err": {
         "check": "Write what you saw, 10–500 characters",
-        "confirm": "Confirm that you checked the VNPay portal"
+        "confirm": "Confirm that you checked the VNPay merchant site"
       },
       "done": "Refund updated."
     },
@@ -3993,7 +3993,7 @@
       },
       "confirm": "Confirm lost",
       "confirm_sure": "Yes, confirm",
-      "confirm_hint": "The order is cancelled, the buyer is refunded money and points, and the shop is paid right away. This cannot be undone.",
+      "confirm_hint": "The order is cancelled, the buyer gets money and Points back, and the shop is paid right away. This cannot be undone.",
       "confirm_hint_return": "The return counts as a carrier fault: the buyer is refunded, the shop keeps the goods amount and pays no return shipping.",
       "dismiss": "Carrier found it",
       "dismiss_sure": "Dismiss claim",
@@ -4023,7 +4023,7 @@
   },
   "admin-moderation": {
     "reviews": {
-      "notice": "Hide reviews that break community standards. Actions are logged and can be undone.",
+      "notice": "Hide reviews that break community standards. The system records who did it, and you can show them again later.",
       "tabs_label": "Report status",
       "tabs": {
         "PENDING": "To handle",
@@ -4037,7 +4037,7 @@
       },
       "empty": "No reviews in this tab.",
       "ai_negative": "AI: Negative",
-      "ai_title": "PhoBERT · confidence {score}",
+      "ai_title": "AI sentiment, confidence {score}. For reference only.",
       "reports": "{count} reports",
       "product": "Product: {name}",
       "flag": "Flag: {reason}",
@@ -4058,10 +4058,10 @@
     },
     "product": {
       "search": "Search products",
-      "search_placeholder": "Product or seller name...",
+      "search_placeholder": "Product or shop name...",
       "tabs_label": "Filter queue",
       "views": {
-        "CONFIG": "Staff settings",
+        "CONFIG": "Reviewers",
         "PUBLISHED": "Approved",
         "REJECTED": "Rejected",
         "PENDING": "Pending"
@@ -4084,7 +4084,7 @@
         "title": "No products right now",
         "desc": "Everything has been reviewed. Check back later!"
       },
-      "ai_system": "AI system",
+      "ai_system": "AI",
       "assignee_for": "Reviewer for {name}",
       "unassigned": "-- Unassigned --",
       "assigned": "Reviewer assigned!",
@@ -4093,8 +4093,8 @@
       "staff": {
         "title": "Product reviewers",
         "redistribute": "Redistribute",
-        "save": "Save settings",
-        "saved": "Staff settings saved!",
+        "save": "Save changes",
+        "saved": "Reviewer list saved",
         "waiting": "{count} products waiting",
         "toggle": "Accepting work — {name}",
         "on": "Accepting work",
@@ -4107,17 +4107,17 @@
       },
       "ai_settings": {
         "title": "Automatic AI moderation",
-        "desc": "Submitted products are screened by Gemini first: clear violations (risk ≥ {threshold}) are rejected automatically, suspicious ones go to the top of the queue. AI never publishes products.",
-        "meta": "Model: {model} · Mode: {mode} · Reject threshold: {threshold}",
+        "desc": "AI reads each product first: clear violations (risk score {threshold} or more) are rejected, suspicious ones go to the top of the queue. AI never approves products.",
+        "meta": "Model: {model} · {mode} · Auto-reject from score {threshold}",
         "mode": {
           "http": "Live",
-          "stub": "Simulated"
+          "stub": "Test mode, AI not called"
         },
         "updated": "Last changed {time} by {name}",
-        "not_configured": "GEMINI_API_KEY is not set — every screening falls back to manual review.",
+        "not_configured": "AI can't run because the server has no connection key, so people review every product. Whoever runs the server must add the key and restart; this switch can't replace that.",
         "admin_only": "Only administrators can turn this on or off.",
         "toggle": "Turn automatic moderation on or off",
-        "confirm_on": "Turn on automatic moderation? Every submitted product will be sent to Gemini (API costs apply).",
+        "confirm_on": "Turn on automatic moderation? Each submitted product is sent to Google's AI and costs money.",
         "confirm_off": "Turn off automatic moderation? Submitted products will go straight to the manual queue.",
         "saved_on": "Automatic moderation is on.",
         "saved_off": "Automatic moderation is off."
@@ -4137,18 +4137,18 @@
       "ai_detail": {
         "not_screened": "Not screened by AI",
         "not_screened_hint": "AI screening is off or still running for this submission — review it manually as usual.",
-        "failed": "AI failed — sent to manual review",
+        "failed": "AI couldn't screen this product, please review it",
         "screened_at": "Screened at {time}"
       },
       "back": "Back to the list",
       "detail_title": "Product review #{id}",
-      "meta": "Created: {at} · Seller: {shop}",
+      "meta": "Created: {at} · Shop: {shop}",
       "not_found": "Product to review not found",
       "risk": "Risk score",
       "no_violation": "No violations found",
       "ai_rejected": "AI rejection reason:",
       "rejected_reason": "Rejection reason:",
-      "ai_flagged": "AI analysis (flagged):",
+      "ai_flagged": "Why AI flagged it:",
       "images": "Product images",
       "zoom": "Zoom image",
       "thumb": "View image {n}",
@@ -4180,7 +4180,7 @@
         "SELLER": "Shop"
       },
       "sku": {
-        "code": "SKU",
+        "code": "Variant code",
         "name": "Variant",
         "price": "Price",
         "stock": "Stock"
@@ -4221,7 +4221,22 @@
       "view": "View",
       "assignee_none": "Unassigned",
       "result_count": "{count} products",
-      "submitted_at": "Submitted {time}"
+      "submitted_at": "Submitted {time}",
+      "ai_suggest": {
+        "label": "AI suggests:",
+        "APPROVE": "Approve",
+        "REJECT": "Reject",
+        "NEED_REVIEW": "Needs a person"
+      },
+      "violations": {
+        "COUNTERFEIT": "Counterfeit",
+        "PROHIBITED_ITEM": "Prohibited item",
+        "MISLEADING_DESCRIPTION": "Misleading description",
+        "BAD_IMAGE": "Poor images",
+        "PRICE_ANOMALY": "Unusual price",
+        "WRONG_CATEGORY": "Wrong category",
+        "other": "Other violation ({code})"
+      }
     }
   },
   "admin-catalog": {
@@ -4240,7 +4255,7 @@
       "hidden": "Hidden"
     },
     "detail": {
-      "meta": "{products} products · {shops} shops · {rate}% commission",
+      "meta": "{products} products · {shops} shops · {rate}% commission fee",
       "visible": "Visible",
       "hidden": "Category hidden from the platform.",
       "shown": "Category visible again.",
@@ -4248,7 +4263,7 @@
       "edit": "Edit",
       "sub": "Subcategory",
       "products": "Products",
-      "rate": "Commission",
+      "rate": "Commission fee",
       "action": "Action",
       "view_products": "View products",
       "no_sub": "This category has no subcategories yet."
@@ -4276,11 +4291,11 @@
       "edit_title": "Edit category — {name}",
       "name": "Category name",
       "name_placeholder": "Pets",
-      "slug": "Slug (URL)",
+      "slug": "Page address",
       "parent": "Parent category",
-      "root": "— Root category",
+      "root": "Top level (no parent)",
       "icon": "Icon",
-      "rate": "Default commission (%)",
+      "rate": "Default commission fee (%)",
       "visible": "Visible",
       "save": "Save category",
       "saved": "Category saved",
@@ -4293,18 +4308,18 @@
       "err": {
         "name": "Enter a category name.",
         "name_long": "At most 100 characters.",
-        "slug": "Slug may only contain lowercase letters, digits and hyphens.",
-        "rate": "Commission must be between 3.5 and 8%."
+        "slug": "The address may only contain lowercase letters, digits and hyphens.",
+        "rate": "The commission fee must be between 3.5 and 8%."
       },
       "license": "Requires documents"
     },
     "attr": {
       "title": "Attributes — {name}",
-      "desc": "The listing form suggests fields from this set; subcategories inherit their parent's attributes.",
+      "desc": "Shops listing in this category see these fields; subcategories reuse their parent's attributes.",
       "add": "Add attribute",
       "add_title": "Add attribute",
       "edit_title": "Edit attribute",
-      "code": "Code",
+      "code": "Internal code",
       "name": "Display name",
       "name_placeholder": "Warranty",
       "type": "Data type",
@@ -4317,7 +4332,7 @@
       "required": "Required",
       "filterable": "Filterable",
       "filterable_long": "Use as a filter",
-      "axis": "Variant axis",
+      "axis": "Splits variants",
       "status": "Status",
       "action": "Action",
       "active": "In use",
@@ -4337,6 +4352,15 @@
         "name": "Enter a display name (at most 100 characters)",
         "values": "Enter at least one value",
         "duplicate": "This code already exists in this category"
+      },
+      "code_placeholder": "For example: warranty",
+      "types": {
+        "TEXT": "Text",
+        "NUMBER": "Number",
+        "BOOLEAN": "Yes or no",
+        "ENUM": "Pick one",
+        "MULTI_ENUM": "Pick several",
+        "DATE": "Date"
       }
     },
     "products": {
@@ -4434,9 +4458,9 @@
       "holder": "Account holder",
       "amount": "Amount",
       "content": "Required reference",
-      "qr_hint": "Scan with the platform's banking app. It completes automatically when SePay reports the money left the account.",
+      "qr_hint": "Scan with the platform's banking app. The payout completes when the bank reports the money has left.",
       "qr_alt": "VietQR code for transfer {code}",
-      "manual_link": "No webhook after 24 hours? Confirm manually",
+      "manual_link": "Transferred over 24 hours ago but still open? Confirm manually",
       "bank_ref": "Bank transaction reference",
       "manual_confirm": "Confirm manually",
       "transferred": "Transferred",
@@ -4444,17 +4468,17 @@
       "empty": "No withdrawal requests yet."
     },
     "commission": {
-      "default_title": "Default commission",
-      "order": "Applied in order: shop-specific rate → category rate → default.",
+      "default_title": "Default commission fee",
+      "order": "Applied in order: the shop's own fee → category fee → default.",
       "default_label": "Platform fee (%)",
       "default_save": "Save default",
       "default_saved": "Default commission saved!",
-      "by_category": "Commission by category",
+      "by_category": "Commission fee by category",
       "use_default": "Using the default {rate}%",
-      "rate_for": "Commission for {name}",
-      "toggle": "Use a specific rate for {name}",
-      "save": "Save settings",
-      "saved": "All settings saved",
+      "rate_for": "Commission fee for {name}",
+      "toggle": "Use a specific fee for {name}",
+      "save": "Save changes",
+      "saved": "Commission fees saved",
       "err": "Rate must be between 3.5 and 8%."
     },
     "shop_commission": {
@@ -4469,21 +4493,21 @@
       "clear": "Remove rate",
       "set_for": "Set a rate for {name}",
       "clear_for": "Remove the rate of {name}",
-      "set_title": "Commission for {name}",
+      "set_title": "Commission fee for {name}",
       "clear_title": "Remove the rate of {name}?",
       "set_note": "The shop is notified with the reason you enter.",
       "clear_note": "New orders will use the category rate. The shop is notified with the reason you enter.",
-      "rate": "Shop commission (%)",
+      "rate": "Shop commission fee (%)",
       "rate_err": "Enter 0 to 8%, up to 2 decimals.",
       "reason": "Reason",
       "save": "Save",
-      "saved": "Commission updated for {name}",
+      "saved": "Commission fee updated for {name}",
       "prev": "Previous page",
       "next": "Next page"
     },
     "ledger": {
-      "append_only": "Append-only · immutable",
-      "desc": "Every row is an entry that can't be edited or deleted. Adjust by adding a reversing entry.",
+      "append_only": "Entries can't be edited",
+      "desc": "Every amount in, out and moved within the platform. Entries can't be edited or deleted; fix a mistake by adding a reversing entry.",
       "export": "Export ledger",
       "search": "Search entries",
       "search_placeholder": "Reference, account...",
@@ -4495,34 +4519,35 @@
         "ref": "Reference",
         "account": "Account",
         "debit": "Debit",
-        "credit": "Credit"
+        "credit": "Credit",
+        "seq": "No."
       },
       "empty": "No ledger entries yet.",
       "more": "Load more",
       "events": {
-        "ESCROW_IN": "Escrow in",
-        "COMMISSION": "Commission",
+        "ESCROW_IN": "Order money held",
+        "COMMISSION": "Commission fee",
         "PLATFORM_VOUCHER": "Platform voucher",
         "FREESHIP_COST": "Shipping borne by platform / shop",
         "COIN_COST": "Points cost",
-        "ESCROW_RELEASE": "Escrow release",
+        "ESCROW_RELEASE": "Paid to the shop",
         "PAYOUT_ACCRUE": "Shop wallet credit",
         "PAYOUT_SETTLE": "Payout settled",
         "REFUND": "Refund",
-        "GATEWAY_FEE": "Gateway fee",
+        "GATEWAY_FEE": "VNPay payment fee",
         "SETTLEMENT": "Settlement"
       },
       "export_truncated": "The ledger is too large — the file only holds the latest 100,000 rows. Narrow the filter to export everything.",
       "accounts": {
-        "GATEWAY_CLEARING": "Gateway Clearing",
+        "GATEWAY_CLEARING": "Still at VNPay",
         "BANK": "Bank",
-        "COD_RECEIVABLE": "COD Receivable",
-        "ESCROW_LIABILITY": "Escrow Liability",
+        "COD_RECEIVABLE": "Cash on delivery due",
+        "ESCROW_LIABILITY": "Held order money",
         "VENDOR_PAYABLE": "Vendor Payable",
-        "COMMISSION_REVENUE": "Commission Revenue",
+        "COMMISSION_REVENUE": "Commission fee revenue",
         "SHIPPING_PAYABLE": "Shipping Payable",
         "MARKETING_EXPENSE": "Marketing and absorbed shipping",
-        "GATEWAY_FEE_EXPENSE": "Gateway Fee Expense",
+        "GATEWAY_FEE_EXPENSE": "VNPay fee expense",
         "CUSTOMER_REFUND_PAYABLE": "Customer Refund Payable",
         "CARRIER_CLAIM_RECEIVABLE": "Carrier Claim Receivable",
         "VENDOR_RECEIVABLE": "Vendor Receivable",
@@ -4533,15 +4558,15 @@
       "check": {
         "run": "Run reconciliation",
         "title": "Reconciliation result",
-        "clean": "No differences. {count} checks passed: shop wallets, entries, escrow, bank transactions, refunds and carrier claims.",
+        "clean": "No differences. {count} checks passed: shop wallets, entries, held money, bank transactions, refunds and carrier claims.",
         "found": "Differences found. Genie has alerted the finance staff; review each code below.",
         "codes": {
           "WALLET_HASH_MISMATCH": "Shop wallet changed outside the system (shop ID)",
           "WALLET_SUM_MISMATCH": "Wallet balance differs from its transactions (shop ID)",
           "UNBALANCED_REFERENCE": "Entries where debit and credit differ (reference)",
           "VENDOR_PAYABLE_MISMATCH": "Wallet balance differs from the ledger (shop ID)",
-          "CLOSED_ESCROW_LIABILITY": "Escrow closed but the ledger still holds money (order ID)",
-          "STUCK_HELD_ESCROW": "Order finished but escrow not released (order ID)",
+          "CLOSED_ESCROW_LIABILITY": "Order money settled but the ledger still holds it (order ID)",
+          "STUCK_HELD_ESCROW": "Order finished but the shop has not been paid (order ID)",
           "UNMATCHED_OUTGOING": "Outgoing transfer unmatched for over 1 hour (transaction ID)",
           "REFUND_PENDING_TOO_LONG": "Refund pending for over 3 days (refund ID)",
           "LOST_WITHOUT_CLAIM": "Parcel reported lost without a claim (shipment ID)",
@@ -4558,9 +4583,9 @@
         "DONE": "Reconciled"
       },
       "received": "Received {amount} from {carrier}",
-      "sepay": "SePay reported the deposit at {at} · Transaction",
+      "sepay": "The bank reported the deposit at {at} · Transaction",
       "sample": "Use sample statement",
-      "upload": "Upload CSV statement",
+      "upload": "Upload statement (CSV file)",
       "no_statement": "No statement yet. Upload the carrier's CSV with 3 columns: tracking code, amount, COD fee.",
       "totals": "{file}: total {gross} − fees {fees} = {net}",
       "balanced": "matches the amount received.",
@@ -4579,12 +4604,12 @@
         "AMOUNT_MISMATCH": "Amount mismatch",
         "NOT_FOUND": "Shipment not found"
       },
-      "done": "Escrow funded for {count} orders; confirmed or 7-day-old orders are completed and released.",
-      "will_fund": "{count} matched rows will move escrow to held.",
+      "done": "Money received for {count} orders; confirmed or 7-day-old orders are completed and paid to shops.",
+      "will_fund": "{count} matching rows: the money for these orders will be marked as held.",
       "flagged": "{count} rows need manual follow-up with the carrier.",
       "export": "Export result",
       "confirm": "Confirm reconciliation",
-      "confirmed": "Reconciled, escrow funded for {count} orders.",
+      "confirmed": "Reconciled, money received for {count} orders.",
       "err": {
         "type": "The statement must be a CSV file.",
         "size": "File too large (1 MB max).",
@@ -4594,7 +4619,7 @@
       "no_sessions": "No COD reconciliation sessions yet."
     },
     "bank": {
-      "desc": "SePay transactions the system could not match to an order, refund or withdrawal. Temporary errors are retried every 5 minutes, up to 5 times.",
+      "desc": "Money that entered or left the platform's bank account but isn't matched to an order, refund or payout. The system retries every 5 minutes, up to 5 times; after that it needs you.",
       "type_filter": "Filter by direction",
       "all_types": "Money in and out",
       "types": {
@@ -4628,7 +4653,7 @@
       "empty": "No unmatched transactions."
     },
     "settlement": {
-      "desc": "Bring the clearing accounts back to zero once real money has arrived or left. Each settlement is tied to exactly one bank transaction.",
+      "desc": "Settlements close items that do not match by themselves: VNPay payouts, shipping owed to carriers and their compensation. Each settlement posts to the ledger exactly once.",
       "create": "New settlement",
       "submit": "Create",
       "created": "Settlement created.",
@@ -4661,12 +4686,12 @@
         "action": "Action"
       },
       "transfer": "Transfer {amount}, content {content}",
-      "transfer_now": "Settlement created. Transfer {amount} to the carrier with content {content}. It posts itself when SePay reports the outgoing amount.",
+      "transfer_now": "Settlement created. Transfer {amount} to the carrier with the note {content}. It completes when the bank reports the exact amount.",
       "bank_tx": "Bank transaction",
       "pick_bank_tx": "Pick an unmatched incoming transaction",
-      "gross": "Gross amount VNPay collected",
+      "gross": "Total VNPay collected",
       "carrier": "Carrier",
-      "orders": "Orders still owing shipping (escrow closed)",
+      "orders": "Orders still owing shipping (money settled)",
       "no_payables": "No orders owe shipping to this carrier.",
       "invoice": "Carrier invoice amount",
       "claims": "Open claims",
@@ -4805,7 +4830,8 @@
         "time": "Period",
         "views": "Views / Clicks",
         "status": "Status",
-        "action": "Action"
+        "action": "Action",
+        "ctr": "Click rate"
       },
       "state": {
         "LIVE": "Live",
@@ -4828,7 +4854,7 @@
       "positions": {
         "HOME_TOP_CAROUSEL": {
           "label": "Home top",
-          "where": "Carousel under the money rail, 6 seconds per banner; full width when there are no side banners"
+          "where": "Large images at the top of the home page, changing every 6 seconds; full width when there are no side banners"
         },
         "HOME_TOP_SIDE": {
           "label": "Beside carousel",
@@ -4853,10 +4879,10 @@
       },
       "title": "Title",
       "title_placeholder": "E.g. 12.12 MEGA SALE",
-      "image": "Desktop image (required)",
+      "image": "Computer image (required)",
       "pick_image": "Click to choose an image",
-      "mobile_add": "Add mobile image (optional)",
-      "mobile_change": "Change mobile image",
+      "mobile_add": "Add phone image (optional)",
+      "mobile_change": "Change phone image",
       "position": "Position",
       "category": "Category",
       "order": "Order",
@@ -4893,7 +4919,7 @@
       },
       "err": {
         "title": "Enter a title (up to 120 characters)",
-        "image": "Choose a desktop image",
+        "image": "Choose a computer image",
         "link": "Choose a target link",
         "link_domain": "The target must be inside the platform domain",
         "date": "Choose the display period",
@@ -4905,11 +4931,11 @@
     },
     "notif": {
       "heading": "Platform notifications",
-      "sub": "Send and manage broadcast notifications to users",
+      "sub": "Send a notification to many users at once",
       "create": "New notification",
       "kpi": {
         "sent": "Sent this month",
-        "reach": "Reach",
+        "reach": "Recipients",
         "reads": "Total reads"
       },
       "search": "Search notifications",
@@ -4918,8 +4944,8 @@
       "all_targets": "All audiences",
       "targets": {
         "ALL": "All users",
-        "VENDOR": "Vendors only",
-        "CUSTOMER": "Customers only",
+        "VENDOR": "Sellers only",
+        "CUSTOMER": "Buyers only",
         "SPECIFIC_USERS": "Specific users"
       },
       "col": {
@@ -4943,9 +4969,9 @@
       "delete_desc_sent": "This notification has already been sent — deleting it removes it from every recipient’s inbox (including read counts). This cannot be undone.",
       "delete_confirm": "Delete notification",
       "deleted": "Notification deleted.",
-      "compose_title": "New platform notification (Broadcast)",
+      "compose_title": "New platform notification",
       "edit_title": "Edit platform notification",
-      "target": "Target audience",
+      "target": "Recipients",
       "emails": "Recipient emails (comma separated)",
       "title": "Title",
       "title_placeholder": "Notification title (max 100 characters)",
@@ -5039,7 +5065,7 @@
       "delete_confirm": "Delete account",
       "deleted": "Staff account deleted.",
       "invite_title": "Invite staff",
-      "invite_note": "The staff member gets an invitation email and activates the account with an OTP. Initial status is Pending activation.",
+      "invite_note": "The staff member gets an invitation email and enters the code in it to activate. They start as Pending activation.",
       "invite_send": "Send invitation",
       "invited": "Invitation sent to {email}",
       "name": "Full name",
@@ -5050,11 +5076,11 @@
       "edit_title": "Edit permissions — {name}",
       "title_hint": "Choosing a title loads its default permissions — you can adjust them below.",
       "perms": "Permissions",
-      "segregation": "One person holding both PROCESS_PAYOUT and UPDATE_COMMISSION breaks segregation of duties. You can still save; it will be logged.",
+      "segregation": "Letting one person both approve payouts and change commissions makes fraud easier. You can still save, and the system records it.",
       "segregation_logged": "Segregation-of-duties warning recorded in the log.",
       "save": "Save",
       "saved": "Permissions saved.",
-      "footnote": "MANAGE_RBAC is reserved for Admins and can't be granted to staff.",
+      "footnote": "Only Admins can manage staff. This permission can't be granted.",
       "err": {
         "name": "Enter a full name (max 100 characters)",
         "email": "Enter a valid email address"
@@ -5129,8 +5155,8 @@
     "audit": {
       "range_too_long": "You can search at most 90 days at a time — narrow the date range.",
       "export_truncated": "Only the latest 50,000 rows were exported — narrow the filters to export everything.",
-      "append_only": "Append-only · immutable",
-      "desc": "The log records every sensitive action. Entries can't be edited or deleted — for investigations & compliance.",
+      "append_only": "Entries can't be edited",
+      "desc": "Records every sensitive action: who, when and from where. Nobody can edit or delete entries.",
       "export": "Export log",
       "category": "Action type",
       "all": "All",
@@ -5140,10 +5166,10 @@
         "FINANCE": "Finance",
         "MODERATION": "Moderation",
         "SECURITY": "Security",
-        "CONFIG": "Configuration"
+        "CONFIG": "Settings"
       },
       "search": "Search",
-      "search_placeholder": "User, IP, reference…",
+      "search_placeholder": "Email, IP address, reference…",
       "denied": "{count} denied access attempts",
       "col": {
         "time": "Time",
@@ -5166,13 +5192,13 @@
         "KYC_APPROVED": "KYC approved",
         "KYC_REJECTED": "KYC rejected",
         "ORDER_STATUS_CHANGED": "Order status changed",
-        "ESCROW_RELEASED": "Escrow released",
+        "ESCROW_RELEASED": "Paid to the shop",
         "PAYOUT_APPROVED": "Payout approved",
         "PAYOUT_REJECTED": "Payout rejected",
         "REFUND_PROCESSED": "Refund processed",
         "REVIEW_HIDDEN": "Review hidden",
         "REVIEW_RESTORED": "Review restored",
-        "COMMISSION_UPDATED": "Commission updated",
+        "COMMISSION_UPDATED": "Commission fee updated",
         "PERMISSION_GRANTED": "Permission granted",
         "PERMISSION_REVOKED": "Permission revoked",
         "RBAC_ROLE_CHANGED": "Role changed",
@@ -5199,7 +5225,7 @@
         "BANNER_DEACTIVATED": "Banner deactivated",
         "BANNER_DELETED": "Banner deleted",
         "REFUND_SWITCHED_TO_TRANSFER": "Refund switched to bank transfer",
-        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded on a frozen escrow",
+        "ESCROW_REFUNDED_WHILE_FROZEN": "Refund recorded while money was frozen",
         "PARCEL_LOST_CONFIRMED": "Lost parcel confirmed",
         "PARCEL_LOST_DISMISSED": "Lost parcel report dismissed (carrier found it)",
         "SETTLEMENT_POSTED": "Settlement posted",
@@ -5217,8 +5243,8 @@
         "FLASH_SALE_ENDED": "Flash sale ended",
         "FLASH_SALE_ITEM_REVIEWED": "Flash sale item reviewed",
         "COD_RECONCILED": "COD reconciled",
-        "ESCROW_FROZEN": "Escrow frozen",
-        "ESCROW_UNFROZEN": "Escrow unfrozen",
+        "ESCROW_FROZEN": "Held money frozen",
+        "ESCROW_UNFROZEN": "Held money unfrozen",
         "DISPUTE_RESOLVED": "Dispute resolved",
         "CATEGORY_CREATED": "Category created",
         "CATEGORY_UPDATED": "Category updated",
@@ -5239,8 +5265,8 @@
         "ends_at": "Ends at",
         "is_active": "Active",
         "image_url": "Image",
-        "mobile_image_url": "Mobile image",
-        "commission_rate": "Commission (%)",
+        "mobile_image_url": "Phone image",
+        "commission_rate": "Commission fee (%)",
         "name": "Name",
         "slug": "Slug",
         "parent": "Parent category",
@@ -5280,8 +5306,17 @@
         "STAFF": "Staff",
         "ADMIN": "Admin",
         "MODERATOR": "Moderator",
-        "CS_SPECIALIST": "CS Specialist",
-        "FINANCE_OFFICER": "Finance Officer"
+        "CS_SPECIALIST": "Customer care",
+        "FINANCE_OFFICER": "Finance staff"
+      },
+      "results": {
+        "SUCCESS": "Success",
+        "FAILED": "Failed",
+        "DENIED": "Blocked"
+      },
+      "csv": {
+        "user": "User",
+        "ip": "IP address"
       }
     },
     "account": {
@@ -5296,7 +5331,7 @@
       "perms": "Permissions",
       "status": "Status",
       "password": "Change password",
-      "otp_title": "OTP required",
+      "otp_title": "Confirmation code required",
       "otp_desc": "Admin accounts must confirm a password change with an OTP to protect system access.",
       "err": {
         "name": "Enter a full name (max 100 characters)",

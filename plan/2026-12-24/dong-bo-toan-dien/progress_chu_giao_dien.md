@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (11/28) |
+| Trạng thái | Đang làm (20/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -16,10 +16,10 @@
 | CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 2 | | `chore/i18n-apply-script` | Đang làm |
 | CU03 | Người mua | 4 | 4 | | `bugfix/buyer-wording` | Xong |
 | CU04 | Kênh Người bán | 4 | 3 | | `bugfix/seller-wording` | Đang làm |
-| CU05 | Admin và mã thô trong code | 9 | 0 | | `bugfix/admin-wording` | Chưa làm |
+| CU05 | Admin và mã thô trong code | 9 | 9 | | `bugfix/admin-wording` | Xong |
 | CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **11** | | | |
+| **Tổng** | | **28** | **20** | | | |
 
 ## Công việc
 
@@ -50,15 +50,15 @@
 
 ### CU05. Admin và mã thô trong code
 
-- [ ] **CU05.01** Áp bảng CU05
-- [ ] **CU05.02** `RequirePermission.tsx`: hiện tên quyền và "Liên hệ quản trị viên để được cấp quyền"; mã quyền là chữ phụ
-- [ ] **CU05.03** `StaffPage.tsx`, `StaffModals.tsx`: tên quyền là dòng chính, mã là dòng phụ
-- [ ] **CU05.04** `AuditLogDetail.tsx`: hành động và kết quả có tên tiếng Việt ("Thành công", "Thất bại", "Bị chặn"); mã gốc nằm trong phần chi tiết
-- [ ] **CU05.05** `LedgerPage.tsx` "Seq" thành "Số thứ tự"; `CarrierClaimsPage.tsx` trạng thái bút toán qua `t()`
-- [ ] **CU05.06** `ProductModerationDetail.tsx`: "AI đề xuất: Duyệt / Từ chối / Cần người xem"; mã vi phạm có tên, mã lạ hiện "Vi phạm khác" kèm mã
-- [ ] **CU05.07** `BannerRows.tsx` "CTR" thành "Tỷ lệ bấm"; `AttributePanel.tsx` ví dụ tiếng Việt; kiểu dữ liệu thuộc tính có tên ("Chọn nhiều")
-- [ ] **CU05.08** Thêm một dòng giải thích đầu trang Tất toán, Giao dịch chưa khớp, Sổ cái
-- [ ] **CU05.09** Màn cài đặt AI kiểm duyệt đang tắt: nói rõ cần khai cấu hình ở máy chủ, ai làm được
+- [x] **CU05.01** Áp bảng CU05
+- [x] **CU05.02** `RequirePermission.tsx`: hiện tên quyền và "Liên hệ quản trị viên để được cấp quyền"; mã quyền là chữ phụ
+- [x] **CU05.03** `StaffPage.tsx`, `StaffModals.tsx`: tên quyền là dòng chính, mã là dòng phụ
+- [x] **CU05.04** `AuditLogDetail.tsx`: hành động và kết quả có tên tiếng Việt ("Thành công", "Thất bại", "Bị chặn"); mã gốc nằm trong phần chi tiết
+- [x] **CU05.05** `LedgerPage.tsx` "Seq" thành "Số thứ tự"; `CarrierClaimsPage.tsx` trạng thái bút toán qua `t()`
+- [x] **CU05.06** `ProductModerationDetail.tsx`: "AI đề xuất: Duyệt / Từ chối / Cần người xem"; mã vi phạm có tên, mã lạ hiện "Vi phạm khác" kèm mã
+- [x] **CU05.07** `BannerRows.tsx` "CTR" thành "Tỷ lệ bấm"; `AttributePanel.tsx` ví dụ tiếng Việt; kiểu dữ liệu thuộc tính có tên ("Chọn nhiều")
+- [x] **CU05.08** Thêm một dòng giải thích đầu trang Tất toán, Giao dịch chưa khớp, Sổ cái
+- [x] **CU05.09** Màn cài đặt AI kiểm duyệt đang tắt: nói rõ cần khai cấu hình ở máy chủ, ai làm được
 
 ### CU06. Chính tả và thống nhất
 
@@ -80,3 +80,4 @@
 | 2026-12-25 | CU01 xong (docs/tu-dien-giao-dien.md); thêm hàng Seller Center, Admin Console, webhook | |
 | 2026-12-25 | CU02, CU03 xong. Script áp bảng để ngoài repo vì chỉ dùng một lần. Thêm ngoài bảng: 16 khóa, 'Voucher Sàn' thành 'Voucher Genie', câu lỗi thanh toán nói cách làm tiếp | |
 | 2026-12-25 | CU04 xong; thêm 51 khóa ngoài bảng (giải ngân, ký quỹ, hãng, OTP) | |
+| 2026-12-25 | CU05 xong; thêm khoảng 80 khóa ngoài bảng để Admin không còn 'ký quỹ', 'cổng', 'cấu hình hoa hồng' | |

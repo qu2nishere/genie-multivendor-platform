@@ -17,9 +17,10 @@ export function Forbidden({ screen, perm }: { screen: string; perm: PermissionCo
           {t('admin.shell.forbidden.title')}
         </h2>
         <p className="m-0 mx-auto max-w-[420px] text-base text-muted leading-relaxed">
-          {t('admin.shell.forbidden.desc_before', { screen })}
-          <code className="font-mono text-sm text-body">{perm}</code>
-          {t('admin.shell.forbidden.desc_after')}
+          {t('admin.shell.forbidden.need', { screen, perm: t(`admin.perm.${perm}`) })}
+        </p>
+        <p className="m-0 mt-2 text-xs text-subtle">
+          {t('admin.shell.forbidden.code', { code: perm })}
         </p>
       </div>
     </div>
