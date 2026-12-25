@@ -24,13 +24,17 @@ mkdir -p run/e2e && cp server-spring/target/genie-backend-*.jar run/e2e/app.jar
 java -jar run/e2e/app.jar                               # lần đầu tự tạo bảng và nạp dữ liệu mẫu
 ```
 
+Windows báo `ports are not available … forbidden by its access permissions` thì cổng đó đang bị hệ điều hành giữ (xem bằng
+`netsh interface ipv4 show excludedportrange protocol=tcp`): đổi mọi cổng `5xxxx` trong `e2e.env` sang số khác, ví dụ `4xxxx`, và đổi theo ở
+lệnh mục 2.
+
 Biến môi trường thắng giá trị trong `.env` ở gốc repo, nên cấu hình máy dev không lọt vào. Trước khi chạy tiếp, kiểm dòng
 `jdbc:postgresql://localhost:55432/genie` trong log khởi động: thấy cổng khác thì dừng lại.
 
 Ảnh sản phẩm mẫu không nằm trong CSDL, tải lên một lần (cửa sổ khác, cũng nạp `e2e.env` như trên):
 
 ```bash
-bash scripts/seed/upload-assets.sh
+COMPOSE_PROJECT_NAME=genie-e2e bash scripts/seed/upload-assets.sh
 ```
 
 Web (cửa sổ khác), dùng khi cần thao tác bằng tay:

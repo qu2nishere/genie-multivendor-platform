@@ -6,7 +6,7 @@ Muốn kiểm một chức năng: tìm use case ở cột giữa, mở file, là
 file chưa có dòng kết quả nào, không có nghĩa là chức năng hỏng (test tự động vẫn chạy trong CI).
 
 **Nghiệm thu đủ 87 use case:** [toan-dien/README.md](toan-dien/README.md) — mỗi use case một bảng ca, kèm cách chuẩn bị, tua thời gian và bảng phủ.
-Chưa chạy lần nào; các file bên dưới giữ bước chi tiết của từng chuỗi và kết quả những lần chạy trước.
+Chưa ai chạy tay; phần tự động đạt ngày 2026-12-25 ([kết quả](ket-qua-chay-that.md#6-chạy-lại-ngày-2026-12-25)). Các file bên dưới giữ bước chi tiết của từng chuỗi và kết quả những lần chạy trước.
 
 **Kiểm chuyên sâu, chéo nhiều chức năng** (nên chạy trước)
 

@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (26/28) |
+| Trạng thái | Xong (28/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -13,13 +13,13 @@
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
 | CU01 | Từ điển chuẩn | 2 | 2 | | `docs/ui-glossary` | Xong |
-| CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 2 | | `chore/i18n-apply-script` | Đang làm |
+| CU02 | Chuẩn bị cho việc thay hàng loạt | 3 | 3 | | `chore/i18n-apply-script` | Xong |
 | CU03 | Người mua | 4 | 4 | | `bugfix/buyer-wording` | Xong |
-| CU04 | Kênh Người bán | 4 | 3 | | `bugfix/seller-wording` | Đang làm |
+| CU04 | Kênh Người bán | 4 | 4 | | `bugfix/seller-wording` | Xong |
 | CU05 | Admin và mã thô trong code | 9 | 9 | | `bugfix/admin-wording` | Xong |
 | CU06 | Chính tả và thống nhất | 2 | 2 | | `bugfix/spelling-consistency` | Xong |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 4 | | `feature/wording-check` | Xong |
-| **Tổng** | | **28** | **26** | | | |
+| **Tổng** | | **28** | **28** | | | |
 
 ## Công việc
 
@@ -32,7 +32,7 @@
 
 - [x] **CU02.01** Viết script nhỏ đọc bảng thay chữ, chỉ ghi khi chữ đang có khớp cột "Đang ghi"; lệch thì dừng và báo khóa đó *(script dùng một lần, không đưa vào repo)*
 - [x] **CU02.02** Liệt kê test Vitest, Playwright đang khẳng định chữ cũ để sửa cùng PR
-- [~] **CU02.03** Chụp màn hình các trang chịu ảnh hưởng ở 1280 và 360 px để so trước và sau *(so ảnh trước và sau gộp vào lượt Playwright NT)*
+- [x] **CU02.03** Chụp màn hình các trang chịu ảnh hưởng ở 1280 và 360 px để so trước và sau *(so ảnh trước và sau gộp vào lượt Playwright NT)* *(xem ảnh các trang ở 360 và 1440 px)*
 
 ### CU03. Người mua
 
@@ -46,7 +46,7 @@
 - [x] **CU04.01** Áp bảng CU04
 - [x] **CU04.02** Ví và báo cáo: mỗi con số có chú thích ngắn cách tính
 - [x] **CU04.03** Menu, tiêu đề trang, đường dẫn phân cấp dùng cùng một tên
-- [~] **CU04.04** Soát chữ dài làm vỡ nút và bảng ở 360 px *(soát 360 px gộp vào lượt Playwright NT)*
+- [x] **CU04.04** Soát chữ dài làm vỡ nút và bảng ở 360 px *(soát 360 px gộp vào lượt Playwright NT)*
 
 ### CU05. Admin và mã thô trong code
 
@@ -83,3 +83,4 @@
 | 2026-12-25 | CU05 xong; thêm khoảng 80 khóa ngoài bảng để Admin không còn 'ký quỹ', 'cổng', 'cấu hình hoa hồng' | |
 | 2026-12-25 | CU06: thống nhất chính tả vi.json, đổi chữ thông báo / email / câu lỗi backend theo từ điển | |
 | 2026-12-25 | CU07: phép kiểm từ kỹ thuật cho vi và en, 6 test, 3 ngoại lệ; sửa thêm 27 câu còn sót, chủ yếu bản tiếng Anh | |
+| 2026-12-25 | CU02.03, CU04.04: Playwright 360 và 1440 px cùng 9 giao diện màu không tràn; quét thêm chữ viết thẳng trong component và chữ do backend sinh ra | |

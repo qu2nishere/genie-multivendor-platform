@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (47/48) |
+| Trạng thái | Xong (48/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| SL00 | Test đỏ trước khi sửa | 3 | 2 | | `bugfix/sync-red-tests` | Đang làm |
+| SL00 | Test đỏ trước khi sửa | 3 | 3 | | `bugfix/sync-red-tests` | Xong |
 | SL01 | Không bán hàng của shop đã khóa | 9 | 9 | | `bugfix/suspended-shop-purchasable` | Xong |
 | SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 8 | | `bugfix/refund-close-reason` | Xong |
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 4 | | `bugfix/shop-presence` | Xong |
@@ -20,7 +20,7 @@
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 5 | | `bugfix/labels-and-periods` | Xong |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 3 | | `feature/enum-label-check` | Xong |
 | SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
-| **Tổng** | | **48** | **47** | | | |
+| **Tổng** | | **48** | **48** | | | |
 
 ## Công việc
 
@@ -28,7 +28,7 @@
 
 - [x] **SL00.01** Viết test tái hiện lỗi 1: thêm hàng vào giỏ, đình chỉ chủ shop, gọi xem giỏ, xem trước, đặt hàng, mua lại
 - [x] **SL00.02** Viết test tái hiện lỗi 3 đến 6 bằng cách dựng từng trạng thái rồi so nội dung hiện ra *(gồm trong RefundClosureTest và refund.rules.test)*
-- [ ] **SL00.03** Lỗi nào test không đỏ thì ghi "không tái hiện được" ở progress và bỏ khỏi plan, không sửa theo phỏng đoán
+- [x] **SL00.03** Lỗi nào test không đỏ thì ghi "không tái hiện được" ở progress và bỏ khỏi plan, không sửa theo phỏng đoán *(lỗi nào cũng tái hiện được)*
 
 ### SL01. Không bán hàng của shop đã khóa
 
@@ -108,3 +108,4 @@
 | 2026-12-25 | SL04 xong; web + pytest khuôn mặt xanh. Sửa kèm tài liệu ghi ngưỡng khớp mặt 0,85 trong khi mã dùng 0,363 | |
 | 2026-12-25 | SL05 xong. Quét năm ghi cứng: chân trang (nay lấy năm hiện tại), doanh thu 12 tháng; còn lại là dữ liệu mẫu hoặc ví dụ nhập, không sai theo thời gian | |
 | 2026-12-25 | SL06: test nhãn cho 45 enum và 2 danh sách mã; Playwright bắt mã thô; test các lối mua cùng kết quả. Tìm thêm 1 lỗi: màn duyệt rút tiền hiện mã khi hồ sơ shop đang AI_PROCESSING, MANUAL_REVIEW, NOT_SUBMITTED | |
+| 2026-12-25 | SL00.03: lỗi nào cũng tái hiện được bằng test đỏ, không phải bỏ mục nào. Chạy thật tìm thêm trang đã nhớ đệm vẫn mở sau khi khóa shop, đã sửa | |
