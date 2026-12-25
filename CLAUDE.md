@@ -1,7 +1,7 @@
 # CLAUDE.md — Ngữ cảnh làm việc cho repo `genie-multivendor-platform`
 
 > Đọc file này trước khi làm bất cứ việc gì. Mục tiêu: không phải đọc lại toàn bộ codebase / tài liệu.
-> Cập nhật lần cuối: 2026-12-24 (plan quét toàn diện `plan/2026-12-23/quet-toan-dien/`).
+> Cập nhật lần cuối: 2026-12-25 (plan đồng bộ toàn diện `plan/2026-12-24/dong-bo-toan-dien/`).
 > Khi thay đổi lớn (xong một plan, đổi quy ước, thêm ADR) → **cập nhật mục 2 và mục 9 của file này**.
 
 ## 0. Dự án là gì
@@ -32,12 +32,12 @@ Repo trên GitHub: `qu2nishere/genie-multivendor-platform`. Tài liệu tham chi
 
 | Phần | Trạng thái |
 |---|---|
-| Nghiệp vụ | Cả 11 phân hệ đã có backend thật và đã nối web. Tiến độ từng use case (GD / BE / Test / Nối / Chạy): `docs/Document/CHECKLIST_TIEN_DO_UC.md` — phần lớn việc còn lại là **chạy tay trên giao diện** (cột Chạy) |
+| Nghiệp vụ | Cả 11 phân hệ đã có backend thật và đã nối web. Tiến độ từng use case (GD / BE / Test / Nối / Chạy): `docs/Document/CHECKLIST_TIEN_DO_UC.md` — phần lớn việc còn lại là **chạy tay trên giao diện** (cột Chạy), làm theo `docs/kiem-thu/toan-dien/` |
 | Dữ liệu giả ở web | Vẫn giữ để xem giao diện khi không có backend và cho Playwright. Nhóm nào gọi thật do cờ `PUBLIC_REAL_API` quyết định; `web/.env.example` đã bật đủ |
 | AI Worker | KYC (QR, MRZ, khuôn mặt) và PhoBERT chạy thật với `AI_WORKER_MODE=http`; `stub` không cần worker |
-| Dịch vụ ngoài | Chạy thật khi có khóa: VNPay, SePay, GHN, GHTK (phí), Gemini, Google. **Luôn giả lập**: ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. **Chưa có**: đăng nhập Apple; Zalo cần tên miền thật |
+| Dịch vụ ngoài | Chạy thật khi có khóa: VNPay, SePay, GHN, GHTK (phí), Gemini, Google. **Luôn giả lập**: ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. **Chưa chạy thật**: đăng nhập Zalo (code xong, Zalo đòi tên miền thật). Không làm đăng nhập Apple |
 | Production | `deploy/` (VPS + AWS RDS + S3, ADR 0010) và workflow `release.yml`, `deploy.yml` đã viết, **chưa chạy lần nào**. Bản production dựng bằng Docker trên máy đã chạy được (2026-12-24) |
-| Chạy thật | Mọi luồng đã chạy tự động với backend thật 2026-12-24, còn phần cần khóa hoặc tài khoản cá nhân: `docs/kiem-thu/ket-qua-chay-that.md`. Chạy lại: `scripts/dev/e2e-stack.md`, `scripts/dev/real-run.mjs` |
+| Chạy thật | Mọi luồng đã chạy tự động với backend thật 2026-12-25, còn phần cần khóa hoặc tài khoản cá nhân: `docs/kiem-thu/ket-qua-chay-that.md`. Chạy lại: `scripts/dev/e2e-stack.md`, `scripts/dev/real-run.mjs` |
 | CI | `ci.yml`: backend, web, ai-worker, tài liệu, tiêu đề PR. **Playwright không nằm trong CI**: chạy tay `npm run test:e2e` |
 
 **Migration:** đổi schema bằng file `V<n+1>` mới, xem số lớn nhất trong `server-spring/src/main/resources/db/migration/`; sửa `ENTITY.md` trước.
@@ -263,6 +263,10 @@ Ngoài `docs/Document/`: `README.md` và `docs/huong-dan-chay-local.md` (chạy 
 - Thêm mã lỗi mới vào `ErrorCode.java` thì phải thêm cả `web/src/shared/api/error-codes.ts` + khóa `errors.GNE-*` ở vi/en.
 - Đổi thời hạn, mức tiền, tỷ lệ trong code → sửa trang chính sách `web/src/features/policies/infrastructure/content/*.html` cùng PR; `policies.numbers.test.ts` so trang với hằng số backend.
 - Thêm giá trị vào enum Java mà màn hình có hiện → thêm nhãn vi / en; `web/src/i18n/enum-labels.test.ts` in đúng khóa còn thiếu. Enum mới hoặc màn mới dùng enum cũ → thêm một dòng vào bảng `RULES`; giá trị không tới màn đó thì khai `skip` kèm lý do. Playwright `pages.spec.ts` đỏ khi trang hiện mã kiểu `CHU_HOA_GACH_DUOI`.
+- Đường dẫn trang gắn vào thông báo hoặc email ở backend phải có trong `web/src/app/{admin,seller}/routes.tsx`; `backend-links.test.ts` đỏ khi trỏ tới trang không có. Chữ backend trả ra màn hình, email, CSV cũng theo `docs/tu-dien-giao-dien.md`; `check-wording.mjs` chưa quét mã Java.
+- Trang công khai có nhớ đệm (sản phẩm, shop): quyền bán phải hỏi CSDL mỗi lần, đừng chỉ dựa vào bản nhớ đệm.
+- Hạn shop bàn giao, nhắc, tự hủy: mọi mốc tính ở `HandoverPolicy` (policy 10.7), đừng tính lại ở web hay ở câu SQL. Chạy ngay một lượt trên máy dev: `POST /api/v1/dev/orders/handover`. Hãng gặp sự cố diện rộng thì đặt `ORDER_HANDOVER_ENABLED=false`.
+- Máy 16 GB: đừng chạy `./mvnw verify` cùng lúc với Playwright, JVM sập vì hết bộ nhớ (`hs_err_pid*.log` ghi "insufficient memory") chứ không phải lỗi code.
 - Nơi mới quyết định "sản phẩm này mua được không" → thêm vào `FlashSaleIT.everyEntryPointAgreesOnWhichShopsCanSell`.
 - Dependabot mở PR nâng Astro / Tailwind 4 — không gộp lẫn với việc tính năng.
 - Cấu hình: mọi giá trị theo môi trường đọc từ `.env` (gốc repo, backend tự nạp — `DotEnvEnvironmentPostProcessor`); không ghi mật khẩu vào `application*.yml`. Đổi CSDL máy dev (Docker / cài máy) = đổi khối trong `.env`; production RDS + S3 chỉ khai ở `deploy/.env` — `docs/cau-hinh-moi-truong.md`.

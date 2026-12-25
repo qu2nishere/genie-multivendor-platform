@@ -1,6 +1,6 @@
 # CHECKLIST TIẾN ĐỘ USE CASE — GENIE (BẢN TLCN)
 
-> **Cập nhật:** 2026-12-24 (plan sau quét toàn diện — `plan/2026-12-23/quet-toan-dien/`, `V47`, `V48`); 2026-12-23 (sửa sổ cái — `plan/2026-12-22/so-cai/`, `V42`–`V45`); 2026-12-22 (policy tiền 2.2 — `plan/2026-12-22/`); 2026-12-18 (C5 chạy thật một phần + hàng hoàn về chờ xử lý — `plan/2026-12-18/hoan-hang-cho-xu-ly.md`); 2026-12-06 (chuỗi C10 Báo cáo — `plan/2026-11-28/server-spring/plan_bao_cao_c10.md`; chuỗi C11 Email giao dịch — `plan/2026-12-06/server-spring/`; chuỗi C9 Ví & rút tiền — `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`) · **Nguồn đặc tả:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4) · **Nguồn trạng thái:** mã nguồn `genie-multivendor-platform` (plan `plan/2026-11-11/web/` G00–G13, `plan/2026-11-14/auth.md` A00–A16, `plan/2026-11-16/`, `plan/2026-11-17/` C00–C08, `plan/2026-11-19/b1.md` R00–R10, `plan/2026-11-19/b2.md` C00–C09, `docs/web-backend-handoff.md`).
+> **Cập nhật:** 2026-12-25 (plan đồng bộ toàn diện — `plan/2026-12-24/dong-bo-toan-dien/`, `V49`); 2026-12-24 (plan sau quét toàn diện — `plan/2026-12-23/quet-toan-dien/`, `V47`, `V48`); 2026-12-23 (sửa sổ cái — `plan/2026-12-22/so-cai/`, `V42`–`V45`); 2026-12-22 (policy tiền 2.2 — `plan/2026-12-22/`); 2026-12-18 (C5 chạy thật một phần + hàng hoàn về chờ xử lý — `plan/2026-12-18/hoan-hang-cho-xu-ly.md`); 2026-12-06 (chuỗi C10 Báo cáo — `plan/2026-11-28/server-spring/plan_bao_cao_c10.md`; chuỗi C11 Email giao dịch — `plan/2026-12-06/server-spring/`; chuỗi C9 Ví & rút tiền — `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`) · **Nguồn đặc tả:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4) · **Nguồn trạng thái:** mã nguồn `genie-multivendor-platform` (plan `plan/2026-11-11/web/` G00–G13, `plan/2026-11-14/auth.md` A00–A16, `plan/2026-11-16/`, `plan/2026-11-17/` C00–C08, `plan/2026-11-19/b1.md` R00–R10, `plan/2026-11-19/b2.md` C00–C09, `docs/web-backend-handoff.md`).
 > **Bảng quản lý đầy đủ (tác nhân, quan hệ, lọc):** [Quản Lý UseCase.xlsx](diagrams/UseCaseDiagram/Quản%20Lý%20UseCase.xlsx) — cột *Hiện trạng mã nguồn*, *Người phụ trách* lấy từ file này bằng `python scripts/sync-usecase-status.py --write`; chạy không kèm `--write` để kiểm ba nơi có khớp nhau không.
 > **Cách dùng:** mỗi khi xong một lớp của UC thì đổi ô `☐` → `☑` (một phần: `◐`), cập nhật cột Trạng thái và ghi mã commit / PR vào Nhật ký cuối file. Một UC chỉ **Đã triển khai** khi đủ 5 lớp (Definition of Done — implement.md 15.3).
 
@@ -28,7 +28,7 @@
 | Backend `server-spring` | Đủ 11 phân hệ. Số bảng, enum, migration, API: khối sinh tự động ở [README bộ tài liệu](README.md) |
 | AI Worker `server-python` | KYC (UC-VND-03) + cảm xúc đánh giá PhoBERT (UC-AI-07, 2026-12-05 — mô hình công khai `mr4/phobert-base-vi-sentiment-analysis`, ONNX FP32) |
 
-**Chạy tự động 2026-12-24:** mọi luồng của 40 use case đang triển khai đã qua script và trình duyệt tự động với backend thật, trừ đăng nhập Google và Zalo ([kết quả chạy](../kiem-thu/ket-qua-chay-that.md)). Cột **Chạy** chỉ tick khi có người thao tác, nên giữ nguyên.
+**Chạy tự động 2026-12-25 (dịch vụ thật: 2026-12-24):** mọi luồng của 40 use case đang triển khai đã qua script và trình duyệt tự động với backend thật, trừ đăng nhập Google và Zalo ([kết quả chạy](../kiem-thu/ket-qua-chay-that.md)). Cột **Chạy** chỉ tick khi có người thao tác, nên giữ nguyên.
 
 **Chú thích ngắn:** **GD** = giao diện · **BE** = backend · **Test** = kiểm thử · **Nối** = nối API thật · **Chạy** = chạy thật. `☑` xong · `◐` một phần · `☐` chưa · `—` không áp dụng. Giải thích đầy đủ ở [mục 0](#0-chu-thich).
 
@@ -289,9 +289,9 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 - [x] Plan sản phẩm người bán (UC-CAT-09/10/11/13) gọi `ProductDetailService.evict(id)` khi sửa / ẩn; lọc HTML `description` khi lưu *(xong 2026-11-26 — `ProductCacheEvictor`, `HtmlSanitizer`; phần ẩn làm cùng P05)*
 - [x] Sửa thông tin shop xóa cache trang shop (`PublicShopService.evict`)
 
-### Việc còn lại chung (2026-12-24)
+### Việc còn lại chung (2026-12-25)
 
-- [ ] Chạy thật các use case còn ô **Chạy** trống: kịch bản ở [docs/kiem-thu](../kiem-thu/README.md)
+- [ ] Chạy thật các use case còn ô **Chạy** trống: bộ ca ở [docs/kiem-thu/toan-dien](../kiem-thu/toan-dien/README.md)
 - [ ] Kiểm với hãng thật: VNPay sandbox, SePay, GHN (cần khóa trong `.env`)
 - [x] Thông báo cho người bán khi sàn khóa sản phẩm (UC-CAT-11), khi duyệt / từ chối đề xuất danh mục (UC-CAT-17)
 
@@ -423,3 +423,4 @@ GD ──► BE ──► Test ──► Nối ──► Chạy   ⇒  ✅ Đã 
 | 2026-12-24 | toàn bộ | Đồng bộ trạng thái giữa checklist, `Usecase.md` và Excel (plan tài liệu T04) bằng `scripts/sync-usecase-status.py`: sửa câu Hiện trạng chép nhầm của CAT-11 và CAT-17, AUTH-09 ghi "chưa làm", ADM-01 / 02. BE của CAT-11, CAT-17 ☑ → ◐ vì thiếu thông báo cho người bán. AUTH-10 chặn xóa tài khoản khi shop còn tiền | nhánh `docs/use-case-status-sync` |
 | 2026-12-24 | 40 use case đang triển khai | Chạy tự động toàn hệ thống với backend thật (plan chạy thật K01–K09), sửa 11 lỗi tìm được. Không tick cột Chạy: chờ người thao tác | [kết quả chạy](../kiem-thu/ket-qua-chay-that.md) |
 | 2026-12-24 | CAT-11, CAT-13, CAT-17 | Thông báo trong ứng dụng cho shop khi sàn duyệt / từ chối / khóa / mở khóa sản phẩm và khi đề xuất danh mục được xử lý. BE của CAT-11, CAT-17 ◐ → ☑ | nhánh `feature/shop-moderation-notifications` |
+| 2026-12-25 | ORD-01, 07, 10, CAT-06, 08, 16, PRO-06, LOG-01, 16, SUP-01…03, VND-03, 20, ADM-03, 06 | Plan đồng bộ toàn diện: shop bị khóa ngừng bán ở mọi lối, nhắc và tự hủy đơn trễ bàn giao 7 ngày (`V49`), lý do đóng yêu cầu trả hàng, trạng thái trực tuyến thật, chữ giao diện, trang chính sách, bộ 839 ca kiểm thử. Không ô nào đổi: 40 use case còn thiếu cột Chạy | nhánh `docs/final-sync` và các nhánh trước nó |
