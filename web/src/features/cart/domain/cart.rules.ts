@@ -244,3 +244,7 @@ export function variantOfPick(
   if (pick.some((p) => p == null)) return null;
   return choice.variants.find((v) => v.options.every((o, i) => o === pick[i])) ?? null;
 }
+
+/** Số dòng trong giỏ là món khách đã thêm trước khi đăng nhập. */
+export const countMergedLines = (lines: CartLine[], variantIds: number[]): number =>
+  lines.filter((l) => variantIds.includes(l.variantId)).length;

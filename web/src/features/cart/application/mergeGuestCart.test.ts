@@ -25,6 +25,11 @@ vi.mock('@/shared/lib/storage', () => ({
     remove: (k: string) => session.delete(k),
   },
 }));
+const note = vi.hoisted(() => ({ write: vi.fn() }));
+vi.mock('../infrastructure/mergedNote.storage', () => ({ writeMergedNote: note.write }));
+vi.mock('@/shared/auth/session', () => ({
+  $session: { get: () => ({ status: 'authenticated', user: { id: 7 } }) },
+}));
 vi.mock('../infrastructure/guestCart.storage', () => ({
   readGuestCart: () => ({ version: 1, expires_at: '', items: storage.items }),
   writeGuestCart: vi.fn(),
@@ -40,6 +45,7 @@ import { mergeGuestCart, takeMergeNotice } from './mergeGuestCart';
 describe('mergeGuestCart', () => {
   beforeEach(() => {
     api.mergeCart.mockReset();
+    note.write.mockReset();
     storage.cleared = 0;
     storage.items = [{ product_variant_id: 100, quantity: 2, added_at: '' }];
     $guestItems.set(storage.items);
@@ -67,6 +73,18 @@ describe('mergeGuestCart', () => {
     await mergeGuestCart();
     expect(takeMergeNotice()).toEqual({ merged: 1, skipped: 2, adjusted: 1 });
     expect(takeMergeNotice()).toBeNull();
+  });
+
+  it('nhớ các món vừa chuyển để trang giỏ giải thích; không chuyển được món nào thì thôi', async () => {
+    api.mergeCart.mockResolvedValue({ merged: 1, skipped: 0, adjusted: 0 });
+    await mergeGuestCart();
+    expect(note.write).toHaveBeenCalledWith(7, [100]);
+
+    note.write.mockReset();
+    storage.items = [{ product_variant_id: 101, quantity: 1, added_at: '' }];
+    api.mergeCart.mockResolvedValue({ merged: 0, skipped: 1, adjusted: 0 });
+    await mergeGuestCart();
+    expect(note.write).not.toHaveBeenCalled();
   });
 
   it('lỗi mạng → giữ giỏ khách để thử lại lần sau', async () => {

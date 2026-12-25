@@ -524,6 +524,7 @@ Người bán tải ảnh lên `tmp/` → khi nộp hồ sơ, backend đọc ả
 | Nháp sản phẩm của Seller | `localStorage` | `genie.seller.product_draft.{…}` | Tới khi đăng xong / đăng xuất | nội dung ô đang nhập |
 | Menu Admin thu gọn | `localStorage` | `genie.admin.nav_collapsed` | Không hạn | `true` |
 | Báo gộp giỏ sau đăng nhập | `sessionStorage` | `genie.cart.merge_notice` | Hiện xong thì xóa | số dòng đã gộp |
+| Món được chuyển từ giỏ khách, cho dòng giải thích ở trang giỏ | `localStorage` | `genie.cart.merged_note` | 7 ngày; xóa khi bấm "Đã hiểu", sang thanh toán hoặc đăng xuất | `{"version":1,"expires_at":"…","user_id":7,"variant_ids":[213]}` |
 | Đang đăng nhập / liên kết bằng nhà cung cấp nào | `sessionStorage` | `genie.oauth.intent` | Tới khi quay về trang callback | `{"provider":"google","link":false}` |
 | Lý do bị đăng xuất | `sessionStorage` | `genie.forced_logout` | Đọc xong thì xóa | `SESSION_EXPIRED` |
 | Đã báo "tài khoản nội bộ không mua hàng" | `sessionStorage` | `genie.internal_no_buy` | Phiên | `1` |
@@ -587,7 +588,7 @@ export function writeJson(area: Storage, key: string, value: object) {
 
 export function clearUserData() {                           // gọi khi đăng xuất
   ['checkout.draft', 'checkout.idem'].forEach((k) => sessionStorage.removeItem(PREFIX + k));
-  ['search.recent', 'recent.viewed'].forEach((k) => localStorage.removeItem(PREFIX + k));
+  ['search.recent', 'recent.viewed', 'cart.merged_note'].forEach((k) => localStorage.removeItem(PREFIX + k));
   removeByPrefix('local', 'seller.product_draft.');         // nháp sản phẩm của shop
 }
 ```

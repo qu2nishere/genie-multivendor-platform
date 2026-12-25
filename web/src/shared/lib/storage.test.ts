@@ -74,7 +74,9 @@ describe('storage', () => {
   it('clearUserData giữ theme, xóa nháp checkout', () => {
     store.set('theme', 'genie');
     store.set('checkoutDraft', { a: 1 });
+    store.set('cartMergedNote', { version: 1 });
     clearUserData();
+    expect(store.get('cartMergedNote')).toBeNull();
     expect(store.get('theme')).toBe('genie');
     expect(store.get('checkoutDraft')).toBeNull();
   });

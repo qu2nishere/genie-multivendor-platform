@@ -5,6 +5,10 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-25
+
+- Trang giỏ hàng nói rõ món nào khách đã thêm trước khi đăng nhập, dòng này ở đó tới khi bấm "Đã hiểu".
+
 ## [0.2.1] - 2026-12-25
 
 - Công tắc riêng cho từng cổng thanh toán: `VNPAY_MODE`, `SEPAY_MODE`; không khai thì theo `PAYMENT_MODE`.
