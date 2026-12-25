@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.genie.catalog.product.application.VariantFacade;
 import com.genie.common.api.CursorPage;
+import com.genie.common.domain.RefundClosure;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
@@ -307,13 +308,13 @@ public class BuyerOrderQuery {
 
     /**
      * Yêu cầu trả hàng mới nhất (7.2 {@code refund_request}): {@code deadline_at} = hạn của bước hiện tại, {@code shop_message}
-     * = nội dung yêu cầu bổ sung / lý do từ chối (cùng luật {@code RefundQueries} của support — plan C8 D19).
+     * và {@code message_from}, {@code close_reason} theo {@link RefundClosure} (cùng luật {@code RefundQueries} của support).
      */
     private BuyerOrderViews.RefundSummary refund(long orderId) {
         List<BuyerOrderViews.RefundSummary> r = jdbc.query("""
                 SELECT id, status, request_type, reason, refund_amount, evidence_request_note, resolution_note,
                        shop_response_due_at, evidence_requested_at, shop_rejected_at, return_due_at, return_shipped_at,
-                       refund_bank_masked, resolved_at
+                       refund_bank_masked, resolved_at, resolved_by_staff_id
                 FROM refund_requests WHERE order_id = ? ORDER BY id DESC LIMIT 1""", (rs, n) -> {
                     String status = rs.getString("status");
                     OffsetDateTime deadline = switch (status) {
@@ -324,16 +325,18 @@ public class BuyerOrderQuery {
                                 ? rs.getObject("return_due_at", OffsetDateTime.class) : null;
                         default -> null;
                     };
-                    String message = switch (status) {
-                        case "AWAITING_EVIDENCE" -> rs.getString("evidence_request_note");
-                        case "SHOP_REJECTED", "REJECTED", "RETURN_FAILED" -> rs.getString("resolution_note");
-                        default -> null;
-                    };
+                    RefundClosure.CloseReason closed = RefundClosure.reasonOf(status,
+                            rs.getObject("resolved_by_staff_id", Long.class),
+                            rs.getObject("shop_rejected_at", OffsetDateTime.class),
+                            rs.getObject("resolved_at", OffsetDateTime.class));
+                    RefundClosure.Message message = RefundClosure.messageOf(status, closed,
+                            rs.getString("evidence_request_note"), rs.getString("resolution_note"));
                     long id = rs.getLong("id");
                     return new BuyerOrderViews.RefundSummary(id, "RFN-" + String.format("%04d", id), status,
                             rs.getString("request_type"), rs.getString("reason"),
-                            rs.getBigDecimal("refund_amount").longValue(), message, deadline,
-                            rs.getString("refund_bank_masked"), rs.getObject("resolved_at", OffsetDateTime.class));
+                            rs.getBigDecimal("refund_amount").longValue(), message.text(), message.fromName(),
+                            RefundClosure.name(closed), deadline, rs.getString("refund_bank_masked"),
+                            rs.getObject("resolved_at", OffsetDateTime.class));
                 }, orderId);
         return r.isEmpty() ? null : r.get(0);
     }

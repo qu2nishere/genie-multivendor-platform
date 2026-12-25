@@ -3,6 +3,7 @@ package com.genie.support.refund;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.genie.common.domain.UserRole;
@@ -159,6 +160,17 @@ public abstract class RefundTestSupport extends BuyerOrderTestSupport {
         var req = post("/api/v1/me/refund-requests/" + id + "/" + action).header(HttpHeaders.AUTHORIZATION, auth(user))
                 .contentType(MediaType.APPLICATION_JSON);
         return mvc.perform(body == null ? req : req.content(body));
+    }
+
+    /** Khối {@code refund_request} khách thấy: trang đơn (order) và danh sách trả hàng (support) phải nói giống nhau. */
+    protected void assertClosure(One o, long id, String closeReason, String messageFrom, String message) throws Exception {
+        for (String[] at : new String[][] {{"/api/v1/me/orders/" + o.orderId(), "$.data.refund_request"},
+                {"/api/v1/me/refund-requests/" + id, "$.data"}}) {
+            mvc.perform(get(at[0]).header(HttpHeaders.AUTHORIZATION, auth(o.buyer()))).andExpect(status().isOk())
+                    .andExpect(jsonPath(at[1] + ".close_reason").value(closeReason))
+                    .andExpect(jsonPath(at[1] + ".message_from").value(messageFrom))
+                    .andExpect(jsonPath(at[1] + ".shop_message").value(message));
+        }
     }
 
     /** Nhân viên chỉ có các quyền cho trước. */

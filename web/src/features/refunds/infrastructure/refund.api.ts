@@ -21,6 +21,10 @@ export interface RefundDto {
   reason_code: string;
   refund_amount: number;
   shop_message: string | null;
+  /** Ai viết `shop_message`: shop hay nhân viên Genie. */
+  message_from?: 'SHOP' | 'PLATFORM' | null;
+  /** Vì sao yêu cầu bị đóng (chỉ khi REJECTED). */
+  close_reason?: string | null;
   deadline_at: string | null;
   refund_bank_masked: string | null;
   resolved_at: string | null;
@@ -35,6 +39,8 @@ const toRefund = (d: RefundDto, orderId: number): RefundRequest => ({
   reasonCode: d.reason_code,
   refundAmount: d.refund_amount,
   shopMessage: d.shop_message,
+  messageFrom: d.message_from ?? null,
+  closeReason: d.close_reason ?? null,
   deadlineAt: d.deadline_at,
   refundBankMasked: d.refund_bank_masked,
   resolvedAt: d.resolved_at,
@@ -62,6 +68,8 @@ function upsert(base: RefundRequest, patch: Partial<MockRefund>): RefundRequest 
     reason_code: base.reasonCode,
     refund_amount: base.refundAmount,
     shop_message: base.shopMessage,
+    message_from: base.messageFrom,
+    close_reason: base.closeReason,
     deadline_at: base.deadlineAt,
     refund_bank_masked: base.refundBankMasked,
     resolved_at: base.resolvedAt,
@@ -159,7 +167,12 @@ export async function escalateRefund(r: RefundRequest): Promise<void> {
 export async function acceptRejection(r: RefundRequest): Promise<void> {
   if (USE_MOCK) {
     await mockDelay(300);
-    upsert(r, { status: 'REJECTED', resolved_at: new Date().toISOString() });
+    upsert(r, {
+      status: 'REJECTED',
+      resolved_at: new Date().toISOString(),
+      close_reason: 'ACCEPTED_REJECTION',
+      message_from: r.shopMessage ? 'SHOP' : null,
+    });
     return;
   }
   await api.post(`/me/refund-requests/${r.id}/accept-rejection`);

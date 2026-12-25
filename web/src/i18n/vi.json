@@ -1895,7 +1895,9 @@
       "NOT_RECEIVED": "Không nhận được hàng",
       "NOT_AS_DESCRIBED": "Hàng không đúng mô tả",
       "DEFECTIVE": "Sản phẩm lỗi",
-      "DELIVERY_FAILED_RETURNED": "Giao hàng không thành công, hàng đã hoàn về shop"
+      "DELIVERY_FAILED_RETURNED": "Giao hàng không thành công, hàng đã hoàn về shop",
+      "ORDER_CANCELLED": "Đơn đã hủy sau khi thanh toán",
+      "CARRIER_LOST": "Hàng thất lạc"
     },
     "status": {
       "REQUESTED": {
@@ -1924,11 +1926,15 @@
       },
       "REJECTED": {
         "label": "Đã đóng",
-        "note": "Bạn đã chấp nhận shop từ chối. Đơn hàng được hoàn thành."
+        "note": "Yêu cầu đã đóng. Đơn hàng được hoàn thành."
       },
       "APPROVED": {
         "label": "Đã chấp nhận",
         "note": "Yêu cầu đã được chấp nhận, tiền đang được hoàn về cho bạn."
+      },
+      "RETURN_FAILED": {
+        "label": "Trả hàng không thành",
+        "note": "Đã quá 7 ngày mà bạn chưa gửi hàng nên yêu cầu tự đóng. Đơn hàng được hoàn thành và không hoàn tiền."
       }
     },
     "block": {
@@ -1944,7 +1950,8 @@
       "more_sent": "Đã gửi bằng chứng bổ sung",
       "escalate": "Khiếu nại lên Sàn",
       "accept": "Chấp nhận",
-      "auto_title": "Hoàn tiền tự động"
+      "auto_title": "Hoàn tiền tự động",
+      "platform_said": "Genie nhắn:"
     },
     "err": {
       "bank": "Chọn ngân hàng",
@@ -1953,7 +1960,8 @@
     },
     "auto": {
       "DELIVERY_FAILED_RETURNED": "Đơn vị vận chuyển không giao được và đã hoàn hàng về shop. Genie tự hoàn {amount} (gồm cả phí vận chuyển) về phương thức thanh toán của bạn — bạn không cần làm gì thêm.",
-      "ORDER_CANCELLED": "Đơn đã hủy sau khi bạn thanh toán. Genie tự hoàn {amount} về phương thức thanh toán của bạn — bạn không cần làm gì thêm."
+      "ORDER_CANCELLED": "Đơn đã hủy sau khi bạn thanh toán. Genie tự hoàn {amount} về phương thức thanh toán của bạn — bạn không cần làm gì thêm.",
+      "CARRIER_LOST": "Đơn vị vận chuyển làm thất lạc kiện hàng. Genie hoàn {amount} về phương thức thanh toán của bạn, bạn không cần làm gì thêm."
     },
     "payment_refunds": {
       "title": "Khoản Genie đang hoàn cho bạn",
@@ -1964,6 +1972,12 @@
       "transfer_pending": "Genie sẽ chuyển khoản tới {account}.",
       "enter_account": "Nhập tài khoản nhận tiền",
       "saved": "Đã lưu tài khoản. Genie sẽ chuyển khoản sớm."
+    },
+    "closed": {
+      "PLATFORM_DENIED": "Genie đã xem xét và không chấp nhận yêu cầu. Đơn hàng được hoàn thành.",
+      "EVIDENCE_TIMEOUT": "Đã quá 48 giờ mà chưa có bằng chứng bổ sung nên yêu cầu tự đóng. Đơn hàng được hoàn thành.",
+      "COMPLAINT_TIMEOUT": "Shop từ chối và đã quá 48 giờ khiếu nại nên yêu cầu tự đóng. Đơn hàng được hoàn thành.",
+      "ACCEPTED_REJECTION": "Bạn đã chấp nhận shop từ chối. Đơn hàng được hoàn thành."
     }
   },
   "coins": {

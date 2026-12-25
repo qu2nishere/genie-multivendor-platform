@@ -1895,7 +1895,9 @@
       "NOT_RECEIVED": "Not received",
       "NOT_AS_DESCRIBED": "Not as described",
       "DEFECTIVE": "Defective",
-      "DELIVERY_FAILED_RETURNED": "Delivery failed and the parcel was returned to the shop"
+      "DELIVERY_FAILED_RETURNED": "Delivery failed and the parcel was returned to the shop",
+      "ORDER_CANCELLED": "Order cancelled after payment",
+      "CARRIER_LOST": "Lost parcel"
     },
     "status": {
       "REQUESTED": {
@@ -1924,11 +1926,15 @@
       },
       "REJECTED": {
         "label": "Closed",
-        "note": "You accepted the shop's rejection. The order is completed."
+        "note": "The request is closed. The order is complete."
       },
       "APPROVED": {
         "label": "Approved",
         "note": "Your request was approved and the refund is on its way."
+      },
+      "RETURN_FAILED": {
+        "label": "Return not completed",
+        "note": "The item wasn't sent back within 7 days, so the request closed automatically. The order is complete and there is no refund."
       }
     },
     "block": {
@@ -1944,7 +1950,8 @@
       "more_sent": "Additional evidence sent",
       "escalate": "Escalate to Genie",
       "accept": "Accept",
-      "auto_title": "Automatic refund"
+      "auto_title": "Automatic refund",
+      "platform_said": "Genie says:"
     },
     "err": {
       "bank": "Choose a bank",
@@ -1953,7 +1960,8 @@
     },
     "auto": {
       "DELIVERY_FAILED_RETURNED": "The carrier could not deliver and returned the parcel to the shop. Genie is refunding {amount} (shipping included) to your payment method — no action needed.",
-      "ORDER_CANCELLED": "The order was cancelled after you paid. Genie is refunding {amount} to your payment method — no action needed."
+      "ORDER_CANCELLED": "The order was cancelled after you paid. Genie is refunding {amount} to your payment method — no action needed.",
+      "CARRIER_LOST": "The carrier lost the parcel. Genie is refunding {amount} to your payment method. You don't need to do anything."
     },
     "payment_refunds": {
       "title": "Money Genie is returning to you",
@@ -1964,6 +1972,12 @@
       "transfer_pending": "Genie will transfer it to {account}.",
       "enter_account": "Enter refund account",
       "saved": "Account saved. Genie will transfer the money soon."
+    },
+    "closed": {
+      "PLATFORM_DENIED": "Genie reviewed the request and did not approve it. The order is complete.",
+      "EVIDENCE_TIMEOUT": "No extra evidence was added within 48 hours, so the request closed automatically. The order is complete.",
+      "COMPLAINT_TIMEOUT": "The shop declined and the 48-hour window to appeal has passed, so the request closed automatically. The order is complete.",
+      "ACCEPTED_REJECTION": "You accepted the shop's decision. The order is complete."
     }
   },
   "coins": {

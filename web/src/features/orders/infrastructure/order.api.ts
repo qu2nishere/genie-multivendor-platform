@@ -107,6 +107,8 @@ function withActivity(o: OrderDetailDto): OrderDetailDto {
         reason_code: r.reason_code,
         refund_amount: r.refund_amount,
         shop_message: r.shop_message,
+        message_from: r.message_from,
+        close_reason: r.close_reason,
         deadline_at: r.deadline_at,
         refund_bank_masked: r.refund_bank_masked,
         resolved_at: r.resolved_at,

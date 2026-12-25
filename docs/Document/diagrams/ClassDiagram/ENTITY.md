@@ -7693,8 +7693,7 @@ enum EvidenceRole { CUSTOMER, VENDOR }                                          
 enum DisputeOutcome { REFUND_NOW, RETURN_THEN_REFUND, DENY, CARRIER_FAULT }             // ← RefundRequest.disputeOutcome (V32, API 11.4)
 enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 3 mã cuối chỉ cho yêu cầu hệ thống)
     DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
-    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED
-    // Cột lưu chữ: yêu cầu hệ thống khi hãng làm mất kiện chiều đi ghi thêm giá trị CARRIER_LOST (V43), lấy từ CancellationRefunds.Cause, không nằm trong enum này
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED, CARRIER_LOST
 }
 enum PaymentRefundMethod { VNPAY_API, MANUAL_TRANSFER }                                 // ← PaymentRefund.method (V32)
 enum PaymentRefundPurpose { REFUND_REQUEST, DUPLICATE_PAYMENT, LATE_PAYMENT }           // ← PaymentRefund.purpose (V44)

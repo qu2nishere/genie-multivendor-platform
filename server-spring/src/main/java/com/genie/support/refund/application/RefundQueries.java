@@ -1,6 +1,7 @@
 // Đọc yêu cầu trả hàng cho 3 màn (khách 7.2/D19, shop 10.4, Admin 11.4) — read-model SQL (plan C8 D6, D14, D19)
 package com.genie.support.refund.application;
 
+import com.genie.common.domain.RefundClosure;
 import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.payment.refund.application.RefundPaymentFacade;
 import com.genie.support.refund.domain.AtFaultParty;
@@ -43,7 +44,7 @@ public class RefundQueries {
                OffsetDateTime disputedAt, String disputeOutcome, long shippingRefund, long coinRefund, String refundCode,
                String orderCode, String paymentMethod, long customerId, long vendorUserId, String customerName,
                Long shopId, String shopName, String atFault, long returnFee, long outboundFee, long refundGross,
-               long orderNetPaid) {
+               long orderNetPaid, Long resolvedByStaffId) {
 
         /** Đã duyệt → bên chụp lúc duyệt; chưa → theo lý do khách chọn. Yêu cầu hệ thống → {@code null}. */
         String atFaultParty() {
@@ -65,7 +66,8 @@ public class RefundQueries {
                    r.return_shipped_at, r.resolved_at, r.requested_at, r.refund_bank_masked, r.refund_bank_snapshot_json,
                    r.customer_note, r.system_generated, r.disputed_at, r.dispute_outcome, r.shipping_refund_amount,
                    r.coin_refund_amount, r.refund_code, r.at_fault_party, r.return_shipping_fee,
-                   r.outbound_shipping_charge, r.refund_gross_amount, o.grand_total - o.refunded_amount AS order_net_paid,
+                   r.outbound_shipping_charge, r.refund_gross_amount, r.resolved_by_staff_id,
+                   o.grand_total - o.refunded_amount AS order_net_paid,
                    o.order_code, o.payment_method, o.customer_id, o.vendor_id,
                    cp.full_name AS customer_name, vp.id AS shop_id, vp.shop_name
             FROM refund_requests r
@@ -124,14 +126,15 @@ public class RefundQueries {
 
     public static RefundViews.Buyer buyer(Row r) {
         return new RefundViews.Buyer(r.id(), r.code(), r.orderId(), r.status(), r.requestType(), r.reason(),
-                r.refundAmount(), shopMessage(r), deadline(r), r.refundBankMasked(), r.resolvedAt());
+                r.refundAmount(), message(r).text(), message(r).fromName(), RefundClosure.name(closed(r)), deadline(r),
+                r.refundBankMasked(), r.resolvedAt());
     }
 
     @Transactional(readOnly = true)
     public RefundViews.BuyerDetail buyerDetail(Row r, List<String> actions) {
         return new RefundViews.BuyerDetail(r.id(), r.code(), r.orderId(), r.orderCode(), r.status(), r.requestType(),
-                r.reason(), r.customerNote(), r.refundAmount(), r.shippingRefund(), r.coinRefund(), shopMessage(r),
-                deadline(r), r.refundBankMasked(), r.requestedAt(), r.resolvedAt(), items(r.id()), evidence(r.id()),
+                r.reason(), r.customerNote(), r.refundAmount(), r.shippingRefund(), r.coinRefund(), message(r).text(),
+                message(r).fromName(), RefundClosure.name(closed(r)), deadline(r), r.refundBankMasked(), r.requestedAt(), r.resolvedAt(), items(r.id()), evidence(r.id()),
                 actions);
     }
 
@@ -160,7 +163,7 @@ public class RefundQueries {
                 .map(i -> new RefundViews.SellerItem(i.productName(), i.variantName(), i.sku(), i.quantity())).toList();
         return new RefundViews.Seller(r.id(), r.code(), new RefundViews.OrderRef(r.orderId(), r.orderCode()),
                 r.customerName(), items, r.requestType(), r.reason(), evidence(r.id()), r.refundAmount(), r.status(),
-                deadline(r), r.evidenceRequestedAt() != null, shopMessage(r), r.atFaultParty(), shippingCharge(r));
+                deadline(r), r.evidenceRequestedAt() != null, message(r).text(), r.atFaultParty(), shippingCharge(r));
     }
 
     /** {@code null} khi shop không phải chịu ship: lỗi hãng, yêu cầu hệ thống, yêu cầu bị bác. */
@@ -305,13 +308,13 @@ public class RefundQueries {
         };
     }
 
-    /** Lời nhắn của shop cho khách: nội dung yêu cầu bổ sung / lý do từ chối. */
-    static String shopMessage(Row r) {
-        return switch (r.status()) {
-            case "AWAITING_EVIDENCE" -> r.evidenceRequestNote();
-            case "SHOP_REJECTED", "REJECTED", "RETURN_FAILED" -> r.resolutionNote();
-            default -> null;
-        };
+    private static RefundClosure.CloseReason closed(Row r) {
+        return RefundClosure.reasonOf(r.status(), r.resolvedByStaffId(), r.shopRejectedAt(), r.resolvedAt());
+    }
+
+    /** Lời nhắn cho khách kèm người viết; câu do hệ thống tự ghi khi quá hạn không đưa ra đây. */
+    private static RefundClosure.Message message(Row r) {
+        return RefundClosure.messageOf(r.status(), closed(r), r.evidenceRequestNote(), r.resolutionNote());
     }
 
     private Optional<Row> one(String sql, Object... args) {
@@ -337,7 +340,8 @@ public class RefundQueries {
                 rs.getLong("customer_id"), rs.getLong("vendor_id"), rs.getString("customer_name"),
                 rs.getObject("shop_id", Long.class), rs.getString("shop_name"), rs.getString("at_fault_party"),
                 money(rs.getBigDecimal("return_shipping_fee")), money(rs.getBigDecimal("outbound_shipping_charge")),
-                money(rs.getBigDecimal("refund_gross_amount")), money(rs.getBigDecimal("order_net_paid")));
+                money(rs.getBigDecimal("refund_gross_amount")), money(rs.getBigDecimal("order_net_paid")),
+                rs.getObject("resolved_by_staff_id", Long.class));
     }
 
     static long money(BigDecimal v) {

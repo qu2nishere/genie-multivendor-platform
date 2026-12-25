@@ -2917,6 +2917,7 @@ Dùng ở: RefundRequest.reason
 | `DEFECTIVE` | lỗi kỹ thuật |
 | `ORDER_CANCELLED` | hệ thống: đơn đã trả tiền bị hủy |
 | `DELIVERY_FAILED_RETURNED` | hệ thống: giao không được, hàng về shop |
+| `CARRIER_LOST` | hệ thống: đơn vị vận chuyển làm mất kiện hàng |
 
 ### `ReviewReportStatus` — trạng thái báo cáo đánh giá
 

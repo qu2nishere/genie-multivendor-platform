@@ -88,6 +88,8 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
     reasonCode: d.refund_request.reason_code,
     refundAmount: d.refund_request.refund_amount,
     shopMessage: d.refund_request.shop_message,
+    messageFrom: d.refund_request.message_from ?? null,
+    closeReason: d.refund_request.close_reason ?? null,
     deadlineAt: d.refund_request.deadline_at,
     refundBankMasked: d.refund_request.refund_bank_masked,
     resolvedAt: d.refund_request.resolved_at,

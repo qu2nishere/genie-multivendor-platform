@@ -118,6 +118,8 @@ export interface OrderRefund {
   reasonCode: string;
   refundAmount: number;
   shopMessage: string | null;
+  messageFrom?: 'SHOP' | 'PLATFORM' | null;
+  closeReason?: string | null;
   deadlineAt: string | null;
   refundBankMasked: string | null;
   resolvedAt: string | null;
