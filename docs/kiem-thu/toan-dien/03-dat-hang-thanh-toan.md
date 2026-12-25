@@ -21,7 +21,7 @@ Nơi thao tác: `/cart`. Kịch bản có sẵn: [2026-11-26-c2](../kich-ban-202
 | TC-ORD01-03 | Biên | Đổi phân loại sang SKU đã có sẵn trong giỏ | Gộp thành một dòng, cộng số lượng | ☐ |
 | TC-ORD01-04 | Biên | Số lượng bằng tồn, hơn tồn 1, 999, 1000 | Vượt tồn báo `GNE-INV-4094`, về số tối đa | ☐ |
 | TC-ORD01-05 | Biên | 100 dòng khác nhau; dòng thứ 101 | Dòng 101 bị từ chối, có câu báo giỏ đầy | ☐ |
-| TC-ORD01-06 | Chính | Khách chưa đăng nhập thêm 3 món rồi đăng nhập | Giỏ gộp; món trùng cộng dồn, không quá tồn; có câu báo món bị bỏ hoặc giảm | ☐ |
+| TC-ORD01-06 | Chính | Khách chưa đăng nhập thêm 3 món rồi đăng nhập | Giỏ gộp; món trùng cộng dồn, không quá tồn; có câu báo món bị bỏ hoặc giảm; trang giỏ có dòng "… sản phẩm bạn đã thêm trước khi đăng nhập" tới khi bấm **Đã hiểu** | ☐ |
 | TC-ORD01-07 | Đồng thời | Gộp giỏ khi mạng chậm, tải lại trang giữa chừng | Không cộng hai lần | ☐ |
 | TC-ORD01-08 | Sai dữ liệu | Thêm sản phẩm của chính shop mình | `GNE-ORD-4094` | ☐ |
 | TC-ORD01-09 | Quyền | Nhân viên, Admin bấm Thêm vào giỏ | `GNE-ORD-4031` | ☐ |

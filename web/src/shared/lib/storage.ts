@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   cartGuest: { area: 'local', key: 'cart.guest' },
   /** Kết quả gộp giỏ khách chờ báo toast ở trang kế tiếp (sau đăng nhập trang chuyển hướng ngay). */
   cartMergeNotice: { area: 'session', key: 'cart.merge_notice' },
+  /** SKU vừa chuyển từ giỏ khách sang giỏ tài khoản, cho dòng giải thích ở trang giỏ. */
+  cartMergedNote: { area: 'local', key: 'cart.merged_note' },
   checkoutDraft: { area: 'session', key: 'checkout.draft' },
   checkoutIdem: { area: 'session', key: 'checkout.idem' },
   popupSeen: { area: 'session', key: 'popup.seen' },
@@ -143,9 +145,9 @@ export const store = {
 
 /** Gọi khi đăng xuất (6.6). Giữ lại cookie `lang`, `genie.theme`, `genie.ui.*`. */
 export function clearUserData(): void {
-  (['checkoutDraft', 'checkoutIdem', 'searchRecent', 'recentViewed'] as const).forEach((k) =>
-    store.remove(k),
-  );
+  (
+    ['checkoutDraft', 'checkoutIdem', 'searchRecent', 'recentViewed', 'cartMergedNote'] as const
+  ).forEach((k) => store.remove(k));
   // máy dùng chung: không để lại dữ liệu sản phẩm đang nhập dở của shop
   removeByPrefix('local', PRODUCT_DRAFT_PREFIX);
 }
