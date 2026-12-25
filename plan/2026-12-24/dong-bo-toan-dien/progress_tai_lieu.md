@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (11/49) |
+| Trạng thái | Đang làm (14/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,7 +12,7 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| TL01 | Đường dẫn và mục lục | 3 | 0 | | `docs/fix-index-paths` | Chưa làm |
+| TL01 | Đường dẫn và mục lục | 3 | 3 | | `docs/fix-index-paths` | Xong |
 | TL02 | Đăng nhập nhanh là Google và Zalo | 5 | 0 | | `docs/oauth-google-zalo` | Chưa làm |
 | TL03 | Usecase.md khớp với API và hành vi thật | 12 | 0 | | `docs/usecase-api-sync` | Chưa làm |
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
@@ -20,15 +20,15 @@
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 11 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **11** | | | |
+| **Tổng** | | **49** | **14** | | | |
 
 ## Công việc
 
 ### TL01. Đường dẫn và mục lục
 
-- [ ] **TL01.01** `CLAUDE.md` mục 8 ghi `diagrams/UseCaseDiagram/Document/Usecase.md`; đúng là `diagrams/UseCaseDiagram/Usecase.md`
-- [ ] **TL01.02** `CLAUDE.md` mục 2 thêm dòng cho bộ plan này; mục 8 thêm bộ kịch bản toàn diện
-- [ ] **TL01.03** `check-docs.mjs` kiểm luôn đường dẫn đặt trong dấu nháy ngược ở `CLAUDE.md`, vì phép kiểm hiện tại chỉ xem liên kết
+- [x] **TL01.01** `CLAUDE.md` mục 8 ghi `diagrams/UseCaseDiagram/Document/Usecase.md`; đúng là `diagrams/UseCaseDiagram/Usecase.md`
+- [x] **TL01.02** `CLAUDE.md` mục 2 thêm dòng cho bộ plan này; mục 8 thêm bộ kịch bản toàn diện
+- [x] **TL01.03** `check-docs.mjs` kiểm luôn đường dẫn đặt trong dấu nháy ngược ở `CLAUDE.md`, vì phép kiểm hiện tại chỉ xem liên kết
 
 ### TL02. Đăng nhập nhanh là Google và Zalo
 
@@ -109,3 +109,4 @@
 | 2026-12-25 | TL08.04 làm cùng SL04 | |
 | 2026-12-25 | TL08.13: BAO_CAO_DOI_CHIEU S27; sơ đồ trang tự sinh từ danh sách trang | |
 | 2026-12-25 | TL08.11: mốc trễ bàn giao có ở ba trang chính sách | |
+| 2026-12-25 | TL01: sửa đường dẫn Usecase.md, thêm bộ plan và bộ kịch bản vào CLAUDE.md; check-docs kiểm đường dẫn trong dấu nháy ngược của CLAUDE.md | |

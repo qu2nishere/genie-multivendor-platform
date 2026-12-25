@@ -195,6 +195,19 @@ export function localLinks(text) {
     .filter(Boolean);
 }
 
+/** Nơi các đường dẫn viết tắt trong CLAUDE.md tính từ; bảng plan tính từ `plan/<ngày>`. */
+const GUIDE_BASES = ['.', DOC, 'web', 'web/src', 'server-spring', 'scripts/seed/excel'];
+
+/** Đường dẫn file viết trong dấu nháy ngược (có thư mục và phần mở rộng; bỏ mẫu chứa `<…>`, `*`, `{…}`). */
+export const quotedPaths = (text) =>
+  uniq(
+    [...text.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`\n]+)`/g)]
+      .map((m) => m[1])
+      .filter((p) =>
+        /^(?:[\w.@-]+\/)+[\w.@-]+\.(?:md|mjs|py|sh|ps1|ts|tsx|css|json|java|sql|ya?ml|astro|xlsx)$/.test(p),
+      ),
+  );
+
 /** Kiểm checklist: trạng thái từng dòng phải khớp 5 ô, và số tổng phải khớp số dòng. */
 export function checklistProblems(text) {
   const out = [];
@@ -372,6 +385,10 @@ function run() {
           message: `${f}: liên kết hỏng ${h}`,
         })),
     );
+  const guideBases = [
+    ...GUIDE_BASES,
+    ...[...targets].filter((t) => /^plan\/\d{4}-\d{2}-\d{2}$/.test(t)),
+  ];
   const checks = {
     'API có trong code, thiếu ở API_SPEC': [
       'api',
@@ -415,6 +432,12 @@ function run() {
       minus(backendErrors, webErrors).map(item('thêm vào error-codes.ts, vi.json, en.json')),
     ],
     'Liên kết hỏng': ['link', links],
+    'Đường dẫn trong CLAUDE.md không mở được': [
+      'guidePath',
+      quotedPaths(read('CLAUDE.md'))
+        .filter((p) => !guideBases.some((b) => inRepo(join(b, p), targets)))
+        .map(item('sửa lại đường dẫn trong CLAUDE.md')),
+    ],
     'Kịch bản kiểm thử chưa có trong mục lục': [
       'scenario',
       scenarios
