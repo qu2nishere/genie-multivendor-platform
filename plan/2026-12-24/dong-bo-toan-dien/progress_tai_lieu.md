@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (44/49) |
+| Trạng thái | Đang làm (48/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
 | TL05 | Ghi chú đã cũ | 5 | 4 | | `docs/stale-notes` | Đang làm |
 | TL06 | Phép kiểm chống lệch | 5 | 5 | | `feature/docs-usecase-check` | Xong |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 13 | | — | Đang làm |
-| TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **44** | | | |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 14 | | — | Xong |
+| TL07 | Chốt cuối | 3 | 3 | | `docs/final-sync` | Xong |
+| **Tổng** | | **49** | **48** | | | |
 
 ## Công việc
 
@@ -89,13 +89,13 @@
 - [x] **TL08.11** SL07 → Trang chính sách `help-center`, `shipping`, `seller-terms`
 - [x] **TL08.12** CU01 đến CU07 → `docs/tu-dien-giao-dien.md`, mục lục tài liệu, CLAUDE.md mục 5
 - [x] **TL08.13** CS02 → Sơ đồ trang, BAO_CAO_DOI_CHIEU_GIAO_DIEN
-- [ ] **TL08.14** Mọi giai đoạn → `docs/kiem-thu/toan-dien/`, CHECKLIST_TIEN_DO_UC, file tiến độ
+- [x] **TL08.14** Mọi giai đoạn → `docs/kiem-thu/toan-dien/`, CHECKLIST_TIEN_DO_UC, file tiến độ
 
 ### TL07. Chốt cuối
 
-- [ ] **TL07.01** Cập nhật API_SPEC, ENTITY, checklist theo những gì các plan khác đã đổi
-- [ ] **TL07.02** Chạy `node scripts/check-docs.mjs --write`, `python scripts/sync-usecase-status.py --write`
-- [ ] **TL07.03** Cập nhật CLAUDE.md mục 2 và mục 9
+- [x] **TL07.01** Cập nhật API_SPEC, ENTITY, checklist theo những gì các plan khác đã đổi
+- [x] **TL07.02** Chạy `node scripts/check-docs.mjs --write`, `python scripts/sync-usecase-status.py --write`
+- [x] **TL07.03** Cập nhật CLAUDE.md mục 2 và mục 9
 
 ## Nhật ký
 
@@ -117,3 +117,4 @@
 | 2026-12-25 | TL08.05: CLAUDE.md mục 9 ghi cách thêm nhãn cho enum mới | |
 | 2026-12-25 | TL08.12: từ điển và CLAUDE.md mục 5 trỏ tới phép kiểm | |
 | 2026-12-25 | TL06: bốn phép kiểm mới trong check-docs (API ở Usecase.md, mã lỗi lạ, use case và ca kiểm thử, bảng phủ), 2 test, 8 ngoại lệ có lý do; bộ kịch bản thêm SQL tua hạn bàn giao | |
+| 2026-12-25 | TL07, TL08.14: CLAUDE.md, CHANGELOG, checklist, số liệu, Usecase.md và Excel khớp code; bộ kịch bản có SQL và tác vụ trễ bàn giao. TL05.04 chờ người chạy tay | |

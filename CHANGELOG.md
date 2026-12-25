@@ -7,7 +7,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ### Cần làm khi nâng cấp
 
-- Chạy migration `V36` đến `V48` (tự động khi khởi động). `V46` thêm danh sách mã nhật ký hợp lệ: chạy
+- Chạy migration `V36` đến `V49` (tự động khi khởi động). `V46` thêm danh sách mã nhật ký hợp lệ: chạy
   `SELECT DISTINCT action_type FROM system_logs` trên CSDL thật trước, có mã lạ thì xử lý xong mới nâng cấp.
 - `deploy/.env` cần đủ các nhóm trong `PUBLIC_REAL_API` như `deploy/.env.example`, và các biến mới `GHN_MODE`, `GHTK_MODE`,
   `GHN_PICKUP_MODE`, `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`.
@@ -28,6 +28,10 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 - **Quản trị người dùng** (12-24): số đơn, số cảnh báo, bộ đếm trên thanh đầu trang có số thật.
 - **Email** (12-24): shop nhận thư khi kiện hàng bị thất lạc.
 - **Thông báo cho shop** (12-24): sản phẩm được duyệt, bị từ chối, bị khóa, được mở khóa; đề xuất danh mục được duyệt hoặc bị từ chối.
+
+- **Đơn trễ bàn giao** (12-25): quá hạn thì nhắc shop và báo khách, trễ 6 ngày thì cảnh báo, đủ 7 ngày thì đơn tự hủy và hoàn đủ tiền.
+  Tắt bằng `ORDER_HANDOVER_ENABLED=false` khi hãng vận chuyển gặp sự cố diện rộng.
+- **Trạng thái shop** (12-25): trang shop và trang sản phẩm ghi đúng shop có đang trực tuyến hay không.
 
 ### Sửa
 
@@ -59,6 +63,14 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 - Kết quả kiểm duyệt của AI đôi khi bị bỏ qua, hàng cấm nằm lại hàng chờ thay vì bị từ chối ngay (12-24).
 - Mô tả API ở `/v3/api-docs` ghi sai tên trường và lẫn thân yêu cầu giữa các API (12-24).
 - Sổ cái và tiền trả shop sai khi ký quỹ đang phong tỏa; khoản hoàn bị trừ hai lần khỏi doanh thu shop (12-23).
+
+- Hàng của shop bị khóa hoặc chưa xác minh vẫn đặt mua được từ giỏ, danh sách yêu thích và Flash Sale; nay ngừng bán ở mọi nơi, khách
+  đang có đơn được báo và tự hủy được (12-25).
+- Yêu cầu trả hàng bị đóng mà khách không biết lý do (12-25).
+- Bước quay mặt, nháy mắt giả lúc chụp ảnh mở shop; nay chỉ hướng dẫn chụp ảnh, đúng với việc hệ thống thật sự kiểm (12-25).
+- Từ kỹ thuật, từ viết tắt và mã thô trên giao diện và trong tệp CSV của khách, shop và trang quản trị (12-25).
+- Cảnh báo cho nhân viên về hoàn tiền, giao dịch chưa khớp dẫn tới trang không tồn tại (12-25).
+- Trang chính sách ghi khác cách hệ thống chạy, có cam kết không kiểm chứng được, dẫn văn bản pháp luật đã hết hiệu lực (12-25).
 
 ### Gỡ bỏ
 
