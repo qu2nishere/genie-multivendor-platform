@@ -66,6 +66,17 @@ describe('nội dung trang chính sách', () => {
     expect(h).not.toContain('Tối đa 3 lần rút');
   });
 
+  it('điều khoản người bán: đúng các thời hạn đang chạy, không còn chỉ số phạt bịa', () => {
+    const h = html('seller-terms');
+    for (const s of ['24 giờ', '48 giờ', '7 ngày', '100.000₫']) expect(h).toContain(s);
+    expect(h).not.toMatch(/điểm uy tín|97%|95%|Hộ chiếu/);
+  });
+
+  it('flash sale: giảm ít nhất 15%, không bán quảng cáo', () => {
+    expect(html('advertising-policy')).toContain('ít nhất <strong>15%</strong>');
+    expect(html('advertising-policy')).not.toMatch(/LazAds|CPC|30 ngày/);
+  });
+
   it('ví shop: nêu thứ tự thu phí ship trả hàng và ghi nợ', () => {
     expect(html('thanh-toan-dam-bao-vendor-policy')).toContain('ghi nợ');
   });

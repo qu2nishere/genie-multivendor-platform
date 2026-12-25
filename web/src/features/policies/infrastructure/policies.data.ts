@@ -146,8 +146,8 @@ export const POLICY_GROUPS: PolicyGroupDto[] = [
       {
         slug: 'marketplace-regulations',
         legacy_id: 'marketplace-regulations',
-        name: 'Quy chế hoạt động Sàn TMĐT',
-        title: 'Quy chế hoạt động Sàn TMĐT Genie',
+        name: 'Quy chế hoạt động',
+        title: 'Quy chế hoạt động của Genie',
         html: content('marketplace-regulations'),
       },
       {
@@ -160,15 +160,15 @@ export const POLICY_GROUPS: PolicyGroupDto[] = [
       {
         slug: 'anti-fraud',
         legacy_id: 'anti-fraud',
-        name: 'Chống gian lận & Fake review',
+        name: 'Chống gian lận & Đánh giá giả',
         title: 'Chính sách Chống gian lận & Thao túng đánh giá',
         html: content('anti-fraud'),
       },
       {
         slug: 'advertising-policy',
         legacy_id: 'advertising-policy',
-        name: 'Chính sách Quảng cáo',
-        title: 'Chính sách Quảng cáo & Khuyến mãi (LazAds)',
+        name: 'Quảng bá & Khuyến mãi',
+        title: 'Chính sách Quảng bá & Khuyến mãi',
         html: content('advertising-policy'),
       },
       {
@@ -188,7 +188,7 @@ export const POLICY_GROUPS: PolicyGroupDto[] = [
         slug: 'seller-terms',
         legacy_id: 'seller-terms',
         name: 'Điều khoản Người bán',
-        title: 'Điều khoản Người bán (Seller Terms & Conditions)',
+        title: 'Điều khoản Người bán',
         html: content('seller-terms'),
       },
       {

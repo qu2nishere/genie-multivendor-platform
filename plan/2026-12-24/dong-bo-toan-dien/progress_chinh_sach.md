@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chinh_sach.md](./plan_chinh_sach.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (15/30) |
+| Trạng thái | Đang làm (23/30) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -14,10 +14,10 @@
 |---|---|---|---|---|---|---|
 | CS01 | Trang người mua | 8 | 8 | | `docs/policy-pages-buyer` | Xong |
 | CS02 | Trang giới thiệu và pháp lý | 7 | 7 | | `docs/policy-pages-company` | Xong |
-| CS03 | Quy chế và Kênh Người bán | 8 | 0 | | `docs/policy-pages-seller` | Chưa làm |
+| CS03 | Quy chế và Kênh Người bán | 8 | 8 | | `docs/policy-pages-seller` | Xong |
 | CS04 | Phép kiểm trang chính sách | 3 | 0 | | `feature/policy-content-check` | Chưa làm |
 | CS05 | Đối chiếu phần pháp lý | 4 | 0 | | — | Chưa làm |
-| **Tổng** | | **30** | **15** | | | |
+| **Tổng** | | **30** | **23** | | | |
 
 ## Công việc
 
@@ -44,14 +44,14 @@
 
 ### CS03. Quy chế và Kênh Người bán
 
-- [ ] **CS03.01** `marketplace-regulations` (dòng 146): bỏ cam kết 99,5%, 1800 xxxx, "điểm uy tín", "ứng dụng Genie"
-- [ ] **CS03.02** `prohibited-items` (dòng 153): bỏ trừ điểm; xử lý thật là từ chối, khóa sản phẩm, đình chỉ tài khoản
-- [ ] **CS03.03** `anti-fraud` (dòng 160): bỏ hệ thống nhiều lớp 24/7, phân tích hành vi, chargeback
-- [ ] **CS03.04** `advertising-policy` (dòng 166, 167): bỏ "(LazAds)" và toàn bộ phần quảng cáo trả phí
-- [ ] **CS03.05** `product-safety` (dòng 174): bỏ Push, SMS; thu hồi sản phẩm: nhân viên khóa sản phẩm và gửi thông báo sàn
-- [ ] **CS03.06** `seller-terms` (dòng 187): bỏ SLA 97%, 95%, 2%, 4.0, điểm uy tín, phạt hủy quá 3 lần
-- [ ] **CS03.07** `commission-rates` (dòng 194): "Gross Amount", "Net Amount" thành "Tiền hàng", "Shop thực nhận"
-- [ ] **CS03.08** `thanh-toan-dam-bao-vendor-policy` (dòng 201), `tax-policy` (dòng 208): sửa tên nút, "Seller Center", số 1900 xxxx
+- [x] **CS03.01** `marketplace-regulations` (dòng 146): bỏ cam kết 99,5%, 1800 xxxx, "điểm uy tín", "ứng dụng Genie"
+- [x] **CS03.02** `prohibited-items` (dòng 153): bỏ trừ điểm; xử lý thật là từ chối, khóa sản phẩm, đình chỉ tài khoản
+- [x] **CS03.03** `anti-fraud` (dòng 160): bỏ hệ thống nhiều lớp 24/7, phân tích hành vi, chargeback
+- [x] **CS03.04** `advertising-policy` (dòng 166, 167): bỏ "(LazAds)" và toàn bộ phần quảng cáo trả phí
+- [x] **CS03.05** `product-safety` (dòng 174): bỏ Push, SMS; thu hồi sản phẩm: nhân viên khóa sản phẩm và gửi thông báo sàn
+- [x] **CS03.06** `seller-terms` (dòng 187): bỏ SLA 97%, 95%, 2%, 4.0, điểm uy tín, phạt hủy quá 3 lần
+- [x] **CS03.07** `commission-rates` (dòng 194): "Gross Amount", "Net Amount" thành "Tiền hàng", "Shop thực nhận"
+- [x] **CS03.08** `thanh-toan-dam-bao-vendor-policy` (dòng 201), `tax-policy` (dòng 208): sửa tên nút, "Seller Center", số 1900 xxxx
 
 ### CS04. Phép kiểm trang chính sách
 
@@ -70,7 +70,20 @@
 
 | Trang | Con số | Nguồn | Khớp |
 |---|---|---|---|
-| | | | |
+| help-center, shipping, seller-terms | Xác nhận 24 giờ; bàn giao 48 giờ; tự hủy sau 7 ngày trễ; báo trước 24 giờ | Policy tiền 10.7, bảng 14.1 | Có |
+| help-center, buying-guide, vnpay-vietqr | Chờ thanh toán 15 phút | Bảng 14.1 (`reservation-ttl`) | Có |
+| buying-guide, advertising-policy | Trần giảm 85%; Điểm tối đa 50% | Bảng 14.1 (`StackingEngine`) | Có |
+| buying-guide, vnpay-vietqr, cod | VNPay từ 5.000₫; VietQR từ 1.000₫ | Policy thanh toán tối thiểu | Có |
+| returns, dispute-resolution, terms | 7 ngày yêu cầu, 48 giờ mỗi lượt, 7 ngày gửi hàng trả | Policy tiền 10.1 | Có |
+| returns, vnpay-vietqr | VNPay 3 - 15 ngày làm việc; VietQR, COD 3 ngày làm việc | Policy tiền 10.2 | Có |
+| shipping, cod | Giao không thành công: shop quyết định trong 48 giờ | Policy tiền 10.5 | Có |
+| consumer-protection, shop-chinh-hang | Hàng giả hoàn 100% phần khiếu nại | UC-SUP-03 | Có |
+| commission-rates, seller-terms | Hoa hồng 3,5% đến 8%, mặc định 5%; ví dụ 346.350₫ | Bảng 14.1; test `policies.data.test.ts` | Có |
+| seller-terms, thanh-toan-dam-bao | Rút từ 100.000₫; giữ tiền 7 ngày | Bảng 14.1 | Có |
+| advertising-policy | Flash Sale giảm ít nhất 15% | `FlashSaleItem.meetsDiscountRule` | Có |
+| cookie-policy | Phiên đăng nhập 7 ngày; ngôn ngữ 1 năm | `refresh-token-ttl`, `locale.ts` | Có |
+| privacy | Hủy yêu cầu xóa tài khoản trong 30 ngày | `AccountDeletionService.GRACE_PERIOD` | Có |
+| terms, seller-terms, anti-fraud | Đình chỉ 7 ngày, 30 ngày, không thời hạn | `UserAdminService.DURATIONS` | Có |
 
 ## Nhật ký
 
@@ -79,3 +92,4 @@
 | 2026-12-24 | Lập plan, chưa sửa code | |
 | 2026-12-25 | CS01: tách mỗi trang một tệp content/<slug>.html, viết lại tám trang người mua theo policy tiền và code; thêm mốc trễ bàn giao 7 ngày | |
 | 2026-12-25 | CS02: viết lại sáu trang giới thiệu, pháp lý; bỏ trang Tuyển dụng (301 về Giới thiệu) và dòng "Ứng dụng di động sắp ra mắt" ở chân trang | |
+| 2026-12-25 | CS03: viết lại tám trang quy chế và Người bán; bỏ quảng cáo trả phí, điểm uy tín, chỉ số phạt; điền bảng đối chiếu con số | |
