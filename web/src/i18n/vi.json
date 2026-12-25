@@ -497,6 +497,8 @@
       "empty_title": "Giỏ hàng trống",
       "empty_text": "Hãy khám phá hàng triệu sản phẩm với giá tốt nhất.",
       "continue": "Tiếp tục mua sắm",
+      "merged_note": "{count} sản phẩm bạn đã thêm trước khi đăng nhập được chuyển vào giỏ hàng này.",
+      "merged_ok": "Đã hiểu",
       "guest_notice": "Bạn đang xem giỏ hàng tạm trên trình duyệt này. Đăng nhập để thanh toán — giỏ tạm sẽ được gộp vào tài khoản."
     },
     "group": {

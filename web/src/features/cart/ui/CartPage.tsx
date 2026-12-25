@@ -19,6 +19,7 @@ import {
   setLineVariant,
 } from '../application/cart.store';
 import { useCart } from '../application/useCart';
+import { useMergedNote } from '../application/useMergedNote';
 import {
   checkState,
   decideQty,
@@ -47,6 +48,7 @@ type Confirm =
 function CartScreen({ buyVariantId }: CartPageProps) {
   const { t, locale } = useT();
   const cart = useCart();
+  const merged = useMergedNote(cart);
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [variantLine, setVariantLine] = useState<CartLine | null>(null);
@@ -159,6 +161,7 @@ function CartScreen({ buyVariantId }: CartPageProps) {
       requireLogin('/cart');
       return;
     }
+    merged.dismiss();
     saveCheckoutDraft({ itemIds: picked.map((l) => l.id) });
     window.location.assign('/checkout');
   };
@@ -192,11 +195,18 @@ function CartScreen({ buyVariantId }: CartPageProps) {
       </h1>
 
       {cart.guest && (
-        <GuestNotice>
+        <CartNotice text={t('cart.page.guest_notice')}>
           <Button size="sm" variant="secondary" onClick={() => requireLogin('/cart')}>
             {t('common.action.login')}
           </Button>
-        </GuestNotice>
+        </CartNotice>
+      )}
+      {merged.count > 0 && (
+        <CartNotice text={t('cart.page.merged_note', { count: merged.count })}>
+          <Button size="sm" variant="secondary" onClick={merged.dismiss}>
+            {t('cart.page.merged_ok')}
+          </Button>
+        </CartNotice>
       )}
 
       {groups.map((g) => (
@@ -338,12 +348,11 @@ function CartScreen({ buyVariantId }: CartPageProps) {
   );
 }
 
-function GuestNotice({ children }: { children: ReactNode }) {
-  const { t } = useT();
+function CartNotice({ text, children }: { text: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 flex-wrap mb-4 px-4 py-3 rounded-lg bg-surface-card shadow-sm text-sm text-body">
       <Icon name="info" size={18} className="text-primary flex-none" />
-      <span className="flex-1 min-w-[200px]">{t('cart.page.guest_notice')}</span>
+      <span className="flex-1 min-w-[200px]">{text}</span>
       {children}
     </div>
   );

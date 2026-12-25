@@ -497,6 +497,8 @@
       "empty_title": "Your cart is empty",
       "empty_text": "Discover millions of products at the best prices.",
       "continue": "Continue shopping",
+      "merged_note": "{count} item(s) you added before logging in were moved into this cart.",
+      "merged_ok": "Got it",
       "guest_notice": "You are viewing a temporary cart saved in this browser. Log in to check out — it will be merged into your account."
     },
     "group": {

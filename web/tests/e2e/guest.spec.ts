@@ -76,6 +76,21 @@ test.describe('khách vãng lai', () => {
     // Esc đóng hộp, focus không mất khỏi trang
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+
+    // Đăng nhập: trang giỏ nói rõ món nào có từ trước, còn đó sau khi tải lại, bấm "Đã hiểu" thì mất hẳn
+    await page.goto('/auth/login?next=%2Fcart', { waitUntil: 'networkidle' });
+    await page.getByLabel('Email').fill('mai.tran@gmail.com');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('Genie@123');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    const note = page.getByText('1 sản phẩm bạn đã thêm trước khi đăng nhập');
+    await expect(note).toBeVisible();
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(note).toBeVisible();
+    await page.getByRole('button', { name: 'Đã hiểu' }).click();
+    await expect(note).toBeHidden();
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('#main h1')).toContainText('Giỏ hàng');
+    await expect(note).toBeHidden();
   });
 
   test('trang cần đăng nhập chuyển về /auth/login kèm next', async ({ page }) => {
