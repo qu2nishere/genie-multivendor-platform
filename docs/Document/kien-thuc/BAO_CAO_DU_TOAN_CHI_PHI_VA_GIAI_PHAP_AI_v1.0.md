@@ -142,7 +142,7 @@ Hướng "OCR toàn ảnh CCCD + DeepFace" (PyTorch + TensorFlow) mà DATN từn
 | Tầng | Kỹ thuật | Thời gian | Tài nguyên |
 |---|---|--:|---|
 | 0 — Tài liệu | Giải mã **QR** mặt trước CCCD gắn chip (số CCCD, họ tên, ngày sinh, giới tính, địa chỉ, ngày cấp) bằng `zxing-cpp` / OpenCV; đọc 3 dòng **MRZ** mặt sau, kiểm tra check digit; đối chiếu QR ↔ MRZ ↔ thông tin khai | < 300 ms | CPU |
-| 1 — Sinh trắc | **YuNet** (phát hiện mặt) + **SFace** (embedding 128 chiều) ONNX; cosine ≥ 0,85; liveness chủ động phía client (nháy mắt / quay đầu) | ~1 s | CPU, ~200 MB mô hình |
+| 1 — Sinh trắc | **YuNet** (phát hiện mặt) + **SFace** (embedding 128 chiều) ONNX; cosine ≥ 0,363; chấm chất lượng một ảnh chân dung (kiểm người thật: DATN) | ~1 s | CPU, ~200 MB mô hình |
 | 2 — Tài chính | Chỉ rút tiền về tài khoản ngân hàng **đúng tên** trên CCCD (UC-VND-07) | — | Không cần AI |
 
 - **Điểm rủi ro** cộng dồn tín hiệu; < 30 tự duyệt, 30–69 người duyệt, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm.

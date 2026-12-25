@@ -63,6 +63,3 @@ export function sizeLabel(bytes: number, locale: 'vi' | 'en'): string {
   if (mb >= 1) return `${mb.toFixed(1).replace('.', locale === 'vi' ? ',' : '.')} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
-
-/** Thử thách kiểm tra người thật khi chụp selfie (prototype CameraModal CHALLENGES). */
-export const LIVENESS = ['blink', 'left', 'right'] as const;

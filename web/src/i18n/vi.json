@@ -2238,17 +2238,18 @@
         "open": "Chụp ảnh",
         "title": "Chụp ảnh chân dung",
         "preview": "Hình từ camera",
-        "step": "Kiểm tra người thật {n}/{total}: {task}",
-        "tasks": {
-          "blink": "Nháy mắt 2 lần",
-          "left": "Quay đầu sang trái",
-          "right": "Quay đầu sang phải"
-        },
-        "did": "Đã làm xong",
-        "ready": "Đã kiểm tra xong, bấm Chụp để lưu ảnh chân dung.",
+        "tasks": {},
         "shoot": "Chụp",
         "err_denied": "Không thể truy cập camera. Vui lòng cấp quyền camera trong trình duyệt, hoặc tải ảnh lên.",
-        "err_none": "Không tìm thấy camera trên thiết bị. Vui lòng tải ảnh chân dung lên."
+        "err_none": "Không tìm thấy camera trên thiết bị. Vui lòng tải ảnh chân dung lên.",
+        "retake": "Chụp lại",
+        "use": "Dùng ảnh này",
+        "shot_alt": "Ảnh chân dung vừa chụp",
+        "tips": "Để ảnh được duyệt nhanh:",
+        "check": "Xem lại ảnh trước khi dùng:",
+        "tip_frame": "Khuôn mặt nằm trọn trong khung, chỉ có một người",
+        "tip_light": "Đủ sáng, không đeo kính râm hay khẩu trang",
+        "tip_level": "Giữ máy ngang tầm mắt và đứng yên"
       }
     }
   },
@@ -3822,7 +3823,7 @@
         "FACE_DUPLICATE": "Khuôn mặt trùng với hồ sơ của người khác",
         "FACE_SCORE_BORDERLINE": "Ảnh chân dung chưa khớp rõ với ảnh trên CCCD",
         "FACE_SCORE_LOW": "Ảnh chân dung không khớp với ảnh trên CCCD",
-        "LIVENESS_SUSPECT": "Ảnh chân dung có dấu hiệu chụp lại, không phải người thật",
+        "LIVENESS_SUSPECT": "Ảnh chân dung chưa đủ rõ, cần người xem lại",
         "LEGACY_CARD": "Thẻ mẫu cũ cần đối chiếu thêm",
         "DECLARED_DATA_MISMATCH": "Thông tin kê khai không khớp với giấy tờ",
         "UNREADABLE_IMAGE": "Ảnh giấy tờ mờ, không đọc được"

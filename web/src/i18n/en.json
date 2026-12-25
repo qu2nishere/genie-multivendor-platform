@@ -2238,17 +2238,18 @@
         "open": "Take photo",
         "title": "Take a portrait photo",
         "preview": "Camera preview",
-        "step": "Liveness check {n}/{total}: {task}",
-        "tasks": {
-          "blink": "Blink twice",
-          "left": "Turn your head left",
-          "right": "Turn your head right"
-        },
-        "did": "Done",
-        "ready": "Checks complete — press Capture to save your photo.",
+        "tasks": {},
         "shoot": "Capture",
         "err_denied": "Cannot access the camera. Allow camera access in your browser, or upload a photo.",
-        "err_none": "No camera found on this device. Please upload a portrait photo."
+        "err_none": "No camera found on this device. Please upload a portrait photo.",
+        "retake": "Retake",
+        "use": "Use this photo",
+        "shot_alt": "The portrait you just took",
+        "tips": "To get approved faster:",
+        "check": "Check the photo before using it:",
+        "tip_frame": "Your whole face is in the frame, and only you",
+        "tip_light": "Good light, no sunglasses or face mask",
+        "tip_level": "Hold the camera at eye level and stay still"
       }
     }
   },
@@ -3822,7 +3823,7 @@
         "FACE_DUPLICATE": "Face matches another person's dossier",
         "FACE_SCORE_BORDERLINE": "Selfie only loosely matches the ID photo",
         "FACE_SCORE_LOW": "Selfie doesn't match the ID photo",
-        "LIVENESS_SUSPECT": "Selfie looks re-photographed, not a live person",
+        "LIVENESS_SUSPECT": "Portrait isn't clear enough, needs a manual look",
         "LEGACY_CARD": "Old card format, needs extra checks",
         "DECLARED_DATA_MISMATCH": "Declared details don't match the documents",
         "UNREADABLE_IMAGE": "Document image is blurry or unreadable"

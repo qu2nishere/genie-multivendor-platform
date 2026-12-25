@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (34/48) |
+| Trạng thái | Đang làm (39/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -16,11 +16,11 @@
 | SL01 | Không bán hàng của shop đã khóa | 9 | 9 | | `bugfix/suspended-shop-purchasable` | Xong |
 | SL02 | Trạng thái và lời nhắn khi trả hàng | 8 | 8 | | `bugfix/refund-close-reason` | Xong |
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 4 | | `bugfix/shop-presence` | Xong |
-| SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 0 | | `bugfix/kyc-honest-capture` | Chưa làm |
+| SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 5 | | `bugfix/kyc-honest-capture` | Xong |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
 | SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
-| **Tổng** | | **48** | **34** | | | |
+| **Tổng** | | **48** | **39** | | | |
 
 ## Công việc
 
@@ -62,11 +62,11 @@
 
 ### SL04. Nói đúng việc hệ thống làm khi xác minh
 
-- [ ] **SL04.01** `CameraModal`: bỏ ba bước nháy mắt, quay trái, quay phải
-- [ ] **SL04.02** Xóa `LIVENESS`, các khóa `seller-onboarding.kyc.camera.step`, `tasks.*`, `did`, `ready` và test liên quan
-- [ ] **SL04.03** Màn KYC của Admin bỏ hai dòng Quốc huy, Vân tay khi giá trị trống
-- [ ] **SL04.04** Nhãn tín hiệu `LIVENESS_SUSPECT` đổi thành "Ảnh chân dung chưa đủ rõ, cần người xem lại": đúng với điều AI Worker đang đo
-- [ ] **SL04.05** Tài liệu: UC-VND-02, UC-VND-03, ENTITY 1.6, `server-python/README.md` ghi rõ `livenessScore` hiện là điểm chất lượng ảnh; thêm giới hạn vào kyc-viec-chua-lam.md
+- [x] **SL04.01** `CameraModal`: bỏ ba bước nháy mắt, quay trái, quay phải
+- [x] **SL04.02** Xóa `LIVENESS`, các khóa `seller-onboarding.kyc.camera.step`, `tasks.*`, `did`, `ready` và test liên quan
+- [x] **SL04.03** Màn KYC của Admin bỏ hai dòng Quốc huy, Vân tay khi giá trị trống
+- [x] **SL04.04** Nhãn tín hiệu `LIVENESS_SUSPECT` đổi thành "Ảnh chân dung chưa đủ rõ, cần người xem lại": đúng với điều AI Worker đang đo
+- [x] **SL04.05** Tài liệu: UC-VND-02, UC-VND-03, ENTITY 1.6, `server-python/README.md` ghi rõ `livenessScore` hiện là điểm chất lượng ảnh; thêm giới hạn vào kyc-viec-chua-lam.md
 
 ### SL05. Số liệu và nhãn sai lẻ
 
@@ -105,3 +105,4 @@
 | 2026-12-25 | SL02: `RefundClosure` ở `common/domain` dùng chung cho đơn mua và trả hàng (không đặt được ở `support` vì `order` không import). Test IT so hai API ở 5 đường đóng. SL02.08: thông báo và email đã nói đúng lý do, không phải sửa. Nhánh `bugfix/refund-close-reason` | |
 | 2026-12-25 | SL07 xong (V49, OverdueHandoverJob, thư ORDER_HANDOVER_LATE; IT + web xanh). Sửa kèm: đơn đang chờ giao lại không ai hủy được; shop thấy 'Shop đã từ chối' kèm mã khi khách hủy; mã lý do lộ ra ở thông báo và thẻ đơn | |
 | 2026-12-25 | SL03 xong (OnlineUsers sau cache, ShopPresenceIT). Sửa kèm: shop mới hiện 'Phản hồi 0%' và 'Phản hồi' trống | |
+| 2026-12-25 | SL04 xong; web + pytest khuôn mặt xanh. Sửa kèm tài liệu ghi ngưỡng khớp mặt 0,85 trong khi mã dùng 0,363 | |

@@ -22,7 +22,6 @@ import {
 } from '@/shared/ui';
 import { useKycDecision, useKycDetail, useKycQueue } from '../application/useKyc';
 import {
-  AI_CHECKS,
   KYC_TABS,
   isKnownAiError,
   isKnownSignal,
@@ -30,6 +29,7 @@ import {
   parseShopRate,
   statusKey,
   statusTone,
+  visibleChecks,
 } from '../domain/kyc.rules';
 import type { KycDetail, KycDocument, KycSubmission, KycTab, RiskLevel } from '../domain/kyc.types';
 import { DocViewer } from './DocViewer';
@@ -200,7 +200,7 @@ function Detail({
         </div>
         {d.ai && (
           <ul className="flex flex-wrap gap-2 mb-3.5 list-none m-0 p-0">
-            {AI_CHECKS.map((c) => {
+            {visibleChecks(d.ai.checks).map((c) => {
               const ok = d.ai?.checks[c] ?? null;
               return (
                 <li

@@ -38,6 +38,12 @@ export const AI_CHECKS: AiCheck[] = [
   'face_match',
 ];
 
+/** Mục AI Worker chưa kiểm (luôn trống ở bản này): có kết quả mới hiện, tránh dòng "chưa kiểm tra" vĩnh viễn. */
+const OPTIONAL_CHECKS: readonly AiCheck[] = ['national_emblem', 'fingerprint'];
+
+export const visibleChecks = (checks: Record<AiCheck, boolean | null>): AiCheck[] =>
+  AI_CHECKS.filter((c) => checks[c] !== null || !OPTIONAL_CHECKS.includes(c));
+
 /** Hạn bổ sung hồ sơ (API 11.3 request-supplement). */
 export const SUPPLEMENT_DAYS = 7;
 

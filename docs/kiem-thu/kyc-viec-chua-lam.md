@@ -27,8 +27,8 @@ UC-VND-01, 02, 03, 04, 07, 21 **đã chạy thật 2026-11-25** (Chromium / Play
 | 6 | ~~Tạo ví shop khi mở shop~~ **đã làm** | `payment/wallet/…/WalletBootstrap`: tạo ví ngay khi mở shop | — | Test được bình thường |
 | 7 | ~~Badge số việc chờ ở Seller Center~~ **đã làm** | `OrderBadgeContributor`, `ChatBadgeContributor` | — | Test được bình thường |
 | 8 | ~~Kho lấy hàng GHN (UC-VND-05) đã làm 2026-11-25 (`PUT /seller/pickup-address`, GHN giả lập mặc định); còn chế độ tạm nghỉ~~ **đã làm** | `PUT /seller/pickup-address` (GHN giả lập mặc định, `GHN_PICKUP_MODE=http` chưa kiểm với GHN thật); `/seller/vacation` đã có (chuỗi C10) | — | Test được bình thường |
-| 9 | **Kiểm quốc huy, vân tay** trên CCCD | AI luôn trả `national_emblem = null`, `fingerprint = null` | **Y-D5**, DATN | — |
-| 10 | **Liveness chủ động** (chớp mắt / quay đầu), **đọc chip NFC**, **đối chiếu VNeID / C06** | Chỉ có liveness **thụ động** trên 1 ảnh selfie | DATN | Ảnh in / chụp màn hình tinh vi có thể lọt |
+| 9 | **Kiểm quốc huy, vân tay** trên CCCD | AI luôn trả `national_emblem = null`, `fingerprint = null` | **Y-D5**, DATN | Màn duyệt không hiện hai dòng này khi trống |
+| 10 | **Kiểm người thật trước máy quay**, **đọc chip NFC**, **đối chiếu VNeID / C06** | Chỉ chấm chất lượng **một** ảnh chân dung. Màn chụp từng có ba bước nháy mắt / quay đầu nhưng không kiểm gì, đã bỏ 2026-12-25 (plan SL04). Làm thật cần chụp nhiều khung hình và chấm ở AI Worker | DATN | Ảnh in / chụp màn hình tinh vi có thể lọt |
 
 ## 3. Có rồi nhưng chưa kiểm thật / còn thiếu sót nhỏ
 
@@ -38,7 +38,7 @@ UC-VND-01, 02, 03, 04, 07, 21 **đã chạy thật 2026-11-25** (Chromium / Play
 | B | ~~Trang `/seller/kyc` không tự làm mới~~ **Đã sửa** | Nút "Yêu cầu nhân viên xem xét" không hiện vì trang không làm mới sau khi AI chấm | PR `bugfix/kyc-real-photo-pipeline`: tự làm mới 3 giây khi `PENDING` / `AI_PROCESSING` |
 | F | ~~AI thật đọc sai ảnh điện thoại thật~~ **Đã sửa** | Ảnh CCCD rõ vẫn bị từ chối 120 điểm: QR (OpenCV), MRZ (`1DVNM`), dò mặt ảnh lớn / thẻ xoay, độ nét đo cả khung | PR `bugfix/kyc-real-photo-pipeline` (plan `2026-11-22/server-python/plan_sua_kyc_anh_that.md`): cùng bộ ảnh → 0 điểm, tự duyệt |
 | G | **Ảnh nhòe chỉ biết sau khi gửi** | Web chỉ chặn ảnh < 20 KB lúc tải; ảnh nhòe dung lượng lớn vẫn tải lên, AI mới bắt (`UNREADABLE_IMAGE`) | Đo độ nét ngay trên trình duyệt (canvas, cùng công thức AI) → cảnh báo chụp lại, vẫn cho gửi |
-| C | **Shop có chủ bị khóa** vẫn `is_purchasable = true` trong wishlist | Đúng spec hiện tại (spec chỉ nêu không còn bán / hết hàng / shop nghỉ) nhưng về nghiệp vụ shop bị khóa không nên bán | Bàn với nhóm → bổ sung spec rồi sửa |
+| C | ~~Shop có chủ bị khóa vẫn mua được~~ **Đã sửa 2026-12-25 (plan SL01)** | Đúng spec hiện tại (spec chỉ nêu không còn bán / hết hàng / shop nghỉ) nhưng về nghiệp vụ shop bị khóa không nên bán | Bàn với nhóm → bổ sung spec rồi sửa |
 | D | **Bộ ảnh CCCD mẫu để demo AI thật** | Không được commit giấy tờ thật; ảnh bất kỳ luôn ra `UNREADABLE_IMAGE` | Dùng `tests/fixtures/build_card.py` sinh thẻ giả có QR + MRZ đúng để demo |
 | E | ~~Hồ sơ có thể kẹt mãi ở `PENDING`~~ **Đã sửa 2026-12-24** | Backend tắt đúng khoảng giữa lúc lưu hồ sơ và lúc gửi AI thì việc gửi bị mất. `KycAiTimeoutJob` nay quét cả hồ sơ `PENDING` quá 1 phút (`genie.kyc.dispatch-timeout`) và chuyển `MANUAL_REVIEW`, ghi `AI_WORKER_UNAVAILABLE` | Test `KycCallbackIT.dossiersNeverSentToTheWorkerGoToManualReviewAfterOneMinute` |
 

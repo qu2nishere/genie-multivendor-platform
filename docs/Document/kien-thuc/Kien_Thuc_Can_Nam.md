@@ -212,7 +212,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | QR CCCD | Chuỗi phân tách bằng `|`: số CCCD, số CMND cũ, họ tên, ngày sinh, giới tính, địa chỉ, ngày cấp |
 | MRZ (TD1 – 3 dòng × 30 ký tự) | Cấu trúc, check digit (trọng số 7-3-1), đối chiếu với QR |
 | Nhận diện khuôn mặt | **YuNet** phát hiện mặt + 5 điểm mốc; **SFace** sinh embedding 128 chiều; so **cosine similarity** (ngưỡng ~0,85 — hiệu chỉnh trên tập thử) |
-| Liveness | Thử thách chủ động (nháy mắt / quay đầu) phía client + kiểm tra ảnh in / màn hình đơn giản |
+| Ảnh chân dung | Chấm độ nét, cỡ mặt, số mặt, vân màn hình trên **một** ảnh. Chưa kiểm được người thật trước máy quay (cần nhiều khung hình, để DATN) |
 | ONNX Runtime | Nạp mô hình một lần, chạy CPU; đo thời gian suy luận |
 | Đánh giá | FAR (chấp nhận nhầm) vs FRR (từ chối nhầm); chọn ngưỡng theo mục tiêu an toàn |
 | Dữ liệu sinh trắc | Chỉ xử lý khi có đồng ý riêng; không lưu ảnh ở AI Worker; xóa embedding khi xóa hồ sơ |
@@ -334,7 +334,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | SePay có chuyển tiền cho shop được không? | Không — SePay chỉ báo biến động số dư; Staff chuyển khoản tay, SePay xác nhận để hệ thống tự hoàn tất lệnh |
 | Tiền khách nằm ở đâu? | Tài khoản doanh nghiệp của sàn; `escrow_ledgers` ghi phần nợ từng shop; giải ngân sau 7 ngày hoặc khi khách xác nhận |
 | Vì sao không làm ví khách hàng? | Cần giấy phép trung gian thanh toán; MVP hoàn tiền về VNPay / chuyển khoản |
-| KYC có an toàn không? | 3 tầng: tài liệu (QR + MRZ), sinh trắc (face match + liveness), tài chính (rút tiền chính chủ); điểm rủi ro + lấy mẫu hậu kiểm; nêu rõ giới hạn không đọc chip |
+| KYC có an toàn không? | 3 tầng: tài liệu (QR + MRZ), sinh trắc (so khuôn mặt + chất lượng ảnh), tài chính (rút tiền chính chủ); điểm rủi ro + lấy mẫu hậu kiểm; nêu rõ giới hạn: không đọc chip, không kiểm người thật |
 | Hệ thống chịu được bao nhiêu người? | Mục tiêu TLCN 50 CCU, đo bằng k6; hướng mở rộng: tách module, thêm instance, broker, search engine (DATN) |
 | Hoàn một phần tính thế nào? | Ví dụ đơn 1.000.000đ trả 300.000đ → khách 300.000 + shop 665.000 + sàn 35.000 |
 | Vì sao đổi MinIO sang Silo giữa chừng? Có rủi ro không? | MinIO ngừng phát hành bản cộng đồng, image bị gỡ → không dựng được môi trường mới, không có bản vá. Silo là fork giữ nguyên API S3 nên code chỉ đổi tên lớp; nhờ cổng `ObjectStorage` đổi nhà cung cấp chỉ là đổi image. Rủi ro: phụ thuộc Pigsty → ghim tag, có phương án RustFS / Garage / cloud S3 |
