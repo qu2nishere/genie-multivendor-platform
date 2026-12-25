@@ -5,6 +5,10 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-25
+
+- Nút đăng nhập và liên kết Zalo dùng đúng logo Zalo.
+
 ## [0.2.2] - 2026-12-25
 
 - Trang giỏ hàng nói rõ món nào khách đã thêm trước khi đăng nhập, dòng này ở đó tới khi bấm "Đã hiểu".
