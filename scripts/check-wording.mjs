@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Chặn từ kỹ thuật, từ viết tắt và chính tả kiểu cũ lọt vào chữ trên giao diện (plan 2026-12-24 đồng bộ, CU07).
 // Danh sách theo docs/tu-dien-giao-dien.md: sửa từ điển trước rồi sửa ở đây. Chạy trong `npm run verify` và CI.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -146,7 +146,12 @@ export function problems(dicts, allowed = ALLOWED) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const read = (l) =>
     JSON.parse(readFileSync(join(ROOT, 'web', 'src', 'i18n', `${l}.json`), 'utf8'));
-  const errors = problems({ vi: read('vi'), en: read('en') });
+  // Trang chính sách chỉ có tiếng Việt, tính như chữ dành cho người mua: khóa là `policies-html.<slug>`
+  const dir = join(ROOT, 'web', 'src', 'features', 'policies', 'infrastructure', 'content');
+  const pages = Object.fromEntries(
+    readdirSync(dir).map((f) => [f.replace('.html', ''), readFileSync(join(dir, f), 'utf8')]),
+  );
+  const errors = problems({ vi: { ...read('vi'), 'policies-html': pages }, en: read('en') });
   if (errors.length) {
     console.error(
       `Chữ trên giao diện có ${errors.length} chỗ sai từ điển (docs/tu-dien-giao-dien.md):\n`,
