@@ -83,7 +83,7 @@ public class EscrowReleaser {
         WalletTransaction credit = null;
         if (net.signum() > 0) {
             credit = wallets.credit(e.getVendorId(), net, WalletTransactionType.CREDIT_ESCROW_RELEASE,
-                    WalletReferenceType.ORDER, orderCode, "Giải ngân đơn " + orderCode);
+                    WalletReferenceType.ORDER, orderCode, "Tiền bán hàng đơn " + orderCode);
         }
         ledger.post(LedgerGroup.of(orderCode).order(e.getOrderId()).vendor(e.getVendorId())
                 .debit(FinancialEventType.ESCROW_RELEASE, LedgerAccount.ESCROW_LIABILITY, gross.subtract(returnCharge))

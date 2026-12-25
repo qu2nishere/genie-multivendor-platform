@@ -46,11 +46,11 @@ public class KycInAppNotificationListener {
             case "VERIFIED" -> {
                 type = NotificationKind.KYC_APPROVED;
                 title = "Gian hàng " + shop + " đã được duyệt";
-                body = "Hồ sơ KYC đã được duyệt. Bạn có thể bắt đầu đăng bán sản phẩm.";
+                body = "Hồ sơ xác minh đã được duyệt. Bạn có thể bắt đầu đăng bán sản phẩm.";
             }
             case "SUPPLEMENT_REQUESTED" -> {
                 type = NotificationKind.KYC_REJECTED;
-                title = "Cần bổ sung hồ sơ KYC";
+                title = "Cần bổ sung hồ sơ xác minh";
                 String deadline = e.deadlineAt() == null ? ""
                         : " Hạn bổ sung: " + e.deadlineAt().atZoneSameInstant(VN).format(DEADLINE) + ".";
                 body = (e.reason() == null || e.reason().isBlank() ? "Hồ sơ cần bổ sung giấy tờ." : e.reason()) + deadline;
@@ -58,8 +58,8 @@ public class KycInAppNotificationListener {
             }
             case "REJECTED" -> {
                 type = NotificationKind.KYC_REJECTED;
-                title = "Hồ sơ KYC bị từ chối";
-                body = e.reason() == null || e.reason().isBlank() ? "Hồ sơ KYC của gian hàng chưa đạt." : e.reason();
+                title = "Hồ sơ xác minh bị từ chối";
+                body = e.reason() == null || e.reason().isBlank() ? "Hồ sơ xác minh của gian hàng chưa đạt." : e.reason();
             }
             default -> {
                 return;

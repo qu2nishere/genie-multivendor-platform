@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chu_giao_dien.md](./plan_chu_giao_dien.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (20/28) |
+| Trạng thái | Đang làm (22/28) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -17,9 +17,9 @@
 | CU03 | Người mua | 4 | 4 | | `bugfix/buyer-wording` | Xong |
 | CU04 | Kênh Người bán | 4 | 3 | | `bugfix/seller-wording` | Đang làm |
 | CU05 | Admin và mã thô trong code | 9 | 9 | | `bugfix/admin-wording` | Xong |
-| CU06 | Chính tả và thống nhất | 2 | 0 | | `bugfix/spelling-consistency` | Chưa làm |
+| CU06 | Chính tả và thống nhất | 2 | 2 | | `bugfix/spelling-consistency` | Xong |
 | CU07 | Phép kiểm từ kỹ thuật | 4 | 0 | | `feature/wording-check` | Chưa làm |
-| **Tổng** | | **28** | **20** | | | |
+| **Tổng** | | **28** | **22** | | | |
 
 ## Công việc
 
@@ -62,8 +62,8 @@
 
 ### CU06. Chính tả và thống nhất
 
-- [ ] **CU06.01** Áp bảng CU06
-- [ ] **CU06.02** Cùng cách viết cho email, thông báo trong ứng dụng và câu báo lỗi của backend (`ErrorCode.java`, mẫu thư)
+- [x] **CU06.01** Áp bảng CU06
+- [x] **CU06.02** Cùng cách viết cho email, thông báo trong ứng dụng và câu báo lỗi của backend (`ErrorCode.java`, mẫu thư)
 
 ### CU07. Phép kiểm từ kỹ thuật
 
@@ -81,3 +81,4 @@
 | 2026-12-25 | CU02, CU03 xong. Script áp bảng để ngoài repo vì chỉ dùng một lần. Thêm ngoài bảng: 16 khóa, 'Voucher Sàn' thành 'Voucher Genie', câu lỗi thanh toán nói cách làm tiếp | |
 | 2026-12-25 | CU04 xong; thêm 51 khóa ngoài bảng (giải ngân, ký quỹ, hãng, OTP) | |
 | 2026-12-25 | CU05 xong; thêm khoảng 80 khóa ngoài bảng để Admin không còn 'ký quỹ', 'cổng', 'cấu hình hoa hồng' | |
+| 2026-12-25 | CU06: thống nhất chính tả vi.json, đổi chữ thông báo / email / câu lỗi backend theo từ điển | |

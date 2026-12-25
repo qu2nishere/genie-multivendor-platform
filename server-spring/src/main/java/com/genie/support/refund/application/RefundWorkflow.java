@@ -116,8 +116,8 @@ public class RefundWorkflow {
         String why = "VENDOR".equals(by) ? "Shop đã đồng ý" : "Shop không phản hồi trong 48 giờ";
         notifier.updated(r, o, "ESCALATED", "Genie đang xác nhận lỗi vận chuyển",
                 why + ". Yêu cầu " + r.displayCode() + " thuộc lỗi vận chuyển nên Genie xác nhận trước khi hoàn tiền cho bạn.");
-        notifier.toShop(r, o, "Yêu cầu trả hàng chờ sàn xác nhận", "Yêu cầu " + r.displayCode() + " (đơn " + o.code()
-                + ") thuộc lỗi vận chuyển. Nếu đúng lỗi của hãng, shop vẫn nhận đủ tiền.");
+        notifier.toShop(r, o, "Yêu cầu trả hàng chờ Genie xác nhận", "Yêu cầu " + r.displayCode() + " (đơn " + o.code()
+                + ") thuộc lỗi vận chuyển. Nếu đúng lỗi của đơn vị vận chuyển, shop vẫn nhận đủ tiền.");
         notifier.disputeOpened(r, o);
     }
 
@@ -145,7 +145,7 @@ public class RefundWorkflow {
         EscrowFacade.EscrowSnapshot e = escrow.lockSnapshot(o.id()).orElse(null);
         if (e != null && "FROZEN".equals(e.status())) {
             notifier.staffAlert("Hoàn tiền " + r.getRefundCode() + " chờ gỡ phong tỏa",
-                    "Ký quỹ đơn " + o.code() + " đang phong tỏa — gỡ phong tỏa để hoàn tiền cho khách.");
+                    "Tiền của đơn " + o.code() + " đang bị phong tỏa. Gỡ phong tỏa để hoàn tiền cho khách.");
             return;
         }
         if (o.cod() && (e == null || !e.funded())) {

@@ -358,7 +358,7 @@ class ProductModerationIT extends IntegrationTestBase {
         // shop nhận thông báo cho cả hai lần, bấm vào mở form sửa sản phẩm; không gửi email "bị từ chối" (UC-CAT-11 bước 4)
         List<Map<String, Object>> notes = notices(live);
         assertThat(notes).extracting(n -> n.get("type")).containsExactly("SYSTEM_ALERT", "PRODUCT_APPROVED");
-        assertThat(notes.get(0).get("title")).isEqualTo("Sản phẩm bị sàn khóa");
+        assertThat(notes.get(0).get("title")).isEqualTo("Sản phẩm bị Genie khóa");
         assertThat(notes.get(0).get("body").toString()).contains("Ảnh sản phẩm không đạt");
         assertThat(notes.get(1).get("title")).isEqualTo("Sản phẩm đã được mở khóa");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'EMAIL' AND reference_type = "

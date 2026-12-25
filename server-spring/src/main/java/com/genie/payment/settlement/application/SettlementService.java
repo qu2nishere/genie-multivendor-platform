@@ -207,7 +207,7 @@ public class SettlementService {
                 .collect(Collectors.toMap(Payable::orderId, p -> p));
         if (owed.size() != wanted.size()) {
             throw InvalidRequestException.of("order_ids", "NOT_PAYABLE", orderIds,
-                    "Có đơn không còn nợ phí ship của hãng này hoặc chưa đóng ký quỹ.");
+                    "Có đơn không còn nợ phí ship của hãng này hoặc chưa xong tiền.");
         }
         long settled = owed.values().stream().mapToLong(Payable::owed).sum();
         requireBalance(settled, balances().shippingPayable());

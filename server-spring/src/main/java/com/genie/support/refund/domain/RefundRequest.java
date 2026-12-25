@@ -230,7 +230,7 @@ public class RefundRequest {
         if (this.returnShippedAt == null) this.returnShippedAt = now;   // hãng đã giữ hàng (lỡ webhook lấy hàng)
         this.atFaultParty = AtFaultParty.CARRIER;
         this.status = RefundStatus.APPROVED;
-        this.resolutionNote = "Đơn vị vận chuyển làm mất hàng trên đường trả về — sàn hoàn tiền và đòi hãng";
+        this.resolutionNote = "Đơn vị vận chuyển làm mất hàng trên đường trả về. Genie hoàn tiền và đòi đơn vị vận chuyển bồi thường";
     }
 
     /** Cron: quá returnDueAt (7 ngày) khách chưa giao hàng hoàn cho ĐVVC → RETURN_FAILED, đóng tranh chấp, giải ngân bình thường — UC-SUP-02 */

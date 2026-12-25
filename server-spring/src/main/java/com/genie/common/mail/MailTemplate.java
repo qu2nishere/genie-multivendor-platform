@@ -25,11 +25,11 @@ public enum MailTemplate {
     /** Biến: {@code anonymizeAt}. */
     DELETION_SCHEDULED("deletion-scheduled", "Genie Shop đã nhận yêu cầu xóa tài khoản của bạn", "We received your Genie Shop account deletion request"),
     /** KYC đã duyệt (UC-VND-03/04). Biến: {@code name}, {@code storeName}. */
-    KYC_APPROVED("kyc-approved", "Hồ sơ KYC của shop đã được duyệt", "Your shop KYC has been approved"),
+    KYC_APPROVED("kyc-approved", "Hồ sơ xác minh của shop đã được duyệt", "Your shop has been verified"),
     /** KYC bị từ chối. Biến: {@code name}, {@code storeName}, {@code reason}, {@code canRequestReview}. */
-    KYC_REJECTED("kyc-rejected", "Hồ sơ KYC của shop chưa được duyệt", "Your shop KYC was not approved"),
+    KYC_REJECTED("kyc-rejected", "Hồ sơ xác minh của shop chưa được duyệt", "Your shop documents were not approved"),
     /** Yêu cầu bổ sung KYC. Biến: {@code name}, {@code storeName}, {@code documents}, {@code note}, {@code deadline}. */
-    KYC_SUPPLEMENT("kyc-supplement", "Hồ sơ KYC cần bổ sung giấy tờ", "Your shop KYC needs more documents"),
+    KYC_SUPPLEMENT("kyc-supplement", "Hồ sơ xác minh cần bổ sung giấy tờ", "Your shop needs more documents to be verified"),
     /** Đổi / xóa tài khoản nhận tiền (UC-VND-07). Biến: {@code name}, {@code storeName}, {@code action}, {@code bankName}, {@code accountMasked}, {@code changedAt}. */
     PAYOUT_ACCOUNT_CHANGED("payout-account-changed", "Tài khoản nhận tiền của shop vừa thay đổi", "Your shop payout account was changed"),
     /** Mời nhân viên kích hoạt tài khoản (UC-ADM-01, plan B1 R01.03). Biến: {@code name}, {@code inviterName}, {@code staffTitle}, {@code activationUrl}, {@code expiresHours}. */

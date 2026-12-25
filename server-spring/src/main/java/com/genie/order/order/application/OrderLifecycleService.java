@@ -365,7 +365,7 @@ public class OrderLifecycleService {
         order.setAutoConfirmed(automatic);
         if (automatic) {
             recordTransition(order, previous, CancelledBy.SYSTEM, null, "AUTO_CONFIRM_24H", now, client);
-            notify(order.getVendorId(), order, "Sàn đã tự xác nhận đơn", "Đơn chờ xác nhận quá 24 giờ");
+            notify(order.getVendorId(), order, "Genie đã tự xác nhận đơn", "Đơn chờ xác nhận quá 24 giờ");
         } else {
             recordTransition(order, previous, CancelledBy.VENDOR, order.getVendorId(), null, now, client);
         }
@@ -670,7 +670,7 @@ public class OrderLifecycleService {
         }
         if (actor != CancelledBy.VENDOR) {
             notify(order.getVendorId(), order, "Đơn hàng hoàn về đã kết thúc",
-                    actor == CancelledBy.CUSTOMER ? "Khách đã chọn hủy và nhận lại tiền" : "Quá hạn xử lý — sàn đã hoàn tiền cho khách");
+                    actor == CancelledBy.CUSTOMER ? "Khách đã chọn hủy và nhận lại tiền" : "Quá hạn xử lý, Genie đã hoàn tiền cho khách");
         }
     }
 

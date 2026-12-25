@@ -95,7 +95,7 @@ public class SellerRefundService {
         x.r().shopReject(why, now());
         requests.save(x.r());
         notifier.updated(x.r(), x.o(), "REJECTED", "Shop từ chối yêu cầu trả hàng",
-                "Lý do: " + why + ". Bạn có 48 giờ để khiếu nại lên Sàn, quá hạn yêu cầu sẽ đóng.");
+                "Lý do: " + why + ". Bạn có 48 giờ để khiếu nại lên Genie, quá hạn yêu cầu sẽ đóng.");
         return id;
     }
 
@@ -109,8 +109,8 @@ public class SellerRefundService {
         }
         x.r().escalateToDispute("VENDOR", now());
         requests.save(x.r());
-        notifier.updated(x.r(), x.o(), "ESCALATED", "Yêu cầu trả hàng đã chuyển sàn phân xử",
-                "Shop đã nhờ Sàn phân xử yêu cầu " + x.r().displayCode() + ".");
+        notifier.updated(x.r(), x.o(), "ESCALATED", "Yêu cầu trả hàng đã chuyển Genie phân xử",
+                "Shop đã nhờ Genie phân xử yêu cầu " + x.r().displayCode() + ".");
         notifier.disputeOpened(x.r(), x.o());
         return id;
     }
