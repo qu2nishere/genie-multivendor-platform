@@ -41,7 +41,7 @@ export {
   placeLabelKey,
   isEscrowed,
   paymentOptions,
-  outOfStockIds,
+  rejectedIds,
   resultView,
   droppedVoucherId,
   withoutVoucher,

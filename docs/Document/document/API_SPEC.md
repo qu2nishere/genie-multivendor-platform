@@ -731,9 +731,9 @@ UC-CAT-08 · **Màn hình:** nút tim trên `$ProductCard` và trang chi tiết;
   { "product_id": 2, "name": "Đồng hồ thông minh Watch S2 màn AMOLED, đo SpO2", "image_url": "...", "price": 690000, "default_variant_id": 201, "is_purchasable": true }
 ]
 ```
-`summary.total` cho tiêu đề "Sản phẩm yêu thích (2)". `is_purchasable = false` khi shop đang nghỉ / sản phẩm hết bán → khóa nút "Thêm vào giỏ" (nút gọi `POST /me/cart/items` với `default_variant_id`).
+`summary.total` cho tiêu đề "Sản phẩm yêu thích (2)". `is_purchasable = false` khi shop đang nghỉ, shop bị đình chỉ hoặc chưa xác minh, sản phẩm hết bán → khóa nút "Thêm vào giỏ" (nút gọi `POST /me/cart/items` với `default_variant_id`).
 - `price` = giá thấp nhất trong các SKU chưa xóa (không có SKU → `base_price`); `default_variant_id` = SKU **còn tồn** rẻ nhất (hết hàng → SKU đầu tiên; không có SKU → `null`); `image_url` = ảnh chính của gallery chung.
-- `is_purchasable` = sản phẩm `PUBLISHED` **và** còn ít nhất một SKU có tồn **và** shop không nghỉ. Sản phẩm đã thích rồi mới bị ẩn / khóa vẫn hiện trong danh sách (để bỏ thích).
+- `is_purchasable` = sản phẩm `PUBLISHED` **và** còn ít nhất một SKU có tồn **và** shop không nghỉ **và** shop còn bán (chủ shop `ACTIVE`, hồ sơ `VERIFIED`). Sản phẩm đã thích rồi mới bị ẩn / khóa vẫn hiện trong danh sách (để bỏ thích).
 - `product_slug` (bổ sung): slug sinh từ tên — web dựng link `/p/{slug}-{id}` (cùng quy tắc `slugify` của web).
 - `PUT` sản phẩm không tồn tại / không `PUBLISHED` → `404 GNE-CAT-4042`. `product-ids` trả tối đa 1.000 ID mới nhất; `limit` của danh sách 1–50.
 
@@ -1150,7 +1150,7 @@ UC-PRO-06 · **Màn hình:** khối Flash Sale trang chủ (đồng hồ "Kết 
 ```json
 { "id": 2102, "name": "Khung giờ vàng 20h", "ends_at": "2026-06-20T22:00:00+07:00", "items": [ "$ProductCard (flash_sale khác null)" ] }
 ```
-Không có chiến dịch `ACTIVE` → `data: null` (ẩn khối).
+Không có chiến dịch `ACTIVE` → `data: null` (ẩn khối). Chỉ lấy sản phẩm `PUBLISHED` của shop còn bán; hàng vừa bị ẩn / khóa biến khỏi khối chậm nhất sau 30 giây (cache), suất đã duyệt giữ nguyên.
 
 *Hiện thực (plan C6 D18, 2026-12-03):* chỉ chiến dịch **sàn**; không có chiến dịch đang chạy nhưng có chiến dịch `SCHEDULED` mở trong 24 giờ tới → trả chiến dịch đó với `upcoming = true` (đồng hồ đếm tới `starts_at`). Mỗi phần tử `items` là `$ProductCard` với `price` = giá Flash, `original_price` = giá thường, `flash_sale {sold_count, total_count}`; một sản phẩm nhiều biến thể trong chiến dịch → lấy giá Flash thấp nhất. Thêm `starts_at`, `upcoming`, `variants: { "<product_id>": { "variant_id", "flash_price", "sold_count", "total_count" } }`. `limit` 1–24 (mặc định 6). Cache Redis 30 giây, xóa khi lên lịch / mở / đóng.
 
@@ -1206,6 +1206,7 @@ UC-ORD-01 · **Màn hình:** Giỏ hàng (nhóm theo shop, chọn từng món, c
 }
 ```
 `unavailable_reason` ∈ `OUT_OF_STOCK, SHOP_ON_VACATION, PRODUCT_UNAVAILABLE, FLASH_SALE_SOLD_OUT`. `product_slug` (thêm v1.4) để dựng liên kết chuẩn `/p/{slug}-{id}` mà không gọi thêm chi tiết sản phẩm. Giá, giảm giá, phí ship tính ở 6.8 (cùng một engine với trang Thanh toán).
+`PRODUCT_UNAVAILABLE` gồm cả shop không còn bán: chủ shop bị đình chỉ hoặc hồ sơ không còn `VERIFIED` — cùng điều kiện với trang tìm kiếm; áp dụng cho 6.1, 6.3, 6.6, 6.7, 6.8, 6.10 và `/public/variants` *(2026-12-25)*.
 
 ### 6.2 `GET /me/cart/items?limit=5&sort=-added_at` — Mini cart ở header
 `200` → `[{ "id", "product_id", "product_name", "image_url", "variant_name", "unit_price" }]` + `summary.total` cho dòng "Còn 6 sản phẩm trong giỏ".
@@ -1392,6 +1393,7 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
 
 | Lỗi | Khi nào | `details` |
 |---|---|---|
+| `404 GNE-CAT-4042` | Có món không còn bán: sản phẩm bị ẩn / khóa, shop bị đình chỉ hoặc mất xác minh | `{ "unavailable_cart_item_ids": [7003] }` → client gỡ dòng, giữ nguyên địa chỉ, voucher, ghi chú |
 | `409 GNE-INV-4090` | Hết hàng lúc giữ chỗ | `{ "out_of_stock_cart_item_ids": [7001] }` → client gỡ dòng ("Sản phẩm vừa hết hàng — đã gỡ khỏi đơn") và gọi lại 6.8 |
 | `409 GNE-INV-4091` | Hết suất Flash Sale | |
 | `409 GNE-ORD-4093` | Shop tạm nghỉ | `{ "shop_ids": [19] }` |

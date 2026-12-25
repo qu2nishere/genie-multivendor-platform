@@ -1335,6 +1335,7 @@
       "separate": "Đơn riêng",
       "index": "Đơn {n}/{count}",
       "oos": "Sản phẩm vừa hết hàng — đã gỡ khỏi đơn.",
+      "not_sold": "Sản phẩm không còn bán, đã gỡ khỏi đơn.",
       "drop": "Bỏ món",
       "edit_qty": "Sửa số lượng ở giỏ",
       "more": "Xem thêm {count} sản phẩm",

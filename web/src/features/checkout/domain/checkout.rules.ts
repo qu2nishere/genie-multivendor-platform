@@ -54,10 +54,17 @@ export const keepMethod = (
 /** Phương thức giữ tiền qua Genie (VNPay, VietQR) — COD trả tiền cho người giao. */
 export const isEscrowed = (m: PaymentMethod): boolean => m !== 'COD';
 
-/** Lỗi 409 GNE-INV-4090 → mã dòng giỏ vừa hết hàng (`details.out_of_stock_cart_item_ids`). */
-export function outOfStockIds(details: unknown): number[] {
+/**
+ * Dòng giỏ bị loại khi đặt hàng: vừa hết hàng (409 GNE-INV-4090) hoặc không còn bán (404 GNE-CAT-4042 — sản phẩm bị ẩn,
+ * shop bị đình chỉ; plan 2026-12-24 SL01.04).
+ */
+export function rejectedIds(details: unknown): number[] {
   if (!details || typeof details !== 'object') return [];
-  const ids = (details as { out_of_stock_cart_item_ids?: unknown }).out_of_stock_cart_item_ids;
+  const d = details as {
+    out_of_stock_cart_item_ids?: unknown;
+    unavailable_cart_item_ids?: unknown;
+  };
+  const ids = d.unavailable_cart_item_ids ?? d.out_of_stock_cart_item_ids;
   return Array.isArray(ids) ? ids.filter((x): x is number => Number.isInteger(x)) : [];
 }
 

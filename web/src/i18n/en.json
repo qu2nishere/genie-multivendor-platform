@@ -1335,6 +1335,7 @@
       "separate": "Separate order",
       "index": "Order {n}/{count}",
       "oos": "This item just sold out — removed from the order.",
+      "not_sold": "This product is no longer sold and was removed from the order.",
       "drop": "Remove",
       "edit_qty": "Edit quantity in cart",
       "more": "Show {count} more items",

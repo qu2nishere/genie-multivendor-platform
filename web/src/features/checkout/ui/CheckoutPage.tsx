@@ -24,7 +24,7 @@ import {
   hasStaleCartItems,
   holdDeadline,
   keepMethod,
-  outOfStockIds,
+  rejectedIds,
   withoutVoucher,
 } from '../domain/checkout.rules';
 import type {
@@ -51,6 +51,7 @@ function CheckoutScreen() {
   const [draft, setDraft] = useState<CheckoutDraft | null>(null);
   useEffect(() => setDraft(loadCheckoutDraft()), []);
   const [dead, setDead] = useState<Set<string>>(new Set());
+  const [closed, setClosed] = useState<Set<number>>(new Set());
   const [method, setMethod] = useState<PaymentMethod | null>('VNPAY');
   const [carriers, setCarriers] = useState<Record<number, string>>({});
   // Đồng hồ giữ hàng trước khi đặt chỉ có ở chế độ mock; API thật giữ hàng sau khi đặt (plan O11.03)
@@ -218,8 +219,9 @@ function CheckoutScreen() {
             toast.error(t('checkout.place.stale_items'));
             return;
           }
-          if (isApiError(e) && e.code === 'GNE-INV-4090') {
-            const ids = outOfStockIds(e.details);
+          if (isApiError(e) && (e.code === 'GNE-INV-4090' || e.code === 'GNE-CAT-4042')) {
+            const ids = rejectedIds(e.details);
+            if (e.code === 'GNE-CAT-4042') setClosed(new Set(ids));
             setDead(new Set(lines.filter((l) => ids.includes(l.id)).map((l) => l.key)));
           }
           // Mã vừa hết lượt / hết hạn giữa xem trước và đặt → bỏ mã đó, server tính lại (plan C6 D11)
@@ -272,6 +274,7 @@ function CheckoutScreen() {
               index={i + 1}
               count={groups.length}
               dead={dead}
+              closed={closed}
               perLine={price.perLine}
               shopCut={price.shopByShop[g.shop.id] ?? 0}
               shipCut={price.shipCutByShop[g.shop.id] ?? 0}

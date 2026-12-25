@@ -50,6 +50,13 @@ public class VendorShopPorts implements WishlistShopAvailability, AccountShopPro
 
     @Override
     @Transactional(readOnly = true)
+    public Set<Long> vendorIdsClosed(Collection<Long> vendorIds) {
+        java.util.Map<Long, ShopFacade.ShopBuyInfo> info = shops.buyInfo(vendorIds, OffsetDateTime.now(clock));
+        return vendorIds.stream().filter(id -> !info.containsKey(id) || !info.get(id).open()).collect(Collectors.toSet());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<ShopSummary> shopOf(long userId) {
         return profiles.findByUserId(userId).map(p -> new ShopSummary(p.getId(), p.getShopName(),
                 shops.mediaUrl(p.getLogoUrl()), p.getKycStatus().name()));
