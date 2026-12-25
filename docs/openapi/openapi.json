@@ -4039,6 +4039,27 @@
     },
     "type": "object"
    },
+   "ApiResponseOverdueHandoverJobResult": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/OverdueHandoverJobResult"
+     },
+     "message": {
+      "type": "string"
+     },
+     "meta": {
+      "$ref": "#/components/schemas/ApiResponseMeta"
+     },
+     "status": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "ApiResponsePayoutAccountServicePayoutAccountView": {
     "properties": {
      "code": {
@@ -5611,6 +5632,9 @@
       "format": "int64",
       "type": "integer"
      },
+     "handover": {
+      "$ref": "#/components/schemas/HandoverPolicyHandover"
+     },
      "id": {
       "format": "int64",
       "type": "integer"
@@ -5799,6 +5823,9 @@
    },
    "BuyerOrderViewsRefundSummary": {
     "properties": {
+     "close_reason": {
+      "type": "string"
+     },
      "code": {
       "type": "string"
      },
@@ -5809,6 +5836,9 @@
      "id": {
       "format": "int64",
       "type": "integer"
+     },
+     "message_from": {
+      "type": "string"
      },
      "reason_code": {
       "type": "string"
@@ -7762,6 +7792,22 @@
     },
     "type": "object"
    },
+   "HandoverPolicyHandover": {
+    "properties": {
+     "auto_cancel_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "due_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "overdue": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "InternalKycControllerChecksDto": {
     "properties": {
      "cccd_number_valid": {
@@ -9204,6 +9250,23 @@
      },
      "resend_after": {
       "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "OverdueHandoverJobResult": {
+    "properties": {
+     "cancelled": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "reminded": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "warned": {
+      "format": "int32",
       "type": "integer"
      }
     },
@@ -11258,6 +11321,9 @@
    },
    "RefundViewsBuyer": {
     "properties": {
+     "close_reason": {
+      "type": "string"
+     },
      "code": {
       "type": "string"
      },
@@ -11268,6 +11334,9 @@
      "id": {
       "format": "int64",
       "type": "integer"
+     },
+     "message_from": {
+      "type": "string"
      },
      "order_id": {
       "format": "int64",
@@ -11307,6 +11376,9 @@
       },
       "type": "array"
      },
+     "close_reason": {
+      "type": "string"
+     },
      "code": {
       "type": "string"
      },
@@ -11333,6 +11405,9 @@
        "$ref": "#/components/schemas/RefundViewsItem"
       },
       "type": "array"
+     },
+     "message_from": {
+      "type": "string"
      },
      "note": {
       "type": "string"
@@ -12470,6 +12545,10 @@
    "SellerDashboardServiceWorkQueue": {
     "properties": {
      "orders_delivery_failed": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "orders_overdue": {
       "format": "int64",
       "type": "integer"
      },
