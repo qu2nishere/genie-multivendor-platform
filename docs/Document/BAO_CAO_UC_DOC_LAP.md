@@ -113,7 +113,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 | Use case | Trạng thái | Còn lại |
 |---|---|---|
 | Duyệt cây danh mục đa cấp (UC-CAT-01) | ✅ Đã triển khai | — |
-| Quản lý danh mục sàn toàn cục & Cấu hình tỷ lệ hoa hồng (UC-CAT-14) | ✅ Đã triển khai | Duyệt đề xuất danh mục thuộc UC-CAT-17 (còn mock) |
+| Quản lý danh mục sàn toàn cục & Cấu hình tỷ lệ hoa hồng (UC-CAT-14) | ✅ Đã triển khai | —. Duyệt đề xuất danh mục thuộc UC-CAT-17, đã nối backend |
 | Cấu hình bộ thuộc tính chuẩn theo ngành hàng (UC-CAT-15) | ✅ Đã triển khai | `CategoryFacade.attributesFor` + kiểm thuộc tính bắt buộc làm cùng *Thêm mới sản phẩm* (UC-CAT-09) |
 
 *Ghi chú:* *Cấu hình bộ thuộc tính* cần ngành hàng tạo ở *Quản lý danh mục sàn*; *Duyệt cây danh mục* chỉ đọc. Là **gốc** của mọi cụm sản phẩm — nên làm sớm.

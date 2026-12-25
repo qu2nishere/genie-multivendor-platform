@@ -24,7 +24,7 @@ import type {
 const PROFILE_MOCK = isMocked('profile');
 /**
  * Bảo mật tài khoản — OTP bước 2, đổi / thiết lập mật khẩu, thiết bị đăng nhập, xóa tài khoản — nối API thật khi
- * `PUBLIC_REAL_API` có `security` (backend AUTH A07, A09, A14.06 đã có). Đổi email, liên kết Google vẫn mock.
+ * `PUBLIC_REAL_API` có `security`.
  */
 const SECURITY_MOCK = isMocked('security');
 

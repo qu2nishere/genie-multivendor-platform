@@ -41,7 +41,7 @@ import {
 } from './product.mock';
 
 // Nối dần (plan C1 D22): sản phẩm + danh mục người bán + thương hiệu = `seller-products`; đề xuất danh mục =
-// `catalog-proposals` (UC-CAT-17, chưa có backend).
+// `catalog-proposals` (UC-CAT-17).
 const USE_MOCK = isMocked('seller-products');
 const PROPOSALS_MOCK = isMocked('catalog-proposals');
 

@@ -1,4 +1,4 @@
-// Thanh bên Admin Portal (prototype admin/data.jsx NAV) — 18 mục, route + mã quyền theo plan mục 4.4.
+// Thanh bên Admin Portal (prototype admin/data.jsx NAV) — route + mã quyền theo plan mục 4.4.
 // Huy hiệu lấy từ GET /admin/queues (prototype ghi cứng trong NAV) — plan G12.05.
 import type { QueueKey } from '@/features/admin-dashboard';
 import type { PermissionCode } from '@/shared/auth/permissions';
