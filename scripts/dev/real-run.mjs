@@ -9,6 +9,7 @@ import { moneyFlows } from './real-run/money.mjs';
 import { booksFlows } from './real-run/books.mjs';
 import { platformFlows } from './real-run/platform.mjs';
 import { shopFlows } from './real-run/shop.mjs';
+import { handoverFlows } from './real-run/handover.mjs';
 import { externalFlows as services } from './real-run/external.mjs';
 import { gatewayFlows } from './real-run/gateway.mjs';
 
@@ -16,7 +17,15 @@ const only = process.argv.slice(2);
 const { LEDGER, WITHDRAW_LIMITS, ...money } = moneyFlows;
 // Chỉ chạy khi gọi tên: cần dịch vụ thật, hoặc chạy lâu vì phải đợi mã xác minh.
 const externalFlows = { ...services, ...gatewayFlows, WITHDRAW_LIMITS };
-const flows = { ...money, ...booksFlows, ...platformFlows, ...shopFlows, LEDGER, ...externalFlows };
+const flows = {
+  ...money,
+  ...booksFlows,
+  ...platformFlows,
+  ...shopFlows,
+  ...handoverFlows,
+  LEDGER,
+  ...externalFlows,
+};
 const unknown = only.filter((n) => !flows[n]);
 if (unknown.length) {
   console.error(`Không có luồng ${unknown.join(', ')}. Có: ${Object.keys(flows).join(', ')}`);
