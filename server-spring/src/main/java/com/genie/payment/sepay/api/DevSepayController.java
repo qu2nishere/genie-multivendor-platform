@@ -1,4 +1,4 @@
-// Giả lập SePay báo biến động tài khoản (PAYMENT_MODE=stub; plan C3 D3, E06) — đi qua ĐÚNG webhook thật
+// Giả lập SePay báo biến động tài khoản (SEPAY_MODE=stub; plan C3 D3, E06) — đi qua ĐÚNG webhook thật
 package com.genie.payment.sepay.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,12 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * {@code POST /api/v1/dev/payments/sepay/transfers {"content":"TR123","amount":1190750,"transfer_type":"in"}} — dựng body
- * đúng định dạng SePay + Apikey đã cấu hình rồi gọi chính service của webhook. Chỉ có khi {@code genie.payment.mode=stub}.
+ * đúng định dạng SePay + Apikey đã cấu hình rồi gọi chính service của webhook. Chỉ có khi {@code genie.payment.sepay.mode=stub}.
  */
 @Hidden
 @RestController
 @RequestMapping("/api/v1/dev/payments/sepay")
-@ConditionalOnProperty(name = "genie.payment.mode", havingValue = "stub")
+@ConditionalOnProperty(name = "genie.payment.sepay.mode", havingValue = "stub")
 public class DevSepayController {
 
     /** Chuyển khoản giả lập (snake_case như API). {@code sepay_id} để trống → ngẫu nhiên (gửi lại cùng id = webhook trùng). */

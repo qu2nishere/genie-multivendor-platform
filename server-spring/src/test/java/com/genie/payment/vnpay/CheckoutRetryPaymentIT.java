@@ -97,8 +97,9 @@ class CheckoutRetryPaymentIT extends PaymentTestSupport {
         repay(p.buyer(), p.sessionId(), "VIETQR", OrderTestData.key()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.payment.method").value("VIETQR"))
                 .andExpect(jsonPath("$.data.payment.vietqr.transfer_content").value(Matchers.startsWith("TR")))
-                .andExpect(jsonPath("$.data.payment.vietqr.qr_payload").value(Matchers.startsWith("000201")))
-                .andExpect(jsonPath("$.data.payment.vietqr.qr_image_url").value(Matchers.startsWith("https://qr.sepay.vn/img")));
+                .andExpect(jsonPath("$.data.payment.vietqr.qr_payload").value(Matchers.startsWith("GENIE-DEMO-TR")))
+                .andExpect(jsonPath("$.data.payment.vietqr.qr_image_url").doesNotExist())
+                .andExpect(jsonPath("$.data.payment.vietqr.simulated").value(true));
         assertThat(txStatus(first)).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT payment_method FROM orders WHERE checkout_session_id = ?", String.class,
                 p.sessionId())).isEqualTo("VIETQR");

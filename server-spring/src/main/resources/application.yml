@@ -113,9 +113,10 @@ genie:
       - { id: 3, coin-cost: 2000, voucher-code: COIN2000 }
   payment:
     # Thanh toán & ký quỹ (UC-PAY-01/03/05/07; plan C3 D3; docs/cau-hinh-moi-truong.md 6.5)
-    mode: ${PAYMENT_MODE:http}                   # http = VNPay sandbox / thật; stub = trang giả lập VNPay + giả lập webhook SePay
+    mode: ${PAYMENT_MODE:http}                   # công tắc chung: http = cổng thật / sandbox; stub = giả lập
     api-base-url: ${PUBLIC_API_URL:http://localhost:8080}
     vnpay:
+      mode: ${VNPAY_MODE:${genie.payment.mode}}   # riêng VNPay; bỏ trống = theo công tắc chung
       tmn-code: ${VNPAY_TMN_CODE:}
       hash-secret: ${VNPAY_HASH_SECRET:}
       pay-url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
@@ -124,6 +125,7 @@ genie:
       min-amount: ${VNPAY_MIN_AMOUNT:5000}       # VNPay không nhận giao dịch dưới 5.000₫ (policy thanh toán tối thiểu mục 4)
       api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}   # hoàn tiền / truy vấn (plan C8 D10)
     sepay:
+      mode: ${SEPAY_MODE:${genie.payment.mode}}   # riêng SePay (tiền thật khi http); bỏ trống = theo công tắc chung
       api-key: ${SEPAY_API_KEY:}
       account-number: ${SEPAY_ACCOUNT_NUMBER:}
       account-name: ${SEPAY_ACCOUNT_NAME:GENIE GIU TIEN}

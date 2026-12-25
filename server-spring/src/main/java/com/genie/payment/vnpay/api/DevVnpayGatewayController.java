@@ -1,4 +1,4 @@
-// Trang giả lập cổng VNPay cho máy dev / test (PAYMENT_MODE=stub; plan C3 D3, E05.07) — đi qua ĐÚNG đường IPN + Return thật
+// Trang giả lập cổng VNPay cho máy dev / test (VNPAY_MODE=stub; plan C3 D3, E05.07) — đi qua ĐÚNG đường IPN + Return thật
 package com.genie.payment.vnpay.api;
 
 import com.genie.payment.vnpay.application.PaymentProperties;
@@ -28,12 +28,12 @@ import org.springframework.web.util.HtmlUtils;
 /**
  * {@code GET /api/v1/dev/payments/vnpay/pay?…} nhận đúng tham số + chữ ký mà cổng thật nhận, kiểm chữ ký như VNPay, hiện
  * trang "Thanh toán / Hủy". Bấm nút → backend dựng tham số phản hồi có chữ ký như VNPay, gọi IPN (server → server) rồi
- * chuyển trình duyệt về Return URL — cùng code với cổng thật. Chỉ có bean khi {@code genie.payment.mode=stub}.
+ * chuyển trình duyệt về Return URL — cùng code với cổng thật. Chỉ có bean khi {@code genie.payment.vnpay.mode=stub}.
  */
 @Hidden
 @RestController
 @RequestMapping("/api/v1/dev/payments/vnpay")
-@ConditionalOnProperty(name = "genie.payment.mode", havingValue = "stub")
+@ConditionalOnProperty(name = "genie.payment.vnpay.mode", havingValue = "stub")
 public class DevVnpayGatewayController {
 
     private static final Logger log = LoggerFactory.getLogger(DevVnpayGatewayController.class);
@@ -46,7 +46,7 @@ public class DevVnpayGatewayController {
         this.props = props;
         this.ipn = ipn;
         this.clock = clock;
-        log.warn("PAYMENT_MODE=stub — đang bật trang giả lập VNPay /api/v1/dev/payments/vnpay (không dùng cho production)");
+        log.warn("VNPAY_MODE=stub — đang bật trang giả lập VNPay /api/v1/dev/payments/vnpay (không dùng cho production)");
     }
 
     @GetMapping(value = "/pay", produces = MediaType.TEXT_HTML_VALUE)
@@ -108,7 +108,7 @@ public class DevVnpayGatewayController {
                 + "sans-serif;max-width:420px;margin:48px auto;padding:0 16px}button{padding:10px 16px;margin-top:12px;"
                 + "font-size:15px;cursor:pointer}#pay-success{background:#0a7d3b;color:#fff;border:0;border-radius:6px}"
                 + "#pay-cancel{background:#fff;border:1px solid #999;border-radius:6px}</style></head><body><h1>" + title
-                + "</h1><p style=\"color:#a15c00\">Chế độ giả lập (PAYMENT_MODE=stub) — không trừ tiền thật.</p>" + body
+                + "</h1><p style=\"color:#a15c00\">Chế độ giả lập (VNPAY_MODE=stub) — không trừ tiền thật.</p>" + body
                 + "</body></html>";
     }
 }

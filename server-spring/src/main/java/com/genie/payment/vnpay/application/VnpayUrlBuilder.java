@@ -46,7 +46,7 @@ public class VnpayUrlBuilder {
     }
 
     public String url(Map<String, String> params) {
-        String base = props.stub() ? trimSlash(props.apiBaseUrl()) + DEV_GATEWAY_PATH : props.vnpay().payUrl();
+        String base = props.vnpay().stub() ? trimSlash(props.apiBaseUrl()) + DEV_GATEWAY_PATH : props.vnpay().payUrl();
         return base + "?" + VnpaySignature.signedQuery(params, props.vnpay().hashSecret());
     }
 

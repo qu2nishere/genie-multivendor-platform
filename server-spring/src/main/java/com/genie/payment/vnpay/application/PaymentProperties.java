@@ -7,22 +7,23 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Cấu hình {@code genie.payment.*} (UC-PAY-01, 03; plan C3 D3; docs/cau-hinh-moi-truong.md 6.5).
  *
- * @param mode       {@code http} = VNPay sandbox / thật; {@code stub} = trang giả lập VNPay + giả lập webhook SePay của
- *                   backend, đi qua đúng đường IPN / webhook thật ({@code PAYMENT_MODE})
+ * <p>Hai cổng có công tắc riêng ({@code VNPAY_MODE}, {@code SEPAY_MODE}; để trống = theo {@code PAYMENT_MODE}): {@code http} =
+ * cổng thật / sandbox, {@code stub} = bản giả lập của backend, đi qua đúng đường IPN / webhook thật.
+ *
  * @param apiBaseUrl địa chỉ backend mà trình duyệt mở được — trang giả lập VNPay ở chế độ stub ({@code PUBLIC_API_URL})
  */
 @ConfigurationProperties(prefix = "genie.payment")
 public record PaymentProperties(
-        @DefaultValue("http") String mode,
         @DefaultValue("http://localhost:8080") String apiBaseUrl,
         @DefaultValue Vnpay vnpay,
         @DefaultValue Sepay sepay) {
 
-    public boolean stub() {
+    private static boolean isStub(String mode) {
         return "stub".equalsIgnoreCase(mode);
     }
 
     /**
+     * @param mode       {@code VNPAY_MODE}
      * @param payUrl     cổng thanh toán ({@code VNPAY_URL})
      * @param returnUrl  Return URL của <b>backend</b> ({@code /api/v1/payments/vnpay/return}) — VNPay đưa trình duyệt về đây
      * @param feePercent phí cổng sàn chịu (%) — {@code > 0} mới ghi bút toán {@code GATEWAY_FEE}
@@ -30,6 +31,7 @@ public record PaymentProperties(
      * @param minAmount  số tiền nhỏ nhất cổng nhận ({@code VNPAY_MIN_AMOUNT})
      */
     public record Vnpay(
+            @DefaultValue("http") String mode,
             @DefaultValue("") String tmnCode,
             @DefaultValue("") String hashSecret,
             @DefaultValue("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html") String payUrl,
@@ -37,9 +39,14 @@ public record PaymentProperties(
             @DefaultValue("0") BigDecimal feePercent,
             @DefaultValue("https://sandbox.vnpayment.vn/merchant_webapi/api/transaction") String apiUrl,
             @DefaultValue("5000") long minAmount) {
+
+        public boolean stub() {
+            return isStub(mode);
+        }
     }
 
     /**
+     * @param mode          {@code SEPAY_MODE}
      * @param apiKey        khóa của webhook SePay ({@code Authorization: Apikey …})
      * @param accountNumber số tài khoản nhận tiền của sàn (màn VietQR)
      * @param bankCode      mã ngân hàng cho ảnh QR {@code qr.sepay.vn}
@@ -47,6 +54,7 @@ public record PaymentProperties(
      * @param minAmount     số tiền nhỏ nhất cho chuyển khoản VietQR ({@code VIETQR_MIN_AMOUNT})
      */
     public record Sepay(
+            @DefaultValue("http") String mode,
             @DefaultValue("") String apiKey,
             @DefaultValue("") String accountNumber,
             @DefaultValue("GENIE GIU TIEN") String accountName,
@@ -54,5 +62,9 @@ public record PaymentProperties(
             @DefaultValue("MB") String bankCode,
             @DefaultValue("970422") String bankBin,
             @DefaultValue("1000") long minAmount) {
+
+        public boolean stub() {
+            return isStub(mode);
+        }
     }
 }
