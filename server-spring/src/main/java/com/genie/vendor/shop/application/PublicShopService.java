@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>chỉ số uy tín đọc cột tổng hợp của {@code vendor_profiles} (do sự kiện / job khác cập nhật — không tính mỗi lần mở);
  *       riêng {@code product_count} đếm sản phẩm {@code PUBLISHED} (chưa có sự kiện nào cập nhật {@code active_product_count});</li>
  *   <li>{@code categories} = danh mục gốc (cấp 1) của các sản phẩm đang bán — tab danh mục của shop;</li>
- *   <li>cache Redis 10 phút; tạm nghỉ và "đang hoạt động" tính lúc trả.</li>
+ *   <li>cache Redis 10 phút; shop còn được bán hay không, tạm nghỉ và "đang hoạt động" tính lúc trả.</li>
  * </ul>
  * Lưới sản phẩm & "Tìm trong Shop" dùng {@code GET /public/products?shop_id=} của module catalog.
  * Đọc thẳng bảng {@code products}, {@code categories} bằng SQL thuần (read-model, quyết định D6) — không import class catalog.
@@ -88,7 +88,8 @@ public class PublicShopService {
 
     @Transactional(readOnly = true)
     public ShopPage shop(long shopId) {
-        Cached c = cache.getOrLoad(cacheKey(shopId), cachedType, TTL, () -> load(shopId));
+        // Bản cache không được giữ trang tiếp tục mở sau khi shop bị khóa: quyền bán hỏi lại mỗi lần
+        Cached c = open(shopId) ? cache.getOrLoad(cacheKey(shopId), cachedType, TTL, () -> load(shopId)) : null;
         if (c == null) {
             throw new BusinessException(ErrorCode.SHOP_UNAVAILABLE);
         }
@@ -108,6 +109,13 @@ public class PublicShopService {
                  LIMIT ?""", (rs, i) -> new FeaturedShop(rs.getLong("id"), rs.getString("shop_name"),
                 url(rs.getString("logo_url")), rs.getDouble("rating_avg"), rs.getLong("follower_count"),
                 rs.getString("pickup_province")), limit);
+    }
+
+    private boolean open(long shopId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM vendor_profiles vp JOIN users u ON u.id = vp.user_id
+                                WHERE vp.id = ? AND vp.kyc_status = 'VERIFIED' AND u.status = 'ACTIVE')""",
+                Boolean.class, shopId));
     }
 
     private Vacation vacation(Cached c) {

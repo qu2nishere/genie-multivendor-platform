@@ -186,7 +186,7 @@ Vượt → `429 GNE-RAT-4290`, header `Retry-After`.
 | `GET /public/categories` | 1 giờ |
 | `GET /public/banners` | 60 giây |
 | `GET /public/flash-sales/current` | 30 giây |
-| `GET /public/products/{id}` | 5 phút phía máy chủ cho phần tĩnh; `stock` đọc DB mỗi request; HTTP `no-cache` + ETag (giá, tồn kho đọc thẳng DB khi thêm giỏ / đặt hàng) |
+| `GET /public/products/{id}` | 5 phút phía máy chủ cho phần tĩnh; `stock` và việc shop còn được bán đọc DB mỗi request (khóa shop là trả `404` ngay); HTTP `no-cache` + ETag (giá, tồn kho đọc thẳng DB khi thêm giỏ / đặt hàng) |
 | `GET /public/regions/**` | 24 giờ |
 
 `ETag` + `If-None-Match` → `304` cho mọi `GET /public/**`.

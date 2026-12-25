@@ -264,6 +264,10 @@ class FlashSaleIT extends PromotionCheckoutTestSupport {
             call(put("/api/v1/me/wishlist/" + s.productId()), auth(u), null).andExpect(status().isNoContent());
         }
         for (int i = 0; i < skus.size(); i++) {
+            // Có người mở trang trước khi shop bị khóa: bản nhớ đệm không được giữ trang tiếp tục mở
+            mvc.perform(get("/api/v1/public/products/" + skus.get(i).productId())).andExpect(status().isOk());
+            mvc.perform(get("/api/v1/public/shops/" + jdbc.queryForObject("SELECT id FROM vendor_profiles WHERE user_id = ?",
+                    Long.class, skus.get(i).vendorUserId()))).andExpect(status().isOk());
             jdbc.update(breakShop.get(i), skus.get(i).vendorUserId());
         }
 
