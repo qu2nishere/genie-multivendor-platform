@@ -439,11 +439,10 @@
       }
     },
     "footer": {
-      "tagline": "Sàn đa người bán giữ tiền của bạn đến khi bạn nhận hàng, kèm 7 ngày đổi trả.",
+      "tagline": "Sàn nhiều người bán, giữ tiền của bạn đến khi bạn nhận hàng, trả hàng trong 7 ngày.",
       "selling": "Bán hàng",
       "become_seller": "Trở thành Người bán",
       "seller_center": "Kênh người bán",
-      "app_soon": "Ứng dụng di động (sắp ra mắt)",
       "legal": "© {year} Genie. Dự án học tập. Giá hiển thị bằng đồng Việt Nam (₫)."
     },
     "nav": {

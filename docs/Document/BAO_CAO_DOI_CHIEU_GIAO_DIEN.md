@@ -259,7 +259,7 @@ Riêng `/staff` chỉ là trang giữ chỗ ("đây là trang staff").
 | S24 | Viết đánh giá + ảnh (≤5) | P, C | ✅ SOC-03 | ✅ SOC-03 | |
 | S25 | Chat với shop: thẻ SP, gửi ảnh, trạng thái gửi / nhận / đã xem, câu hỏi gợi ý | P, C | ✅ SOC-01, SOC-02 | ⚠️ SOC-01 | TLCN chưa có SOC-02 (thẻ SP, ảnh) và **trạng thái đã xem** |
 | S26 | Mở shop (Become Seller) + **OTP email** + đồng ý Điều khoản người bán | P, C | ✅ VND-01 | ⚠️ VND-01 | Client gọi `vendor/send-otp`. Kiểm lại VND-01 TLCN có bước OTP chưa |
-| S27 | Trang chính sách tĩnh (khoảng 30 trang: Quy chế sàn, Điều khoản, Bảo mật, Hoa hồng…) | C | ⚠️ (văn bản pháp lý ở kien-thuc) | ❌ | Không phải UC. Liệt kê trong Document_Vi như "trang nội dung tĩnh" |
+| S27 | Trang chính sách tĩnh (24 trang; bỏ trang Tuyển dụng ngày 2026-12-25, đường dẫn cũ chuyển về Giới thiệu: Quy chế sàn, Điều khoản, Bảo mật, Hoa hồng…) | C | ⚠️ (văn bản pháp lý ở kien-thuc) | ❌ | Không phải UC. Liệt kê trong Document_Vi như "trang nội dung tĩnh" |
 
 ### 2.4. Seller Center
 
