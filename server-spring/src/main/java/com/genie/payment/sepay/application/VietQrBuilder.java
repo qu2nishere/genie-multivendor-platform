@@ -12,13 +12,15 @@ import org.springframework.stereotype.Component;
  * {@code qr_payload} = chuỗi VietQR chuẩn EMVCo (Napas — app ngân hàng quét được), {@code qr_image_url} = ảnh QR do
  * {@code qr.sepay.vn} dựng (web hiện ảnh này). Nội dung chuyển khoản = mã thanh toán {@code TR{id}} — SePay báo tiền vào kèm
  * nội dung này, webhook khớp theo mã (UC-PAY-03).
+ * <p>{@code SEPAY_MODE=stub}: <b>không</b> dựng mã ngân hàng quét được, {@code simulated = true}. Số tài khoản lúc đó là số giả,
+ * khách quét thử có thể chuyển tiền thật cho người lạ.
  */
 @Component
 public class VietQrBuilder {
 
     /** Khối {@code payment.vietqr} (snake_case qua Jackson). */
     public record VietQr(String bankName, String accountNumber, String accountName, long amount, String transferContent,
-                         String qrPayload, String qrImageUrl, OffsetDateTime expiresAt) {
+                         String qrPayload, String qrImageUrl, OffsetDateTime expiresAt, boolean simulated) {
     }
 
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -31,11 +33,16 @@ public class VietQrBuilder {
 
     public VietQr build(String transferContent, long amount, OffsetDateTime expiresAt) {
         PaymentProperties.Sepay s = props.sepay();
+        OffsetDateTime expires = expiresAt == null ? null : expiresAt.atZoneSameInstant(VN).toOffsetDateTime();
+        if (s.stub()) {
+            return new VietQr(s.bankName(), s.accountNumber(), s.accountName(), amount, transferContent,
+                    "GENIE-DEMO-" + transferContent, null, expires, true);
+        }
         String image = "https://qr.sepay.vn/img?acc=" + enc(s.accountNumber()) + "&bank=" + enc(s.bankCode()) + "&amount="
                 + amount + "&des=" + enc(transferContent);
         return new VietQr(s.bankName(), s.accountNumber(), s.accountName(), amount, transferContent,
                 emvPayload(s.bankBin(), s.accountNumber(), amount, transferContent), image,
-                expiresAt == null ? null : expiresAt.atZoneSameInstant(VN).toOffsetDateTime());
+                expires, false);
     }
 
     /** VietQR (Napas 247, chuyển nhanh tới tài khoản): ID 00/01/38/53/54/58/62 + CRC16-CCITT ở ID 63. */

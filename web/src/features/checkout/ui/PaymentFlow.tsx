@@ -7,7 +7,6 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { toast } from '@/shared/ui';
 import {
-  DEV_SIMULATOR,
   MOCK_VNPAY_URL,
   useCheckoutSession,
   useRetryPayment,
@@ -92,7 +91,7 @@ export function PaymentFlow({ session: placed, pick = false, onClose }: PaymentF
       onBackFromQr={() => setPicking(true)}
       onClose={onClose}
       onSimulateTransfer={
-        DEV_SIMULATOR && pay?.method === 'VIETQR'
+        pay?.method === 'VIETQR' && pay.vietqr.simulated
           ? () =>
               simulate.mutate(
                 { content: pay.vietqr.transferContent, amount: pay.vietqr.amount },

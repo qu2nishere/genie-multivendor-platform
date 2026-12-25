@@ -1,4 +1,4 @@
-// Gọi API hoàn tiền / truy vấn VNPay — PAYMENT_MODE=stub giả lập thành công (UC-SUP-04; plan C8 D10, U05.01)
+// Gọi API hoàn tiền / truy vấn VNPay — VNPAY_MODE=stub giả lập thành công (UC-SUP-04; plan C8 D10, U05.01)
 package com.genie.payment.vnpay.application;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -42,7 +42,7 @@ public class VnpayRefundClient implements VnpayRefundGateway {
 
     @Override
     public Outcome refund(RefundCall c) {
-        if (props.stub()) {
+        if (props.vnpay().stub()) {
             return Outcome.success("STUB-RF-" + c.requestId());
         }
         Map<String, String> p = new LinkedHashMap<>();
@@ -81,7 +81,7 @@ public class VnpayRefundClient implements VnpayRefundGateway {
 
     @Override
     public Outcome query(QueryCall c) {
-        if (props.stub()) {
+        if (props.vnpay().stub()) {
             return Outcome.success("STUB-RF-" + c.requestId());
         }
         Map<String, String> p = new LinkedHashMap<>();

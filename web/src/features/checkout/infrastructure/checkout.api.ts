@@ -124,11 +124,9 @@ export async function retryPayment(
 }
 
 /**
- * Chỉ máy dev (backend `PAYMENT_MODE=stub`): giả lập SePay báo "đã nhận chuyển khoản" — đi qua đúng webhook thật
- * (`POST /dev/payments/sepay/transfers`, plan C3 D3). Môi trường thật không có endpoint này (404).
+ * Chỉ khi backend để `SEPAY_MODE=stub` (khối vietqr có `simulated`): giả lập SePay báo "đã nhận chuyển khoản", đi qua đúng
+ * webhook thật (`POST /dev/payments/sepay/transfers`, plan C3 D3). SePay thật thì không có endpoint này (404).
  */
-export const DEV_SIMULATOR = PAYMENT_LIVE && import.meta.env.DEV;
-
 export async function simulateBankTransfer(content: string, amount: number): Promise<void> {
   await api.post('/dev/payments/sepay/transfers', { content, amount, transfer_type: 'in' });
 }

@@ -37,8 +37,8 @@ class VnpayRefundClientTest {
         });
         server.start();
         String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
-        PaymentProperties props = new PaymentProperties("http", url,
-                new PaymentProperties.Vnpay("TESTTMN", SECRET, url, url, BigDecimal.ZERO, url, 5000), null);
+        PaymentProperties props = new PaymentProperties(url,
+                new PaymentProperties.Vnpay("http", "TESTTMN", SECRET, url, url, BigDecimal.ZERO, url, 5000), null);
         client = new VnpayRefundClient(props, json, Clock.systemUTC(), RestClient.builder());
     }
 

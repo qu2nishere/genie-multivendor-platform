@@ -1029,7 +1029,11 @@
       "waiting": "Đang chờ nhận tiền. Trang tự cập nhật, bạn không cần tải lại.",
       "change": "Đổi phương thức",
       "image_alt": "Mã VietQR chuyển khoản {content}",
-      "simulate": "Giả lập đã chuyển khoản (máy dev)"
+      "simulate": "Giả lập đã chuyển khoản",
+      "simulated_title": "Bản dùng thử, không cần chuyển tiền thật",
+      "simulated_note": "Bấm nút bên dưới để đơn được ghi nhận là đã trả tiền. Đừng chuyển tiền tới bất kỳ tài khoản nào.",
+      "simulated_valid": "Giữ hàng trong",
+      "simulated_expired": "Đã hết thời gian giữ hàng, đơn hàng được hủy và tồn kho được trả lại."
     },
     "modal": {
       "pick_title": "Chọn phương thức thanh toán",
