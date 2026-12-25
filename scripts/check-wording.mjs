@@ -114,6 +114,21 @@ export function badWords(text, surface, lang) {
   );
 }
 
+/** Đoạn chữ viết thẳng trong component (không qua `t()`): giữa hai thẻ, sau biểu thức, thuộc tính chữ, tiêu đề tab. */
+export function rawText(source) {
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|\s)\/\/.*$/gm, '$1')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const parts = [
+    ...code.matchAll(/(?<!=)>([^<>{}=;()]+)(?=[<{])/g),
+    ...code.matchAll(/\}([^<>{}=;()`]+)(?=[<{])/g),
+    ...code.matchAll(/\s(?:sub|title|label|alt|placeholder|aria-label)="([^"]+)"/g),
+    ...code.matchAll(/document\.title = `([^`]+)`/g),
+  ];
+  return parts.map((m) => m[1].replace(/\$?\{[^}]*\}/g, ' ').trim()).filter(Boolean);
+}
+
 export function flatten(node, prefix = '') {
   return Object.entries(node).flatMap(([k, v]) =>
     typeof v === 'object' && v !== null
@@ -152,6 +167,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     readdirSync(dir).map((f) => [f.replace('.html', ''), readFileSync(join(dir, f), 'utf8')]),
   );
   const errors = problems({ vi: { ...read('vi'), 'policies-html': pages }, en: read('en') });
+  const src = join(ROOT, 'web', 'src');
+  for (const f of readdirSync(src, { recursive: true })) {
+    const path = String(f).replaceAll('\\', '/');
+    if (!/\.(tsx|astro)$/.test(path) || /(^|\/)dev\//.test(path)) continue;
+    const surface = surfaceOf(path.replace(/^(features|app|pages)\//, '').replace('/', '.'));
+    for (const text of rawText(readFileSync(join(src, path), 'utf8')))
+      for (const b of badWords(text, surface, 'en'))
+        errors.push(`${path}: "${b.word}" → ${b.use} (chữ viết thẳng, chưa qua t())`);
+  }
   if (errors.length) {
     console.error(
       `Chữ trên giao diện có ${errors.length} chỗ sai từ điển (docs/tu-dien-giao-dien.md):\n`,

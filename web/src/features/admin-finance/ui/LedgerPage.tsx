@@ -73,7 +73,7 @@ export default function LedgerPage() {
       const all = await listAllLedger(filter);
       downloadCsv('so-cai-tai-chinh.csv', [
         [
-          'Seq',
+          t('admin-finance.ledger.col.seq'),
           t('admin-finance.ledger.col.time'),
           t('admin-finance.ledger.col.event'),
           t('admin-finance.ledger.col.ref'),

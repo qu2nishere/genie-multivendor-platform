@@ -25,7 +25,7 @@ async function selectAll(page: Page) {
 }
 
 async function pickVnpay(page: Page) {
-  const radio = page.getByRole('radio', { name: /Cổng VNPAY/ });
+  const radio = page.getByRole('radio', { name: /VNPAY/ });
   await radio.focus();
   await page.keyboard.press('Space');
   await expect(radio).toBeChecked();

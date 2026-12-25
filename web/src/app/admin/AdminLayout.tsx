@@ -131,7 +131,7 @@ function Sidebar({
     >
       <div className="px-[18px] pt-4 pb-3.5">
         <Link to="/" aria-label={t('admin.shell.home')} className="inline-flex no-underline">
-          <GenieLogo size={34} tone="light" sub="Admin Console" />
+          <GenieLogo size={34} tone="light" sub={t('admin.shell.title')} />
         </Link>
       </div>
       <div className="mx-3 mb-3 px-3 py-2 rounded-md flex items-center gap-2 bg-[rgba(11,127,171,.14)] border border-solid border-[rgba(11,127,171,.3)]">
@@ -217,9 +217,9 @@ export function AdminLayout({ me, children }: { me: AdminMe; children: ReactNode
   const title = active ? t(`admin.shell.nav.${active.section}`) : t('admin.shell.not_found.title');
 
   useEffect(() => {
-    document.title = `${title} · Admin Console · Genie`;
+    document.title = `${title} · ${t('admin.shell.title')} · Genie`;
     window.scrollTo(0, 0);
-  }, [title, pathname]);
+  }, [title, pathname, t]);
 
   return (
     <div className="grid grid-cols-[236px_minmax(0,1fr)] min-h-screen bg-surface-page max-md:grid-cols-1">

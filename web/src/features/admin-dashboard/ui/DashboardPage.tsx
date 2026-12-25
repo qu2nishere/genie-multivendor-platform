@@ -333,7 +333,7 @@ function GrowingShops({ seeMoney }: { seeMoney: boolean }) {
                 <th className="num">{t('admin-dashboard.growing.sold')}</th>
                 <th>{t('admin-dashboard.growing.rating')}</th>
                 <th className="num">{t('admin-dashboard.growing.growth')}</th>
-                {seeMoney && <th className="num">GMV</th>}
+                {seeMoney && <th className="num">{t('admin-dashboard.tiles.gmv')}</th>}
               </tr>
             </thead>
             <tbody>

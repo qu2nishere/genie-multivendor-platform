@@ -1,7 +1,7 @@
 // node --test scripts/check-wording.test.mjs (plan 2026-12-24 đồng bộ, CU07.03)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { badWords, flatten, problems, surfaceOf } from './check-wording.mjs';
+import { badWords, flatten, problems, rawText, surfaceOf } from './check-wording.mjs';
 
 const words = (text, surface = 'buyer', lang = 'vi') =>
   badWords(text, surface, lang).map((b) => b.word);
@@ -32,6 +32,12 @@ test('applies each list to the right audience and language', () => {
   assert.deepEqual(words('Hồ sơ KYC', 'seller'), ['KYC']);
   assert.deepEqual(words('Net revenue', 'seller', 'en'), []);
   assert.deepEqual(words('Đã huỷ đơn'), ['huỷ']);
+});
+
+test('finds text written straight into a component', () => {
+  const src =
+    '// GMV\n<th>GMV</th> {x.views} · CTR {x.rate} <Logo sub="Admin Console" /> {t(\'a.gmv\')}';
+  assert.deepEqual(rawText(src), ['GMV', '· CTR', 'Admin Console']);
 });
 
 test('flattens nested keys', () => {

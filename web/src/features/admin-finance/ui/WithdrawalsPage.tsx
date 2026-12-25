@@ -271,7 +271,7 @@ export default function WithdrawalsPage() {
                 <th className={cn(th, 'text-right')}>
                   {t('admin-finance.withdrawals.col.amount')}
                 </th>
-                <th className={th}>KYC</th>
+                <th className={th}>{t('admin-finance.withdrawals.col.kyc')}</th>
                 <th className={th}>{t('admin-finance.withdrawals.col.requested')}</th>
                 <th className={cn(th, 'text-right')}>
                   {t('admin-finance.withdrawals.col.action')}

@@ -34,7 +34,7 @@ test('Kiểm duyệt viên (MODERATOR) chỉ thấy 4 mục được cấp; mở
     await expect(nav.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(0);
 
   await page.goto('/admin/withdrawals', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('heading', { name: 'Bạn không có quyền truy cập' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bạn chưa được mở màn này' })).toBeVisible();
 });
 
 test('Chuyên viên tài chính (FINANCE_OFFICER) thấy mục tài chính, không thấy Duyệt KYC', async ({
@@ -111,7 +111,7 @@ test('Admin soạn, phát rồi xóa thông báo toàn sàn (UC-NOT-05)', async 
   const title = `Bảo trì E2E ${Date.now()}`;
 
   await page.getByRole('button', { name: 'Tạo thông báo' }).click();
-  await page.getByLabel('Tiêu đề (Title)').fill(title);
+  await page.getByLabel(/^Tiêu đề/).fill(title);
   await page
     .getByRole('textbox', { name: 'Nội dung chi tiết' })
     .fill('Hệ thống bảo trì 02:00 – 04:00.');
