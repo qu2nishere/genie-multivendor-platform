@@ -81,7 +81,7 @@ Ví khách hàng & mã PIN, MoMo / ZaloPay / thẻ quốc tế / BNPL, hóa đơ
 
 - **Tiền tệ:** VND, `DECIMAL(19,2)`.
 - **Thanh toán:** sàn **không giữ ví tiền của người mua** (tránh yêu cầu giấy phép trung gian thanh toán của NHNN); tiền khách đi qua VNPay / chuyển khoản trực tiếp / GHN rồi về tài khoản doanh nghiệp của sàn (SePay chỉ **theo dõi** biến động số dư, không giữ tiền), được ghi nhận ở `escrow_ledgers` và chỉ chi cho shop theo quy tắc ký quỹ.
-- **Dữ liệu cá nhân:** tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025 (kế thừa NĐ 13/2023) ở mức MVP: thông báo & đồng ý khi đăng ký và khi nộp KYC, mã hóa ảnh CCCD (AES-256-GCM), che dữ liệu khi hiển thị, nhật ký truy cập hồ sơ KYC.
+- **Dữ liệu cá nhân:** tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025 và NĐ 356/2025 (thay NĐ 13/2023) ở mức MVP: thông báo & đồng ý khi đăng ký và khi nộp KYC, mã hóa ảnh CCCD (AES-256-GCM), che dữ liệu khi hiển thị, nhật ký truy cập hồ sơ KYC.
 - **TMĐT:** sàn hiển thị thông tin người bán, quy chế hoạt động, chính sách đổi trả 7 ngày (tham khảo `kien-thuc/BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md`).
 
 ## 1.3 Quy ước tài liệu

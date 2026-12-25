@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_chinh_sach.md](./plan_chinh_sach.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (23/30) |
+| Trạng thái | Đang làm (24/30) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -16,8 +16,8 @@
 | CS02 | Trang giới thiệu và pháp lý | 7 | 7 | | `docs/policy-pages-company` | Xong |
 | CS03 | Quy chế và Kênh Người bán | 8 | 8 | | `docs/policy-pages-seller` | Xong |
 | CS04 | Phép kiểm trang chính sách | 3 | 0 | | `feature/policy-content-check` | Chưa làm |
-| CS05 | Đối chiếu phần pháp lý | 4 | 0 | | — | Chưa làm |
-| **Tổng** | | **30** | **23** | | | |
+| CS05 | Đối chiếu phần pháp lý | 4 | 1 | | — | Đang làm |
+| **Tổng** | | **30** | **24** | | | |
 
 ## Công việc
 
@@ -61,10 +61,10 @@
 
 ### CS05. Đối chiếu phần pháp lý
 
-- [ ] **CS05.01** Dữ liệu cá nhân: trang ghi Nghị định 13/2023/NĐ-CP
-- [ ] **CS05.02** Thuế: trang ghi Thông tư 40/2021/TT-BTC
-- [ ] **CS05.03** Thương mại điện tử: trang dẫn "Luật Thương mại điện tử 2025 (hiệu lực từ 01/07/2026)" cùng Nghị định 52/2013. Kiểm tên, số hiệu, ngày hiệu lực
-- [ ] **CS05.04** Kết quả ghi vào BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md kèm liên kết văn bản
+- [~] **CS05.01** Dữ liệu cá nhân: trang ghi Nghị định 13/2023/NĐ-CP *(chờ người đọc văn bản gốc)*
+- [~] **CS05.02** Thuế: trang ghi Thông tư 40/2021/TT-BTC *(chưa rõ NĐ 117 còn áp dụng phần khấu trừ)*
+- [~] **CS05.03** Thương mại điện tử: trang dẫn "Luật Thương mại điện tử 2025 (hiệu lực từ 01/07/2026)" cùng Nghị định 52/2013. Kiểm tên, số hiệu, ngày hiệu lực *(chờ người đọc văn bản gốc)*
+- [x] **CS05.04** Kết quả ghi vào BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md kèm liên kết văn bản
 
 ## Bảng đối chiếu con số
 
@@ -93,3 +93,4 @@
 | 2026-12-25 | CS01: tách mỗi trang một tệp content/<slug>.html, viết lại tám trang người mua theo policy tiền và code; thêm mốc trễ bàn giao 7 ngày | |
 | 2026-12-25 | CS02: viết lại sáu trang giới thiệu, pháp lý; bỏ trang Tuyển dụng (301 về Giới thiệu) và dòng "Ứng dụng di động sắp ra mắt" ở chân trang | |
 | 2026-12-25 | CS03: viết lại tám trang quy chế và Người bán; bỏ quảng cáo trả phí, điểm uy tín, chỉ số phạt; điền bảng đối chiếu con số | |
+| 2026-12-25 | CS05: tra văn bản hiện hành, ghi phần 14 báo cáo pháp lý; còn chờ người trong nhóm đọc văn bản gốc | |
