@@ -70,7 +70,7 @@ khi nối, server tính lại và client **không** gửi kèm.
 | Tải tệp (ảnh, video, giấy tờ KYC) | Bỏ qua bước PUT MinIO, trả `object_key` giả | `POST /uploads/presigned-urls` → PUT MinIO (đã có ở nhánh thật `shared/api/upload.ts`) |
 | Đăng nhập Google / Zalo | Hộp "Tiếp tục với Google" đăng nhập ngay | `GET /auth/oauth/{provider}/authorize` (đã có ở nhánh thật) |
 | Thanh toán VNPAY | Cổng mô phỏng trong trang | Chuyển tới `payment_url` — **nối ở plan C3** (`PUBLIC_REAL_API=…,checkout,payment`); backend `PAYMENT_MODE=stub` trả trang giả lập cổng của backend |
-| Thanh toán VietQR | Mock tự báo đã nhận tiền sau ~12 giây | Ảnh `qr_image_url` (SePay) + hỏi 6.11 mỗi 3 giây + nghe `/user/queue/payments`; máy dev có nút "Giả lập đã chuyển khoản" (`POST /dev/payments/sepay/transfers`) — **nối ở plan C3** |
+| Thanh toán VietQR | Mock tự báo đã nhận tiền sau ~12 giây | Ảnh `qr_image_url` (SePay) + hỏi 6.11 mỗi 3 giây + nghe `/user/queue/payments`; backend để `SEPAY_MODE=stub` thì không có mã QR, thay bằng nút "Giả lập đã chuyển khoản" (`POST /dev/payments/sepay/transfers`) — **nối ở plan C3** |
 
 ## 5. Hàm chỉ có ở mock — xóa khi nối
 
@@ -305,7 +305,7 @@ Cột "Endpoint" là đường dẫn ở nhánh gọi thật hiện tại (tiề
 | `createCheckout` | checkout.api.ts | `POST /me/checkout-sessions` — khối `payment` (`status`, `payment_url`, `vietqr.qr_image_url`) chỉ giữ khi có cờ `payment` (plan C3) |
 | `getCheckoutSession` | checkout.api.ts | `GET /me/checkout-sessions/{id}` |
 | `retryPayment` | checkout.api.ts | `POST /me/checkout-sessions/{id}/payments` — **nối ở plan C3** (trả lại cả phiên) |
-| `simulateBankTransfer` | checkout.api.ts | `POST /dev/payments/sepay/transfers` — chỉ máy dev, backend `PAYMENT_MODE=stub` |
+| `simulateBankTransfer` | checkout.api.ts | `POST /dev/payments/sepay/transfers` — chỉ khi backend để `SEPAY_MODE=stub` |
 | `settleMockPayment` | checkout.api.ts | — (chỉ mock) |
 | `getShipPolicies` | shipping.api.ts | `POST /me/checkout/preview` — **nối ở plan C2** (`PUBLIC_REAL_API=checkout`; thay cho `shipping-policies`) |
 | `previewPricing` | shipping.api.ts | `POST /me/checkout/preview` (`vouchers`, `use_coins`) — **đã nối** (`PUBLIC_REAL_API=checkout,checkout-vouchers`, plan C6 X08): Giỏ / Thanh toán lấy số giảm, phân bổ, bộ tốt nhất, Điểm, giá Flash từ server; đặt hàng gửi id voucher số. Từ policy 2.2 trả thêm `carriers` (hãng để khách chọn), `payment_methods` (phương thức bị khóa và mức tối thiểu), `coin_limit` |

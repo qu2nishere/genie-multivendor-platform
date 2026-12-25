@@ -64,7 +64,7 @@ Mỗi lần chỉ bật một dịch vụ, chạy xong trả về `stub`. Khóa 
 
 | Dịch vụ | Đổi | Cần thêm |
 |---|---|---|
-| VNPay, SePay | `PAYMENT_MODE=http` | Khóa VNPay sandbox; `SEPAY_API_KEY` tự đặt. Hai dịch vụ dùng chung công tắc này. Không có địa chỉ công khai thì script tự gửi lại tin báo: chạy `VNPAY_SANDBOX`, hoặc `SEPAY_KEY=<cùng khóa> … SEPAY_WEBHOOK` |
+| VNPay, SePay | `PAYMENT_MODE=http` | Khóa VNPay sandbox; `SEPAY_API_KEY` tự đặt. Muốn thử riêng một dịch vụ thì đặt `VNPAY_MODE` hoặc `SEPAY_MODE`. Không có địa chỉ công khai thì script tự gửi lại tin báo: chạy `VNPAY_SANDBOX`, hoặc `SEPAY_KEY=<cùng khóa> … SEPAY_WEBHOOK` |
 | GHN, chỉ báo phí | `GHN_MODE=http` | Token; chạy luồng `FEES` với `GHN_REAL_SHOP_ID=<mã shop GHN>`. Tài khoản GHN mới không nhận khai giá trên 500.000đ: đặt `GHN_MAX_DECLARED_VALUE=500000` |
 | GHN, tạo vận đơn | thêm `CARRIER_MODE`, `GHN_PICKUP_MODE` = `http` | **Token môi trường thử của GHN.** Dùng token thật là gọi shipper tới lấy hàng. Shop phải lưu lại kho vì kho mẫu dùng mã phường cũ |
 | GHTK | `GHTK_MODE=http` | Token |
