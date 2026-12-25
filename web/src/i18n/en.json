@@ -4426,7 +4426,10 @@
         "VERIFIED": "Approved",
         "SUPPLEMENT_REQUESTED": "Needs documents",
         "PENDING": "Pending",
-        "REJECTED": "Rejected"
+        "REJECTED": "Rejected",
+        "NOT_SUBMITTED": "Not submitted",
+        "AI_PROCESSING": "Being checked",
+        "MANUAL_REVIEW": "Pending"
       },
       "verified_account": "Ownership verified",
       "state": {

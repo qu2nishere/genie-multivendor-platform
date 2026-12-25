@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,13 +13,16 @@ import com.genie.order.reservation.application.ExpiredSessionSweeper;
 import com.genie.promotion.flashsale.application.FlashSaleClockJob;
 import com.genie.promotion.stacking.PromotionCheckoutTestSupport;
 import com.genie.support.OrderTestData.Sku;
+import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -224,6 +228,72 @@ class FlashSaleIT extends PromotionCheckoutTestSupport {
                 .andExpect(jsonPath("$.data.id").value(campaign))
                 .andExpect(jsonPath("$.data.items.length()").value(1))
                 .andExpect(jsonPath("$.data.items[0].id").value(skus[2].productId()));
+    }
+
+    /**
+     * Mọi nơi quyết định "mua được" phải cho cùng kết quả với cùng trạng thái shop (plan 2026-12-24 SL06.03): tìm kiếm, trang
+     * sản phẩm, trang shop, giỏ, yêu thích, Flash Sale. Thêm nơi mới hoặc trạng thái mới thì thêm vào đây.
+     */
+    @Test
+    void everyEntryPointAgreesOnWhichShopsCanSell() throws Exception {
+        List<String> breakShop = List.of(
+                "UPDATE users SET status = 'ACTIVE' WHERE id = ?",
+                "UPDATE users SET status = 'SUSPENDED' WHERE id = ?",
+                "UPDATE users SET status = 'LOCKED' WHERE id = ?",
+                "UPDATE vendor_profiles SET kyc_status = 'PENDING' WHERE user_id = ?",
+                "UPDATE vendor_profiles SET kyc_status = 'SUPPLEMENT_REQUESTED' WHERE user_id = ?",
+                "UPDATE vendor_profiles SET kyc_status = 'REJECTED' WHERE user_id = ?");
+        String admin = as(staff(), UserRole.STAFF);
+        Instant start = uniqueStart();
+        long campaign = createCampaign(admin, start);
+        List<Sku> skus = new ArrayList<>();
+        for (int i = 0; i < breakShop.size(); i++) {
+            Sku s = data.sku(data.shop(), 100_000, 10);
+            skus.add(s);
+            long item = Long.parseLong(json(register(s.vendorUserId(), campaign, s.variantId(), 80_000, 5)
+                    .andExpect(status().isCreated()).andReturn(), "$.data.id"));
+            call(patch("/api/v1/admin/flash-sales/" + campaign + "/items/" + item), admin, "{\"status\":\"APPROVED\"}")
+                    .andExpect(status().isOk());
+        }
+        call(post("/api/v1/admin/flash-sales/" + campaign + "/schedule"), admin, null).andExpect(status().isOk());
+        clock.set(start.plus(Duration.ofMinutes(1)));
+        job.tick();
+        long u = buyer();
+        for (Sku s : skus) {
+            addLine(u, s.variantId(), 1);
+            call(put("/api/v1/me/wishlist/" + s.productId()), auth(u), null).andExpect(status().isNoContent());
+        }
+        for (int i = 0; i < skus.size(); i++) {
+            jdbc.update(breakShop.get(i), skus.get(i).vendorUserId());
+        }
+
+        String cart = call(get("/api/v1/me/cart"), auth(u), null).andReturn().getResponse().getContentAsString();
+        String wishlist = call(get("/api/v1/me/wishlist"), auth(u), null).andReturn().getResponse().getContentAsString();
+        String flash = mvc.perform(get("/api/v1/public/flash-sales/current").param("limit", "20")).andReturn().getResponse()
+                .getContentAsString();
+        for (int i = 0; i < skus.size(); i++) {
+            Sku s = skus.get(i);
+            String name = jdbc.queryForObject("SELECT name FROM products WHERE id = ?", String.class, s.productId());
+            Long shopId = jdbc.queryForObject("SELECT id FROM vendor_profiles WHERE user_id = ?", Long.class, s.vendorUserId());
+            Map<String, Boolean> sells = new LinkedHashMap<>();
+            sells.put("tìm kiếm", !ids(mvc.perform(get("/api/v1/public/products").param("q", name)).andReturn().getResponse()
+                    .getContentAsString(), "$.data[?(@.id == " + s.productId() + ")].id").isEmpty());
+            sells.put("trang sản phẩm", mvc.perform(get("/api/v1/public/products/" + s.productId())).andReturn()
+                    .getResponse().getStatus() == 200);
+            sells.put("trang shop", mvc.perform(get("/api/v1/public/shops/" + shopId)).andReturn().getResponse()
+                    .getStatus() == 200);
+            sells.put("giỏ hàng", ids(cart, "$.data.shops[*].items[?(@.variant_id == " + s.variantId() + ")].is_available")
+                    .contains(true));
+            sells.put("yêu thích", !ids(wishlist, "$.data[?(@.is_purchasable == true && @.product_id == " + s.productId() + ")].product_id")
+                    .isEmpty());
+            sells.put("Flash Sale", !ids(flash, "$.data.items[?(@.id == " + s.productId() + ")].id").isEmpty());
+            boolean expected = i == 0;
+            assertThat(sells).as(breakShop.get(i)).allSatisfy((where, ok) -> assertThat(ok).as(where).isEqualTo(expected));
+        }
+    }
+
+    private static List<Object> ids(String body, String path) {
+        return JsonPath.read(body, path);
     }
 
     @Test

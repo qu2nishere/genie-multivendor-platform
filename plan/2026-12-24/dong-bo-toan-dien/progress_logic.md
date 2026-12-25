@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (44/48) |
+| Trạng thái | Đang làm (47/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | SL03 | Trạng thái hoạt động thật của shop | 4 | 4 | | `bugfix/shop-presence` | Xong |
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 5 | | `bugfix/kyc-honest-capture` | Xong |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 5 | | `bugfix/labels-and-periods` | Xong |
-| SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
+| SL06 | Phép kiểm để lỗi không quay lại | 3 | 3 | | `feature/enum-label-check` | Xong |
 | SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
-| **Tổng** | | **48** | **44** | | | |
+| **Tổng** | | **48** | **47** | | | |
 
 ## Công việc
 
@@ -78,9 +78,9 @@
 
 ### SL06. Phép kiểm để lỗi không quay lại
 
-- [ ] **SL06.01** Test đọc enum Java (cách làm giống `audit-labels.test.ts`) rồi so với nhãn vi, en cho: `RefundStatus`, `RefundReasonCode`, lý do hủy đơn, `OrderStatus`, trạng thái vận đơn, `ProductStatus`, `KycStatus`, trạng thái lệnh rút, trạng thái voucher, Flash Sale, phiếu tất toán, khoản đòi hãng, `AuditAction`, chức danh nhân viên
-- [ ] **SL06.02** Playwright mở mọi trang trong `pages.spec.ts`, đỏ khi chữ hiện ra có dạng khóa dịch (`a.b.c`) hoặc mã `CHU_HOA_GACH_DUOI`
-- [ ] **SL06.03** Test backend liệt kê các nơi quyết định "mua được" và chạy cùng một bộ trạng thái shop, để tìm kiếm, trang sản phẩm, giỏ, yêu thích, Flash Sale luôn cùng kết quả
+- [x] **SL06.01** Test đọc enum Java (cách làm giống `audit-labels.test.ts`) rồi so với nhãn vi, en cho: `RefundStatus`, `RefundReasonCode`, lý do hủy đơn, `OrderStatus`, trạng thái vận đơn, `ProductStatus`, `KycStatus`, trạng thái lệnh rút, trạng thái voucher, Flash Sale, phiếu tất toán, khoản đòi hãng, `AuditAction`, chức danh nhân viên
+- [x] **SL06.02** Playwright mở mọi trang trong `pages.spec.ts`, đỏ khi chữ hiện ra có dạng khóa dịch (`a.b.c`) hoặc mã `CHU_HOA_GACH_DUOI`
+- [x] **SL06.03** Test backend liệt kê các nơi quyết định "mua được" và chạy cùng một bộ trạng thái shop, để tìm kiếm, trang sản phẩm, giỏ, yêu thích, Flash Sale luôn cùng kết quả
 
 ### SL07. Đơn shop không bàn giao
 
@@ -107,3 +107,4 @@
 | 2026-12-25 | SL03 xong (OnlineUsers sau cache, ShopPresenceIT). Sửa kèm: shop mới hiện 'Phản hồi 0%' và 'Phản hồi' trống | |
 | 2026-12-25 | SL04 xong; web + pytest khuôn mặt xanh. Sửa kèm tài liệu ghi ngưỡng khớp mặt 0,85 trong khi mã dùng 0,363 | |
 | 2026-12-25 | SL05 xong. Quét năm ghi cứng: chân trang (nay lấy năm hiện tại), doanh thu 12 tháng; còn lại là dữ liệu mẫu hoặc ví dụ nhập, không sai theo thời gian | |
+| 2026-12-25 | SL06: test nhãn cho 45 enum và 2 danh sách mã; Playwright bắt mã thô; test các lối mua cùng kết quả. Tìm thêm 1 lỗi: màn duyệt rút tiền hiện mã khi hồ sơ shop đang AI_PROCESSING, MANUAL_REVIEW, NOT_SUBMITTED | |
