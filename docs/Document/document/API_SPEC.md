@@ -2263,7 +2263,7 @@ Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`
 Hiện thực (plan C9 D6): `month` = `YYYY-MM` theo giờ VN (mặc định tháng hiện tại); `q` tìm theo mã tham chiếu (mã đơn `TR-…`, `PAYOUT-…`); `page` ≥ 1, `size` 1–100 (mặc định 20) — vỏ phân trang số (0.4). `summary`: `month`, `available_months` (≤ 24 tháng, luôn có tháng đang xem), `total_in` / `total_out` (Σ `net_amount` dương / âm của bộ lọc). Nguồn: ký quỹ → `SALE` (`HELD` khi còn giữ / chờ COD / khiếu nại, `AVAILABLE` khi đã giải ngân, `REFUNDED`; bỏ ký quỹ đơn COD hủy chưa nhận đồng nào), `CREDIT_ESCROW_RELEASE` / `CREDIT_ADJUSTMENT` → `RELEASE`, `DEBIT_WITHDRAWAL` → `PAYOUT` (`PAYOUT_DONE`), `DEBIT_REFUND` / `DEBIT_ADJUSTMENT` → `REFUND`, lệnh rút `PENDING / APPROVED` → `PAYOUT` (`PAYOUT_PENDING`, số âm). Sai tham số → `422 GNE-VAL-4220`.
 
 #### `GET /seller/wallet/transactions/export?month=2026-06&type=` → `text/csv`
-Cột: Thời gian, Mã tham chiếu, Loại, Diễn giải, Gross, Hoa hồng, Net. Tên tệp `so-giao-dich-vi-06-2026.csv`. Cùng bộ lọc `month / type / q`; UTF-8 có BOM, thoát công thức (`SafeCsv`), tối đa 10.000 dòng; 10 lần / phút / shop (`429 GNE-RAT-4290`).
+Cột: Thời gian, Mã tham chiếu, Loại, Diễn giải, Doanh thu, Phí hoa hồng, Shop thực nhận. Tên tệp `so-giao-dich-vi-06-2026.csv`. Cùng bộ lọc `month / type / q`; UTF-8 có BOM, thoát công thức (`SafeCsv`), tối đa 10.000 dòng; 10 lần / phút / shop (`429 GNE-RAT-4290`).
 
 #### `POST /seller/withdrawals` 🔁 🔐 `purpose = WITHDRAWAL`
 ```json

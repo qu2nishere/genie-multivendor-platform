@@ -200,9 +200,9 @@ class SellerWalletIT extends WalletTestSupport {
                         org.hamcrest.Matchers.containsString("so-giao-dich-vi-")))
                 .andReturn().getResponse();
         String csv = new String(res.getContentAsByteArray(), StandardCharsets.UTF_8);
-        assertThat(csv).startsWith("﻿Thời gian,Mã tham chiếu,Loại,Diễn giải,Gross,Hoa hồng,Net");
+        assertThat(csv).startsWith("﻿Thời gian,Mã tham chiếu,Loại,Diễn giải,Doanh thu,Phí hoa hồng,Shop thực nhận");
         assertThat(csv.split("\r\n")).hasSize(1 + 5);
-        assertThat(csv).contains("Rút tiền về ngân hàng (chờ duyệt)").contains("Bán hàng COD — chờ đối soát");
+        assertThat(csv).contains("Rút tiền về ngân hàng (chờ duyệt)").contains("Bán hàng COD, chờ đơn vị vận chuyển nộp tiền");
     }
 
     @Test

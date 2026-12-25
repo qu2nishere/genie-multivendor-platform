@@ -19,6 +19,7 @@ Tài liệu kỹ thuật và tên trong code giữ nguyên thuật ngữ gốc.
 | SKU | Phân loại | Mã phân loại (SKU) | Mã phân loại (SKU) |
 | CK, ND, HSD, CTK, VĐ | Viết đủ chữ | Viết đủ chữ | Viết đủ chữ |
 | CTR | Không dùng | Tỷ lệ bấm | Tỷ lệ bấm |
+| RBAC | Không dùng | Không dùng | Phân quyền |
 | Webhook, API, log, cổng (gateway) | Không dùng | Không dùng | Nói việc xảy ra: "ngân hàng báo tiền ra" |
 | Mã quyền, mã trạng thái | Không dùng | Không dùng | Tên tiếng Việt; mã là chữ phụ khi cần tra cứu |
 

@@ -8,7 +8,7 @@ import { badgeLabel, useAdminQueues } from '@/features/admin-dashboard';
 import type { AdminMe } from '@/features/admin-system';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Badge, Icon, LangSwitch } from '@/shared/ui';
+import { Icon, LangSwitch } from '@/shared/ui';
 import { GenieLogo, ThemePicker } from '@/shared/ui/brand';
 import {
   shellHeaderClass,
@@ -228,11 +228,6 @@ export function AdminLayout({ me, children }: { me: AdminMe; children: ReactNode
         <header className={shellHeaderClass}>
           <SideNavButton nav={nav} label={t('admin.shell.open_nav')} />
           <h1 className={shellTitleClass}>{title}</h1>
-          {!nav.narrow && (
-            <Badge variant="outline" className="ml-1">
-              Staff RBAC
-            </Badge>
-          )}
           <div className="ml-auto flex items-center gap-2 max-md:flex-none max-md:pr-1.5">
             {!nav.narrow && (
               <>
