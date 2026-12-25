@@ -116,7 +116,8 @@ export interface MockAdminDispute {
 }
 
 const img = (name: string): MockMedia => ({ type: 'IMAGE', url: productImg(name) });
-const vid = (name: string): MockMedia => ({ type: 'VIDEO', url: `/media/mock/${name}` });
+/** Một đoạn phim mẫu nhỏ dùng chung (tự dựng, không có người hay nhãn hiệu thật). */
+const vid = (): MockMedia => ({ type: 'VIDEO', url: '/media/mock/unboxing-sample.webm' });
 
 export const adminDisputesStore = mockState<MockAdminDispute[]>('admin.disputes', () => [
   {
@@ -131,8 +132,8 @@ export const adminDisputesStore = mockState<MockAdminDispute[]>('admin.disputes'
     opened_at: '2026-06-08T12:00:00+07:00',
     at_fault_party: 'VENDOR',
     shipping_charge: { return_fee: 30000, outbound_fee: 30000, total: 60000, estimated: true },
-    customer_evidence: [img('skincare'), img('cosmetics'), vid('mo-hop-rfn0231.mp4')],
-    shop_evidence: [img('cosmetics'), vid('dong-goi-rfn0231.mp4')],
+    customer_evidence: [img('skincare'), img('cosmetics'), vid()],
+    shop_evidence: [img('cosmetics'), vid()],
     refund_account: 'Techcombank ••4471 · VU MINH QUAN',
     escrow: { id: 5512, status: 'DISPUTED' },
     refund: null,
@@ -148,7 +149,7 @@ export const adminDisputesStore = mockState<MockAdminDispute[]>('admin.disputes'
     amount: 320000,
     status: 'OPEN',
     opened_at: '2026-06-08T09:00:00+07:00',
-    customer_evidence: [img('heels'), vid('mo-hop-rfn0230.mp4')],
+    customer_evidence: [img('heels'), vid()],
     shop_evidence: [],
     refund_account: 'BIDV ••0932 · HOANG THU TRANG',
     escrow: { id: 5507, status: 'DISPUTED' },
@@ -165,8 +166,8 @@ export const adminDisputesStore = mockState<MockAdminDispute[]>('admin.disputes'
     amount: 389000,
     status: 'REFUNDED',
     opened_at: '2026-06-07T10:00:00+07:00',
-    customer_evidence: [img('headphones'), vid('mo-hop-rfn0229.mp4')],
-    shop_evidence: [img('headphones'), vid('dong-goi-rfn0229.mp4')],
+    customer_evidence: [img('headphones'), vid()],
+    shop_evidence: [img('headphones'), vid()],
     refund_account: null,
     escrow: { id: 5490, status: 'REFUNDED' },
     refund: {

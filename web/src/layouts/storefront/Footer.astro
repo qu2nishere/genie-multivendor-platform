@@ -60,7 +60,7 @@ const sell = [
       </ul>
     </details>
   </div>
-  <div class="tr-foot__legal">{t('layout.footer.legal')}</div>
+  <div class="tr-foot__legal">{t('layout.footer.legal', { year: new Date().getFullYear() })}</div>
 </footer>
 
 <script>

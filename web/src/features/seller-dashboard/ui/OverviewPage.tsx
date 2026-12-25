@@ -6,6 +6,7 @@ import {
   OUTCOME_ORDER,
   conversion,
   isoToVnDate,
+  monthSpan,
   pointLabel,
   useRevenue,
   type RevenueRange,
@@ -72,6 +73,7 @@ function Revenue() {
   const [range, setRange] = useState<RevenueRange>('30d');
   const q = useRevenue(range);
   const r = q.data;
+  const span = r ? monthSpan(r.points) : null;
   return (
     <section className="dash-sheet">
       <div className="dash-head">
@@ -98,7 +100,7 @@ function Revenue() {
                 against={t(`seller-dashboard.revenue.against.${range}`)}
               />
             ) : (
-              t('seller-dashboard.revenue.against.12m')
+              span && t('seller-dashboard.revenue.span', span)
             )}
           </div>
           <TimeChart

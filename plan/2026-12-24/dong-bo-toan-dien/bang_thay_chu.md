@@ -6,7 +6,7 @@ Dùng cho [plan_chu_giao_dien.md](./plan_chu_giao_dien.md), giai đoạn CU03 đ
 
 | Khóa | Đang ghi | Thay bằng (vi) | Thay bằng (en) |
 |---|---|---|---|
-| `layout.footer.legal` | © 2026 Genie (tên tạm). Bản mẫu đồ án, dữ liệu minh họa. Giá hiển thị bằng VND (₫). | © 2026 Genie. Dự án học tập. Giá hiển thị bằng đồng Việt Nam (₫). | © 2026 Genie. Student project. Prices are in Vietnamese dong (₫). |
+| `layout.footer.legal` | © 2026 Genie (tên tạm). Bản mẫu đồ án, dữ liệu minh họa. Giá hiển thị bằng VND (₫). | © {year} Genie. Dự án học tập. Giá hiển thị bằng đồng Việt Nam (₫). | © {year} Genie. Student project. Prices are in Vietnamese dong (₫). |
 | `auth.menu.admin_switch` | Chuyển sang Admin Console | Chuyển sang trang quản trị | Switch to admin |
 | `promotions.picker.expiry` | HSD: {date} | Hạn dùng: {date} | giữ nguyên |
 | `promotions.campaign.gone_text` | Đường dẫn "/{slug}" không khớp chiến dịch nào đang chạy. | Chiến dịch này không tồn tại hoặc đã kết thúc. | This campaign doesn't exist or has ended. |

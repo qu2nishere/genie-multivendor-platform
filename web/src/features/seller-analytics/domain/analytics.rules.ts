@@ -45,6 +45,16 @@ export function pointLabel(label: string, g: Granularity, locale: 'vi' | 'en'): 
   return `${label.slice(8, 10)}/${label.slice(5, 7)}`;
 }
 
+/** Khoảng tháng của dữ liệu trả về: `2025-06 … 2026-05` → `{ from: "06/2025", to: "05/2026" }`; không có mốc → `null`. */
+export function monthSpan(
+  points: readonly { label: string }[],
+): { from: string; to: string } | null {
+  const show = (s: string) => `${s.slice(5, 7)}/${s.slice(0, 4)}`;
+  const first = points[0];
+  const last = points[points.length - 1];
+  return first && last ? { from: show(first.label), to: show(last.label) } : null;
+}
+
 /** "2026-06-08" → "08/06/2026". */
 export const isoToVnDate = (iso: string): string =>
   `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;

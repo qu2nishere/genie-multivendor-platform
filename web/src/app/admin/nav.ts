@@ -139,7 +139,7 @@ export const NAV: AdminNavItem[] = [
   {
     section: 'settlements',
     to: '/settlements',
-    icon: 'scale',
+    icon: 'circle-check',
     group: 'finance',
     perm: 'VIEW_FINANCE',
   },
