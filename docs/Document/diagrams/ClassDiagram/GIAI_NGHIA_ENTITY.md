@@ -328,7 +328,7 @@
 | `faceMatchResult` | kết quả khớp khuôn mặt | đúng / sai | Không | Khuôn mặt selfie khớp ảnh chân dung cắt từ mặt trước thẻ. |
 | `faceMatchScore` | điểm khớp khuôn mặt | tỷ lệ (vd 0.0500 = 5%) | Không | Điểm tương đồng cosine 0.0000 → 1.0000 (YuNet + SFace). |
 | `livenessScore` | điểm chất lượng ảnh chân dung | tỷ lệ (vd 0.0500 = 5%) | Không | Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật. |
-| `faceDuplicateFound` | phát hiện trùng khuôn mặt | đúng / sai | Không | Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB). |
+| `faceDuplicateFound` | phát hiện trùng khuôn mặt | đúng / sai | Không | Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn trống vì hệ thống không lưu vector khuôn mặt (để DATN). |
 | `riskScore` | điểm rủi ro | số nguyên | Không | Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng. |
 | `riskSignalsJson` | danh sách tín hiệu rủi ro (JSON) | JSON (JSONB) | Không | Mảng JSON các tín hiệu đã cộng điểm, vd [{"code":"FACE_SCORE_BORDERLINE","points":25}]. |
 | `sampledForReview` | bị lấy mẫu để hậu kiểm | đúng / sai | Có | True = hồ sơ điểm thấp bị lấy mẫu ngẫu nhiên (~5%) để người duyệt hậu kiểm. Mặc định: `false`. |

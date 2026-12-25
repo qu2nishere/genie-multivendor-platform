@@ -370,7 +370,7 @@ Luồng chính, luồng thay thế, tiền / hậu điều kiện của từng u
 | Tài khoản yêu cầu xóa | 30 ngày | Ẩn danh hóa, giữ đơn hàng & sổ cái |
 | Điểm Genie | 12 tháng | Hết hạn theo lô (trừ lô sắp hết hạn trước) |
 | Sổ cái, sổ ví, lịch sử Điểm, nhật ký hệ thống | Vĩnh viễn | Chỉ ghi thêm |
-| Ảnh CCCD | Theo hồ sơ KYC | Mã hóa AES-256-GCM; embedding khuôn mặt xóa khi hồ sơ bị từ chối quá 30 ngày |
+| Ảnh CCCD | Theo hồ sơ KYC | Mã hóa AES-256-GCM; vector khuôn mặt chỉ tính trong bộ nhớ lúc so khớp, không lưu |
 | Sao lưu CSDL | 7 bản hằng ngày | Thử khôi phục trước demo |
 
 Phân bổ dữ liệu giữa PostgreSQL / Redis / Silo / trình duyệt: LUU_TRU_DU_LIEU.md.

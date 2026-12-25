@@ -612,7 +612,7 @@ Cây thư mục đầy đủ: mục 2.5.
 
 - Chỉ nhận request có header token nội bộ (`INTERNAL_TOKEN`); không mở ra Internet (chỉ trong mạng Compose).
 - API: `POST /kyc/verify` → callback `PATCH /api/v1/internal/kyc/{id}/result`; `POST /sentiment` → callback `PATCH /api/v1/internal/reviews/{id}/sentiment`.
-- Không lưu ảnh CCCD; chỉ lưu embedding khuôn mặt khi có đồng ý; không nhận tên / email / SĐT khách khi chấm cảm xúc.
+- Không lưu ảnh CCCD, không lưu vector khuôn mặt; chỉ so khuôn mặt khi có đồng ý; không nhận tên / email / SĐT khách khi chấm cảm xúc.
 - Tiền xử lý PhoBERT giống hệt lúc huấn luyện (NFC, viết thường, teencode, tách từ, ≤ 256 token); ghi tên + phiên bản mô hình trong kết quả.
 
 ---

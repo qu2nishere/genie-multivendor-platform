@@ -944,7 +944,7 @@ public class KycResult {
     @Column(precision = 5, scale = 4)
     private BigDecimal livenessScore;         // NULLABLE — Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật
 
-    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB)
+    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn NULL vì hệ thống không lưu vector khuôn mặt (để DATN)
 
     // ===== Điểm rủi ro tổng hợp =====
     private Integer riskScore;                // NULLABLE — Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng
