@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Plan | [plan_chinh_sach.md](./plan_chinh_sach.md) |
-| Cập nhật | 2026-12-24 |
-| Trạng thái | Chưa bắt đầu (0/30) |
+| Cập nhật | 2026-12-25 |
+| Trạng thái | Đang làm (8/30) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -12,25 +12,25 @@
 
 | Giai đoạn | Nội dung | Task | Xong | Phụ trách | Nhánh | Trạng thái |
 |---|---|---|---|---|---|---|
-| CS01 | Trang người mua | 8 | 0 | | `docs/policy-pages-buyer` | Chưa làm |
+| CS01 | Trang người mua | 8 | 8 | | `docs/policy-pages-buyer` | Xong |
 | CS02 | Trang giới thiệu và pháp lý | 7 | 0 | | `docs/policy-pages-company` | Chưa làm |
 | CS03 | Quy chế và Kênh Người bán | 8 | 0 | | `docs/policy-pages-seller` | Chưa làm |
 | CS04 | Phép kiểm trang chính sách | 3 | 0 | | `feature/policy-content-check` | Chưa làm |
 | CS05 | Đối chiếu phần pháp lý | 4 | 0 | | — | Chưa làm |
-| **Tổng** | | **30** | **0** | | | |
+| **Tổng** | | **30** | **8** | | | |
 
 ## Công việc
 
 ### CS01. Trang người mua
 
-- [ ] **CS01.01** `help-center` (dòng 16): bỏ 24/7, hotline, Live Chat góc phải, liên kết Facebook `href="#"`, thông báo đẩy qua ứng dụng, "Reconciliation", "PAID"
-- [ ] **CS01.02** `buying-guide` (dòng 23): bỏ "Cart Splitting", "Voucher Stacking", "soft lock", "Grand Total", "Search Bar", "SePay"
-- [ ] **CS01.03** `shipping` (dòng 30): bỏ "3PL", "SLA", "SHIPPED", "ShipsFrom", "Hub"
-- [ ] **CS01.04** `returns` (dòng 37): bỏ "3PL", "DOA", "FMCG", "SePay", "Arbitration"
-- [ ] **CS01.05** `warranty` (dòng 44): ghi rõ bảo hành do shop hoặc hãng thực hiện, Genie không có chức năng theo dõi bảo hành
-- [ ] **CS01.06** `consumer-protection` (dòng 51): "200%" thành 100%; bỏ "xóa hàng nghìn sản phẩm nhái mỗi ngày", "kho bạc Genie", hotline, 24/7. Mô tả đúng: AI đọc trước, người duyệt quyết định đăng bán
-- [ ] **CS01.07** `dispute-resolution` (dòng 58): thay "Hoàn tiền một phần" bằng "Hoàn tiền phần hàng bị trả"; shop im lặng 48 giờ thì tự đồng ý, **trừ** lý do lỗi vận chuyển phải chờ nhân viên xác nhận
-- [ ] **CS01.08** `cod` (dòng 126 trở đi), `vnpay-vietqr` (dòng 133): bỏ "SePay", "ký quỹ"; "huỷ" thành "hủy"
+- [x] **CS01.01** `help-center` (dòng 16): bỏ 24/7, hotline, Live Chat góc phải, liên kết Facebook `href="#"`, thông báo đẩy qua ứng dụng, "Reconciliation", "PAID"
+- [x] **CS01.02** `buying-guide` (dòng 23): bỏ "Cart Splitting", "Voucher Stacking", "soft lock", "Grand Total", "Search Bar", "SePay"
+- [x] **CS01.03** `shipping` (dòng 30): bỏ "3PL", "SLA", "SHIPPED", "ShipsFrom", "Hub"
+- [x] **CS01.04** `returns` (dòng 37): bỏ "3PL", "DOA", "FMCG", "SePay", "Arbitration"
+- [x] **CS01.05** `warranty` (dòng 44): ghi rõ bảo hành do shop hoặc hãng thực hiện, Genie không có chức năng theo dõi bảo hành
+- [x] **CS01.06** `consumer-protection` (dòng 51): "200%" thành 100%; bỏ "xóa hàng nghìn sản phẩm nhái mỗi ngày", "kho bạc Genie", hotline, 24/7. Mô tả đúng: AI đọc trước, người duyệt quyết định đăng bán
+- [x] **CS01.07** `dispute-resolution` (dòng 58): thay "Hoàn tiền một phần" bằng "Hoàn tiền phần hàng bị trả"; shop im lặng 48 giờ thì tự đồng ý, **trừ** lý do lỗi vận chuyển phải chờ nhân viên xác nhận
+- [x] **CS01.08** `cod` (dòng 126 trở đi), `vnpay-vietqr` (dòng 133): bỏ "SePay", "ký quỹ"; "huỷ" thành "hủy"
 
 ### CS02. Trang giới thiệu và pháp lý
 
@@ -77,3 +77,4 @@
 | Ngày | Việc | PR |
 |---|---|---|
 | 2026-12-24 | Lập plan, chưa sửa code | |
+| 2026-12-25 | CS01: tách mỗi trang một tệp content/<slug>.html, viết lại tám trang người mua theo policy tiền và code; thêm mốc trễ bàn giao 7 ngày | |
