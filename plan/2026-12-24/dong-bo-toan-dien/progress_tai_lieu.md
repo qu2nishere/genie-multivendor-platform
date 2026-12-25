@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (39/49) |
+| Trạng thái | Đang làm (44/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -17,10 +17,10 @@
 | TL03 | Usecase.md khớp với API và hành vi thật | 12 | 12 | | `docs/usecase-api-sync` | Xong |
 | TL04 | Xác minh danh tính | 2 | 2 | | `docs/kyc-capabilities` | Xong |
 | TL05 | Ghi chú đã cũ | 5 | 4 | | `docs/stale-notes` | Đang làm |
-| TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
+| TL06 | Phép kiểm chống lệch | 5 | 5 | | `feature/docs-usecase-check` | Xong |
 | TL08 | Tài liệu đi cùng từng thay đổi | 14 | 13 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **39** | | | |
+| **Tổng** | | **49** | **44** | | | |
 
 ## Công việc
 
@@ -68,11 +68,11 @@
 
 ### TL06. Phép kiểm chống lệch
 
-- [ ] **TL06.01** `check-docs.mjs`: mỗi mã UC trong Usecase.md có ít nhất một ca trong `docs/kiem-thu/toan-dien/`, và không có ca cho UC không tồn tại
-- [ ] **TL06.02** Mọi đường dẫn API trong Usecase.md có trong controller
-- [ ] **TL06.03** Mọi mã `GNE-…` trong tài liệu và kịch bản có trong `ErrorCode.java`
-- [ ] **TL06.04** Tổng số ca trong README kịch bản khớp với số dòng thật; mã ca không trùng
-- [ ] **TL06.05** Test cho từng phép kiểm mới trong `check-docs.test.mjs`
+- [x] **TL06.01** `check-docs.mjs`: mỗi mã UC trong Usecase.md có ít nhất một ca trong `docs/kiem-thu/toan-dien/`, và không có ca cho UC không tồn tại
+- [x] **TL06.02** Mọi đường dẫn API trong Usecase.md có trong controller
+- [x] **TL06.03** Mọi mã `GNE-…` trong tài liệu và kịch bản có trong `ErrorCode.java`
+- [x] **TL06.04** Tổng số ca trong README kịch bản khớp với số dòng thật; mã ca không trùng
+- [x] **TL06.05** Test cho từng phép kiểm mới trong `check-docs.test.mjs`
 
 ### TL08. Tài liệu đi cùng từng thay đổi
 
@@ -116,3 +116,4 @@
 | 2026-12-25 | TL05: sửa ghi chú cũ; tài liệu bàn giao web đã ghi là lưu trữ; dòng 'Chưa ghi' chờ kết quả nghiệm thu | |
 | 2026-12-25 | TL08.05: CLAUDE.md mục 9 ghi cách thêm nhãn cho enum mới | |
 | 2026-12-25 | TL08.12: từ điển và CLAUDE.md mục 5 trỏ tới phép kiểm | |
+| 2026-12-25 | TL06: bốn phép kiểm mới trong check-docs (API ở Usecase.md, mã lỗi lạ, use case và ca kiểm thử, bảng phủ), 2 test, 8 ngoại lệ có lý do; bộ kịch bản thêm SQL tua hạn bàn giao | |

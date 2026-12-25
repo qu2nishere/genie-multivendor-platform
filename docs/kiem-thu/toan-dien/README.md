@@ -4,7 +4,7 @@ Bộ này là danh sách nghiệm thu: mỗi use case có một bảng ca, gồm
 
 Các file `kich-ban-*.md` ở [thư mục cha](../README.md) vẫn dùng được khi cần các bước chi tiết của một chuỗi; mỗi use case ở đây có liên kết tới file liên quan. Hai nơi khác nhau thì kiểm lại với đặc tả ở [Usecase.md](../../Document/diagrams/UseCaseDiagram/Usecase.md) rồi sửa nơi sai.
 
-Bộ kịch bản đi cùng [bộ plan đồng bộ toàn diện](../../../plan/2026-12-24/dong-bo-toan-dien/README.md). Ca có ghi "plan SL…", "plan CU…", "plan CS…" sẽ **chưa đạt** cho tới khi giai đoạn đó làm xong.
+Bộ kịch bản đi cùng [bộ plan đồng bộ toàn diện](../../../plan/2026-12-24/dong-bo-toan-dien/README.md). Ca có ghi "plan SL…", "plan CU…", "plan CS…" kiểm phần vừa sửa ngày 2026-12-25: chạy những ca này trước.
 
 ## 1. Các file
 
@@ -77,6 +77,12 @@ UPDATE escrow_ledgers SET release_eligible_at = release_eligible_at - interval '
 UPDATE orders SET created_at = created_at - interval '25 hours',
                   payment_confirmed_at = payment_confirmed_at - interval '25 hours' WHERE id = :o;
 
+-- Shop trễ bàn giao: vừa quá hạn (nhắc shop, báo khách); trễ 6 ngày (cảnh báo sắp hủy); trễ hơn 7 ngày (tự hủy)
+UPDATE orders SET shipping_expected_at = now() - interval '1 hour' WHERE id = :o;
+UPDATE orders SET shipping_expected_at = now() - interval '6 days 1 hour' WHERE id = :o;
+UPDATE orders SET shipping_expected_at = now() - interval '7 days 1 hour',
+                  handover_final_notice_at = now() - interval '25 hours' WHERE id = :o;
+
 -- Hàng hoàn về quá 48 giờ không ai xử lý
 UPDATE orders SET return_decision_due_at = now() - interval '1 minute' WHERE id = :o;
 
@@ -103,6 +109,7 @@ UPDATE vendor_profiles SET vacation_ends_at = now() - interval '1 minute' WHERE 
 | Mở khóa đình chỉ hết hạn; khớp lại giao dịch ngân hàng; gửi lại email | Mỗi 5 phút |
 | Giải ngân; tự xác nhận đơn; hạn trả hàng; hàng hoàn về; nhắc hàng thất lạc; bù kết quả cảm xúc | Mỗi 15 phút |
 | Tự hoàn tất đơn; kết thúc chế độ nghỉ | Mỗi giờ, phút 0 |
+| Nhắc và tự hủy đơn trễ bàn giao | Mỗi giờ, phút 20 |
 | Điểm hết hạn 00:15 · hạn bổ sung KYC 01:00 · đối soát sổ cái 02:00 · ẩn danh tài khoản 02:30 · dọn phiên 03:00 · tỷ lệ phản hồi chat 03:30 · nhắc lệnh rút 09:00 | Hằng ngày, giờ Việt Nam |
 
 Ở profile `local` có sẵn hai lệnh chạy ngay: `POST /api/v1/dev/orders/auto-complete` và `POST /api/v1/dev/orders/return-timeout`. Các tác vụ ban đêm: để môi trường chạy qua giờ đó; không chờ được thì ghi "Chưa kiểm được" kèm tên test tự động đã phủ.
@@ -124,7 +131,7 @@ UPDATE vendor_profiles SET vacation_ends_at = now() - interval '1 minute' WHERE 
 
 ## 6. Bảng phủ use case
 
-Số ca tại ngày 2026-12-24. Mã ca có dạng `TC-<PHÂN HỆ><SỐ UC>-<THỨ TỰ>`, ví dụ `TC-ORD07-04`. Thêm ca mới thì nối vào cuối bảng của use case, không đánh số lại.
+**Tổng: 839 ca** (bảng dưới và 33 ca `TC-E2E` ở file 08). `node scripts/check-docs.mjs` đếm lại và báo khi số ca, mã ca hoặc use case bị lệch. Mã ca có dạng `TC-<PHÂN HỆ><SỐ UC>-<THỨ TỰ>`, ví dụ `TC-ORD07-04`. Thêm ca mới thì nối vào cuối bảng của use case, không đánh số lại.
 
 | Use case | Tên | Tổng | Chính | Biên | Sai dữ liệu | Quyền | Đồng thời | Hết hạn | Sự cố | Giao diện |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

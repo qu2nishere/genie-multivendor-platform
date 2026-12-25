@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   applyAllow,
   checklistProblems,
+  coverageProblems,
   endpointsInController,
   endpointsInDoc,
   entitySections,
@@ -11,11 +12,13 @@ import {
   inRepo,
   linkTargets,
   localLinks,
+  matchesEndpoint,
   missingColumns,
   normPath,
   persistedEnumTypes,
   quotedPaths,
   schemaOf,
+  testCases,
 } from './check-docs.mjs';
 
 test('reads controller endpoints and ignores variable names', () => {
@@ -111,4 +114,29 @@ test('allow list hides known gaps and complains when a gap is gone', () => {
   ];
   assert.deepEqual(applyAllow('g', found, { g: { a: 'lý do' } }), ['b thiếu']);
   assert.match(applyAllow('g', [], { g: { a: 'lý do' } })[0], /không còn cần/);
+});
+
+test('matches a concrete value against a path variable, but not another route', () => {
+  const code = new Set(['POST /auth/oauth/{}/token', 'GET /orders/{}']);
+  assert.ok(matchesEndpoint('POST /auth/oauth/google/token', code));
+  assert.ok(matchesEndpoint('GET /orders/{}', code));
+  assert.ok(!matchesEndpoint('GET /auth/oauth/google/token', code));
+  assert.ok(!matchesEndpoint('GET /orders/1/items', code));
+});
+
+test('compares use cases, test cases and the coverage table', () => {
+  const md = '## UC-A-01 — Tên\n| TC-A01-01 | Chính | x | y | ☐ |\n| TC-A01-02 | Biên | x | y | ☐ |\n## E2E-01\n| TC-E2E-01-01 | Chính | x | y | ☐ |';
+  const readme = (total, chinh, bien, all) =>
+    `**Tổng: ${all} ca**\n| Use case | Tên | Tổng | Chính | Biên |\n|---|---|---:|---:|---:|\n| [UC-A-01](a.md#x) | Tên | ${total} | ${chinh} | ${bien} |`;
+  const cases = testCases(md);
+  assert.deepEqual(cases.map((c) => c.uc), ['UC-A-01', 'UC-A-01', null]);
+  assert.deepEqual(coverageProblems(['UC-A-01'], cases, readme(2, 1, 1, 3)), []);
+  assert.equal(coverageProblems(['UC-A-01'], cases, readme(3, 1, 1, 3)).length, 1);
+  assert.equal(coverageProblems(['UC-A-01'], cases, readme(2, 2, '', 3)).length, 2);
+  assert.equal(coverageProblems(['UC-A-01'], cases, readme(2, 1, 1, 9)).length, 1);
+  assert.deepEqual(coverageProblems(['UC-A-01', 'UC-B-02'], cases, readme(2, 1, 1, 3)), ['UC-B-02 chưa có ca kiểm thử']);
+  assert.equal(coverageProblems([], cases, readme(2, 1, 1, 3)).length, 1);
+  const twice = [...cases, { ...cases[0] }, { id: 'TC-B09-01', type: 'Chính', uc: 'UC-A-01' }];
+  const found = coverageProblems(['UC-A-01'], twice, readme(4, 3, 1, 5));
+  assert.deepEqual(found, ['TC-B09-01 nằm trong mục UC-A-01', 'TC-A01-01 bị trùng mã']);
 });
