@@ -17,6 +17,8 @@ export function useAuditLabels() {
   return {
     action: (code: string) => pick('admin-system.audit.actions', code),
     field: (code: string) => pick('admin-system.audit.fields', code),
+    role: (code: string) => pick('admin-system.audit.roles', code),
+    result: (code: string) => pick('admin-system.audit.results', code),
   };
 }
 
@@ -37,7 +39,7 @@ export function AuditLogDetail({
   const value = (v: string | null) => (v === null || v === '' || v === 'null' ? empty : v);
   const rows: [string, ReactNode][] = [
     [t('admin-system.audit.detail.time'), formatDateTime(entry.createdAt, { locale })],
-    [t('admin-system.audit.detail.actor'), `${entry.actorEmail} · ${entry.actorRole}`],
+    [t('admin-system.audit.detail.actor'), `${entry.actorEmail} · ${label.role(entry.actorRole)}`],
     [
       t('admin-system.audit.detail.action'),
       <span key="a" className="inline-flex items-center gap-2 flex-wrap">
@@ -50,7 +52,7 @@ export function AuditLogDetail({
     [t('admin-system.audit.detail.reference'), value(entry.referenceId)],
     [t('admin-system.audit.detail.ip'), <code key="ip">{entry.ip || '—'}</code>],
     [t('admin-system.audit.detail.user_agent'), value(entry.userAgent)],
-    [t('admin-system.audit.detail.result'), entry.result],
+    [t('admin-system.audit.detail.result'), label.result(entry.result)],
   ];
 
   return (

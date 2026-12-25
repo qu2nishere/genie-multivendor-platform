@@ -1,4 +1,4 @@
-// Đọc / ghi 4 bảng phạm vi voucher (plan 2026-11-26 voucher D10, V02.05) — sửa = thay cả tập trong cùng transaction
+// Đọc / ghi 6 bảng phạm vi voucher (plan 2026-11-26 voucher D10, V02.05) — sửa = thay cả tập trong cùng transaction
 package com.genie.promotion.voucher.application;
 
 import java.util.Collection;
@@ -14,14 +14,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class VoucherScopes {
 
-    /** Bốn tập phạm vi của một voucher. */
+    /** Các tập phạm vi của một voucher. {@code vendorIds} / {@code excludedVendorIds} = {@code users.id} chủ shop (V39). */
     public record Sets(Set<Long> categoryIds, Set<Long> productIds, Set<Long> excludedCategoryIds,
-                       Set<Long> excludedProductIds) {
+                       Set<Long> excludedProductIds, Set<Long> vendorIds, Set<Long> excludedVendorIds) {
 
-        static final Sets EMPTY = new Sets(Set.of(), Set.of(), Set.of(), Set.of());
+        static final Sets EMPTY = new Sets(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
 
         public static Sets of(VoucherDraft d) {
-            return new Sets(d.categoryIds(), d.productIds(), d.excludedCategoryIds(), d.excludedProductIds());
+            return new Sets(d.categoryIds(), d.productIds(), d.excludedCategoryIds(), d.excludedProductIds(),
+                    d.vendorIds(), d.excludedVendorIds());
         }
     }
 
@@ -29,7 +30,9 @@ public class VoucherScopes {
         CATEGORIES("voucher_categories", "category_id"),
         PRODUCTS("voucher_products", "product_id"),
         EXCLUDED_CATEGORIES("voucher_excluded_categories", "category_id"),
-        EXCLUDED_PRODUCTS("voucher_excluded_products", "product_id");
+        EXCLUDED_PRODUCTS("voucher_excluded_products", "product_id"),
+        VENDORS("voucher_vendors", "vendor_id"),
+        EXCLUDED_VENDORS("voucher_excluded_vendors", "vendor_id");
 
         final String table;
         final String column;
@@ -51,6 +54,8 @@ public class VoucherScopes {
         write(voucherId, Table.PRODUCTS, sets.productIds());
         write(voucherId, Table.EXCLUDED_CATEGORIES, sets.excludedCategoryIds());
         write(voucherId, Table.EXCLUDED_PRODUCTS, sets.excludedProductIds());
+        write(voucherId, Table.VENDORS, sets.vendorIds());
+        write(voucherId, Table.EXCLUDED_VENDORS, sets.excludedVendorIds());
     }
 
     public void deleteAll(long voucherId) {
@@ -61,7 +66,7 @@ public class VoucherScopes {
         return ofMany(List.of(voucherId)).getOrDefault(voucherId, Sets.EMPTY);
     }
 
-    /** Bốn tập của nhiều voucher — 4 truy vấn cho cả trang. */
+    /** Các tập của nhiều voucher — mỗi bảng một truy vấn cho cả trang. */
     public Map<Long, Sets> ofMany(Collection<Long> voucherIds) {
         Map<Long, Sets> out = new HashMap<>();
         if (voucherIds.isEmpty()) return out;
@@ -75,7 +80,8 @@ public class VoucherScopes {
         }
         for (Long id : voucherIds) {
             out.put(id, new Sets(get(byTable, Table.CATEGORIES, id), get(byTable, Table.PRODUCTS, id),
-                    get(byTable, Table.EXCLUDED_CATEGORIES, id), get(byTable, Table.EXCLUDED_PRODUCTS, id)));
+                    get(byTable, Table.EXCLUDED_CATEGORIES, id), get(byTable, Table.EXCLUDED_PRODUCTS, id),
+                    get(byTable, Table.VENDORS, id), get(byTable, Table.EXCLUDED_VENDORS, id)));
         }
         return out;
     }

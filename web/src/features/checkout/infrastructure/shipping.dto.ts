@@ -27,6 +27,24 @@ export interface PreviewItemDto {
   unavailable_reason: string | null;
 }
 
+export interface PreviewCarrierOptionDto {
+  carrier: string;
+  fee: number;
+  base_fee: number;
+  estimated_days: number;
+  is_estimated: boolean;
+  is_selected: boolean;
+}
+
+/** Phương thức thanh toán ở mức tiền hiện tại (6.8, 6.10–6.12). */
+export interface PaymentOptionDto {
+  method: 'VNPAY' | 'VIETQR' | 'COD';
+  is_available: boolean;
+  reason: string | null;
+  min_amount: number | null;
+  coin_reduction_needed: number | null;
+}
+
 /** Khối shop của phản hồi 6.8. */
 export interface PreviewShopDto {
   shop: { id: number; name: string };
@@ -37,6 +55,8 @@ export interface PreviewShopDto {
   free_ship_threshold: number | null;
   is_free_shipping_by_shop: boolean;
   is_estimated_fee: boolean;
+  selected_carrier?: string | null;
+  carriers?: PreviewCarrierOptionDto[];
   shop_voucher?: PreviewVoucherRefDto | null;
   shop_discount?: number;
   freeship_discount?: number;
@@ -65,6 +85,7 @@ export interface PreviewDto {
   coins?: { balance: number; max_usable: number; applied: number } | null;
   warnings?: { voucher_id: number; code: string | null; reason: string; message: string }[];
   capped?: boolean;
+  payment_methods?: PaymentOptionDto[];
   summary?: {
     subtotal: number;
     shipping_total: number;
@@ -84,4 +105,7 @@ export interface PreviewRequestDto {
   address_id: number | null;
   vouchers?: PreviewSelectionDto;
   use_coins?: boolean;
+  /** Dùng tối đa chừng này Điểm. */
+  coin_limit?: number;
+  carriers?: { shop_id: number; carrier: string }[];
 }

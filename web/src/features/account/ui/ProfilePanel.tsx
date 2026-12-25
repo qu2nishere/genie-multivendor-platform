@@ -8,21 +8,25 @@ import { errorMessage, isApiError } from '@/shared/api/errors';
 import { UploadError, uploadFile } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { formatDate } from '@/shared/lib/format';
+import { formatDate, formatVND } from '@/shared/lib/format';
 import { switchLocale } from '@/shared/lib/locale';
+import { todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Avatar,
   Badge,
   Button,
   Icon,
+  DateField,
   Input,
   Modal,
+  ModalCancel,
   PanelHead,
   Radio,
   Skeleton,
   toast,
 } from '@/shared/ui';
+import { deletionBlock, type DeletionBlock } from '../application/deletionBlock';
 import {
   useCancelDeletion,
   useLoginMethods,
@@ -177,8 +181,8 @@ function ProfileForm({
           </div>
         </fieldset>
         <div className="grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
-          <Input
-            type="date"
+          <DateField
+            max={todayVN()}
             label={t('account.profile.dob')}
             hint={!form.watch('dateOfBirth') ? t('account.profile.dob_empty') : undefined}
             error={err(errors.dateOfBirth?.message)}
@@ -298,13 +302,13 @@ function DeleteAccountModal({
   const { t } = useT();
   const send = useRequestStepUp();
   const del = useRequestDeletion();
-  const [blocked, setBlocked] = useState<string[]>([]);
+  const [blocked, setBlocked] = useState<DeletionBlock | null>(null);
   const [challenge, setChallenge] = useState<StepUpChallenge | null>(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
-      setBlocked([]);
+      setBlocked(null);
       setChallenge(null);
       setCode('');
       setErr(null);
@@ -315,8 +319,8 @@ function DeleteAccountModal({
     send.mutate('ACCOUNT_DELETION', {
       onSuccess: setChallenge,
       onError: (e) => {
-        const codes = isApiError(e) ? e.details.active_order_codes : null;
-        if (Array.isArray(codes)) setBlocked(codes.map(String));
+        const why = deletionBlock(e);
+        if (why) setBlocked(why);
         else toast.error(errorMessage(e, t));
       },
     });
@@ -331,6 +335,7 @@ function DeleteAccountModal({
         },
         onError: (e) => {
           if (isApiError(e) && e.code === 'GNE-AUTH-4221') onClose();
+          setBlocked(deletionBlock(e));
           setErr(errorMessage(e, t));
           setCode('');
         },
@@ -344,15 +349,11 @@ function DeleteAccountModal({
       title={t('account.delete.title')}
       width={480}
       footer={
-        blocked.length ? (
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+        blocked ? (
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
         ) : challenge ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant="danger"
               iconLeft="trash-2"
@@ -365,9 +366,7 @@ function DeleteAccountModal({
           </>
         ) : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button variant="danger" iconLeft="mail" loading={send.isPending} onClick={start}>
               {t('account.delete.send_otp')}
             </Button>
@@ -380,21 +379,36 @@ function DeleteAccountModal({
           <Icon name="triangle-alert" size={20} />
         </span>
         <div className="text-base text-body leading-normal">
-          {blocked.length ? (
+          {blocked ? (
             <>
-              {t('account.delete.blocked')}
-              <ul className="m-0 mt-1.5 pl-[18px] font-mono text-sm">
-                {blocked.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
+              {blocked.orderCodes.length > 0 && (
+                <>
+                  {t('account.delete.blocked')}
+                  <ul className="m-0 mt-1.5 pl-[18px] font-mono text-sm">
+                    {blocked.orderCodes.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {blocked.walletBalance > 0 && (
+                <p className="m-0 mt-1.5">
+                  {t('account.delete.blocked_wallet', { amount: formatVND(blocked.walletBalance) })}{' '}
+                  <a href="/seller/wallet">{t('account.delete.open_wallet')}</a>
+                </p>
+              )}
+              {blocked.escrowHeld > 0 && (
+                <p className="m-0 mt-1.5">
+                  {t('account.delete.blocked_escrow', { amount: formatVND(blocked.escrowHeld) })}
+                </p>
+              )}
             </>
           ) : (
             t('account.delete.text', { name })
           )}
         </div>
       </div>
-      {challenge && !blocked.length && (
+      {challenge && !blocked && (
         <div className="mt-3.5">
           <StepUpOtp
             challenge={challenge}

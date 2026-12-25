@@ -46,7 +46,7 @@ public class SupportCancellationRefunds implements CancellationRefunds {
     }
 
     @Override
-    public void refund(long orderId, String orderCode, String reasonCode) {
+    public void refund(long orderId, String orderCode, Cause cause) {
         OrderRefundFacade.Snapshot o = orders.find(orderId).orElseThrow();
         if (o.netPaid() <= 0 || requests.existsByOrderIdAndStatusIn(orderId, List.of(RefundStatus.APPROVED,
                 RefundStatus.REFUNDED))) {
@@ -56,13 +56,13 @@ public class SupportCancellationRefunds implements CancellationRefunds {
                 .map(i -> new RefundAmounts.Request(i.id(), i.quantity())).toList(), Map.of());
         OffsetDateTime now = OffsetDateTime.now(clock);
         RefundRequest r = requests.save(RefundRequest.builder().orderId(orderId).requestedByUserId(o.customerId())
-                .refundAmount(BigDecimal.valueOf(b.cash())).reason(reasonCode).requestType(RefundRequestType.REFUND_ONLY)
+                .refundAmount(BigDecimal.valueOf(b.cash())).reason(cause.name()).requestType(RefundRequestType.REFUND_ONLY)
                 .resolutionMode(RefundResolution.APPROVE_REFUND_ONLY).status(RefundStatus.APPROVED).requestedAt(now)
                 .shopResponseDueAt(now).resolvedAt(now).systemGenerated(true)
                 .refundGrossAmount(BigDecimal.valueOf(b.gross())).refundCommissionAmount(BigDecimal.valueOf(b.commission()))
                 .platformDiscountRefund(BigDecimal.valueOf(b.platform())).coinRefundAmount(BigDecimal.valueOf(b.coin()))
                 .shippingRefundAmount(BigDecimal.valueOf(b.shipping()))
-                .resolutionNote("Hoàn tiền tự động — " + reasonCode).build());
+                .resolutionNote("Hoàn tiền tự động — " + cause.name()).build());
         r.setRefundCode("TRRF" + r.getId());
         requests.save(r);
         for (RefundAmounts.Line l : b.lines()) {

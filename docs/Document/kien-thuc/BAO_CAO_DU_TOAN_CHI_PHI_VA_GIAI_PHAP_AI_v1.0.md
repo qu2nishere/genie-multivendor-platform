@@ -1,7 +1,8 @@
 # BÁO CÁO DỰ TOÁN CHI PHÍ TRIỂN KHAI & GIẢI PHÁP AI — BẢN TLCN
 ## Sàn TMĐT Đa người bán Genie — Phạm vi Tiểu luận chuyên ngành (TLCN v1.1)
 
-> **Phạm vi:** chi phí để **xây, demo và chạy thử** bản TLCN (87 use case, 64 bảng, 1 VPS) và các phương án AI: **KYC người bán** và **phân tích cảm xúc đánh giá bằng PhoBERT** (cùng AI Worker tự host) và **kiểm duyệt sản phẩm bằng Google Gemini API** (UC-CAT-12).
+> **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
+> **Phạm vi:** chi phí để **xây, demo và chạy thử** bản TLCN (87 use case, 1 VPS) và các phương án AI: **KYC người bán** và **phân tích cảm xúc đánh giá bằng PhoBERT** (cùng AI Worker tự host) và **kiểm duyệt sản phẩm bằng Google Gemini API** (UC-CAT-12).
 > **Nguồn số liệu:** đơn giá và giả định lấy từ bản DATN `DATN/kien-thuc/BAO_CAO_DU_TOAN_CHI_PHI_VA_GIAI_PHAP_AI_v1.0.md` để hai bản so sánh được; các giai đoạn T2–T3 của DATN không lặp lại ở đây.
 > **Lưu ý:** mọi giá là **giả định để lập dự toán**, chưa gồm VAT; cần lấy báo giá thật trước khi chi.
 
@@ -94,12 +95,12 @@
 | GHN (mặc định) + GHTK / ViettelPost / J&T | 0 | thu từ khách | Môi trường dev miễn phí; cước giao hàng khách trả; hãng phụ dùng adapter giả lập nếu chưa cấp tài khoản |
 | Google Gemini API (kiểm duyệt sản phẩm) | 0 | ~50k | M0 dùng hạn mức miễn phí của Google AI Studio; M1 trả phí theo token (Phần 6B) |
 | Đăng nhập Google (OAuth2) | 0 | 0 | Miễn phí |
-| Đăng nhập Apple (Sign in with Apple) | 0 (tùy chọn) | ~220k | Cần Apple Developer Program ~99 USD / năm — **chỉ bật khi có tài khoản**, không bắt buộc cho demo |
+| Đăng nhập Google, Zalo | 0 | 0 | Miễn phí; Zalo cần tên miền thật để duyệt ứng dụng. Apple (~99 USD / năm) ngoài phạm vi TLCN |
 | GitHub (repo + Actions) | 0 | 0 | Gói Free đủ cho nhóm |
 | Jira / Apidog / SonarCloud | 0 | 0 | Gói miễn phí |
 | Uptime Kuma | 0 | 0 | Tự host |
 | Dự phòng (tra cứu tên tài khoản ngân hàng thật thay API giả lập) | 0 | ~150k | Theo báo giá đối tác chi hộ |
-| **Tổng** | **~125k** | **~325 – 625k** (chưa tính Apple tùy chọn) | |
+| **Tổng** | **~125k** | **~325 – 625k** (không gồm Apple) | |
 
 ---
 
@@ -141,7 +142,7 @@ Hướng "OCR toàn ảnh CCCD + DeepFace" (PyTorch + TensorFlow) mà DATN từn
 | Tầng | Kỹ thuật | Thời gian | Tài nguyên |
 |---|---|--:|---|
 | 0 — Tài liệu | Giải mã **QR** mặt trước CCCD gắn chip (số CCCD, họ tên, ngày sinh, giới tính, địa chỉ, ngày cấp) bằng `zxing-cpp` / OpenCV; đọc 3 dòng **MRZ** mặt sau, kiểm tra check digit; đối chiếu QR ↔ MRZ ↔ thông tin khai | < 300 ms | CPU |
-| 1 — Sinh trắc | **YuNet** (phát hiện mặt) + **SFace** (embedding 128 chiều) ONNX; cosine ≥ 0,85; liveness chủ động phía client (nháy mắt / quay đầu) | ~1 s | CPU, ~200 MB mô hình |
+| 1 — Sinh trắc | **YuNet** (phát hiện mặt) + **SFace** (embedding 128 chiều) ONNX; cosine ≥ 0,363; chấm chất lượng một ảnh chân dung (kiểm người thật: DATN) | ~1 s | CPU, ~200 MB mô hình |
 | 2 — Tài chính | Chỉ rút tiền về tài khoản ngân hàng **đúng tên** trên CCCD (UC-VND-07) | — | Không cần AI |
 
 - **Điểm rủi ro** cộng dồn tín hiệu; < 30 tự duyệt, 30–69 người duyệt, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm.
@@ -234,4 +235,4 @@ M1 ~1.000 lượt / tháng ≈ **40k đ / tháng** (làm tròn 50k cho lượt t
 ## LỊCH SỬ PHIÊN BẢN
 - **TLCN v1.4 (2026-11-16):** kho tệp MinIO → Silo (cùng giấy phép, cùng chi phí 0 đồng tự host; MinIO ngừng phát hành image cộng đồng — ADR 0009); SePay giữ nguyên dòng chi phí "cần lấy báo giá".
 - **MVP v1.0 (2026-10-28):** viết lại từ bản đầy đủ v1.3 cho phạm vi MVP: 2 giai đoạn M0 / M1 thay T0–T3; bỏ chi phí Search / MQ / OSRM / OTP SMS / ZNS / LLM; giữ phương án KYC tự host theo tầng.
-- **TLCN v1.1 (2026-10-29):** phạm vi 86 use case / 64 bảng / 16 tuần; thêm Phần 6B kiểm duyệt sản phẩm bằng Gemini API (~40đ / lượt), chi phí OAuth Google / Apple, đa hãng 3PL; tổng M1 ≈ 2,6–2,9 triệu / tháng.
+- **TLCN v1.1 (2026-10-29):** phạm vi 86 use case / 64 bảng / 16 tuần; thêm Phần 6B kiểm duyệt sản phẩm bằng Gemini API (~40đ / lượt), chi phí OAuth Google / Zalo, đa hãng 3PL; tổng M1 ≈ 2,6–2,9 triệu / tháng.

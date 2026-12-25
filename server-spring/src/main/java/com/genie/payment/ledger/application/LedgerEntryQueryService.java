@@ -49,13 +49,30 @@ public class LedgerEntryQueryService {
     }
 
     /** Bộ lọc đã chuẩn hóa. */
-    public record Filter(String eventType, String q, OffsetDateTime from, OffsetDateTime to) {
+    public record Filter(String eventType, String q, OffsetDateTime from, OffsetDateTime to, String account) {
+
+        public Filter(String eventType, String q, OffsetDateTime from, OffsetDateTime to) {
+            this(eventType, q, from, to, null);
+        }
     }
 
     public record Result(CursorPage<LedgerEntryView> page, long debitTotal, long creditTotal) {
     }
 
     public Filter filter(String eventType, String q, String from, String to) {
+        return filter(eventType, q, from, to, null);
+    }
+
+    /** Như trên, lọc thêm đúng một tài khoản (plan sửa sổ cái L06.07). */
+    public Filter filter(String eventType, String q, String from, String to, String account) {
+        String acc = account == null || account.isBlank() ? null : account.trim();
+        if (acc != null) {
+            try {
+                com.genie.payment.ledger.domain.LedgerAccount.valueOf(acc);
+            } catch (IllegalArgumentException e) {
+                throw InvalidRequestException.of("account", "ONE_OF", account, "Tài khoản sổ cái không hợp lệ.");
+            }
+        }
         String type = eventType == null || eventType.isBlank() ? null : eventType.trim();
         if (type != null) {
             try {
@@ -75,7 +92,7 @@ public class LedgerEntryQueryService {
         }
         return new Filter(type, needle == null || needle.isEmpty() ? null : needle,
                 f == null ? null : f.atStartOfDay(VN).toOffsetDateTime(),
-                t == null ? null : t.plusDays(1).atStartOfDay(VN).toOffsetDateTime());
+                t == null ? null : t.plusDays(1).atStartOfDay(VN).toOffsetDateTime(), acc);
     }
 
     public Result search(Filter f, String cursor, Integer limit) {
@@ -108,7 +125,7 @@ public class LedgerEntryQueryService {
     /** CSV mới nhất trước, tối đa {@code max} dòng, ghi dần từng dòng. */
     public void exportCsv(Filter f, int max, Writer writer) throws IOException {
         SafeCsv csv = new SafeCsv(writer).bom();
-        csv.row("Seq", "Thời gian", "Sự kiện", "Tham chiếu", "Tài khoản", "Nợ", "Có");
+        csv.row("Số thứ tự", "Thời gian", "Sự kiện", "Tham chiếu", "Tài khoản", "Nợ", "Có");
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         jdbc.query(SELECT + where(f) + " ORDER BY seq DESC LIMIT :lim", params(f).addValue("lim", max), rs -> {
             LedgerEntryView v = view(rs);
@@ -135,6 +152,9 @@ public class LedgerEntryQueryService {
         if (f.q() != null) {
             w.append(" AND (reference_id ILIKE :q ESCAPE '\\' OR account ILIKE :q ESCAPE '\\')");
         }
+        if (f.account() != null) {
+            w.append(" AND account = :account");
+        }
         if (f.from() != null) {
             w.append(" AND created_at >= :from");
         }
@@ -145,7 +165,7 @@ public class LedgerEntryQueryService {
     }
 
     private static MapSqlParameterSource params(Filter f) {
-        MapSqlParameterSource p = new MapSqlParameterSource().addValue("type", f.eventType());
+        MapSqlParameterSource p = new MapSqlParameterSource().addValue("type", f.eventType()).addValue("account", f.account());
         if (f.q() != null) {
             p.addValue("q", "%" + f.q().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }

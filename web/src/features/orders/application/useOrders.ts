@@ -9,6 +9,7 @@ import {
   confirmReceipt,
   getOrder,
   listOrders,
+  refundReturned,
 } from '../infrastructure/order.api';
 
 export const ORDERS_KEY = ['me', 'orders'] as const;
@@ -99,6 +100,14 @@ export function useConfirmReceipt() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: confirmReceipt,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ORDERS_KEY }),
+  });
+}
+
+export function useRefundReturned() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: refundReturned,
     onSuccess: () => qc.invalidateQueries({ queryKey: ORDERS_KEY }),
   });
 }

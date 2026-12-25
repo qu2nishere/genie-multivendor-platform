@@ -1,0 +1,6 @@
+# Mô hình tải riêng vào volume /app/models (scripts/fetch-models.sh)
+models
+tests
+.venv
+**/__pycache__
+.env

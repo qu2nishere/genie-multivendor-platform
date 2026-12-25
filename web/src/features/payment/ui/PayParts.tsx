@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatMmSs, formatVND } from '@/shared/lib/format';
-import { Button, Icon, Modal, QrPlaceholder, Radio, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, QrPlaceholder, Radio, toast } from '@/shared/ui';
 import { moneyChip, type PayMethod, type VietQrView } from '../domain/payment.types';
 import MoneyRail from './MoneyRail';
 import { PaymentLogo } from './PaymentLogos';
@@ -156,6 +156,8 @@ export interface PayModalProps {
   /** Có mã VietQR → hiện bước quét mã; không có → bước chọn phương thức. */
   qr: VietQrView | null;
   initial?: PayMethod;
+  /** Phương thức nào chọn được với số tiền này (dưới mức tối thiểu → khóa); bỏ trống = mọi phương thức. */
+  options?: { method: PayMethod; available: boolean; minAmount: number | null }[];
   busy?: boolean;
   onPick: (m: PayMethod) => void;
   onBackFromQr: () => void;
@@ -171,6 +173,7 @@ export function PayModal({
   amount,
   qr,
   initial = 'VNPAY',
+  options,
   busy,
   onPick,
   onBackFromQr,
@@ -184,6 +187,7 @@ export function PayModal({
     if (open) setMethod(initial);
   }, [open, initial]);
   const vnd = formatVND(amount, { locale });
+  const locked = (m: PayMethod) => options?.find((o) => o.method === m && !o.available);
   return (
     <Modal
       open={open}
@@ -193,10 +197,8 @@ export function PayModal({
       footer={
         qr ? undefined : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
-            <Button loading={busy} onClick={() => onPick(method)}>
+            <ModalCancel />
+            <Button loading={busy} disabled={!!locked(method)} onClick={() => onPick(method)}>
               {method === 'COD'
                 ? t('payment.modal.cod', { amount: vnd })
                 : t('payment.modal.pay', { amount: vnd })}
@@ -218,11 +220,17 @@ export function PayModal({
             <label
               key={m}
               className={cn(
-                'flex items-center gap-3 px-3.5 py-3 mb-2 rounded-md cursor-pointer border-[1.5px] border-solid',
+                'flex items-center gap-3 px-3.5 py-3 mb-2 rounded-md border-[1.5px] border-solid',
+                locked(m) ? 'cursor-not-allowed' : 'cursor-pointer',
                 method === m ? 'border-primary bg-primary-tint' : 'border-line bg-surface-card',
               )}
             >
-              <Radio name="repay" checked={method === m} onChange={() => setMethod(m)} />
+              <Radio
+                name="repay"
+                checked={method === m && !locked(m)}
+                disabled={!!locked(m)}
+                onChange={() => setMethod(m)}
+              />
               <span className="w-[30px] h-[30px] grid place-items-center flex-none">
                 <PaymentLogo method={m} />
               </span>
@@ -230,7 +238,11 @@ export function PayModal({
                 {t(`checkout.pay.${m}.name`)}
               </span>
               <span className="ml-auto text-xs text-muted text-right">
-                {t(m === 'COD' ? 'payment.modal.cod_meta' : `checkout.pay.${m}.meta`)}
+                {locked(m)
+                  ? t('payment.modal.min_amount', {
+                      amount: formatVND(locked(m)?.minAmount ?? 0, { locale }),
+                    })
+                  : t(m === 'COD' ? 'payment.modal.cod_meta' : `checkout.pay.${m}.meta`)}
               </span>
             </label>
           ))}
@@ -262,7 +274,7 @@ export function PayGateway({
     <Modal
       open
       onClose={paying ? () => undefined : onCancel}
-      dismissible={!paying}
+      busy={paying}
       width={520}
       title={t('payment.gateway.title')}
       footer={

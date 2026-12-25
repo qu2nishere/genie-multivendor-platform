@@ -62,6 +62,6 @@ const realApi = new Set(
 /**
  * Nối backend dần từng phân hệ: feature dùng mock khi PUBLIC_USE_MOCK bật VÀ không có trong
  * PUBLIC_REAL_API. Ví dụ `PUBLIC_USE_MOCK=true` + `PUBLIC_REAL_API=auth` → đăng ký / đăng nhập gọi API
- * thật, trang chủ, sản phẩm… vẫn mock (backend chưa có các API đó).
+ * thật, trang chủ, sản phẩm… vẫn là dữ liệu mẫu.
  */
 export const isMocked = (feature: string): boolean => env.PUBLIC_USE_MOCK && !realApi.has(feature);

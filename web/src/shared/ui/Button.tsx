@@ -64,7 +64,7 @@ export function buttonClass({
   // lz-btn* là móc cho storefront.css / themes.css (vd. .tr .lz-btn bo tròn viên thuốc)
   return cn(
     'lz-btn',
-    variant !== 'primary' && `lz-btn--${variant}`,
+    variant === 'secondary' && 'lz-btn--secondary',
     BASE,
     VARIANT[variant],
     SIZE[size],

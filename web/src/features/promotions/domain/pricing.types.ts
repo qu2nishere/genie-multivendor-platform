@@ -27,7 +27,7 @@ export interface PricingContext {
   ship: ShipFn;
 }
 
-export type IneligibleReason = 'no_items' | 'min_order' | 'not_active';
+export type IneligibleReason = 'no_items' | 'min_order' | 'not_active' | 'shop_free_ship';
 
 export type VoucherCheck =
   | { ok: true; base: number }
@@ -43,12 +43,14 @@ export interface PriceBreakdown {
   shopByShop: Record<number, number>;
   /** Giảm phí ship (freeship) phân bổ theo shop. */
   shipCutByShop: Record<number, number>;
-  /** Giảm voucher sàn phân bổ theo dòng (phần dư dồn dòng cuối). */
+  /** Giảm voucher sàn phân bổ theo dòng (phần dư vào dòng còn lại lớn nhất). */
   perLine: Record<string, number>;
-  /** Số Điểm tối đa được dùng (50% tiền hàng còn lại sau voucher). */
+  /** Số Điểm tối đa được dùng (50% tiền hàng còn lại sau voucher, chừa lại 1.000₫). */
   pointsCap: number;
   pointsDiscount: number;
   discountTotal: number;
+  /** Voucher bị cắt bớt vì chạm trần 85% mỗi món hoặc mức tiền hàng tối thiểu. */
+  capped: boolean;
   total: number;
   platformVoucher: Voucher | null;
   freeshipVoucher: Voucher | null;

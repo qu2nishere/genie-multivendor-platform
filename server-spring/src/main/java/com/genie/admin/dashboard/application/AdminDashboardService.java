@@ -72,7 +72,8 @@ public class AdminDashboardService {
     }
 
     public record Finance(String month, List<String> availableMonths, Compared gmv, Compared commission,
-                          Compared voucherCost, long coinCost, long gatewayFee, long netProfit, Holdings holdings,
+                          Compared voucherCost, long coinCost, long refundAdjustment, long gatewayFee,
+                          long netProfit, Holdings holdings,
                           PendingMoney pendingMoney, List<TopShop> topShopsByGmv) {
     }
 
@@ -116,8 +117,9 @@ public class AdminDashboardService {
             return new Finance(m.toString(), availableMonths(today),
                     new Compared(gmv, q.gmv(start(p), end(p))),
                     new Compared(commission, q.commission(start(p), end(p))),
-                    new Compared(cost.voucher(), prevCost.voucher()), cost.coin(), cost.gatewayFee(),
-                    commission - cost.voucher() - cost.coin() - cost.gatewayFee(),
+                    new Compared(cost.voucher(), prevCost.voucher()), cost.coin(),
+                    cost.refundAdjustment(), cost.gatewayFee(),
+                    commission - cost.voucher() - cost.coin() - cost.refundAdjustment() - cost.gatewayFee(),
                     new Holdings(h.escrowHeld(), h.walletBalances()),
                     new PendingMoney(pm.payableWithdrawals(), pm.blockedWithdrawals(), pm.codRemittances(),
                             pm.refundsPending(), pm.openDisputes()),
@@ -212,6 +214,7 @@ public class AdminDashboardService {
         }
         if (permissions.contains("HANDLE_DISPUTE")) {
             out.put("disputes_open", x.disputesOpen());
+            out.put("carrier_claims_pending", x.carrierClaimsPending());   // hàng thất lạc chờ xác minh (plan sửa sổ cái L04.04)
         }
         if (permissions.contains("PROCESS_PAYOUT")) {
             out.put("withdrawals_pending", x.withdrawalsPending());
@@ -238,31 +241,32 @@ public class AdminDashboardService {
         csv.row("Báo cáo sàn Genie", "Tháng " + m);
         csv.row();
         csv.row("Chỉ số", "Kỳ này", "Kỳ trước");
-        csv.row("GMV", f.gmv().value(), f.gmv().previous());
-        csv.row("Doanh thu hoa hồng", f.commission().value(), f.commission().previous());
-        csv.row("Chi phí voucher sàn và freeship", f.voucherCost().value(), f.voucherCost().previous());
+        csv.row("Tổng giá trị đơn", f.gmv().value(), f.gmv().previous());
+        csv.row("Phí hoa hồng", f.commission().value(), f.commission().previous());
+        csv.row("Chi phí voucher sàn và phí ship sàn chịu", f.voucherCost().value(), f.voucherCost().previous());
         csv.row("Chi phí Điểm Genie", f.coinCost(), null);
+        csv.row("Khuyến mãi đảo lại khi hoàn tiền", f.refundAdjustment(), null);
         csv.row("Phí cổng thanh toán", f.gatewayFee(), null);
         csv.row("Lợi nhuận ròng", f.netProfit(), null);
-        csv.row("Ký quỹ đang giữ", f.holdings().escrowHeld(), null);
+        csv.row("Tiền đang giữ của các đơn", f.holdings().escrowHeld(), null);
         csv.row("Số dư ví shop", f.holdings().walletBalances(), null);
         csv.row();
-        csv.row("GMV 6 tháng", "Giá trị");
+        csv.row("Tổng giá trị đơn 6 tháng", "Giá trị");
         for (Point p : chart.points()) {
             csv.row(p.label(), p.value());
         }
         csv.row();
-        csv.row("Shop có GMV cao nhất", "Mã shop", "GMV");
+        csv.row("Shop có tổng giá trị đơn cao nhất", "Mã shop", "Tổng giá trị đơn");
         for (TopShop s : f.topShopsByGmv()) {
             csv.row(s.name(), s.shopId(), s.gmv());
         }
         csv.row();
         csv.row("Trạng thái đơn", "Số đơn");
         for (GroupCount g : ops.ordersInProgress()) {
-            csv.row(g.group(), g.count());
+            csv.row(orderLabel(g.group()), g.count());
         }
         for (GroupCount g : ops.ordersFinished()) {
-            csv.row(g.group() + " (30 ngày)", g.count());
+            csv.row(orderLabel(g.group()) + " (30 ngày)", g.count());
         }
         csv.row();
         csv.row("Sản phẩm bán chạy (30 ngày)", "Mã sản phẩm", "Đã bán");
@@ -270,12 +274,13 @@ public class AdminDashboardService {
             csv.row(p.name(), p.productId(), p.sold());
         }
         csv.row();
-        csv.row("Chi tiết đơn đã giao", "Shop", "Ngày giao", "Tổng tiền", "Hoa hồng", "Giảm giá sàn", "Trạng thái ký quỹ");
+        csv.row("Chi tiết đơn đã giao", "Shop", "Ngày giao", "Tổng tiền", "Phí hoa hồng", "Giảm giá sàn", "Trạng thái tiền của đơn");
         DateTimeFormatter t = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         q.deliveredOrders(start(m), end(m), o -> {
             try {
                 csv.row(o.code(), o.shop(), o.deliveredAt() == null ? null : o.deliveredAt().atZoneSameInstant(VN).format(t),
-                        o.grandTotal(), o.commission(), o.platformDiscount(), o.escrowStatus());
+                        o.grandTotal(), o.commission(), o.platformDiscount(),
+                        moneyLabel(o.escrowStatus()));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -314,6 +319,35 @@ public class AdminDashboardService {
             out.add(x.toString());
         }
         return out;
+    }
+
+    /** Tên nhóm đơn trong CSV: cùng chữ với màn Tổng quan (khóa {@code admin-dashboard.orders.*} ở web). */
+    static String orderLabel(String group) {
+        return switch (group) {
+            case "AWAITING_PAYMENT" -> "Chờ thanh toán";
+            case "PAID" -> "Đã thanh toán";
+            case "PREPARING" -> "Đang chuẩn bị";
+            case "DELIVERING" -> "Đang giao";
+            case "DELIVERED" -> "Đã giao";
+            case "COMPLETED" -> "Hoàn thành";
+            case "CANCELLED" -> "Đã hủy";
+            case "RETURNED_REFUNDED" -> "Trả hàng, hoàn tiền";
+            default -> group;
+        };
+    }
+
+    static String moneyLabel(String escrowStatus) {
+        return switch (escrowStatus == null ? "" : escrowStatus) {
+            case "" -> "";
+            case "PENDING_FUNDING" -> "Chờ thu tiền";
+            case "HELD" -> "Genie đang giữ";
+            case "FROZEN" -> "Đang phong tỏa";
+            case "DISPUTED" -> "Đang giữ vì có yêu cầu trả hàng";
+            case "RELEASED" -> "Đã về ví shop";
+            case "REFUNDED" -> "Đã hoàn cho khách";
+            case "CLOSED_UNFUNDED" -> "Đã đóng, chưa thu tiền";
+            default -> escrowStatus;
+        };
     }
 
     private static List<GroupCount> groups(Map<String, Long> m) {

@@ -84,7 +84,7 @@ test('tài khoản mới → mở shop (OTP) → nộp KYC → giả lập AI t�
     .fill(await otpFor(request, shopEmail));
   await otp.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(page).toHaveURL(/\/seller\/kyc$/, { timeout: 20_000 });
-  await expect(page.getByText('Chưa nộp hồ sơ KYC')).toBeVisible();
+  await expect(page.getByText('Bạn chưa nộp hồ sơ xác minh')).toBeVisible();
 
   // 4. Nộp KYC — CCCD đuôi 10 → bản giả lập AI tự duyệt sau ~2 giây
   await page.getByLabel('Số CCCD').fill('079096001210');
@@ -92,7 +92,7 @@ test('tài khoản mới → mở shop (OTP) → nộp KYC → giả lập AI t�
   await page.getByLabel('Tải lên CCCD mặt trước').setInputFiles(jpeg('cccd-truoc.jpg'));
   await page.getByLabel('Tải lên CCCD mặt sau').setInputFiles(jpeg('cccd-sau.jpg'));
   await page.getByLabel(/Tải lên Ảnh chân dung/).setInputFiles(jpeg('selfie.jpg'));
-  await page.getByRole('button', { name: 'Gửi duyệt KYC' }).click();
+  await page.getByRole('button', { name: 'Gửi hồ sơ' }).click();
   await expect(page.getByText('Hồ sơ đang chờ duyệt').first()).toBeVisible({ timeout: 15_000 });
 
   // 5. Tải lại sau khi giả lập AI chạy: hồ sơ đã duyệt, Seller Center mở khóa

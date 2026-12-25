@@ -16,12 +16,12 @@
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Decision' : 'Quyết định',
         ${outcome == 'REFUND_NOW'} ? (${en} ? 'Refund the customer now' : 'Hoàn tiền ngay cho khách')
         : (${outcome == 'RETURN_THEN_REFUND'} ? (${en} ? 'Return the item, then refund' : 'Trả hàng rồi hoàn tiền')
-        : (${outcome == 'CARRIER_FAULT'} ? (${en} ? 'Carrier at fault — Genie refunds the customer' : 'Lỗi vận chuyển — sàn hoàn tiền cho khách')
+        : (${outcome == 'CARRIER_FAULT'} ? (${en} ? 'Carrier at fault, Genie refunds the customer' : 'Lỗi vận chuyển, Genie hoàn tiền cho khách')
         : (${en} ? 'Request denied' : 'Không chấp nhận yêu cầu'))))}"></tr>
   </table>
   <th:block th:if="${verdict != null and verdict != ''}"><table th:replace="~{email/fragments/blocks :: note((${en} ? 'Explanation: ' : 'Giải thích: ') + ${verdict})}"></table></th:block>
   <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;" th:if="${forShop}"
-     th:text="${en} ? 'If a refund is due, the amount is taken from the order escrow — your wallet is not charged twice.' : 'Nếu phải hoàn tiền, số tiền được lấy từ ký quỹ của đơn — ví shop không bị trừ hai lần.'">Ghi chú shop</p>
+     th:text="${en} ? 'If a refund is due, it comes out of the money Genie holds for this order. Your wallet is not charged twice.' : 'Nếu phải hoàn tiền, tiền lấy từ khoản Genie đang giữ của đơn này. Ví shop không bị trừ hai lần.'">Ghi chú shop</p>
   <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'View request' : 'Xem yêu cầu')}"></table>
 </th:block>
 </body>

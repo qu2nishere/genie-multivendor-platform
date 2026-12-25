@@ -1,5 +1,5 @@
-# git-cliff — sinh CHANGELOG từ Conventional Commits (TECH_STACK mục 13.6)
-# Chạy: npx git-cliff --tag vX.Y.Z -o CHANGELOG.md
+# git-cliff — liệt kê commit theo nhóm (TECH_STACK mục 13.6): ghi chú của GitHub Release (release.yml) và bản nháp để viết CHANGELOG.
+# Chạy: npm run changelog (chỉ in ra màn hình). KHÔNG thêm -o CHANGELOG.md: file đó viết tay, ghi đè là mất.
 
 [changelog]
 header = """
@@ -33,7 +33,7 @@ commit_parsers = [
   { message = "^docs", group = "Tài liệu" },
   { message = "^test", group = "Kiểm thử" },
   { message = "^(build|ci)", group = "Build & CI" },
-  { message = "^chore\(release\)", skip = true },
+  { message = '^chore\(release\)', skip = true },
   { message = "^chore", group = "Việc vặt" },
   { message = "^revert", group = "Hoàn tác" },
 ]

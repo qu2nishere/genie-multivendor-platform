@@ -9,7 +9,7 @@ import { Badge, Icon } from '@/shared/ui';
 
 const t = createT(Astro.locals.lang ?? 'vi');
 const categories = (await listRootCategories()).map((c) => ({ id: c.id, name: c.name }));
-const stats = ['fee', 'sellers', 'commission'] as const;
+const stats = ['fee', 'payout', 'commission'] as const;
 ---
 
 <StorefrontLayout

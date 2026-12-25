@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
+import { hasKey } from '@/shared/lib/i18n';
 import { formatDateTime, formatNumber, formatVND } from '@/shared/lib/format';
 import {
   Badge,
@@ -16,6 +17,7 @@ import {
   EmptyState,
   Icon,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   toast,
@@ -158,7 +160,8 @@ function Body({ p }: { p: ModerationDetail }) {
             <Badge variant={AI_LABEL[p.aiCheck].variant} icon={AI_LABEL[p.aiCheck].icon}>
               {t(`admin-moderation.product.ai_check.${p.aiCheck}`)}
             </Badge>
-            <b>Gemini:</b> <span className="font-mono">{p.ai.decision}</span>
+            {t('admin-moderation.product.ai_suggest.label')}{' '}
+            <b>{t(`admin-moderation.product.ai_suggest.${p.ai.decision}`)}</b>
             <span>
               · {t('admin-moderation.product.risk')}{' '}
               <b className={RISK_TEXT[riskTone(p.ai.riskScore)]}>{p.ai.riskScore}/100</b>
@@ -166,7 +169,9 @@ function Body({ p }: { p: ModerationDetail }) {
             {p.ai.violations.length > 0 ? (
               p.ai.violations.map((v) => (
                 <Badge key={v} variant="danger">
-                  {v}
+                  {hasKey(`admin-moderation.product.violations.${v}`)
+                    ? t(`admin-moderation.product.violations.${v}`)
+                    : t('admin-moderation.product.violations.other', { code: v })}
                 </Badge>
               ))
             ) : (
@@ -451,9 +456,7 @@ function Body({ p }: { p: ModerationDetail }) {
         title={t(`admin-moderation.product.confirm.${confirm ?? 'approve'}.title`)}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant={confirm === 'reject' ? 'danger' : 'primary'}
               loading={decide.isPending}

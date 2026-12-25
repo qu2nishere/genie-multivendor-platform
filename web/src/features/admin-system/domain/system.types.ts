@@ -83,5 +83,3 @@ export interface AuditChange {
   from: string | null;
   to: string | null;
 }
-
-export type AuditRange = 'TODAY' | '7D' | '30D' | 'CUSTOM';

@@ -24,7 +24,8 @@ import org.springframework.test.web.servlet.MvcResult;
 class BannerAdminIT extends BannerTestSupport {
 
     private static final String URL = "/api/v1/admin/banners";
-    private static final Instant FROM = NOW.minus(1, ChronoUnit.DAYS);
+    /** Sớm hơn "bây giờ" nhưng vẫn trong hôm nay (giờ VN) — ngày hôm trước bị chặn khi tạo (plan 2026-12-23 QN8). */
+    private static final Instant FROM = NOW.minus(2, ChronoUnit.HOURS);
     private static final Instant TO = NOW.plus(10, ChronoUnit.DAYS);
 
     private MvcResult create(String token, String json) throws Exception {
@@ -62,6 +63,14 @@ class BannerAdminIT extends BannerTestSupport {
     }
 
     @Test
+    void unknownCategoryIsRejected() throws Exception {
+        mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, adminToken()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body("A", "tmp/user/1/x.png", "/c/dien-tu", "CATEGORY_TOP", 987654321L, FROM, TO, true)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].field").value("category_id"));
+    }
+
+    @Test
     void rejectsMissingFieldsWithFieldErrors() throws Exception {
         String token = adminToken();
         mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, token).contentType(MediaType.APPLICATION_JSON)
@@ -74,6 +83,34 @@ class BannerAdminIT extends BannerTestSupport {
                         .content(body("A", "tmp/user/1/x.png", "//evil.com", "POPUP", null, FROM, TO, true)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("GNE-BNR-4222"));
+    }
+
+    @Test
+    void rejectsPastDatesOnCreateButKeepsRunningBannersEditable() throws Exception {
+        String token = adminToken();
+        Instant yesterday = NOW.minus(1, ChronoUnit.DAYS);
+        mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, token).contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Cũ", "tmp/user/1/x.png", "/discover", "POPUP", null, yesterday,
+                                NOW.minus(1, ChronoUnit.HOURS), true)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[*].field").value(
+                        org.hamcrest.Matchers.containsInAnyOrder("starts_at", "ends_at")))
+                .andExpect(jsonPath("$.errors[*].code").value(
+                        org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is("IN_PAST"))));
+
+        // banner chạy từ hôm trước: sửa tên, giữ nguyên lịch → được
+        long running = insertBanner("Đang chạy", "POPUP", null, yesterday, TO, true, 1);
+        mvc.perform(put(URL + "/" + running).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Đổi tên", null, "/discover", "POPUP", null, yesterday, TO, true)))
+                .andExpect(status().isOk());
+        // nhưng dời ngày kết thúc về quá khứ thì không
+        mvc.perform(put(URL + "/" + running).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Đổi tên", null, "/discover", "POPUP", null, yesterday,
+                                NOW.minus(1, ChronoUnit.HOURS), true)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].code").value("IN_PAST"));
     }
 
     @Test
@@ -160,6 +197,7 @@ class BannerAdminIT extends BannerTestSupport {
                 .andExpect(jsonPath("$.data.length()").value(1));
         mvc.perform(get(URL).param("position", "CATEGORY_TOP").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(jsonPath("$.data[0].category.id").value(cat))
+                .andExpect(jsonPath("$.data[0].category.name").isNotEmpty())
                 .andExpect(jsonPath("$.data[0].image_url").value(org.hamcrest.Matchers.endsWith(
                         "/content-assets/seed/banner/home-tech.jpg")));
         mvc.perform(get(URL).param("size", "1").param("page", "2").header(HttpHeaders.AUTHORIZATION, token))

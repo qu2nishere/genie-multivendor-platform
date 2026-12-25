@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * Hàm thuần — web chỉ đọc {@code allowed_actions} server trả (bản mock của web chép đúng bảng này). Thứ tự phần tử theo thứ
  * tự nút trên giao diện. Mã: {@code PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW,
- * BUY_AGAIN}.
+ * BUY_AGAIN, REFUND_RETURNED} ({@code REFUND_RETURNED}: hàng hoàn về shop, khách hủy và nhận lại tiền — plan 2026-12-18).
  */
 public final class OrderActions {
 
@@ -43,6 +43,15 @@ public final class OrderActions {
         /** Đơn đã giao tới khách: online {@code DELIVERED}; COD {@code DELIVERED} hoặc {@code PAID} có {@code delivered_at}. */
         boolean delivered() {
             return "DELIVERED".equals(status) || ("PAID".equals(status) && cod() && deliveredAt != null);
+        }
+
+        /**
+         * Đánh giá được: đơn hoàn tất, hoặc đã giao và khách tự xác nhận đã nhận (COD chờ đối soát vẫn còn {@code DELIVERED})
+         * mà không có yêu cầu trả hàng đang mở — plan 2026-12-23 N06, bảng 3.6. Nút {@code REVIEW} và API đánh giá cùng hỏi
+         * ở đây nên nút hiện ra thì bấm được.
+         */
+        boolean reviewable() {
+            return "COMPLETED".equals(status) || (delivered() && customerConfirmedAt != null && !hasOpenRefund);
         }
     }
 
@@ -77,6 +86,8 @@ public final class OrderActions {
             }
             if (f.customerConfirmedAt() == null) {
                 out.add("CONFIRM_RECEIPT");
+            } else if (f.reviewable() && !f.reviewed()) {
+                out.add("REVIEW");
             }
             if (returnWindowOpen(f.deliveredAt(), now)) {
                 out.add("REQUEST_RETURN");
@@ -97,12 +108,15 @@ public final class OrderActions {
             return List.of("TRACK", "CHAT");
         }
         if ("COMPLETED".equals(s)) {
-            if (!f.reviewed()) {
+            if (f.reviewable() && !f.reviewed()) {
                 out.add("REVIEW");
             }
             out.add("BUY_AGAIN");
             out.add("CHAT");
             return out;
+        }
+        if ("RETURNED_AWAITING_ACTION".equals(s)) {   // hàng hoàn về shop, chờ shop giao lại — khách có thể dừng lại
+            return List.of("REFUND_RETURNED", "TRACK", "CHAT");
         }
         if (RETURN_STATES.contains(s)) {
             if (f.hasAnyRefund()) {

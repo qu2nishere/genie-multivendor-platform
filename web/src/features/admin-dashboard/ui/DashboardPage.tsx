@@ -11,7 +11,7 @@ import { can } from '@/shared/auth/permissions';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { downloadBlob, downloadCsv, type CsvCell } from '@/shared/lib/csv';
-import { formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
+import { formatMoneyShort, formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
 import { Avatar, Button, Icon, Segmented, Select, Skeleton, TablePager, toast } from '@/shared/ui';
 import {
   BarList,
@@ -178,14 +178,24 @@ function MoneyBlocks({ f }: { f: DashboardFinance }) {
             <div className="dash-sub">{t('admin-dashboard.split.desc')}</div>
           </div>
         </div>
-        <div className="dash-sub">{t('admin-dashboard.split.total')}</div>
+        <div className="dash-sub">
+          {t('admin-dashboard.split.total')}{' '}
+          {f.gmv.value > 0 &&
+            t('admin-dashboard.split.rate', {
+              rate: formatPercent(f.commission.value / f.gmv.value, { locale, digits: 2 }),
+            })}
+        </div>
         <div className="dash-figure mb-3.5">{vnd(f.commission.value)}</div>
         <SegBar
           label={t('admin-dashboard.split.title', { month: m })}
           format={vnd}
           parts={[
             { label: t('admin-dashboard.split.net'), value: f.netProfit, tone: 'ok' },
-            { label: t('admin-dashboard.split.voucher'), value: f.voucherCost.value, tone: 'held' },
+            {
+              label: t('admin-dashboard.split.voucher'),
+              value: f.voucherCost.value + f.refundAdjustment,
+              tone: 'held',
+            },
             { label: t('admin-dashboard.split.coin'), value: f.coinCost, tone: 'info' },
             { label: t('admin-dashboard.split.gateway'), value: f.gatewayFee, tone: 'wait' },
           ]}
@@ -323,7 +333,7 @@ function GrowingShops({ seeMoney }: { seeMoney: boolean }) {
                 <th className="num">{t('admin-dashboard.growing.sold')}</th>
                 <th>{t('admin-dashboard.growing.rating')}</th>
                 <th className="num">{t('admin-dashboard.growing.growth')}</th>
-                {seeMoney && <th className="num">GMV</th>}
+                {seeMoney && <th className="num">{t('admin-dashboard.tiles.gmv')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -400,6 +410,7 @@ export default function DashboardPage() {
       [t('admin-dashboard.tiles.commission'), f.commission.value],
       [t('admin-dashboard.csv.voucher'), f.voucherCost.value],
       [t('admin-dashboard.csv.coin'), f.coinCost],
+      [t('admin-dashboard.csv.refund'), f.refundAdjustment],
       [t('admin-dashboard.csv.gateway'), f.gatewayFee],
       [t('admin-dashboard.tiles.net'), f.netProfit],
       [],
@@ -436,20 +447,15 @@ export default function DashboardPage() {
       {seeMoney && (
         <>
           <div className="dash-toolbar">
-            <label>
-              {t('admin-dashboard.period')}
-              <select
-                value={f?.month ?? ''}
-                onChange={(e) => setMonth(e.target.value)}
-                disabled={!f}
-              >
-                {(f?.availableMonths ?? []).map((m) => (
-                  <option key={m} value={m}>
-                    {monthLabel(m)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <span>{t('admin-dashboard.period')}</span>
+            <Select
+              aria-label={t('admin-dashboard.period')}
+              value={f?.month ?? null}
+              onChange={setMonth}
+              disabled={!f}
+              options={(f?.availableMonths ?? []).map((m) => ({ value: m, label: monthLabel(m) }))}
+              className="w-[160px]"
+            />
             <div className="dash-end">
               <Button
                 size="sm"
@@ -501,6 +507,7 @@ export default function DashboardPage() {
               <BarList
                 rows={f.topShopsByGmv.map((s) => [s.name, s.gmv])}
                 format={(v) => formatMoneyShort(v, { locale })}
+                empty={t('admin-dashboard.top.empty')}
               />
             ) : (
               <Skeleton lines={6} />
@@ -512,7 +519,10 @@ export default function DashboardPage() {
             <h2 className="dash-title">{t('admin-dashboard.top.products')}</h2>
           </div>
           {ops ? (
-            <BarList rows={ops.topProducts.map((p) => [p.name, p.sold])} />
+            <BarList
+              rows={ops.topProducts.map((p) => [p.name, p.sold])}
+              empty={t('admin-dashboard.top.empty')}
+            />
           ) : (
             <Skeleton lines={6} />
           )}

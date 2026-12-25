@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toVoucher } from '../infrastructure/voucher.mapper';
 import { VOUCHER_DTOS } from '../infrastructure/voucher.mock';
 import {
+  allocate,
   bestVouchers,
   eligibleBase,
   emptySelection,
@@ -128,8 +129,8 @@ describe('priceCart — xếp chồng', () => {
     expect(p.freeshipDiscount).toBe(50000);
     expect(p.discountTotal).toBe(363800);
     expect(p.total).toBe(3485200);
-    // phân bổ voucher sàn theo dòng, phần dư dồn dòng cuối
-    expect(p.perLine).toEqual({ headphones: 37635, keyboard: 44408, watch: 66757 });
+    // phân bổ voucher sàn theo dòng, phần dư vào dòng lớn nhất
+    expect(p.perLine).toEqual({ headphones: 37635, keyboard: 44407, watch: 66758 });
     // freeship chia theo phí ship từng shop: 18k / 20k / 30k
     expect(Object.values(p.shipCutByShop).reduce((a, b) => a + b, 0)).toBe(50000);
     expect(p.shipCutByShop[4]).toBe(50000 - p.shipCutByShop[2] - p.shipCutByShop[3]);
@@ -158,6 +159,80 @@ describe('priceCart — xếp chồng', () => {
       none,
     );
     expect(p.platformDiscount).toBe(Math.floor(59000 * 0.85));
+  });
+
+  // Bài mẫu của policy tiền (phần C) — phải khớp StackingEngineTest của server
+  const make = (id: string, o: Partial<Voucher>): Voucher => ({
+    ...V('GENIE30K'),
+    id,
+    code: id,
+    status: 'active',
+    saved: true,
+    minOrder: 0,
+    cap: null,
+    categories: null,
+    excluded: null,
+    ...o,
+  });
+  const shopV = (id: string, shopId: number, value: number, o: Partial<Voucher> = {}) =>
+    make(id, { kind: 'shop', shopId, type: 'FIXED', value, ...o });
+  const withV = (list: Voucher[], fee: (shopId: number) => number): PricingContext => ({
+    vouchers: list,
+    ship: fee,
+  });
+
+  it('K1: voucher sàn bị cắt ở trần 85%, Điểm 50% phần còn lại', () => {
+    const c = withV(
+      [shopV('S', 1, 50000), make('P', { kind: 'platform', type: 'FIXED', value: 50000 })],
+      () => 15000,
+    );
+    const p = priceCart(
+      [L('a', 1, 'X', 100000)],
+      { platform: 'P', freeship: null, shop: { 1: 'S' } },
+      c,
+      { use: true, balance: 20000 },
+    );
+    expect([p.shopDiscount, p.platformDiscount, p.pointsDiscount]).toEqual([50000, 35000, 7500]);
+    expect(p.total).toBe(22500);
+  });
+
+  it('voucher shop một mình cũng không vượt 85%; tiền hàng còn ít nhất 1.000₫', () => {
+    const c = withV([shopV('S', 1, 50000)], () => 0);
+    const sel = { platform: null, freeship: null, shop: { 1: 'S' } };
+    expect(priceCart([L('a', 1, 'X', 20000)], sel, c, none).shopDiscount).toBe(17000);
+    expect(priceCart([L('a', 1, 'X', 3000)], sel, c, none).shopDiscount).toBe(2000);
+    const coin = priceCart([L('a', 1, 'X', 1000)], emptySelection(), c, {
+      use: true,
+      balance: 900,
+    });
+    expect(coin.pointsDiscount).toBe(0);
+  });
+
+  it('D3: bộ tốt nhất bỏ voucher shop để giữ freeship', () => {
+    const ship30 = make('F', {
+      kind: 'freeship',
+      type: 'FREESHIP',
+      cap: 30000,
+      minOrder: 200000,
+      categories: ['Điện tử'],
+    });
+    const c = withV([shopV('S', 1, 10000, { categories: ['Điện tử'] }), ship30], () => 30000);
+    const lines = [L('phone', 1, 'Điện tử', 200000), L('bag', 1, 'Thời trang', 50000)];
+    expect(bestVouchers(lines, c)).toEqual({ platform: null, freeship: 'F', shop: {} });
+    expect(priceCart(lines, bestVouchers(lines, c), c, none).total).toBe(250000);
+  });
+
+  it('freeship bỏ qua shop đã tự miễn ship, kể cả khi xét đơn tối thiểu', () => {
+    const f = make('F', { kind: 'freeship', type: 'FREESHIP', cap: 30000, minOrder: 200000 });
+    const c = withV([f], (id) => (id === 1 ? 0 : 30000));
+    const lines = [L('a', 1, 'X', 400000), L('b', 2, 'X', 150000)];
+    expect(voucherCheck(f, lines, c)).toMatchObject({ reason: 'min_order', base: 150000 });
+    expect(voucherCheck(f, [lines[0]], c)).toMatchObject({ reason: 'shop_free_ship' });
+  });
+
+  it('chia tiền: phần dư vào phần lớn nhất, tổng luôn khớp', () => {
+    expect(allocate(40000, [30000, 15000])).toEqual([26667, 13333]);
+    expect(allocate(10, [3, 3, 3])).toEqual([3, 3, 3]);
   });
 
   it('không chọn gì → chỉ tiền hàng + ship', () => {

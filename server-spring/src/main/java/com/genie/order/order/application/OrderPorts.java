@@ -21,11 +21,11 @@ public class OrderPorts {
     @Bean
     @ConditionalOnMissingBean(CancellationRefunds.class)
     CancellationRefunds staffAlertCancellationRefunds(AdminInboxFacade alerts) {
-        return (orderId, orderCode, reasonCode) -> {
-            log.info("Đơn {} ({}) đã trả tiền online bị hủy — chờ Staff hoàn tiền tay (lý do {})", orderCode, orderId, reasonCode);
+        return (orderId, orderCode, cause) -> {
+            log.info("Đơn {} ({}) đã trả tiền online bị hủy — chờ Staff hoàn tiền tay (lý do {})", orderCode, orderId, cause);
             alerts.raise(StaffAlertKind.SYSTEM_ALERT, "Đơn " + orderCode + " cần hoàn tiền",
-                    "Đơn " + orderCode + " đã thanh toán online bị hủy (" + reasonCode + "). Hoàn tiền cho khách theo "
-                            + "phương thức đã thanh toán; ký quỹ của đơn vẫn đang giữ.", "/admin/finance");
+                    "Đơn " + orderCode + " đã thanh toán online bị hủy (" + cause + "). Hoàn tiền cho khách theo "
+                            + "phương thức đã thanh toán; tiền của đơn vẫn đang được giữ.", "/admin/refunds");
         };
     }
 
@@ -47,6 +47,16 @@ public class OrderPorts {
             @Override
             public void closeUnfunded(long orderId) {
                 throw new IllegalStateException("Chưa có module payment cài OrderEscrowGateway — không đóng ký quỹ được");
+            }
+
+            @Override
+            public void closeReturned(long orderId) {
+                throw new IllegalStateException("Chưa có module payment cài OrderEscrowGateway — không đóng ký quỹ được");
+            }
+
+            @Override
+            public void chargeShopShipping(long orderId, long fee) {
+                throw new IllegalStateException("Chưa có module payment cài OrderEscrowGateway — không ghi phí ship được");
             }
         };
     }

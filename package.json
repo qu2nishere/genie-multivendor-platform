@@ -4,7 +4,7 @@
   "description": "Công cụ gốc của monorepo: husky, commitlint, lint-staged (TECH_STACK mục 2.2)",
   "scripts": {
     "prepare": "husky",
-    "changelog": "git-cliff -o CHANGELOG.md"
+    "changelog": "git-cliff --unreleased"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.5.0",

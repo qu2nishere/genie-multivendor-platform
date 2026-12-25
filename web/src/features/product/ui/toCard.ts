@@ -7,6 +7,7 @@ import type { ProductSummary } from '../domain/product.types';
 export function toCardData(
   p: ProductSummary,
   labels: { vacation: string; preorder: string },
+  shopHref?: string,
 ): ProductCardData {
   return {
     id: p.id,
@@ -19,6 +20,7 @@ export function toCardData(
     rating: p.rating,
     shopId: p.shopId,
     shopName: p.shopName,
+    shopHref,
     freeship: p.freeship,
     flag: p.shopOnVacation ? labels.vacation : p.preorderDays ? labels.preorder : undefined,
     flash: p.flash ?? undefined,

@@ -23,13 +23,17 @@ class FacetIT extends CatalogITSupport {
         long cheapGood = data.product(mallHcm).name("A " + w).rating(4.6).sku(100_000, 5).create();
         long pricey = data.product(mallHcm).name("B " + w).rating(4.9).sku(900_000, 5).create();
         long lowRated = data.product(plainHn).name("C " + w).rating(3.0).sku(150_000, 5).create();
+        long sellerPays = data.product(plainHn).name("D " + w).rating(1.0).sku(70_000, 5).create();
+        jdbc.update("UPDATE products SET shipping_payer = 'SELLER' WHERE id = ?", sellerPays);
 
         assertThat(ids(call(URL, "q", w, "price_min", "90000", "price_max", "200000"))).containsExactlyInAnyOrder(cheapGood, lowRated);
         assertThat(ids(call(URL, "q", w, "rating_min", "4"))).containsExactlyInAnyOrder(cheapGood, pricey);
         assertThat(ids(call(URL, "q", w, "is_mall", "true"))).containsExactlyInAnyOrder(cheapGood, pricey);
-        assertThat(ids(call(URL, "q", w, "free_shipping", "true"))).containsExactlyInAnyOrder(cheapGood, pricey);
-        assertThat(ids(call(URL, "q", w, "province_ids", "201"))).containsExactly(lowRated);
-        assertThat(ids(call(URL, "q", w, "province_ids", "201,202"))).hasSize(3);
+        assertThat(ids(call(URL, "q", w, "free_shipping", "true"))).containsExactlyInAnyOrder(pricey, sellerPays);   // cheapGood 100k < ngưỡng 199k
+        data.voucher(null, now()).type("FREESHIP").products(cheapGood).create();
+        assertThat(ids(call(URL, "q", w, "free_shipping", "true"))).containsExactlyInAnyOrder(cheapGood, pricey, sellerPays);
+        assertThat(ids(call(URL, "q", w, "province_ids", "201"))).containsExactlyInAnyOrder(lowRated, sellerPays);
+        assertThat(ids(call(URL, "q", w, "province_ids", "201,202"))).hasSize(4);
     }
 
     @Test

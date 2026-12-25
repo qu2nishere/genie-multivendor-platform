@@ -6,18 +6,21 @@ import com.genie.common.audit.AuditAction;
 import com.genie.common.audit.AuditLogger;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.error.InvalidRequestException;
+import com.genie.common.error.InvalidRequestException.Violation;
 import com.genie.common.security.ClientInfo;
 import com.genie.vendor.kyc.domain.KycRejectReason;
 import com.genie.vendor.kyc.event.KycDecidedEvent;
+import com.genie.vendor.shop.application.ShopCommissionService;
 import com.genie.vendor.shop.domain.KycStatus;
 import com.genie.vendor.shop.domain.KycVerificationMethod;
 import com.genie.vendor.shop.domain.VendorProfile;
 import com.genie.vendor.shop.domain.VendorProfileRepository;
 import com.genie.vendor.shop.event.ShopVerifiedEvent;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,7 +41,6 @@ public class KycReviewService {
     /** Giấy tờ được yêu cầu bổ sung — {@code KycDocumentType} của API 16.1. */
     static final Set<String> SUPPLEMENT_DOCUMENTS = Set.of("ID_FRONT", "ID_BACK", "BUSINESS_LICENSE",
             "BUSINESS_REGISTRATION", "SELFIE", "TAX_NOTICE");
-    static final BigDecimal MAX_COMMISSION_PERCENT = new BigDecimal("50");
 
     private final VendorProfileRepository profiles;
     private final AuditLogger audit;
@@ -46,20 +48,22 @@ public class KycReviewService {
     private final KycProperties props;
     private final ObjectMapper json;
     private final Clock clock;
+    private final ShopCommissionService commissions;
 
     public KycReviewService(VendorProfileRepository profiles, AuditLogger audit, ApplicationEventPublisher events,
-                            KycProperties props, ObjectMapper json, Clock clock) {
+                            KycProperties props, ObjectMapper json, Clock clock, ShopCommissionService commissions) {
         this.profiles = profiles;
         this.audit = audit;
         this.events = events;
         this.props = props;
         this.json = json;
         this.clock = clock;
+        this.commissions = commissions;
     }
 
     /**
      * Duyệt. {@code commissionPercent} (vd 3.0 = 3%) chỉ nhận khi {@code canUpdateCommission} (quyền {@code UPDATE_COMMISSION}
-     * — D10), không có quyền → {@code 403}; {@code isMall} gắn huy hiệu Chính hãng.
+     * — D10), không có quyền → {@code 403}; ngoài 0–8 % → {@code 422} (cùng khoảng với {@link ShopCommissionService}); {@code isMall} gắn huy hiệu Chính hãng.
      */
     @Transactional
     public void approve(long id, long staffId, BigDecimal commissionPercent, Boolean isMall, boolean canUpdateCommission,
@@ -70,10 +74,9 @@ public class KycReviewService {
             if (!canUpdateCommission) {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "Cần quyền UPDATE_COMMISSION để đặt hoa hồng riêng.");
             }
-            if (commissionPercent.signum() < 0 || commissionPercent.compareTo(MAX_COMMISSION_PERCENT) > 0) {
-                throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Hoa hồng riêng phải trong khoảng 0–50%.",
-                        Map.of("field", "shop_commission_rate"));
-            }
+            List<Violation> errors = new ArrayList<>();
+            ShopCommissionService.checkRange("shop_commission_rate", commissionPercent, errors);
+            if (!errors.isEmpty()) throw new InvalidRequestException(errors);
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         p.approveKyc(staffId, KycVerificationMethod.MANUAL_STAFF, now);
@@ -84,13 +87,7 @@ public class KycReviewService {
         details.put("method", "MANUAL_STAFF");
         details.put("is_mall", Boolean.TRUE.equals(p.getIsMall()));
         if (commissionPercent != null) {
-            BigDecimal rate = commissionPercent.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-            Map<String, Object> c = new LinkedHashMap<>();
-            c.put("shop_id", p.getId());
-            c.put("from", p.getCommissionRate());
-            c.put("to", rate);
-            p.setNegotiatedCommission(rate);
-            audit.record(AuditAction.COMMISSION_UPDATED, staffId, String.valueOf(p.getId()), c, client, true);
+            commissions.apply(p, commissionPercent, "Đặt khi duyệt KYC", staffId, client);
             details.put("shop_commission_rate", commissionPercent);
         }
         audit.record(AuditAction.KYC_APPROVED, staffId, String.valueOf(p.getId()), details, client, true);

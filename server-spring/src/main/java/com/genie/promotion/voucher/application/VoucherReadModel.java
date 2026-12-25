@@ -27,6 +27,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class VoucherReadModel {
 
+    /** Từ mỗi ngành {@code :ids} đi lên tới gốc. */
+    private static final String UP = """
+            WITH RECURSIVE up(start_id, id, parent_id, is_active, depth) AS (
+                SELECT c.id, c.id, c.parent_id, c.is_active, 0 FROM categories c WHERE c.id IN (:ids)
+                UNION ALL
+                SELECT up.start_id, p.id, p.parent_id, p.is_active, up.depth + 1
+                FROM categories p JOIN up ON p.id = up.parent_id WHERE up.depth < 10)
+            """;
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public VoucherReadModel(NamedParameterJdbcTemplate jdbc) {
@@ -44,6 +53,22 @@ public class VoucherReadModel {
         jdbc.query("SELECT user_id, id, shop_name FROM vendor_profiles WHERE user_id IN (:ids)",
                 new MapSqlParameterSource("ids", vendorUserIds),
                 rs -> { out.put(rs.getLong("user_id"), new ShopRef(rs.getLong("id"), rs.getString("shop_name"))); });
+        return out;
+    }
+
+    /** Chủ shop + đang hiển thị được không ({@code VERIFIED} + chủ {@code ACTIVE}). */
+    public record ShopOwner(long vendorUserId, boolean visible) {
+    }
+
+    /** {@code shop_id → chủ shop} cho phạm vi shop của voucher sàn; id không tồn tại thì không có khóa. */
+    public Map<Long, ShopOwner> shopOwners(Collection<Long> shopIds) {
+        Map<Long, ShopOwner> out = new HashMap<>();
+        if (shopIds.isEmpty()) return out;
+        jdbc.query("""
+                SELECT vp.id, vp.user_id, (vp.kyc_status = 'VERIFIED' AND u.status = 'ACTIVE') AS visible
+                FROM vendor_profiles vp JOIN users u ON u.id = vp.user_id WHERE vp.id IN (:ids)""",
+                new MapSqlParameterSource("ids", shopIds),
+                rs -> { out.put(rs.getLong("id"), new ShopOwner(rs.getLong("user_id"), rs.getBoolean("visible"))); });
         return out;
     }
 
@@ -80,10 +105,17 @@ public class VoucherReadModel {
                 new MapSqlParameterSource("ids", productIds), Long.class));
     }
 
-    /** Ngành đang bật trong tập đưa vào. */
-    public Set<Long> activeCategories(Collection<Long> categoryIds) {
+    /** Ngành đang hiển thị trong tập đưa vào: bản thân và mọi ngành cha đều đang bật. */
+    public Set<Long> visibleCategories(Collection<Long> categoryIds) {
         if (categoryIds.isEmpty()) return Set.of();
-        return new HashSet<>(jdbc.queryForList("SELECT id FROM categories WHERE id IN (:ids) AND is_active",
+        return new HashSet<>(jdbc.queryForList(UP + "SELECT start_id FROM up GROUP BY start_id HAVING bool_and(is_active)",
+                new MapSqlParameterSource("ids", categoryIds), Long.class));
+    }
+
+    /** Mọi ngành cha (các cấp) của tập đưa vào, không gồm chính nó trừ khi nó cũng là cha của ngành khác trong tập. */
+    public Set<Long> categoryAncestors(Collection<Long> categoryIds) {
+        if (categoryIds.isEmpty()) return Set.of();
+        return new HashSet<>(jdbc.queryForList(UP + "SELECT DISTINCT id FROM up WHERE depth > 0",
                 new MapSqlParameterSource("ids", categoryIds), Long.class));
     }
 

@@ -9,6 +9,7 @@ import com.genie.shipping.shipment.domain.ShipmentEventRepository;
 import com.genie.shipping.shipment.domain.ShipmentTracking;
 import com.genie.shipping.shipment.domain.ShipmentTrackingRepository;
 import com.genie.shipping.shipment.domain.ShipmentTrackingStatus;
+import com.genie.shipping.shipment.event.LostShipmentUpdatedEvent;
 import com.genie.shipping.shipment.event.ShipmentStatusChangedEvent;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -75,11 +76,48 @@ public class CarrierWebhookService {
         if (status == null) {
             log.warn("Trạng thái {} của {} chưa có trong bảng chuẩn hóa (vận đơn {})", raw, carrier, tracking);
         }
+        if (!stale && shipment.getStatus() == ShipmentTrackingStatus.LOST && status != null
+                && status != ShipmentTrackingStatus.LOST) {
+            // hãng báo tiếp khi đang chờ xác minh thất lạc: không tự đóng khoản đòi, báo nhân viên (L03.10)
+            events.publishEvent(new LostShipmentUpdatedEvent(shipment.getId(), shipment.getOrderId(),
+                    shipment.getDirection().name(), tracking, status.name(), at));
+            return;
+        }
         if (stale || !CarrierStatusMapper.advances(shipment.getStatus(), status)) {
             return;
         }
+        ShipmentTrackingStatus previous = shipment.getStatus();
         shipment.applyCarrierStatus(status, at);
         events.publishEvent(new ShipmentStatusChangedEvent(shipment.getId(), shipment.getOrderId(),
-                shipment.getDirection().name(), shipment.getRefundRequestId(), tracking, status.name(), at));
+                shipment.getDirection().name(), shipment.getRefundRequestId(), tracking, status.name(), at,
+                previous.name()));
+    }
+
+    /**
+     * Nhân viên bỏ qua khoản đòi thất lạc (hãng tìm thấy hàng — L03.10): vận đơn {@code LOST} về {@code previous}, rồi áp dụng
+     * lại sự kiện mới nhất của hãng nếu nó tiến từ đó (vd hãng đã báo {@code delivered} lúc đang chờ xác minh) — order /
+     * support đổi theo như webhook thường. Gọi trong transaction của người gọi.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void restoreFromLost(long shipmentId, String previous) {
+        ShipmentTracking shipment = shipments.findById(shipmentId).orElseThrow();
+        if (shipment.getStatus() != ShipmentTrackingStatus.LOST) {
+            return;
+        }
+        ShipmentTrackingStatus back = previous == null ? ShipmentTrackingStatus.IN_TRANSIT
+                : ShipmentTrackingStatus.valueOf(previous);
+        shipment.setStatus(back);
+        shipments.save(shipment);
+        history.findFirstByShipmentIdOrderByOccurredAtDescIdDesc(shipmentId).ifPresent(latest -> {
+            ShipmentTrackingStatus status = CarrierStatusMapper.map(latest.getEventStatus());
+            // Tin cuối vẫn là tin báo mất vừa bị bác: bỏ qua, không thì khoản đòi mở lại chính nó.
+            if (status != ShipmentTrackingStatus.LOST && CarrierStatusMapper.advances(back, status)) {
+                shipment.applyCarrierStatus(status, latest.getOccurredAt());
+                shipments.save(shipment);
+                events.publishEvent(new ShipmentStatusChangedEvent(shipment.getId(), shipment.getOrderId(),
+                        shipment.getDirection().name(), shipment.getRefundRequestId(), shipment.getTrackingCode(),
+                        status.name(), latest.getOccurredAt(), back.name()));
+            }
+        });
     }
 }

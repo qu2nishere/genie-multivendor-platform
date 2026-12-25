@@ -1,7 +1,8 @@
 // Điểm Genie (API_SPEC 3.13). Mock: số dư = mẫu − Điểm dùng khi đặt hàng + Điểm đánh giá có ảnh + giao
 // dịch trong phiên (điểm danh, đổi quà) — các kho mock dùng chung giữ trong phiên tab.
-import { api } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { api, getCursorPage } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState, paginateCursor } from '@/shared/api/mock';
+import type { CursorPage } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 
 /** Điểm Genie nối API thật khi `PUBLIC_REAL_API` có `coins` (backend UC-PRO-08, UC-PRO-09 — plan 2026-11-16 Điểm Genie P07). */
@@ -118,15 +119,20 @@ export async function getCoins(): Promise<CoinSummary> {
   return toCoinSummary(await api.get<CoinSummaryDto>('/me/coins'));
 }
 
-export async function listCoinTxns(): Promise<CoinTxn[]> {
+/** Lịch sử Điểm, mới trước; tải từng đoạn 20 dòng. */
+export async function listCoinTxns(cursor: string | null): Promise<CursorPage<CoinTxn>> {
   if (COINS_MOCK) {
     await mockDelay(150);
-    return [...sessionTxns(), ...SEED_TXNS];
+    return paginateCursor([...sessionTxns(), ...SEED_TXNS], { cursor });
   }
-  const r = await api.get<
-    { id: number; type: string; description: string; amount: number; created_at: string }[]
-  >('/me/coins/transactions', { query: { limit: 50 } });
-  return r.map((x) => ({ ...x, createdAt: x.created_at }));
+  return getCursorPage(
+    '/me/coins/transactions',
+    (x: { id: number; type: string; description: string; amount: number; created_at: string }) => ({
+      ...x,
+      createdAt: x.created_at,
+    }),
+    { query: { limit: 20, cursor } },
+  );
 }
 
 export async function listCoinRewards(): Promise<CoinReward[]> {

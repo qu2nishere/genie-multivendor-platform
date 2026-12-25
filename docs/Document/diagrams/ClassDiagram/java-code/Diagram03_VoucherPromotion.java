@@ -5,8 +5,8 @@
  * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.2) — sinh tự động, KHÔNG sửa tay;
  *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
  * Nhóm thực thể  : 04. NHÓM KHUYẾN MÃI, VOUCHER, FLASH SALE & ĐIỂM
- * Thành phần     : 7 @Entity, 4 @IdClass, 4 enum, 57 thuộc tính, 11 phương thức nghiệp vụ
- * Entity         : Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct
+ * Thành phần     : 9 @Entity, 6 @IdClass, 4 enum, 77 thuộc tính, 13 phương thức nghiệp vụ
+ * Entity         : Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor
  * Enum           : VoucherScope, VoucherType, DiscountType, FundingParty
  * @IdClass       : VoucherCategoryId, VoucherProductId, VoucherExcludedCategoryId, VoucherExcludedProductId
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
@@ -36,7 +36,7 @@ public enum VoucherType { SHOP, PLATFORM, FREESHIP }   // ← Voucher.type, Orde
 
 public enum DiscountType { PERCENTAGE, FIXED_AMOUNT, FREESHIP }   // ← Voucher.discountType
 
-public enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }   // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+public enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }   // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa)
 
 // ============================== ENTITIES (7) ==============================
 
@@ -120,7 +120,7 @@ public class Voucher {
     private FundingParty sponsorType;         // Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop)
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal platformSharePercent;  // NULLABLE — Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu
+    private BigDecimal platformSharePercent;  // KHÔNG DÙNG NỮA (policy mục 3: sàn chịu 100%) — chỉ còn ở dữ liệu cũ, cột giữ theo NFR-12
 
     // ===== Phạm vi áp dụng (scope = CATEGORY / PRODUCT) và danh sách loại trừ =====
     @OneToMany
@@ -138,6 +138,14 @@ public class Voucher {
     @OneToMany
     @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
     private List<VoucherExcludedProduct> excludedProducts;    // Sản phẩm BỊ LOẠI TRỪ
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherVendor> vendors;                      // Shop ĐƯỢC áp dụng (chỉ voucher freeship sàn; rỗng = mọi shop)
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherExcludedVendor> excludedVendors;      // Shop BỊ LOẠI TRỪ (chỉ voucher freeship sàn)
 
     // ===== QUAN HỆ =====
 
@@ -383,7 +391,57 @@ public class VoucherExcludedProduct {
     }
 }
 
-// ============================== KHÓA CHÍNH GỘP @IdClass (4) ==============================
+// 4.4. VoucherVendor  —  Bảng: voucher_vendors
+@Entity
+@Table(name = "voucher_vendors")
+@IdClass(VoucherVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop ĐƯỢC áp dụng voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+// 4.4. VoucherExcludedVendor  —  Bảng: voucher_excluded_vendors
+@Entity
+@Table(name = "voucher_excluded_vendors")
+@IdClass(VoucherExcludedVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherExcludedVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop BỊ LOẠI TRỪ khỏi voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+// ============================== KHÓA CHÍNH GỘP @IdClass (6) ==============================
 
 /** Khóa chính gộp (@IdClass) của VoucherCategory — voucherId + categoryId (ENTITY.md 4.4) */
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
@@ -423,4 +481,24 @@ public class VoucherExcludedProductId implements Serializable {
 
     private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
     private Long productId;  // FK → products.id — phần 2 của khoá chính
+}
+
+/** Khóa chính gộp (@IdClass) của VoucherVendor — voucherId + vendorId (ENTITY.md 4.4) */
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
+public class VoucherVendorId implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
+    private Long vendorId;  // FK → users.id — phần 2 của khoá chính
+}
+
+/** Khóa chính gộp (@IdClass) của VoucherExcludedVendor — voucherId + vendorId (ENTITY.md 4.4) */
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
+public class VoucherExcludedVendorId implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long voucherId;  // FK → vouchers.id — phần 1 của khoá chính
+    private Long vendorId;  // FK → users.id — phần 2 của khoá chính
 }

@@ -17,8 +17,9 @@ interface ChoiceBase extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>
   className?: string;
 }
 
+// relative: ô input sr-only (absolute) nằm trong dòng của nó — Tab tới dòng khuất thì khung cuộn chứa nó tự cuộn theo
 const WRAP =
-  'inline-flex items-center gap-[9px] min-h-[44px] cursor-pointer text-base text-body has-[:disabled]:cursor-not-allowed';
+  'relative inline-flex items-center gap-[9px] min-h-[44px] cursor-pointer text-base text-body has-[:disabled]:cursor-not-allowed';
 const BOX =
   'w-5 h-5 flex-none grid place-items-center border-[1.5px] border-solid border-line-strong bg-surface-card text-white ' +
   'transition-colors duration-fast ease-out peer-focus-visible:shadow-focus peer-disabled:opacity-[.45] ' +
@@ -84,7 +85,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
 ) {
   const Tag = children ? 'label' : 'span';
   return (
-    <Tag className={cn('lz-radio', WRAP, className)}>
+    <Tag className={cn(WRAP, className)}>
       <input ref={ref} type="radio" className="peer sr-only" {...rest} />
       <span
         aria-hidden="true"

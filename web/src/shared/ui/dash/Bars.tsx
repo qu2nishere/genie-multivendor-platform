@@ -1,5 +1,6 @@
 import { useT } from '@/shared/hooks/useT';
 import { formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
+import { EmptyState } from '../EmptyState';
 import { shareOf, type Tone } from './dash.math';
 
 // BarList, StackBar, SegBar (plan G06.31).
@@ -8,11 +9,15 @@ import { shareOf, type Tone } from './dash.math';
 export function BarList({
   rows,
   format,
+  empty,
 }: {
   rows: [string, number][];
   format?: (v: number) => string;
+  /** Câu báo khi chưa có dòng nào. */
+  empty?: string;
 }) {
   const { locale } = useT();
+  if (rows.length === 0 && empty) return <EmptyState compact icon="chart-column" text={empty} />;
   const fmt = format ?? ((v: number) => formatNumber(v, { locale }));
   const max = Math.max(...rows.map((r) => r[1]), 1);
   return (
@@ -56,7 +61,7 @@ export function StackBar({
   const total = parts.reduce((n, p) => n + p.value, 0);
   const pct = (v: number) => formatPercent(shareOf(v, total) / 100, { locale, digits: 1 });
   return (
-    <div className="dash-stack">
+    <div>
       <div
         className="dash-stack__bar"
         role="img"
@@ -118,7 +123,7 @@ export function SegBar({
   const total = parts.reduce((n, p) => n + p.value, 0);
   const share = (v: number) => formatPercent(shareOf(v, total) / 100, { locale, digits: 1 });
   return (
-    <div className="dash-seg-bar">
+    <div>
       <div
         className="dash-seg-bar__bar"
         role="img"

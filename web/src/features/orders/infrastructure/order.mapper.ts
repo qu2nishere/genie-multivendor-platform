@@ -56,7 +56,12 @@ export const toOrderSummary = (d: OrderSummaryDto): OrderSummary => ({
 export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
   ...toOrderSummary(d),
   placedAt: d.placed_at,
+  shopDiscount: d.money.shop_discount ?? 0,
+  platformDiscount: d.money.platform_discount ?? 0,
+  freeshipDiscount: d.money.freeship_discount ?? 0,
   coinDiscount: d.money.coin_discount,
+  otherDiscount:
+    d.money.shop_discount === undefined ? d.money.discount_total - d.money.coin_discount : 0,
   address: {
     recipient: d.shipping_address.recipient_name,
     phone: d.shipping_address.phone_number,
@@ -70,6 +75,13 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
     events: d.shipment.events.map(toEvent),
   },
   escrowReleaseAt: d.escrow_release_at,
+  returnDecisionDueAt: d.return_decision_due_at ?? null,
+  handover: d.handover
+    ? { overdue: d.handover.overdue, autoCancelAt: d.handover.auto_cancel_at }
+    : null,
+  lostParcel: d.lost_parcel
+    ? { status: d.lost_parcel.status, reportedAt: d.lost_parcel.reported_at }
+    : null,
   returnWindowClosed: d.return_window_closed,
   refund: d.refund_request && {
     id: d.refund_request.id,
@@ -79,6 +91,8 @@ export const toOrderDetail = (d: OrderDetailDto): OrderDetail => ({
     reasonCode: d.refund_request.reason_code,
     refundAmount: d.refund_request.refund_amount,
     shopMessage: d.refund_request.shop_message,
+    messageFrom: d.refund_request.message_from ?? null,
+    closeReason: d.refund_request.close_reason ?? null,
     deadlineAt: d.refund_request.deadline_at,
     refundBankMasked: d.refund_request.refund_bank_masked,
     resolvedAt: d.refund_request.resolved_at,

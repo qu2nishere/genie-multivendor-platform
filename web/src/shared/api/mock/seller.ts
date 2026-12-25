@@ -30,14 +30,25 @@ export const sellerStore = mockState<MockSellerShop>('seller.shop', () => ({
 export interface MockSellerOrder {
   id: number;
   code: string;
-  status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  status:
+    'NEW' | 'CONFIRMED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'RETURN_PENDING' | 'CANCELLED';
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   customer: { id: number; name: string; avatar_url: string | null };
   ship_to: string;
-  items: { product_name: string; variant_name: string; quantity: number; unit_price: number }[];
+  items: {
+    product_name: string;
+    variant_name: string;
+    sku?: string | null;
+    quantity: number;
+    unit_price: number;
+  }[];
   grand_total: number;
   buyer_note: string | null;
-  reject_reason: string | null;
+  confirmed_at?: string | null;
+  cancelled_by?: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancel_reason?: string | null;
+  cancel_note?: string | null;
+  handover?: { due_at: string; overdue: boolean; auto_cancel_at: string } | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
     tracking_code: string | null;
@@ -72,15 +83,15 @@ const order = (
   payment_method: pay,
   customer: { id: custId, name, avatar_url: null },
   ship_to: shipTo,
-  items: lines.map(([product_name, variant_name, quantity, unit_price]) => ({
+  items: lines.map(([product_name, variant_name, quantity, unit_price], i) => ({
     product_name,
     variant_name,
+    sku: `SKU-${id}-${i + 1}`,
     quantity,
     unit_price,
   })),
   grand_total: total,
   buyer_note: null,
-  reject_reason: null,
   shipment: null,
   created_at: `${at}+07:00`,
   ...extra,
@@ -300,7 +311,7 @@ export interface MockSellerRefund {
   code: string;
   order: { id: number; code: string };
   customer_name: string;
-  items: { product_name: string; variant_name: string; quantity: number }[];
+  items: { product_name: string; variant_name: string; sku?: string | null; quantity: number }[];
   request_type: 'RETURN_AND_REFUND' | 'REFUND_ONLY';
   reason_code: string;
   evidence: { url: string; media_type: 'IMAGE' | 'VIDEO'; name: string }[];
@@ -317,6 +328,14 @@ export interface MockSellerRefund {
     | 'RETURN_FAILED';
   deadline_at: string | null;
   evidence_requested: boolean;
+  /** Bên có lỗi (policy 11.4) — CARRIER thì sàn xác nhận và ứng tiền, shop không mất gì. */
+  at_fault_party?: 'VENDOR' | 'CARRIER' | null;
+  shipping_charge?: {
+    return_fee: number;
+    outbound_fee: number;
+    total: number;
+    estimated: boolean;
+  } | null;
 }
 
 const img = (n: string) => ({
@@ -340,6 +359,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'REQUESTED',
     deadline_at: '2026-06-10T01:00:00+07:00',
     evidence_requested: false,
+    at_fault_party: 'VENDOR',
+    shipping_charge: { return_fee: 30000, outbound_fee: 30000, total: 60000, estimated: true },
   },
   {
     id: 232,
@@ -354,6 +375,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'REQUESTED',
     deadline_at: '2026-06-09T06:00:00+07:00',
     evidence_requested: false,
+    at_fault_party: 'CARRIER',
+    shipping_charge: null,
   },
   {
     id: 229,
@@ -368,6 +391,8 @@ export const sellerRefundsStore = mockState<MockSellerRefund[]>('seller.refunds'
     status: 'AWAITING_RETURN_SHIPMENT',
     deadline_at: null,
     evidence_requested: false,
+    at_fault_party: 'VENDOR',
+    shipping_charge: { return_fee: 22000, outbound_fee: 0, total: 22000, estimated: true },
   },
 ]);
 

@@ -1,7 +1,7 @@
 # TECH STACK & QUY ƯỚC THỐNG NHẤT — GENIE TLCN
 ## Nền tảng để dựng codebase: kiến trúc, cấu trúc repo, công nghệ và mọi luật phải theo
 
-> **Phạm vi:** 87 use case · 11 phân hệ · 65 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker Python (KYC + PhoBERT) + 1 frontend Astro / React · triển khai Docker Compose trên 1 VPS.
+> **Phạm vi:** 87 use case · 11 phân hệ (số bảng, enum, API hiện tại: khối số liệu đầu [docs/Document/README.md](../README.md)) · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker Python (KYC + PhoBERT) + 1 frontend Astro / React · triển khai Docker Compose trên 1 VPS.
 > **Nguồn tổng hợp:** `document/Document_Vi.md` (2.1–2.9, 3.4–3.7, 4.1–4.6, NFR-01…15, ADR-01…15), `diagrams/ClassDiagram/ENTITY.md` (12 quy ước chung, 13.1–13.3), `kien-thuc/implement.md` (Phần 2, 3, 4, 14, 16, 17), `kien-thuc/Kien_Thuc_Can_Nam.md` (Phần 6, 7, 8, 22), `PRODUCT.md` / `DESIGN.md` ở gốc repo prototype.
 > **Tài liệu đi kèm:** [LUU_TRU_DU_LIEU.md](./LUU_TRU_DU_LIEU.md) — dữ liệu nào lưu ở PostgreSQL, Redis, Silo hay trình duyệt.
 > **Thứ tự ưu tiên khi có mâu thuẫn:** file này (mục 12 đã chốt) → `Usecase.md` / `ENTITY.md` (nghiệp vụ, dữ liệu) → `Document_Vi.md` → `implement.md` → phần còn lại.
@@ -44,7 +44,7 @@ flowchart LR
     BE --> MN[(Kho tệp S3<br/>dev: Silo · prod: AWS S3)]
     BE <-->|HTTP nội bộ + token| AI[server-python<br/>AI Worker: KYC · PhoBERT]
     AI --> MN
-    BE <--> EXT[VNPay · SePay · GHN/GHTK/VTP/J&T<br/>Gemini · Google/Apple OIDC · SMTP]
+    BE <--> EXT[VNPay · SePay · GHN/GHTK/VTP/J&T<br/>Gemini · Google/Zalo OIDC · SMTP]
 ```
 
 | Quyết định | Nội dung | Nguồn |
@@ -66,6 +66,8 @@ flowchart LR
 
 ### 2.1 Cần bao nhiêu repo GitHub
 
+> Repo thật trên GitHub tên `genie-multivendor-platform`; `genie-platform` dưới đây là tên đặt lúc lên kế hoạch.
+
 | Repo | Bắt buộc? | Nội dung | Ghi chú |
 |---|:---:|---|---|
 | **`genie-platform`** (monorepo) | **Có — 1 repo duy nhất cho sản phẩm** | `server-spring/`, `server-python/`, `web/`, `deploy/`, `docs/`, `scripts/`, `.github/` | Một PR sửa được API + giao diện + migration cùng lúc; một CI (lọc theo đường dẫn); một số phiên bản `vX.Y.Z` cho cả 3 image |
@@ -86,8 +88,9 @@ genie-platform/
 ├── server-python/                         # AI WORKER — FastAPI: KYC + PhoBERT (mục 2.5, 6)
 │   └── app/{core, kyc, sentiment}
 ├── deploy/                                # HẠ TẦNG — Compose, Nginx, sao lưu (mục 2.6, 16)
-├── scripts/                               # tiện ích dev: seed, tải mô hình, giả lập webhook, kiểm i18n
-├── docs/                                  # ADR mới, OpenAPI xuất ra, sơ đồ — bản dev dùng hằng ngày
+├── scripts/                               # tiện ích dev: seed, tải mô hình, giả lập webhook, kiểm i18n / cờ API / tài liệu
+├── docs/                                  # Document/ (bộ tài liệu), adr/, kiem-thu/ (kịch bản), openapi/, api-tests/, hướng dẫn chạy
+├── plan/                                  # plan/<ngày>/<chủ đề>/ : kế hoạch + bảng tiến độ + nhật ký
 ├── .github/
 │   ├── workflows/{ci.yml, release.yml, deploy.yml}
 │   ├── pull_request_template.md
@@ -96,7 +99,7 @@ genie-platform/
 │   └── dependabot.yml
 ├── .husky/{commit-msg, pre-commit}
 ├── commitlint.config.cjs                  # luật commit (mục 13.3)
-├── cliff.toml                             # git-cliff sinh CHANGELOG từ commit (mục 13.6)
+├── cliff.toml                             # git-cliff: ghi chú GitHub Release, nháp CHANGELOG (mục 13.6)
 ├── package.json                           # chỉ chứa công cụ gốc: husky, commitlint, lint-staged
 ├── CHANGELOG.md
 ├── .editorconfig · .gitattributes (eol=lf) · .gitignore · .env.example
@@ -118,7 +121,7 @@ server-spring/
     │   │   ├── common/                     # shared kernel — không chứa nghiệp vụ phân hệ
     │   │   │   ├── api/         ApiResponse(+Factory), ErrorResponse(+Factory, details), CursorPage, GlobalExceptionHandler, RequestIds
     │   │   │   ├── error/       ErrorCode (GNE-*), BusinessException, NotFoundException, TooManyRequestsException (Retry-After)
-    │   │   │   ├── domain/      BaseEntity, Money, NameNormalizer, Haversine, UserRole, PaymentMethod, PaymentStatus…
+    │   │   │   ├── domain/      BaseEntity, NameNormalizer, Slugs, UserRole, PaymentMethod, PaymentStatus…
     │   │   │   ├── security/    SecurityConfig, JwtAuthFilter, JwtService, AuthUser, CurrentUser, AuthorityProvider (cổng đảo ngược),
     │   │   │   │                InternalTokenFilter, RateLimiter, TokenRevocationStore, ClientInfo(+Resolver), PasswordPolicy,
     │   │   │   │                @StrongPassword, Hashing, RestAuthEntryPoint, RestAccessDeniedHandler
@@ -127,8 +130,10 @@ server-spring/
     │   │   │   ├── storage/     ObjectStorage (port), SiloObjectStorage, UploadController, UploadService, UploadPurpose, StorageProperties  ← ADR 0009
     │   │   │   ├── audit/       AuditLogger, AuditAction, AuditActor, ActorDirectory (cổng đảo ngược), SystemLog, SystemLogRepository
     │   │   │   ├── ai/          AiWorkerHttpClient (cấu hình chung cho kyc + sentiment)
+│   │   │   ├── cache/       JsonCache (cache-aside, tiền tố cache:) · crypto/ AesGcmCipher · csv/ · html/ (lọc HTML mô tả)
+│   │   │   ├── realtime/    WebSocket STOMP, PresenceListener · settings/ PlatformSettings (bảng platform_settings)
     │   │   │   └── config/      JacksonConfig (snake_case), RedisConfig (timeout 2 s), AsyncConfig, WebConfig,
-    │   │   │                    SchedulingConfig, WebSocketConfig, OpenApiConfig, ClockConfig, DotEnvEnvironmentPostProcessor (.env local)
+    │   │   │                    SchedulingConfig, WebSocketConfig, ClockConfig, DotEnvEnvironmentPostProcessor (.env local)
     │   │   ├── order/                      # ví dụ một module đầy đủ
     │   │   │   ├── cart/
     │   │   │   │   ├── api/          CartController, AddCartItemRequest, CartResponse, CartMapper
@@ -136,28 +141,28 @@ server-spring/
     │   │   │   │   └── domain/       Cart, CartItem, CartRepository
     │   │   │   ├── checkout/
     │   │   │   │   ├── api/          CheckoutController, CreateCheckoutRequest, CheckoutResponse
-    │   │   │   │   ├── application/  CheckoutService, CheckoutFacade, ShippingFeeQuoter
+    │   │   │   │   ├── application/  CheckoutService, CheckoutPricer, CheckoutPorts, OrderPaymentFacade
     │   │   │   │   ├── domain/       CheckoutSession, SessionStatus, CheckoutSessionRepository
     │   │   │   │   └── event/        CheckoutCreatedEvent
     │   │   │   ├── order/
-    │   │   │   │   ├── api/          OrderController, SellerOrderController, OrderResponse
-    │   │   │   │   ├── application/  OrderService, OrderFacade, OrderLifecycleListener,
+    │   │   │   │   ├── api/          OrderController, SellerOrderController, CancelRequest
+    │   │   │   │   ├── application/  OrderLifecycleService, OrderRefundFacade, OrderLifecycleListener,
     │   │   │   │   │                 AutoCompleteOrdersJob
     │   │   │   │   ├── domain/       Order, OrderItem, OrderDiscount, OrderStatus, OrderRepository
     │   │   │   │   └── event/        OrderPaidEvent, OrderStatusChangedEvent, OrderCompletedEvent
     │   │   │   └── reservation/
     │   │   │       ├── application/  ReservationService, ExpiredSessionSweeper
     │   │   │       └── domain/       StockReservation, StockReservationRepository
-    │   │   ├── auth/         register/ login/ token/ otp/ oauth/ password/ profile/ address/ deletion/   (đã hiện thực — `otp/` thêm theo ADR 0007; `User` ở `profile/domain`)
+    │   │   ├── auth/         register/ login/ token/ otp/ oauth/ password/ profile/ address/ deletion/ staff/   (đã hiện thực — `otp/` thêm theo ADR 0007; `User` ở `profile/domain`)
     │   │   ├── catalog/      category/ attribute/ brand/ product/ search/ moderation/ stats/ wishlist/ proposal/
-    │   │   ├── payment/      vnpay/ sepay/ escrow/ ledger/ wallet/
+    │   │   ├── payment/      vnpay/ sepay/ cod/ escrow/ ledger/ wallet/ refund/ claim/ settlement/ event/
     │   │   ├── vendor/       shop/ kyc/ settings/ analytics/
-    │   │   ├── shipping/     carrier/ shipment/ webhook/ cod/
-    │   │   ├── promotion/    voucher/ stacking/ flashsale/ coin/
+    │   │   ├── shipping/     carrier/ fee/ shipment/ webhook/ cod/
+    │   │   ├── promotion/    voucher/ stacking/ flashsale/ coin/ campaign/
     │   │   ├── social/       chat/ review/ follow/ sentiment/
-    │   │   ├── support/      refund/ dispute/
+    │   │   ├── support/      refund/ dispute/ lost/
     │   │   ├── notification/ inbox/ email/ platform/ admin/
-    │   │   └── admin/        staff/ rbac/ payout/ dashboard/ banner/ users/
+    │   │   └── admin/        staff/ rbac/ payout/ dashboard/ banner/ users/ audit/
     │   └── resources/
     │       ├── application.yml              # mặc định chung
     │       ├── application-local.yml        # máy dev (Docker local)
@@ -165,16 +170,17 @@ server-spring/
     │       ├── db/migration/
     │       │   ├── V1__identity.sql … V12__audit.sql
     │       │   ├── V13__bootstrap_admin.sql
-    │       │   ├── V14__auth_additions.sql  # bổ sung của AUTH (ADR 0007); từ nay mọi thay đổi schema = V15+
+    │       │   ├── V14__auth_additions.sql …  # từ đây mỗi thay đổi schema = một file V<n+1> mới (danh sách: ENTITY.md nhật ký thay đổi)
     │       │   └── R__seed_demo.sql         # chỉ chạy khi placeholder seed_demo = true (profile local / test)
-    │       ├── templates/email/             # otp.html, password-changed.html, new-device.html, email-changed.html,
-    │       │                                #   deletion-scheduled.html, order-confirmed.html, refund.html, img/
+    │       ├── db/seed/                     # R__seed_demo_10…95: danh mục, shop, sản phẩm mẫu (cùng công tắc)
+    │       ├── campaigns.yml · banks/ · regions/ · vendor/ · fonts/   # nội dung chiến dịch, danh mục ngân hàng, tỉnh / phường, chữ cho phiếu PDF
+    │       ├── templates/email/             # layout/ + fragments/ dùng chung; mỗi MailTemplate một file .html
     │       └── logback-spring.xml           # JSON log có traceId
     └── test/java/com/genie/
         ├── architecture/   ModuleBoundaryTest (ArchUnit)
         ├── support/        IntegrationTestBase (Testcontainers PostgreSQL + Redis), TestDataBuilder
         ├── order/checkout/ CheckoutServiceTest (unit), CheckoutConcurrencyIT (100 luồng / tồn 10)
-        └── payment/vnpay/  VnPayIpnIdempotencyIT …          # *Test = unit, *IT = tích hợp
+        └── payment/vnpay/  VnpayIpnIT, VnpayIpnConcurrencyIT …  # *Test = unit, *IT = tích hợp
 ```
 
 Mỗi feature chỉ tạo tầng nó cần (`reservation/` không có `api/`). Package chi tiết và luật phụ thuộc: mục 4.
@@ -189,11 +195,12 @@ web/
 ├── .eslintrc.cjs           # eslint-plugin-boundaries: luật phụ thuộc tầng & feature (mục 5.2)
 ├── package.json · Dockerfile
 ├── public/                 # favicon, robots.txt, ảnh tĩnh không qua build
-├── tests/e2e/              # Playwright: checkout-vnpay.spec.ts, kyc-onboarding.spec.ts…
+├── tests/e2e/              # Playwright: pages, layout, floating, dialogs, dates, paging, filters, checkout-vnpay…; *-real.spec.ts cần backend thật
 └── src/
     ├── env.d.ts
     ├── middleware.ts       # đọc cookie lang, gắn locale; chặn /seller, /admin khi chưa đăng nhập (chỉ UX)
     ├── app/                # khởi động & ghép nối — không chứa nghiệp vụ
+    │   ├── SideNav.tsx                # menu chung Seller / Admin; màn hẹp là ngăn kéo
     │   ├── seller/SellerApp.tsx       # React SPA: QueryClientProvider + Router + layout Seller
     │   ├── seller/routes.tsx          # /seller/* → màn của features
     │   ├── admin/AdminApp.tsx
@@ -210,7 +217,7 @@ web/
     │   ├── auth/{login,register,forgot,oauth-callback}.astro
     │   ├── seller/[...path].astro         # <SellerApp client:only="react" />
     │   ├── admin/[...path].astro          # <AdminApp client:only="react" />
-    │   ├── policies/[slug].astro          sitemap.xml.ts        404.astro
+    │   ├── policies/[slug].astro          sitemap.xml.ts        404.astro · 500.astro · 503.astro
     ├── layouts/
     │   ├── StorefrontLayout.astro         # header, footer, SEO, Open Graph
     │   └── AppShellLayout.astro           # khung trống cho SPA Seller / Admin
@@ -236,11 +243,14 @@ web/
     │   │   └── index.ts                   # API công khai của feature — nơi duy nhất feature khác import
     │   ├── auth/  catalog/  product/  search/  shop/  checkout/  payment/  orders/
     │   ├── reviews/  chat/  promotions/  coins/  refunds/  notifications/  account/
-    │   ├── seller-onboarding/  seller-products/  seller-orders/  seller-wallet/  seller-analytics/
-    │   └── admin-kyc/  admin-moderation/  admin-disputes/  admin-finance/  admin-marketing/  admin-system/
+    │   ├── policies/  seller-onboarding/  seller-dashboard/  seller-products/  seller-orders/  seller-promotions/
+    │   ├── seller-reviews/  seller-settings/  seller-wallet/  seller-analytics/
+    │   └── admin-dashboard/  admin-catalog/  admin-kyc/  admin-moderation/  admin-disputes/  admin-finance/  admin-marketing/  admin-system/
     ├── shared/             # dùng chung, KHÔNG phụ thuộc features
-    │   ├── ui/            Button, Input, Select, Modal, Badge, Toast, Price, Rating, EmptyState…
-    │   ├── api/           http.ts (fetch + token + refresh 1 lần khi 401), server-http.ts (SSR gọi nội bộ),
+    │   ├── ui/            Button, Input, Select, DateField, DateRangeFilter, Modal, Popover, DataTable, TablePager, LoadMore, EmptyState… + dash/, brand/, icon/
+    │   ├── hooks/         useFloating, useEscapeLayer, useFocusTrap, useScrollLock, usePagedQuery, useCursorList
+    │   ├── realtime/      stomp.ts, realtimeHub.ts (một kết nối WebSocket cho cả trang)
+    │   ├── api/           http.ts (fetch + token + refresh 1 lần khi 401), server-http.ts (SSR gọi nội bộ, gửi tiếp địa chỉ khách),
     │   │                  errors.ts (GNE-* → thông điệp i18n), idempotency.ts
     │   ├── auth/          session.ts (access token trong bộ nhớ), usePermissions.ts
     │   ├── lib/           i18n.ts (t()), format.ts (Intl tiền / ngày), storage.ts (tiền tố genie.), seo.ts
@@ -300,6 +310,11 @@ scripts/
 ├── seed/{seed.sh, seed.ps1}          # nạp R__seed_demo + db/seed vào CSDL local bất kỳ (từ chối host không phải local)
 ├── seed/{upload-assets.sh, .ps1}     # đẩy ảnh mẫu web/public/img lên Silo (seed/product, seed/banner)
 ├── check-i18n.mjs                    # so khóa vi.json / en.json
+├── check-wording.mjs                 # chặn từ kỹ thuật, viết tắt trong vi.json / en.json
+├── check-api-flags.mjs               # cờ PUBLIC_REAL_API phải có ở mọi file cấu hình
+├── check-docs.mjs                    # so tài liệu với code (bảng, enum, API, mã lỗi, link); --write sinh khối số liệu
+├── sync-usecase-status.py            # chép trạng thái use case từ checklist sang Usecase.md và Excel
+├── sql/ledger-reconciliation.sql     # đối soát sổ cái bằng tay, 0 dòng = khớp
 └── webhooks/{ghn-webhook.http, sepay-webhook.http, vnpay-ipn.http}   # giả lập webhook khi dev
 ```
 
@@ -316,12 +331,12 @@ scripts/
 | Framework | **Spring Boot 3.3.x** | Starter: Web, Security 6, Data JPA, Validation, WebSocket, Mail, Actuator, Cache (Redis), Data Redis |
 | Build | Maven (wrapper `./mvnw`) | Một module Maven; ranh giới module kiểm bằng ArchUnit (mục 4.4) |
 | ORM | Spring Data JPA + Hibernate 6 | `ddl-auto=validate` ở **mọi** môi trường |
-| Migration | **Flyway** | `V1__identity.sql` … `V12__audit.sql`, `V13__bootstrap_admin.sql`, `V14__auth_additions.sql`, `R__seed_demo.sql` |
+| Migration | **Flyway** | `V1__identity.sql` … `V12__audit.sql`, `V13__bootstrap_admin.sql`, từ `V14` là các lần bổ sung; `R__seed_demo.sql` và `db/seed/` chỉ là dữ liệu mẫu |
 | Boilerplate | Lombok 1.18.34 | Entity theo mẫu ở mục 7.2; **không** `@Data` trên entity |
-| Mapping DTO | MapStruct (đề xuất) | Hoặc viết tay `toResponse()` — chọn một cách cho cả dự án ở S1 |
+| Mapping DTO | Viết tay (`*Mapper`, `from(…)` trong record) | `mapstruct` có khai trong `pom.xml` nhưng không lớp nào dùng |
 | Mật khẩu | `Argon2PasswordEncoder` | Argon2id (NFR-05) |
 | JWT | `spring-security-oauth2-resource-server` / `jjwt` | HS256, khóa ≥ 256 bit trong biến môi trường |
-| OAuth Google / Apple | Spring Security OAuth2 Client hoặc tự xác minh `id_token` (JWKS) | Authorization Code + PKCE |
+| OAuth Google / Zalo | Spring Security OAuth2 Client hoặc tự xác minh `id_token` (JWKS) | Authorization Code + PKCE |
 | Thử lại | Spring Retry (`@Retryable`) | Theo bảng timeout mục 10.2 |
 | Tài liệu API | springdoc-openapi 2.6 | Hợp đồng đầy đủ ở repo `genie-api-spec` (Swagger UI, `docs/openapi/openapi.json`) — nguồn cho Apidog / sinh client |
 | Log | Logback + `logstash-logback-encoder` (JSON), Micrometer Tracing (`traceId`) | Xoay vòng 7 ngày |
@@ -332,7 +347,7 @@ scripts/
 
 | Thành phần | Phiên bản | Vai trò |
 |---|---|---|
-| PostgreSQL | **16** (+ `unaccent`, `pg_trgm`) | Nguồn sự thật — 65 bảng |
+| PostgreSQL | **16** (+ `unaccent`, `pg_trgm`) | Nguồn sự thật |
 | Redis | **7** (AOF bật, có mật khẩu) | OTP, rate limit, idempotency, cache, bộ đếm — **không** là nguồn sự thật |
 | Kho tệp S3 | Máy dev / test: **Silo** `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` (chốt tag); production: **AWS S3** (`ap-southeast-1`, tiền tố bucket `STORAGE_BUCKET_PREFIX` — ADR 0010 trong repo) | Ảnh, video, hồ sơ KYC, giấy tờ, bằng chứng — Presigned URL |
 | Nginx | 1.27-alpine | HTTPS (Let's Encrypt), reverse proxy, phục vụ ảnh công khai |
@@ -360,7 +375,7 @@ scripts/
 | Runtime SSR | Node.js 22 LTS | Một image `frontend` |
 | Ảnh | `browser-image-compression` → WebP trước khi PUT lên Silo | |
 | i18n | `src/i18n/vi.json`, `en.json` + hàm `t(key)` dùng chung Astro / React | CI kiểm thiếu khóa |
-| Kiểm thử | Playwright (E2E), Vitest (đơn vị, đề xuất) | |
+| Kiểm thử | Vitest (đơn vị), Playwright (E2E) | Vitest chạy trong CI; Playwright hiện chạy tay `npm run test:e2e` |
 | Lint / format | ESLint + Prettier, `astro check`, `tsc --noEmit` | Chạy trong CI |
 
 > Prototype đang dùng React 18 UMD + Babel trong trình duyệt — **chỉ** để trình diễn. Sản phẩm thật dùng ngăn xếp ở bảng trên.
@@ -371,9 +386,9 @@ scripts/
 |---|---|---|
 | VNPay `vnp_Version 2.1.0` | Thanh toán thẻ / QR, IPN, hoàn tiền | Sandbox |
 | SePay | Webhook biến động số dư: chuyển khoản VietQR, tiền COD hãng chuyển về, xác nhận lệnh chi | Tài khoản ngân hàng demo |
-| GHN (mặc định), GHTK, ViettelPost, J&T | Phí ship, vận đơn, webhook hành trình, thu hộ COD | Môi trường dev của từng hãng |
+| GHN (mặc định), GHTK, ViettelPost, J&T | Phí ship, vận đơn, webhook hành trình, thu hộ COD | GHN: phí ship, vận đơn, kho gọi thật khi bật biến môi trường; GHTK: phí ship thật; ViettelPost, J&T luôn giả lập |
 | Google Gemini API (bản Flash) | Kiểm duyệt sản phẩm, structured output JSON | Hạn mức miễn phí |
-| Google / Apple OIDC | Đăng nhập mạng xã hội | Domain HTTPS (Cloudflare Tunnel khi dev) |
+| Google, Zalo | Đăng nhập mạng xã hội | Google đã chạy; Zalo có mã nhưng cần tên miền thật để đăng ký. Apple ngoài phạm vi (cần tài khoản trả phí) |
 
 ### 3.6 Công cụ nhóm
 
@@ -411,11 +426,11 @@ com.genie.<module>.<feature>.<layer>
 |---|---|---|---|
 | `api` | `@RestController`, DTO `record` (`*Request`, `*Response`), mapper, xử lý STOMP | `application` | Gọi repository trực tiếp; chứa logic nghiệp vụ; trả entity ra JSON |
 | `application` | `*Service` (một use case / nhóm use case), `*Facade` (cửa công khai cho module khác), `@TransactionalEventListener`, **port** (interface ra ngoài: `PaymentGateway`, `CarrierAdapter`, `ObjectStorage`, `AiWorkerClient`) | `domain`, `common` | Biết Spring MVC / HTTP; gọi `infra` cụ thể (chỉ qua port) |
-| `domain` | `@Entity` (rich domain model — phương thức nghiệp vụ trong ENTITY.md), enum, value object (`Money`), Spring Data `Repository` interface | `common` (kernel) | Phụ thuộc `api`, `application`, `infra`, module khác |
+| `domain` | `@Entity` (rich domain model — phương thức nghiệp vụ trong ENTITY.md), enum, value object, Spring Data `Repository` interface | `common` (kernel) | Phụ thuộc `api`, `application`, `infra`, module khác |
 | `event` | Sự kiện công khai `record` (`OrderPaidEvent`, `ReviewCreatedEvent`) — chỉ chứa ID và giá trị, không chứa entity | `common` | Chứa logic; tham chiếu entity |
 | `infra` | Cài đặt port: `VnPayGateway`, `GhnCarrierAdapter`, `SiloObjectStorage`, `GeminiModerationClient`, `HttpAiWorkerClient`, truy vấn native / Specification phức tạp | `domain`, `application` (port), `common` | Bị `api` / `application` gọi trực tiếp không qua port |
 
-**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 65 bảng / 16 tuần.
+**Thỏa hiệp có chủ đích (pragmatic clean architecture):** entity JPA **chính là** domain model (đúng ENTITY.md: phương thức nghiệp vụ nằm trong entity, ném `IllegalStateException` khi sai máy trạng thái). Không tạo cặp entity domain thuần + entity JPA trùng nhau — quá nặng cho 71 bảng / 16 tuần.
 
 ### 4.3 Cây package mẫu
 
@@ -425,7 +440,7 @@ server-spring/src/main/java/com/genie/
 ├── common/                         # shared kernel — không chứa nghiệp vụ phân hệ
 │   ├── api/          ApiResponse, ProblemDetail mapper, GlobalExceptionHandler, CursorPage
 │   ├── error/        ErrorCode (GNE-*), BusinessException
-│   ├── domain/       BaseEntity (createdAt/updatedAt), Money, các util (NameNormalizer, Haversine)
+│   ├── domain/       BaseEntity (createdAt/updatedAt), các util (NameNormalizer, Slugs)
 │   ├── security/     JwtAuthFilter, CurrentUser, InternalTokenFilter, RateLimiter
 │   ├── idempotency/  IdempotencyFilter (Redis SET NX)
 │   ├── storage/      ObjectStorage (port) + SiloObjectStorage (infra), PresignService
@@ -460,7 +475,7 @@ Ví dụ một feature đầy đủ:
 ```
 order/checkout/
 ├── api/            CheckoutController, CreateCheckoutRequest, CheckoutResponse, CheckoutMapper
-├── application/    CheckoutService, CheckoutFacade, OrderPaidListener
+├── application/    CheckoutService, OrderPaymentFacade, CheckoutPorts (cổng để module khác cài)
 ├── domain/         CheckoutSession, SessionStatus, CheckoutSessionRepository
 ├── event/          OrderPaidEvent (module notification, promotion… lắng nghe)
 └── infra/          (trống nếu không có adapter riêng)
@@ -567,10 +582,23 @@ Cây thư mục đầy đủ: mục 2.4.
 | Phiên đăng nhập | `shared/auth/session.ts` — access token trong biến bộ nhớ | Tải lại trang → gọi `POST /auth/sessions/refresh` (cookie HttpOnly `genie_rt`), phản hồi kèm `user` để dựng lại phiên |
 | Lưu ở trình duyệt | `shared/lib/storage.ts` theo LUU_TRU_DU_LIEU.md mục 6 | Giỏ khách vãng lai, nháp checkout |
 
-### 5.4 Luật chung
+### 5.4 Lớp nổi, ô ngày, danh sách dài, trạng thái trống
+
+| Việc | Dùng | Không dùng |
+|---|---|---|
+| Danh sách chọn, menu, lịch, gợi ý nổi trên nội dung | `Select`, `Combobox`, `Popover` hoặc `useFloating` — vẽ vào `body`, tự lật khi thiếu chỗ, thứ tự lớp lấy từ `shared/lib/layers.ts` (ADR 0012) | `<select>` thô (ESLint chặn), `position: absolute` trong khung cuộn, số `z-index` tự đặt |
+| Hộp thoại | `Modal`: Esc đóng lớp trên cùng trước, bấm nền không làm mất chữ đang nhập (hỏi lại khi có thay đổi) | Tự dựng nền mờ |
+| Ngày, giờ, khoảng ngày | `DateField`, `DateTimeField`, `DateRangeFilter`; đổi giờ Việt Nam bằng `shared/lib/vnDate.ts` | `<input type="date">` thô (ESLint chặn), cắt chuỗi ISO để lấy ngày |
+| Bảng nhiều trang (Seller, Admin) | `usePagedQuery` + `TablePager`; trang và bộ lọc nằm trên URL | Lấy 50 dòng đầu rồi bỏ phần sau |
+| Danh sách của khách | `useCursorList` + `LoadMore` | |
+| Không có dòng nào | `EmptyList`: "chưa có" khác với "bộ lọc không ra", kèm nút xóa lọc | Bảng trắng |
+
+Trang mới thêm đường dẫn vào `tests/e2e/pages.spec.ts` để được kiểm tự động ở khổ 360 và 1280 px.
+
+### 5.5 Luật chung
 
 - Trang storefront cần SEO **render SSR** đầy đủ: `<title>`, `meta description`, Open Graph, JSON-LD `Product` + `BreadcrumbList`; `sitemap.xml` sinh từ `pages/sitemap.xml.ts`.
-- Mọi chuỗi giao diện qua `t()`; định dạng tiền / ngày bằng `Intl` (NFR-14).
+- Mọi chuỗi giao diện qua `t()`; định dạng tiền / ngày bằng `shared/lib/format.ts` (NFR-14).
 - Phân quyền ở frontend chỉ để ẩn / hiện; server luôn kiểm `@PreAuthorize` (NFR-13). `middleware.ts` chặn `/seller`, `/admin` chỉ để chuyển hướng cho tiện.
 - Ảnh nén WebP (`browser-image-compression`) trước khi PUT lên Silo; ảnh KYC giữ nguyên.
 - Từ ngữ theo PRODUCT.md: **Genie**, **Điểm Genie / Điểm**, **Chính hãng**; giao diện bám prototype `genie/ui_kits`.
@@ -585,7 +613,7 @@ Cây thư mục đầy đủ: mục 2.5.
 
 - Chỉ nhận request có header token nội bộ (`INTERNAL_TOKEN`); không mở ra Internet (chỉ trong mạng Compose).
 - API: `POST /kyc/verify` → callback `PATCH /api/v1/internal/kyc/{id}/result`; `POST /sentiment` → callback `PATCH /api/v1/internal/reviews/{id}/sentiment`.
-- Không lưu ảnh CCCD; chỉ lưu embedding khuôn mặt khi có đồng ý; không nhận tên / email / SĐT khách khi chấm cảm xúc.
+- Không lưu ảnh CCCD, không lưu vector khuôn mặt; chỉ so khuôn mặt khi có đồng ý; không nhận tên / email / SĐT khách khi chấm cảm xúc.
 - Tiền xử lý PhoBERT giống hệt lúc huấn luyện (NFC, viết thường, teencode, tách từ, ≤ 256 token); ghi tên + phiên bản mô hình trong kết quả.
 
 ---
@@ -646,7 +674,7 @@ public class Order {
 | Thành công | `ApiResponse { code: "SUCCESS", status, message, data, meta{request_id, timestamp, server_version} }` |
 | Lỗi | RFC 7807 mở rộng: `{ code: "GNE-<MIỀN>-<HTTP><STT>", status, message, errors[{field, code, rejected_value, message}], meta{request_id, timestamp, path} }`; mã lấy từ danh mục Document_Vi 3.7.1 — thêm mã mới thì thêm vào danh mục |
 | Validation | Bean Validation trên DTO request; lỗi → `422 GNE-VAL-4220` từng trường |
-| Idempotency | Header `Idempotency-Key: <UUIDv4>` **bắt buộc** cho tạo phiên checkout, thanh toán, rút tiền, hoàn tiền; Redis `SET NX` 24 giờ, lần lặp trả lại response đã lưu; Redis lỗi → trả `503 GNE-SYS-5030`, **không** xử lý |
+| Idempotency | Header `Idempotency-Key: <UUIDv4>` **bắt buộc** cho tạo phiên checkout, thanh toán, rút tiền, hoàn tiền; Redis `SET NX` (đang xử lý giữ 2 phút, xong giữ 24 giờ), lần lặp trả lại kết quả lần đầu; Redis lỗi → trả `503 GNE-SYS-5030`, **không** xử lý |
 | Phân trang | Cursor / keyset: `?limit=20&cursor=...` → `pagination{limit, has_more, next_cursor}`; bảng quản trị nhỏ được dùng `page/size` |
 | Tiền trong JSON | số nguyên VND (`1250000`) hoặc chuỗi thập phân — không dùng số thực có phần lẻ |
 | Thời gian | ISO-8601 có múi giờ (`2026-10-16T08:00:00.125Z`) |
@@ -667,7 +695,7 @@ public class Order {
 | Phân quyền | Tầng 1 vai trò `CUSTOMER < VENDOR`, `STAFF < ADMIN`; tầng 2: 13 mã quyền `@PreAuthorize("hasAuthority('…')")`; `MANAGE_RBAC` không cấp cho STAFF; truy cập trái quyền → 403 + `system_logs ACCESS_DENIED` | 3.6, NFR-13 |
 | Sở hữu (IDOR) | Mọi thao tác của shop / khách kiểm quyền sở hữu ở service, không tin ID trên URL | implement 4.4 |
 | OAuth | Authorization Code + PKCE S256; callback cố định `<web>/auth/oauth-callback` (không nhận `redirect_uri` từ client); kiểm `state` (dùng một lần), `nonce`, chữ ký `id_token` (JWKS), `iss`, `aud`; nhận diện bằng `sub` (UNIQUE `uk_users_oauth`); không liên kết khi email chưa xác minh hoặc tài khoản bị khóa; liên kết thủ công yêu cầu email Google trùng email tài khoản; gỡ liên kết phải nhập lại mật khẩu | UC-AUTH-03 |
-| Rate limit | Redis: đăng nhập 10/phút/IP, OTP 1/60 s + 5/giờ/email, kiểm mật khẩu hiện tại 10/phút/tài khoản, tìm kiếm 60/phút/IP → 429 `GNE-RAT-4290` + `Retry-After`; Redis lỗi → cho qua + log cảnh báo | implement 4.3 |
+| Rate limit | Redis: đăng nhập 10/phút/IP, OTP 1/60 s + 5/giờ/email, kiểm mật khẩu hiện tại 10/phút/tài khoản, tìm kiếm 60/phút/IP → 429 `GNE-RAT-4290` + `Retry-After`; địa chỉ khách do web gửi tiếp chỉ được tin khi kết nối đến từ máy chủ trong mạng nội bộ (`genie.security.trusted-proxies`, ADR 0013); Redis lỗi → cho qua + log cảnh báo | implement 4.3 |
 | Dữ liệu cá nhân | Ảnh CCCD mã hóa AES-256-GCM (khóa trong biến môi trường), bucket riêng tư, Presigned GET 5 phút, ghi log khi Staff xem; che CCCD / STK (`0792******34`) | NFR-07 |
 | Đầu vào | Bean Validation; ảnh ≤ 5 MB, video ≤ 30 MB, giấy tờ ≤ 10 MB; kiểm MIME phía server (`statObject`) | 3.6 |
 | Bí mật | `.env` không commit; GitHub Actions Secrets; API key Gemini chỉ ở backend | 3.6 |
@@ -681,20 +709,20 @@ public class Order {
 
 ### 10.1 Adapter
 
-Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt ở `infra`: `PaymentGateway` (VNPay), `BankTransferWatcher` (SePay), `CarrierAdapter` (GHN / GHTK / VTP / J&T / Genie Express — chuẩn hóa về `ShipmentTrackingStatus`), `ProductModerationClient` (Gemini), `AiWorkerClient` (KYC, cảm xúc), `IdentityProviderVerifier` (Google / Apple), `MailSender`, `ObjectStorage` (Silo). Kiểm thử dùng bản giả (fake) của interface.
+Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt ở `infra`: `PaymentGateway` (VNPay), `BankTransferWatcher` (SePay), `CarrierAdapter` (GHN / GHTK / VTP / J&T / Genie Express — chuẩn hóa về `ShipmentTrackingStatus`), `ProductModerationClient` (Gemini), `AiWorkerClient` (KYC, cảm xúc), `IdentityProviderVerifier` (Google / Zalo), `MailSender`, `ObjectStorage` (Silo). Kiểm thử dùng bản giả (fake) của interface.
 
 ### 10.2 Timeout, thử lại, dự phòng (Document_Vi 3.7.2)
 
 | Dịch vụ | Timeout | Thử lại | Dự phòng |
 |---|---|---|---|
 | GHN phí ship | 3 s | Không | Phí cố định 15.000 / 30.000đ |
-| GHN tạo vận đơn | 10 s | 3 lần (2 / 4 / 8 s) | Báo shop thử lại |
-| Hãng 3PL phụ | 10 s | Không | Chuyển hãng kế tiếp / GHN |
-| VNPay refund | 10 s | 3 lần | Staff hoàn tay |
-| SMTP | 10 s | 3 lần qua `@Scheduled` | `Notification.FAILED` |
+| GHN tạo vận đơn | 10 s | Không; lỗi thì hỏi lại theo mã đơn, đã có vận đơn thì dùng luôn | Báo shop thử lại |
+| GHTK phí ship | 3 s | Không | Phí cố định như GHN |
+| VNPay refund | 20 s | Không tự gửi lại; mỗi 15 phút hỏi VNPay các lệnh chưa có kết quả | Staff thử lại hoặc hoàn tay |
+| SMTP | 10 s | Email giao dịch: sau 1, 5, 25 phút. OTP: 3 lần liền | `Notification.FAILED` |
 | AI Worker KYC | 30 s | 1 lần | `MANUAL_REVIEW` |
 | AI Worker cảm xúc | 10 s | 3 lần (2 / 8 / 30 s) | Để `NULL`, Cron quét lại |
-| Gemini | 20 s | 3 lần (2 / 8 / 30 s) | Hàng chờ Moderator |
+| Gemini | 60 s (`GEMINI_TIMEOUT_SECONDS`) | 3 lần (2 / 8 s), lần cuối dùng mô hình dự phòng | Hàng chờ Moderator |
 
 ### 10.3 Đồng thời & tiền
 
@@ -720,7 +748,7 @@ Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt 
 | Mã lỗi | `GNE-<MIỀN>-<HTTP><STT>` | `GNE-ORD-4094` |
 | Mã đơn | `TR-yyyyMMdd-NNNNNN` | `TR-20260608-000141` |
 | Nội dung chuyển khoản | `TR{paymentId}`, hoàn tiền `TRRF{id}`, rút tiền `TRWD{id}` | `TRWD12` |
-| Khóa Redis | `<miền>:<đối tượng>:<id>[:<trường>]`, chữ thường | `product:stats:123` |
+| Khóa Redis | `<miền>:<đối tượng>:<id>[:<trường>]`, chữ thường; cache đọc có thêm `cache:` | `otp:challenge:…`, `cache:catalog:product:123` |
 | Khóa đối tượng Silo | `<bucket>/<chủ sở hữu>/<id>/<uuid>.<ext>` | `product-media/vendor/15/product/88/1f2e….webp` |
 | Route frontend | `kebab-case`, deeplink sản phẩm `/p/{slug}-{id}` | `/seller/flash-sales` |
 | Khóa i18n | `<feature>.<màn>.<ý nghĩa>` | `checkout.summary.total` |
@@ -759,6 +787,12 @@ Mỗi dịch vụ ngoài sau **một interface ở `application`**, cài đặt 
 | 21 | Liên kết Google thủ công gắn được bất kỳ Gmail nào | Email Google phải trùng email tài khoản (`409 GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu | API_SPEC 3.3, Usecase UC-AUTH-03 |
 | 22 | Xóa tài khoản đăng xuất mọi phiên | Đăng xuất thiết bị **khác**, giữ phiên hiện tại để thấy băng đỏ + nút hủy | API_SPEC 3.7, Usecase UC-AUTH-10 |
 | 23 | Production: tài liệu cũ chạy PostgreSQL + Silo trong Docker trên VPS | **AWS RDS PostgreSQL 16 + AWS S3**; máy dev / test giữ PostgreSQL (Docker hoặc cài máy) + Silo. Code một cài đặt `S3ObjectStorage` (biến `STORAGE_REGION`, `STORAGE_BUCKET_PREFIX`); compose VPS bỏ `postgres`, `silo`, nginx `s3.genie.vn`; `deploy/aws/` tạo bucket + IAM — ADR 0010 trong repo |
+| 24 | Shop tạo được voucher freeship; voucher sàn có đồng tài trợ (`CO_SPONSOR`) | Chỉ sàn phát hành mã freeship; sàn chịu 100% voucher sàn. Shop miễn ship bằng ngưỡng của shop hoặc người bán trả ship. `CO_SPONSOR`, `platform_share_percent` giữ tên để đọc dữ liệu cũ (`V38`) | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 3, 5 |
+| 25 | "Tối thiểu 1.000đ" không nói tính trên gì; không có mức tối thiểu của cổng | Hai mức khác nhau: **tiền hàng còn lại** của cả phiên ≥ 1.000đ (không gồm ship); **tổng khách trả** ≥ 5.000đ mới dùng được VNPay, ≥ 1.000đ với VietQR (`GNE-PAY-4221`) | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 4.5; [policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md) |
+| 26 | Ship khi trả hàng không nói ai chịu; hệ thống tự chọn hãng | Bên có lỗi chịu ship, khách không trả chiều về; shop thiếu tiền thì ghi `vendor_debts`. Khách chọn hãng, mặc định GHN | [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md) mục 5.5, 11.4 |
+| 27 | Gộp PR: tài liệu ghi "Squash and merge", thực tế mọi PR gộp bằng merge commit | **Merge commit** (giữ lịch sử từng bước của nhánh xếp chồng) | Mục 13, CLAUDE.md |
+| 28 | Thời gian giữ cache phí ship: 30 phút trong tài liệu, 10 phút trong code | **10 phút** (`ShippingFeeQuoter.CACHE_TTL`) | LUU_TRU 4.3 |
+| 29 | Xóa tài khoản: không nói gì về tiền của shop | Còn số dư ví hoặc tiền đang ký quỹ thì chưa cho xóa; kiểm lại một lần nữa ở ngày thứ 30 | Usecase UC-AUTH-10, API_SPEC 3.7 |
 
 ---
 
@@ -802,12 +836,12 @@ gitGraph
 |---|---|---|---|
 | `main` | — | — | Chỉ chứa bản đã phát hành; mỗi lần gộp có tag `vX.Y.Z`; triển khai lên VPS demo |
 | `develop` | `main` (một lần) | — | Tích hợp hằng ngày; CI chạy mọi PR vào đây |
-| `feature/GNE-<số>-<mo-ta>` | `develop` | `develop` (squash) | Tính năng / use case mới |
-| `bugfix/GNE-<số>-<mo-ta>` | `develop` | `develop` (squash) | Lỗi tìm thấy trong sprint, chưa phát hành |
+| `feature/<mo-ta>` (có mã Jira thì `feature/GNE-<số>-<mo-ta>`) | `develop` | `develop` (merge commit) | Tính năng / use case mới |
+| `bugfix/<mo-ta>` | `develop` | `develop` (merge commit) | Lỗi tìm thấy trong sprint, chưa phát hành |
 | `release/vX.Y.Z` | `develop` | `main` (merge commit) + `develop` | Đóng băng cuối sprint mốc: chỉ sửa lỗi, cập nhật CHANGELOG |
 | `hotfix/GNE-<số>-<mo-ta>` | `main` | `main` + `develop` | Lỗi trên bản đã phát hành (VPS demo) cần sửa ngay |
 
-Tên nhánh chữ thường, gạch nối, có mã Jira: `feature/GNE-41-checkout-multi-shop`.
+Tên nhánh chữ thường, gạch nối: `feature/checkout-multi-shop`; tài liệu dùng `docs/…`, CI dùng `ci/…`, việc vặt dùng `chore/…`. Plan có nhiều giai đoạn thì mỗi giai đoạn một nhánh, nhánh sau tách từ nhánh trước (xếp chồng) và gộp lần lượt.
 
 ### 13.2 Quy trình một tính năng (hằng ngày)
 
@@ -817,7 +851,7 @@ git switch -c feature/GNE-41-checkout-multi-shop
 # … code + test; commit nhỏ, đúng định dạng (13.3)
 git commit -m "feat(order): create checkout session with stock reservation [#GNE-41]"
 git push -u origin feature/GNE-41-checkout-multi-shop
-# mở PR vào develop → CI xanh → 2 người duyệt → "Squash and merge" (tiêu đề PR = commit cuối)
+# mở PR vào develop → CI xanh → duyệt → "Create a merge commit"
 ```
 
 Rebase lên `develop` mới nhất trước khi xin duyệt (`git pull --rebase origin develop`); không merge `develop` ngược vào nhánh tính năng nhiều lần.
@@ -848,7 +882,7 @@ Rebase lên `develop` mới nhất trước khi xin duyệt (`git pull --rebase 
 
 - **`scope`** (danh sách cố định trong `commitlint.config.cjs`): `auth`, `catalog`, `order`, `payment`, `vendor`, `shipping`, `promotion`, `social`, `support`, `notification`, `admin`, `common`, `web`, `seller-ui`, `admin-ui`, `ai-worker`, `db`, `deploy`, `deps`, `release`, `api`.
 - **`subject`**: tiếng Anh, thể mệnh lệnh, **chữ thường** (`subject-case: lower-case`), không dấu chấm cuối; cả header ≤ **100** ký tự (`header-max-length`). Body cũng viết tiếng Anh.
-- Một commit = một thay đổi logic, build được và test xanh. Không commit `wip`, `fix typo` lẻ tẻ vào `develop` — squash merge gom lại.
+- Một commit = một thay đổi logic, build được và test xanh. Không commit `wip`, `fix typo` lẻ tẻ vào `develop`: dọn trước khi mở PR, vì PR gộp bằng merge commit nên mọi commit đều vào lịch sử.
 - Migration CSDL đi kèm commit dùng nó, scope `db` khi chỉ có migration.
 
 **Ví dụ**
@@ -894,15 +928,15 @@ Mức nghiêm trọng và thời hạn xử lý: Document_Vi.md mục 4.2.2 (P0 
 
 1. Cuối sprint mốc: `git switch -c release/v0.2.0 develop`.
 2. Chỉ sửa lỗi trên nhánh release; chạy toàn bộ E2E + 5 kịch bản tiền trên môi trường demo.
-3. Sinh CHANGELOG từ commit: `npx git-cliff --tag v0.2.0 -o CHANGELOG.md` → commit `chore(release): v0.2.0`.
-4. PR `release/v0.2.0` → `main` (merge commit, không squash) → `git tag -s v0.2.0` → `git push origin v0.2.0`.
-5. Workflow `release.yml` (kích hoạt bởi tag) build + đẩy 3 image, tạo GitHub Release với ghi chú từ CHANGELOG.
+3. Đổi mục `[Unreleased]` của `CHANGELOG.md` thành `[0.2.0] - <ngày>`, viết theo việc người dùng thấy được; lấy nháp bằng `npm run changelog` (git-cliff in danh sách commit). Commit `chore(release): v0.2.0`.
+4. PR `release/v0.2.0` → `main` (merge commit) → `git tag -s v0.2.0` → `git push origin v0.2.0`.
+5. Workflow `release.yml` (kích hoạt bởi tag) build + đẩy 3 image, tạo GitHub Release với danh sách commit do git-cliff sinh.
 6. Workflow `deploy.yml` chờ người duyệt (Environment `production`) → triển khai VPS → kiểm `/actuator/health`.
 7. Gộp `main` ngược vào `develop`; xóa nhánh release.
 
 ### 13.7 Pull Request
 
-- Tiêu đề = commit sẽ squash: `feat(order): create checkout session [#GNE-41]`.
+- Tiêu đề theo đúng luật commit (CI kiểm bằng commitlint): `feat(order): create checkout session`.
 - Mẫu PR: vấn đề, giải pháp, ảnh hưởng CSDL (migration), ảnh / video kết quả, checklist (test, i18n, OpenAPI, cập nhật `Quản Lý UseCase.xlsx` khi xong UC).
 - Điều kiện merge: CI xanh, ≥ 2 duyệt (ít nhất 1 Tech Lead), SonarCloud đạt (code mới ≥ 80%), không còn trao đổi chưa giải quyết.
 - PR ≤ ~400 dòng thay đổi (không tính migration / file sinh tự động); lớn hơn thì tách.
@@ -920,7 +954,7 @@ Mức nghiêm trọng và thời hạn xử lý: Document_Vi.md mục 4.2.2 (P0 
 | Đơn vị | JUnit 5 + Mockito; pytest; Vitest | Phương thức nghiệp vụ entity (`Order.transitionTo`, `EscrowLedger.release`, `Voucher.calculateDiscount`, `ProductVariant.reserve`), tính tiền xếp chồng voucher + Điểm |
 | Tích hợp | Spring Boot Test + **Testcontainers** (PostgreSQL, Redis) | 100% luồng tiền: giữ chỗ đồng thời, IPN lặp, giải ngân, hoàn tiền một phần |
 | Kiến trúc | ArchUnit | Luật mục 4.4 |
-| API | Apidog / Postman | Mỗi UC ≥ 1 kịch bản đúng + 1 kịch bản lỗi; ma trận 13 mã quyền |
+| API | Apidog / Postman | Mỗi UC ≥ 1 kịch bản đúng + 1 kịch bản lỗi; ma trận 13 mã quyền; file gọi mẫu ở `docs/api-tests/` |
 | E2E | Playwright | 9 kịch bản chính (VNPay, VietQR, COD, mở shop + KYC, Gemini, voucher 3 tầng + Điểm, Flash Sale, trả hàng, nhân viên đúng quyền) |
 | Tải | k6 | 50 VU đạt NFR-01 |
 | Bảo mật | OWASP ZAP baseline | Không cảnh báo High |
@@ -938,7 +972,8 @@ Mức nghiêm trọng và thời hạn xử lý: Document_Vi.md mục 4.2.2 (P0 
 | `ci.yml` | PR vào `develop` / `main`, push `develop` | Lọc theo đường dẫn (`dorny/paths-filter`): **backend** `./mvnw verify` (unit + Testcontainers + ArchUnit); **web** `npm ci`, `astro check`, ESLint, Vitest, `npm run build`, `scripts/check-i18n.mjs`; **ai-worker** `ruff`, `pytest`; commitlint cho tiêu đề PR; SonarCloud |
 | `release.yml` | Push tag `v*` | Build 3 image (`ghcr.io/<org>/genie-backend`, `-frontend`, `-ai-worker`) gắn tag `vX.Y.Z` + `sha-<7 ký tự>`, đẩy GHCR; tạo GitHub Release từ CHANGELOG |
 | `deploy.yml` | Sau `release.yml` hoặc chạy tay | Environment `production` (cần người duyệt) → SSH VPS → `deploy/scripts/deploy.sh vX.Y.Z` |
-| Playwright E2E | Hằng đêm trên `develop` + trước release | 9 kịch bản trên môi trường demo |
+| `ci.yml`, phần **docs** | Mọi PR đụng `docs/`, controller, migration, entity | `node scripts/check-docs.mjs`: tài liệu lệch code thì đỏ |
+| Playwright E2E | **Chưa có trong CI**: chạy tay `npm run test:e2e` trước khi mở PR giao diện và trước release | Dữ liệu giả ở 2 khổ màn hình; `*-real.spec.ts` cần backend thật |
 
 **Bí mật trên GitHub:** `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `GHCR_TOKEN`, `SONAR_TOKEN`. Bí mật của ứng dụng (VNPay, SePay, Gemini…) **chỉ** nằm trong `.env` trên VPS, không đưa vào GitHub.
 
@@ -983,7 +1018,7 @@ Mỗi service khai `deploy.resources.limits.memory`, `restart: unless-stopped`, 
 - `api.genie.vn`: proxy `/api/` và `/ws` (header `Upgrade` / `Connection` cho WebSocket, `proxy_read_timeout 3600s`); `client_max_body_size 1m` (API không nhận tệp).
 - Không còn `s3.genie.vn` / `s3.conf`: trình duyệt tải / xem tệp thẳng trên AWS S3.
 - `genie.vn`: proxy frontend; tài nguyên `/_astro/*` `Cache-Control: public, max-age=31536000, immutable`; gzip.
-- Header bảo mật: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Content-Security-Policy cho phép `*.s3.ap-southeast-1.amazonaws.com`, `api.genie.vn`, VNPay.
+- Header bảo mật: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Content-Security-Policy cho phép `*.s3.ap-southeast-1.amazonaws.com`, `api.genie.vn`, VNPay, và `blob:` cho ảnh xem trước, nén ảnh trước khi tải lên, phiếu giao hàng PDF.
 
 ### 16.4 TLS
 
@@ -991,7 +1026,7 @@ Certbot (container hoặc cài trên VPS) cấp chứng chỉ Let's Encrypt cho 
 
 ### 16.5 Khởi tạo dữ liệu & dịch vụ
 
-- **PostgreSQL (dev: Docker / cài máy; prod: AWS RDS):** Flyway tạo 65 bảng khi backend khởi động; `V13__bootstrap_admin.sql` tạo Admin đầu tiên từ biến môi trường; dữ liệu mẫu (`R__seed_demo.sql` + thư mục `db/seed/`) chỉ nạp khi `GENIE_SEED_DEMO=true` (mặc định ở profile `local`, luôn `false` ở `prod`); nạp tay vào CSDL local bằng `scripts/seed/seed.sh` / `seed.ps1`, ảnh mẫu bằng `scripts/seed/upload-assets.*` (hướng dẫn: `scripts/seed/README.md`).
+- **PostgreSQL (dev: Docker / cài máy; prod: AWS RDS):** Flyway tạo toàn bộ bảng khi backend khởi động; `V13__bootstrap_admin.sql` tạo Admin đầu tiên từ biến môi trường; dữ liệu mẫu (`R__seed_demo.sql` + thư mục `db/seed/`) chỉ nạp khi `GENIE_SEED_DEMO=true` (mặc định ở profile `local`, luôn `false` ở `prod`); nạp tay vào CSDL local bằng `scripts/seed/seed.sh` / `seed.ps1`, ảnh mẫu bằng `scripts/seed/upload-assets.*` (hướng dẫn: `scripts/seed/README.md`).
 - **Kho tệp:** production dùng **`deploy/aws/s3-init.sh`** (9 bucket có tiền tố, bucket policy đọc công khai trừ `tmp/`, chặn công khai bucket riêng tư, lifecycle `tmp/` 1 ngày, CORS, SSE-S3, versioning `kyc-dossiers`) + IAM user theo `deploy/aws/iam-policy.json`. Máy dev: **Silo (`deploy/silo/init.sh`, container chạy một lần):** tạo 9 bucket; `anonymous download` cho `product-media`, `avatar-assets`, `review-media`, `content-assets`; lifecycle xóa `tmp/` sau 1 ngày; tài khoản ứng dụng riêng (không dùng root). Ảnh KYC do backend mã hóa AES-256-GCM khi chuyển từ `tmp/` sang `kyc-dossiers`.
 - **Redis:** `deploy/redis/redis.conf` — AOF `everysec`, `requirepass`, `maxmemory 256mb`, `volatile-lru`.
 - **AI Worker:** `scripts/fetch-models.sh` tải mô hình đúng phiên bản trước khi khởi động; `/health` chỉ báo sẵn sàng khi đã nạp xong.
@@ -1007,9 +1042,9 @@ Certbot (container hoặc cài trên VPS) cấp chứng chỉ Let's Encrypt cho 
 | CSDL / Redis / kho tệp | `DB_URL` (prod: RDS `?sslmode=require`), `DB_USER`, `DB_PASSWORD`, `DB_POOL_SIZE`, `GENIE_SEED_DEMO`, `REDIS_PASSWORD`, `MINIO_ENDPOINT` (prod: `https://s3.<vùng>.amazonaws.com`), `MINIO_APP_ACCESS_KEY`, `MINIO_APP_SECRET_KEY` (prod: khóa IAM), `STORAGE_REGION`, `STORAGE_BUCKET_PREFIX`; chỉ máy dev: `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` |
 | Bảo mật | `JWT_SECRET` (≥ 256 bit), `KYC_AES_KEY`, `INTERNAL_TOKEN`, `WALLET_HMAC_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD_HASH` |
 | Thanh toán | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL`, `SEPAY_API_KEY`, `SEPAY_ACCOUNT_NUMBER` |
-| Vận chuyển | `GHN_TOKEN`, `GHN_SHOP_ID`, `GHTK_TOKEN`, `VTP_TOKEN`, `JT_KEY` |
-| AI / danh tính / mail | `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ZALO_APP_ID`, `ZALO_APP_SECRET`, `APPLE_*`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
-| Vận hành (tùy chọn) | `LOG_LEVEL_ROOT`, `LOG_LEVEL_GENIE`, `GENIE_SCHEDULING_ENABLED`, `SERVER_PORT`, `HEALTH_SHOW_DETAILS` |
+| Vận chuyển | Công tắc `CARRIER_MODE`, `GHN_MODE`, `GHTK_MODE`, `GHN_PICKUP_MODE` (`stub` / `http`); `GHN_TOKEN`, `GHN_SHOP_ID`, `GHTK_TOKEN`, `VTP_TOKEN`, `JT_KEY` |
+| AI / danh tính / mail | `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ZALO_APP_ID`, `ZALO_APP_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+| Vận hành (tùy chọn) | `LOG_LEVEL_ROOT`, `LOG_LEVEL_GENIE`, `GENIE_SCHEDULING_ENABLED`, `ORDER_HANDOVER_ENABLED`, `SERVER_PORT`, `HEALTH_SHOW_DETAILS` |
 
 `.env` trên VPS chỉ đọc được bởi người triển khai (`chmod 600`); đổi khóa thì khởi động lại service liên quan.
 
@@ -1046,34 +1081,37 @@ VNPay IPN, SePay, GHN, OAuth Google cần gọi được về máy dev: chạy `
 |---|:---:|---|
 | Kiến trúc, cổng, mạng nội bộ | ✅ | — |
 | Ngân sách RAM từng container | ✅ (16.2) | Đo lại sau khi nạp mô hình PhoBERT thật |
-| Nginx 3 tên miền, WebSocket, header bảo mật | ✅ (16.3) | Viết `conf.d/*.conf` |
+| Nginx 2 tên miền, WebSocket, header bảo mật | ✅ (16.3) | Đã có `conf.d/{web,api}.conf`; chưa chạy thử trên máy chủ thật |
 | TLS + gia hạn | ✅ (16.4) | Mua / trỏ tên miền |
-| Khởi tạo Silo, Redis, Admin đầu tiên | ✅ (16.5) | Viết `init.sh`, `redis.conf`, `V13` |
+| Khởi tạo Silo, Redis, Admin đầu tiên | ✅ (16.5) | Đã có |
 | Biến môi trường đầy đủ | ✅ (16.6) | Lấy khóa sandbox các đối tác |
 | Webhook khi dev | ✅ (16.7) | — |
 | Bảo vệ máy chủ | ✅ (16.8) | Làm một lần khi nhận VPS |
-| Sao lưu + thử khôi phục | ✅ (16.9) | Viết `backup.sh`, `restore.sh` |
+| Sao lưu + thử khôi phục | ✅ (16.9) | Đã có script; chưa thử khôi phục trên RDS |
 | Giám sát, cảnh báo | ✅ (16.10) | Tạo monitor Uptime Kuma |
-| CI/CD + rollback | ✅ (15) | Viết 3 workflow |
+| CI/CD + rollback | ✅ (15) | Đã có `ci.yml`, `release.yml`, `deploy.yml`; hai file sau chưa chạy lần nào |
 | Tự co giãn, nhiều instance, broker, quan sát đầy đủ | ❌ có chủ đích | Để DATN (ADR-01, ADR-03, ADR-08) |
 
 <a id="17"></a>
 ## 17. Checklist khởi tạo codebase (Sprint 1, tuần 1)
 
-- [ ] Tạo repo `genie-platform`, cấu trúc mục 2.2, `.editorconfig`, `.gitattributes`, `.env.example`, nhánh `develop`, bảo vệ `main` / `develop`, Husky + commitlint.
-- [ ] `server-spring`: Spring Boot 3.3 / Java 21, gói `common` (ApiResponse, ErrorCode, GlobalExceptionHandler, Jackson snake_case, BaseEntity), 11 module rỗng + test ArchUnit.
-- [ ] Flyway `V1`–`V12` theo ENTITY.md, `V13__bootstrap_admin.sql`, `R__seed_demo.sql`; `ddl-auto=validate`.
-- [ ] Spring Security: JWT 15 phút, refresh xoay vòng (cookie HttpOnly), RoleHierarchy, 13 mã quyền, rate limit Redis, `IdempotencyFilter`.
-- [ ] `ObjectStorage` + 9 bucket + chính sách (LUU_TRU_DU_LIEU.md mục 5).
-- [ ] `server-python`: FastAPI + token nội bộ + `/health`; khung `kyc/`, `sentiment/`; script tải mô hình.
-- [ ] `web`: Astro SSR + React 19 + Tailwind (theme từ token prototype), `shared/lib/api.ts`, `i18n`, layout Storefront / Seller / Admin.
-- [ ] `deploy/docker-compose.local.yml` chạy được; CI `ci.yml` xanh với một test mẫu mỗi tầng.
-- [ ] Ghi các quyết định mới (MapStruct hay mapper tay, thư viện JWT…) thành ADR trong `docs/adr/`.
+Đã xong cả (sprint 1); giữ lại làm mẫu cho dự án sau.
+
+- [x] Tạo repo `genie-platform`, cấu trúc mục 2.2, `.editorconfig`, `.gitattributes`, `.env.example`, nhánh `develop`, bảo vệ `main` / `develop`, Husky + commitlint.
+- [x] `server-spring`: Spring Boot 3.3 / Java 21, gói `common` (ApiResponse, ErrorCode, GlobalExceptionHandler, Jackson snake_case, BaseEntity), 11 module rỗng + test ArchUnit.
+- [x] Flyway `V1`–`V12` theo ENTITY.md, `V13__bootstrap_admin.sql`, `R__seed_demo.sql`; `ddl-auto=validate`.
+- [x] Spring Security: JWT 15 phút, refresh xoay vòng (cookie HttpOnly), RoleHierarchy, 13 mã quyền, rate limit Redis, `IdempotencyFilter`.
+- [x] `ObjectStorage` + 9 bucket + chính sách (LUU_TRU_DU_LIEU.md mục 5).
+- [x] `server-python`: FastAPI + token nội bộ + `/health`; khung `kyc/`, `sentiment/`; script tải mô hình.
+- [x] `web`: Astro SSR + React 19 + Tailwind (theme từ token prototype), `shared/api/http.ts`, `i18n`, layout Storefront / Seller / Admin.
+- [x] `deploy/docker-compose.local.yml` chạy được; CI `ci.yml` xanh với một test mẫu mỗi tầng.
+- [x] Ghi các quyết định mới  thành ADR trong `docs/adr/`.
 
 ---
 
 ## LỊCH SỬ PHIÊN BẢN
 
+- **v1.6 (2026-12-24):** cây thư mục, danh sách module và script theo mã nguồn; mục 5.4 mới (lớp nổi, ô ngày, phân trang, trạng thái trống); gộp PR bằng merge commit; trạng thái thật của từng dịch vụ ngoài và của Playwright trong CI; mục 12 thêm dòng 27–29.
 - **v1.5 (2026-11-17):** production cố định **AWS RDS PostgreSQL + AWS S3** (sơ đồ mục 1, cây `deploy/` mục 2, bảng mục 3.2, mục 12, mục 16.1–16.6, 16.9, 16.10 — ADR 0010 trong repo); máy dev / test giữ PostgreSQL (Docker hoặc cài máy) + Silo; mọi giá trị theo môi trường đọc từ `.env` (`docs/cau-hinh-moi-truong.md`).
 - **v1.4 (2026-11-16):** đồng bộ với mã nguồn: kho tệp MinIO → **Silo** (mục 3.2, 16, 12 dòng 10 — ADR 0009); cây `common` / `auth` theo code thật (thêm `mail/`, `otp/`, cổng đảo ngược `AuthorityProvider`, `ActorDirectory`); migration `V14__auth_additions.sql`; mục 9 bảo mật theo hiện thực AUTH (Argon2id, cookie, `sid`, ân hạn 10 giây, rate limit kiểm mật khẩu); mục 12 thêm 13 điểm đã chốt khi triển khai (plan AUTH D2–D22).
 

@@ -7,6 +7,7 @@ import {
   parseShopRate,
   riskOf,
   statusKey,
+  visibleChecks,
 } from './kyc.rules';
 import { rejectSchema, supplementSchema } from './kyc.schema';
 
@@ -17,6 +18,17 @@ describe('kyc.rules', () => {
     expect(inTab('SUPPLEMENT_REQUESTED', 'PENDING')).toBe(false);
     expect(inTab('REJECTED', 'ALL')).toBe(true);
     expect(statusKey('AI_PROCESSING')).toBe('PENDING');
+  });
+  it('bảng kiểm tra bỏ quốc huy, vân tay khi chưa có kết quả', () => {
+    const base = { qr_code: true, mrz: null, face_match: false } as const;
+    expect(visibleChecks({ ...base, national_emblem: null, fingerprint: null })).toEqual([
+      'qr_code',
+      'mrz',
+      'face_match',
+    ]);
+    expect(visibleChecks({ ...base, national_emblem: false, fingerprint: null })).toContain(
+      'national_emblem',
+    );
   });
   it('mức rủi ro theo điểm', () => {
     expect(riskOf(12)).toBe('LOW');
@@ -29,10 +41,10 @@ describe('kyc.rules', () => {
     expect(kycActions('VERIFIED')).toEqual(['requeue']);
     expect(kycActions('SUPPLEMENT_REQUESTED')).toEqual(['requeue']);
   });
-  it('hoa hồng riêng 0–50%, rỗng = theo ngành', () => {
+  it('hoa hồng riêng 0–8%, rỗng = theo ngành', () => {
     expect(parseShopRate('')).toEqual({ ok: true, value: null });
     expect(parseShopRate('3,5')).toEqual({ ok: true, value: 3.5 });
-    expect(parseShopRate('51')).toEqual({ ok: false });
+    expect(parseShopRate('8,5')).toEqual({ ok: false });
     expect(parseShopRate('abc')).toEqual({ ok: false });
   });
   it('form từ chối: Lý do khác bắt buộc ghi chú', () => {

@@ -37,7 +37,7 @@ public class EscrowReleaseNotificationListener {
             meta.put("balance_after", e.balanceAfter().longValue());
         }
         notifications.sendNow(new NotificationCommand(e.vendorUserId(), NotificationKind.WALLET_CREDITED,
-                "Tiền đã về ví shop", "Đơn " + e.orderCode() + " đã giải ngân " + money + " vào ví của shop.", null,
+                "Tiền đã về ví shop", "Đơn " + e.orderCode() + " đã hoàn tất, " + money + " đã vào ví của shop.", null,
                 NotificationLink.of(NotificationLink.ORDER, e.orderId()), meta));
     }
 }

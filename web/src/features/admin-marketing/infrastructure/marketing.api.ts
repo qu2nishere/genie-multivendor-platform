@@ -1,11 +1,12 @@
 // Marketing sàn (API_SPEC 11.14–11.17). Mock giữ dữ liệu trong phiên tab và báo lỗi như server
 // (trùng mã voucher, xóa voucher đã dùng, lên lịch chưa có SP duyệt, banner đủ 8 / ngoài miền,
 // email người nhận không tồn tại).
-import { api, getPage, request } from '@/shared/api/http';
+import { api, getAllPages, getPage, request } from '@/shared/api/http';
 import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import { SEED_SHOPS } from '@/shared/api/mock/seed';
 import { isMocked } from '@/shared/config/env';
-import type { Page } from '@/shared/api/types';
-import { isoDateVN as todayVN } from '@/shared/lib/format';
+import type { Page, PageRequest } from '@/shared/api/types';
+import { dayEndIso, dayStartIso, localToIso, todayVN } from '@/shared/lib/vnDate';
 import {
   bannerStateOf,
   inVoucherTab,
@@ -70,17 +71,20 @@ export const ADMIN_VOUCHERS_MOCKED = isMocked('admin-vouchers');
 export const ADMIN_FLASH_MOCKED = isMocked('admin-flash-sales');
 
 // ---------- 11.14 Voucher sàn ----------
-export interface VoucherList {
-  items: PlatformVoucher[];
+export interface VoucherList extends Page<PlatformVoucher> {
   summary: PlatformVoucherSummary;
 }
 
-export async function listPlatformVouchers(tab: VoucherTab): Promise<VoucherList> {
+export async function listPlatformVouchers(
+  tab: VoucherTab,
+  { page, size }: PageRequest,
+): Promise<VoucherList> {
+  const req = { page, size };
   if (ADMIN_VOUCHERS_MOCKED) {
     await mockDelay(180);
     const rows = vouchersStore.get();
     return {
-      items: rows.filter((v) => inVoucherTab(v.status, tab)).map(toVoucher),
+      ...paginatePage(rows.filter((v) => inVoucherTab(v.status, tab)).map(toVoucher), req),
       summary: {
         activeCount: rows.filter((v) => v.status === 'ACTIVE').length,
         totalUsage: rows.reduce((n, v) => n + v.usage.used, 0),
@@ -91,11 +95,11 @@ export async function listPlatformVouchers(tab: VoucherTab): Promise<VoucherList
     };
   }
   const res = await getPage<PlatformVoucherDto, PlatformVoucher>('/admin/vouchers', toVoucher, {
-    query: { status: tab === 'ALL' ? undefined : tab, size: 50 },
+    query: { status: tab === 'ALL' ? undefined : tab, ...req },
   });
   const s = res.summary as Record<string, number | undefined>;
   return {
-    items: res.items,
+    ...res,
     summary: {
       activeCount: s.active_count ?? 0,
       totalUsage: s.total_usage ?? 0,
@@ -148,7 +152,10 @@ export async function savePlatformVoucher(
       funded_by: body.funded_by,
       status: prev?.status === 'DISABLED' ? 'DISABLED' : status,
       discount_used: prev?.discount_used ?? 0,
-      input: body,
+      input: {
+        ...body,
+        vendor_refs: [...v.vendors, ...v.excludedVendors],
+      },
     } satisfies (typeof rows)[number];
     vouchersStore.set(prev ? rows.map((x) => (x.id === id ? row : x)) : [row, ...rows]);
     return toVoucher(row);
@@ -158,6 +165,19 @@ export async function savePlatformVoucher(
       ? await api.put<PlatformVoucherDto>(`/admin/vouchers/${id}`, body)
       : await api.post<PlatformVoucherDto>('/admin/vouchers', body),
   );
+}
+
+/** `GET /admin/shops` — ô chọn shop cho phạm vi voucher freeship (shop đã xác minh). */
+export async function searchShops(q: string): Promise<{ id: number; name: string }[]> {
+  if (ADMIN_VOUCHERS_MOCKED) {
+    await mockDelay(120);
+    const key = q.toLowerCase();
+    return SEED_SHOPS.filter((s) => s.name.toLowerCase().includes(key)).map((s) => ({
+      id: s.id,
+      name: s.name,
+    }));
+  }
+  return api.get<{ id: number; name: string }[]>('/admin/shops', { query: { q, limit: 20 } });
 }
 
 /** Tắt (đang chạy) / Huỷ lịch (sắp diễn ra). */
@@ -203,13 +223,11 @@ export async function getCampaign(id: number): Promise<FlashCampaignDetail> {
   return toCampaignDetail(await api.get<FlashCampaignDetailDto>(`/admin/flash-sales/${id}`));
 }
 
-const toIsoVN = (local: string) => (local.length === 16 ? `${local}:00+07:00` : local);
-
 export async function createCampaign(f: FlashCampaignInput): Promise<number> {
   const body = {
     name: f.name.trim(),
-    starts_at: toIsoVN(f.startsAt),
-    ends_at: toIsoVN(f.endsAt),
+    starts_at: localToIso(f.startsAt),
+    ends_at: localToIso(f.endsAt),
     max_items_per_shop: f.maxItemsPerShop,
     registration_deadline: f.registrationDeadline,
   };
@@ -289,19 +307,32 @@ const withState = (b: BannerRow): AdminBannerDto => ({
   ),
 });
 
-export async function listBanners(position: BannerPosition | null): Promise<AdminBanner[]> {
+/** Cùng thứ tự với API: vị trí, thứ tự hiển thị, mới trước. */
+const mockBanners = (position: BannerPosition | null) =>
+  bannersStore
+    .get()
+    .filter((b) => !position || b.position === position)
+    .sort((a, b) => a.position.localeCompare(b.position) || a.sort_order - b.sort_order)
+    .map(withState)
+    .map(toBanner);
+
+export async function listBanners(
+  position: BannerPosition | null,
+  { page, size }: PageRequest,
+): Promise<Page<AdminBanner>> {
   if (BANNER_MOCK) {
     await mockDelay(180);
-    return bannersStore
-      .get()
-      .filter((b) => !position || b.position === position)
-      .map(withState)
-      .map(toBanner);
+    return paginatePage(mockBanners(position), { page, size });
   }
-  const res = await getPage<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, {
-    query: { position: position ?? undefined, size: 60 },
+  return getPage<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, {
+    query: { position: position ?? undefined, page, size },
   });
-  return res.items;
+}
+
+/** Mọi banner — form thêm / sửa đếm số banner cùng vị trí và gợi ý thứ tự kế tiếp. */
+export async function listAllBanners(): Promise<AdminBanner[]> {
+  if (BANNER_MOCK) return mockBanners(null);
+  return getAllPages<AdminBannerDto, AdminBanner>('/admin/banners', toBanner, { size: 60 });
 }
 
 /** Danh mục (cho "Đầu trang danh mục") — mock cần slug để dựng trang xem. */
@@ -349,8 +380,8 @@ export async function saveBanner(
     position: b.position,
     category_id: b.position === 'CATEGORY_TOP' ? b.categoryId : null,
     sort_order: b.sortOrder,
-    starts_at: `${b.startsAt}T00:00:00+07:00`,
-    ends_at: `${b.endsAt}T23:59:59+07:00`,
+    starts_at: dayStartIso(b.startsAt),
+    ends_at: dayEndIso(b.endsAt),
     is_active: b.active,
   };
   if (id) await api.put(`/admin/banners/${encodeURIComponent(id)}`, body);
@@ -478,7 +509,7 @@ export async function savePlatformNotification(
       image_url: n.imagePreview ?? prev?.image_url ?? null,
       target: n.target,
       created_by: prev?.created_by ?? sender,
-      send_at: n.sendAt ? toIsoVN(n.sendAt) : new Date().toISOString(),
+      send_at: n.sendAt ? localToIso(n.sendAt) : new Date().toISOString(),
       is_scheduled: !!n.sendAt,
       read_count: 0,
       reach_count: reach,
@@ -487,7 +518,7 @@ export async function savePlatformNotification(
     notificationsStore.set(prev ? rows.map((x) => (x.id === id ? row : x)) : [row, ...rows]);
     return;
   }
-  const payload = { ...body, send_at: n.sendAt ? toIsoVN(n.sendAt) : null };
+  const payload = { ...body, send_at: n.sendAt ? localToIso(n.sendAt) : null };
   if (id) await api.put(`/admin/platform-notifications/${id}`, payload);
   else await api.post('/admin/platform-notifications', payload);
 }

@@ -11,7 +11,14 @@ import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
 import { Badge, Button, Icon, Seal, Skeleton, VendorChip, type IconName } from '@/shared/ui';
 import { useOrder } from '../application/useOrders';
-import { STEPS, stepOf, timelineOf } from '../domain/order.rules';
+import {
+  cancelNoteKey,
+  STEPS,
+  stepOf,
+  stepOverride,
+  timelineOf,
+  type StepOverride,
+} from '../domain/order.rules';
 import type { OrderDetail } from '../domain/order.types';
 import { chatHref, useOrderHandlers, type OrderHandlers } from './OrderActions';
 import { OrderStatus } from './OrdersPanel';
@@ -34,23 +41,63 @@ const EV_ICON: Record<string, IconName> = {
   IN_TRANSIT: 'truck',
   OUT_FOR_DELIVERY: 'truck',
   DELIVERED: 'circle-check',
+  picked: 'truck',
+  picked_up: 'truck',
+  storing: 'package',
+  transporting: 'truck',
+  sorting: 'package',
+  in_transit: 'truck',
+  delivering: 'truck',
+  money_collect_delivering: 'truck',
+  out_for_delivery: 'truck',
+  delivered: 'circle-check',
+  delivery_fail: 'triangle-alert',
+  failed: 'triangle-alert',
+  waiting_to_return: 'undo-2',
+  return: 'undo-2',
+  return_transporting: 'undo-2',
+  returning: 'undo-2',
+  returned: 'undo-2',
+  lost: 'triangle-alert',
+  damage: 'triangle-alert',
+};
+
+const STEP_TONE_CIRCLE: Record<StepOverride['tone'], string> = {
+  error: 'bg-red-500 text-inverse shadow-sm',
+  warning: 'bg-amber-500 text-inverse shadow-sm',
+  muted: 'bg-gray-500 text-inverse shadow-sm',
+};
+
+const STEP_TONE_TEXT: Record<StepOverride['tone'], string> = {
+  error: '!text-red-600',
+  warning: '!text-amber-600',
+  muted: '!text-muted',
 };
 const card =
   'bg-surface-card rounded-lg border border-solid border-line-subtle shadow-sm p-5 max-sm:p-4';
 
 function Stepper({ o }: { o: OrderDetail }) {
   const { t } = useT();
-  const step = stepOf(o.status);
+  const step = stepOf(o.status, o.deliveredAt);
+  const override = stepOverride(o);
   const label = (key: string) =>
     key === 'paid' && o.paymentMethod === 'COD'
       ? t('orders.step.paid_cod')
       : t(`orders.step.${key}`);
+  const currentLabel = override
+    ? t(override.labelKey)
+    : label(STEPS[Math.min(step, STEPS.length - 1)].key);
   return (
     <section className={cn(card, 'px-7 pt-7 pb-6')} aria-label={t('orders.step.label')}>
       <ol className="tr-steps flex relative list-none m-0 p-0">
         {STEPS.map((s, i) => {
           const done = i < step;
           const cur = i === step;
+          const stepIcon: IconName = done
+            ? 'check'
+            : cur && override
+              ? override.icon
+              : (s.icon as IconName);
           return (
             <li
               key={s.key}
@@ -72,23 +119,25 @@ function Stepper({ o }: { o: OrderDetail }) {
                   done
                     ? 'bg-mint-500 text-inverse'
                     : cur
-                      ? 'bg-brand-500 text-inverse shadow-sm'
+                      ? override
+                        ? STEP_TONE_CIRCLE[override.tone]
+                        : 'bg-brand-500 text-inverse shadow-sm'
                       : 'bg-surface-card text-subtle border-2 border-solid border-gray-200',
                 )}
               >
-                <Icon
-                  name={done ? 'check' : (s.icon as IconName)}
-                  size={done ? 20 : 19}
-                  strokeWidth={done ? 3 : 2}
-                />
+                <Icon name={stepIcon} size={done ? 20 : 19} strokeWidth={done ? 3 : 2} />
               </div>
               <div
                 className={cn(
                   'mt-2.5 text-center text-sm',
-                  cur ? 'font-bold text-strong' : done ? 'text-body' : 'text-subtle',
+                  cur
+                    ? cn('font-bold', override ? STEP_TONE_TEXT[override.tone] : 'text-strong')
+                    : done
+                      ? 'text-body'
+                      : 'text-subtle',
                 )}
               >
-                {label(s.key)}
+                {cur && override ? currentLabel : label(s.key)}
               </div>
             </li>
           );
@@ -96,39 +145,132 @@ function Stepper({ o }: { o: OrderDetail }) {
       </ol>
       <p className="tr-steps__now">
         {t('orders.step.now', { n: Math.min(step + 1, STEPS.length), count: STEPS.length })}{' '}
-        <b>{label(STEPS[Math.min(step, STEPS.length - 1)].key)}</b>
+        <b className={override ? STEP_TONE_TEXT[override.tone] : undefined}>{currentLabel}</b>
       </p>
     </section>
   );
 }
 
+/** Hàng bị hãng hoàn về shop — chờ shop giao lại; khách có thể hủy và nhận lại tiền (plan 2026-12-18). */
+function ReturnedNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="package" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {t(
+          o.paymentMethod === 'COD' ? 'orders.returned_note.text_cod' : 'orders.returned_note.text',
+        )}
+        {o.returnDecisionDueAt &&
+          ` ${t('orders.returned_note.due', {
+            date: formatDateTime(o.returnDecisionDueAt, { locale }),
+          })}`}
+      </p>
+    </div>
+  );
+}
+
+/** Shop trễ hạn bàn giao: khách chờ thêm hoặc hủy, kèm lúc đơn tự hủy (policy 10.7). */
+function LateNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  if (!o.handover?.overdue) return null;
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="clock" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {t(o.paymentMethod === 'COD' ? 'orders.late_note.text_cod' : 'orders.late_note.text', {
+          date: formatDateTime(o.handover.autoCancelAt, { locale }),
+        })}
+      </p>
+    </div>
+  );
+}
+
+function CancelledNote({ o }: { o: OrderDetail }) {
+  const { t } = useT();
+  const key = cancelNoteKey(o);
+  if (!key) return null;
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-gray-50 border-line-subtle"
+    >
+      <Icon name="ban" size={19} className="text-muted flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">{t(key)}</p>
+    </div>
+  );
+}
+
+/** Hãng báo thất lạc (policy 10.6): đang xác minh, hoặc đã hủy do thất lạc kèm số tiền / Điểm được hoàn. */
+function LostNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  const confirmed = o.lostParcel?.status === 'CONFIRMED';
+  const cod = o.paymentMethod === 'COD';
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="package" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {!confirmed
+          ? t('orders.lost_note.verifying')
+          : cod
+            ? t('orders.lost_note.confirmed_cod')
+            : t('orders.lost_note.confirmed', {
+                amount: formatVND(o.grandTotal, { locale }),
+                coins: o.coinDiscount,
+              })}
+      </p>
+    </div>
+  );
+}
+
 function EscrowNote({ o }: { o: OrderDetail }) {
   const { t, locale } = useT();
+  // Đơn đã hủy: không còn đồng nào đang giữ nên không nói gì (plan 2026-12-23 U07.02)
+  if (['CANCELLED', 'CANCELLED_BY_VENDOR', 'AUTO_CANCELLED'].includes(o.status)) return null;
   const done = o.status === 'COMPLETED';
+  const unpaid = o.status === 'PENDING_PAYMENT' && o.paymentMethod !== 'COD';
   const text = done
     ? t('orders.escrow.done')
-    : o.paymentMethod === 'COD'
-      ? o.customerConfirmedAt && o.status === 'DELIVERED'
-        ? t('orders.escrow.cod_confirmed')
-        : t('orders.escrow.cod')
-      : o.status === 'DELIVERED'
-        ? t('orders.escrow.delivered', {
-            date: o.escrowReleaseAt
-              ? formatDateTime(o.escrowReleaseAt, { locale })
-              : t('orders.escrow.after_7'),
-          })
-        : t('orders.escrow.holding');
+    : unpaid
+      ? t('orders.escrow.unpaid')
+      : o.paymentMethod === 'COD'
+        ? o.customerConfirmedAt && o.status === 'DELIVERED'
+          ? t('orders.escrow.cod_confirmed')
+          : t('orders.escrow.cod')
+        : o.status === 'DELIVERED'
+          ? t('orders.escrow.delivered', {
+              date: o.escrowReleaseAt
+                ? formatDateTime(o.escrowReleaseAt, { locale })
+                : t('orders.escrow.after_7'),
+            })
+          : t('orders.escrow.holding');
   return (
     <div
       className={cn(
         'flex gap-[11px] px-4 py-3.5 rounded-md border border-solid',
-        done ? 'bg-mint-50 border-mint-100' : 'bg-blue-50 border-blue-200',
+        done
+          ? 'bg-mint-50 border-mint-100'
+          : unpaid
+            ? 'bg-amber-50 border-amber-200'
+            : 'bg-blue-50 border-blue-200',
       )}
     >
       <Icon
-        name={done ? 'badge-check' : 'shield-check'}
+        name={done ? 'badge-check' : unpaid ? 'clock' : 'shield-check'}
         size={20}
-        className={cn('flex-none mt-px', done ? 'text-mint-600' : 'text-blue-600')}
+        className={cn(
+          'flex-none mt-px',
+          done ? 'text-mint-600' : unpaid ? 'text-amber-600' : 'text-blue-600',
+        )}
       />
       <p className="m-0 text-sm text-body leading-normal">{text}</p>
     </div>
@@ -329,9 +471,17 @@ function Side({
         </ul>
         <dl className="m-0 flex flex-col gap-1.5 pt-3">
           {row(t('payment.done.subtotal'), vnd(o.subtotal))}
-          {row(t('payment.done.shipping'), vnd(o.shippingFee))}
-          {o.discountTotal > 0 &&
-            row(t('orders.detail.discount'), `-${vnd(o.discountTotal)}`, true)}
+          {row(
+            t('payment.done.shipping'),
+            o.shippingFee === 0 ? t('cart.group.ship_free') : vnd(o.shippingFee),
+          )}
+          {o.shopDiscount > 0 && row(t('checkout.summary.shop'), `-${vnd(o.shopDiscount)}`, true)}
+          {o.platformDiscount > 0 &&
+            row(t('checkout.summary.platform'), `-${vnd(o.platformDiscount)}`, true)}
+          {o.freeshipDiscount > 0 &&
+            row(t('checkout.summary.freeship'), `-${vnd(o.freeshipDiscount)}`, true)}
+          {o.otherDiscount > 0 &&
+            row(t('orders.detail.discount'), `-${vnd(o.otherDiscount)}`, true)}
           {o.coinDiscount > 0 && row(t('payment.done.points'), `-${vnd(o.coinDiscount)}`, true)}
           <div className="flex justify-between items-baseline pt-2 mt-1 border-0 border-t border-dashed border-line-strong">
             <dt className="font-semibold text-sm text-strong">{t('orders.card.total')}</dt>
@@ -379,6 +529,16 @@ function Side({
         {a.has('BUY_AGAIN') && (
           <Button block variant="outline" iconLeft="shopping-cart" onClick={() => h.again(o.items)}>
             {t('orders.action.again')}
+          </Button>
+        )}
+        {a.has('REFUND_RETURNED') && (
+          <Button
+            block
+            variant="outline"
+            className="text-red-600"
+            onClick={() => h.refundReturned(o)}
+          >
+            {t('orders.action.refund_returned')}
           </Button>
         )}
         {a.has('CANCEL') && (
@@ -453,7 +613,17 @@ function Tracking({ id }: OrderTrackingProps) {
           <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-[18px] mt-[18px] items-start max-[900px]:grid-cols-1">
             <div className="flex flex-col gap-[18px] min-w-0">
               <Carrier o={o} />
-              <EscrowNote o={o} />
+              <LateNote o={o} />
+              {!o.lostParcel && <CancelledNote o={o} />}
+              {o.lostParcel ? (
+                <LostNote o={o} />
+              ) : o.status === 'RETURNED_AWAITING_ACTION' ? (
+                <ReturnedNote o={o} />
+              ) : (
+                !(o.refund && ['APPROVED', 'REFUNDED'].includes(o.refund.status)) && (
+                  <EscrowNote o={o} />
+                )
+              )}
               {o.refund && (
                 <RefundBlock
                   refund={{ ...o.refund, orderId: o.id }}

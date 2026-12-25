@@ -40,6 +40,7 @@ const RETURN: OrderStatus[] = [
   'RETURN_APPROVED',
   'RETURN_REJECTED',
   'RETURNING',
+  'RETURNED_AWAITING_ACTION',
   'RETURNED_TO_VENDOR',
   'PARTIALLY_REFUNDED',
   'REFUNDED',
@@ -86,8 +87,21 @@ export const STEPS = [
   { key: 'completed', icon: 'badge-check' },
 ] as const;
 
-/** Bước hiện tại theo trạng thái (prototype STEP_OF). */
-export function stepOf(s: OrderStatus): number {
+/** Trạng thái hoàn / hoàn tiền có thể xảy ra khi hàng CHƯA tới tay khách (giao thất bại → hoàn về shop). */
+const RETURN_FLOW: OrderStatus[] = [
+  'RETURNING',
+  'RETURNED_AWAITING_ACTION',
+  'RETURNED_TO_VENDOR',
+  'PARTIALLY_REFUNDED',
+  'REFUNDED',
+];
+
+/**
+ * Bước hiện tại theo trạng thái (prototype STEP_OF). Đơn đang / đã hoàn mà chưa từng giao thành công
+ * (`deliveredAt` rỗng) dừng ở bước vận chuyển — không hiện "Đã giao".
+ */
+export function stepOf(s: OrderStatus, deliveredAt?: string | null): number {
+  if (deliveredAt === null && RETURN_FLOW.includes(s)) return 4;
   switch (s) {
     case 'PENDING_PAYMENT':
     case 'AUTO_CANCELLED':
@@ -109,6 +123,41 @@ export function stepOf(s: OrderStatus): number {
     default:
       return 5; // DELIVERED, trả hàng / hoàn tiền
   }
+}
+
+export interface StepOverride {
+  tone: 'error' | 'warning' | 'muted';
+  icon: 'triangle-alert' | 'undo-2' | 'ban';
+  labelKey: string;
+}
+
+/**
+ * Ghi đè hiển thị (màu, icon, nhãn) cho bước hiện tại trên thanh 7 bước khi đơn đang ở trạng thái
+ * giao thất bại, hoàn hàng, thất lạc hoặc đã hủy — tránh hiện màu xanh "Đang vận chuyển" gây hiểu
+ * nhầm. Trả `null` với luồng giao hàng bình thường.
+ */
+export function stepOverride(o: {
+  status: OrderStatus;
+  shipment?: { events: Pick<ShipmentEvent, 'status'>[] } | null;
+}): StepOverride | null {
+  if (isCancelled(o.status)) {
+    return { tone: 'muted', icon: 'ban', labelKey: `orders.status.${o.status}` };
+  }
+  if (o.status === 'DELIVERY_FAILED') {
+    return { tone: 'error', icon: 'triangle-alert', labelKey: 'orders.status.DELIVERY_FAILED' };
+  }
+  if (
+    o.status === 'RETURNING' ||
+    o.status === 'RETURNED_AWAITING_ACTION' ||
+    o.status === 'RETURNED_TO_VENDOR'
+  ) {
+    return { tone: 'warning', icon: 'undo-2', labelKey: `orders.status.${o.status}` };
+  }
+  const latest = o.shipment?.events[0]?.status?.toLowerCase();
+  if (latest === 'lost' || latest === 'damage') {
+    return { tone: 'error', icon: 'triangle-alert', labelKey: `orders.timeline.${latest}` };
+  }
+  return null;
 }
 
 /**
@@ -137,7 +186,11 @@ export function allowedActions(o: {
   if (delivered) {
     if (o.openRefund) return ['VIEW_RETURN', 'TRACK', 'CHAT'];
     return [
-      ...(o.customerConfirmedAt ? [] : (['CONFIRM_RECEIPT'] as const)),
+      ...(!o.customerConfirmedAt
+        ? (['CONFIRM_RECEIPT'] as const)
+        : o.reviewed
+          ? []
+          : (['REVIEW'] as const)),
       ...(o.returnWindowClosed ? [] : (['REQUEST_RETURN'] as const)),
       'TRACK',
       'CHAT',
@@ -147,6 +200,7 @@ export function allowedActions(o: {
   if (s === 'READY_FOR_PICKUP' || s === 'DELIVERING' || s === 'DELIVERY_FAILED')
     return ['TRACK', 'CHAT'];
   if (s === 'COMPLETED') return [...(o.reviewed ? [] : (['REVIEW'] as const)), 'BUY_AGAIN', 'CHAT'];
+  if (s === 'RETURNED_AWAITING_ACTION') return ['REFUND_RETURNED', 'TRACK', 'CHAT'];
   if (isReturn(s) && s !== 'REFUNDED')
     return [
       ...((o.hasRefund ?? true) ? (['VIEW_RETURN'] as const) : []),
@@ -210,3 +264,17 @@ export const sumOrders = (
   orders: OrderSummary[],
   k: 'subtotal' | 'shippingFee' | 'discountTotal' | 'grandTotal',
 ) => orders.reduce((n, o) => n + o[k], 0);
+
+/** Câu giải thích đơn đã hủy; mất hàng có khối riêng (`lostParcel`) nên không nằm ở đây. */
+export function cancelNoteKey(o: {
+  status: OrderStatus;
+  cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancelReason: string | null;
+}): string | null {
+  if (!isCancelled(o.status)) return null;
+  if (o.cancelReason === 'HANDOVER_TIMEOUT') return 'orders.cancelled_note.HANDOVER_TIMEOUT';
+  if (o.status === 'AUTO_CANCELLED') return 'orders.cancelled_note.PAYMENT_TIMEOUT';
+  return o.cancelledBy === 'CUSTOMER' || o.cancelledBy === 'VENDOR'
+    ? `orders.cancelled_note.${o.cancelledBy}`
+    : null;
+}

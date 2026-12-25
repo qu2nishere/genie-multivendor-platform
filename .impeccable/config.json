@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "server-spring/src/main/resources/templates/email/account-reactivated.html"
+        ],
+        "createdAt": "2026-11-24T05:23:51.685Z",
+        "reason": "Claude: Thymeleaf email template — src=\"\" is a placeholder replaced by th:src (cid: inline images) at render time"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "server-spring/src/main/resources/templates/email/account-reactivated.html"
+        ],
+        "createdAt": "2026-11-24T05:23:51.982Z",
+        "reason": "Claude: hidden inbox preheader (color = background by design) and footer grey copied from existing password-changed.html email layout"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "server-spring/src/main/resources/templates/email/account-reactivated.html"
+        ],
+        "createdAt": "2026-11-24T05:29:33.162Z",
+        "reason": "Claude: email-safe font stack Arial/Helvetica, same as every existing template in templates/email"
+      }
+    ]
+  }
+}

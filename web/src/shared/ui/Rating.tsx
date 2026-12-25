@@ -3,6 +3,7 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatNumber } from '@/shared/lib/format';
 import { Icon } from './icon/Icon';
+import { useModalField } from './modalContext';
 
 export interface RatingProps {
   value: number;
@@ -33,7 +34,7 @@ export function Rating({
   const full = Math.floor(value);
   const half = value - full >= 0.5;
   return (
-    <span className={cn('lz-rating inline-flex items-center gap-[3px]', className)}>
+    <span className={cn('inline-flex items-center gap-[3px]', className)}>
       <span className="sr-only">{t('ui.rating.value', { value: value.toFixed(1) })}</span>
       <span className="inline-flex" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => {
@@ -81,12 +82,17 @@ export interface RatingInputProps {
 /** Chọn số sao cho form đánh giá: radiogroup, phím mũi tên đổi sao (G06.21, G10.42). */
 export function RatingInput({
   value,
-  onChange,
+  onChange: setValue,
   size = 32,
   disabled,
   'aria-label': ariaLabel,
 }: RatingInputProps) {
   const { t } = useT();
+  const track = useModalField();
+  const onChange = (n: number) => {
+    track(value, n);
+    setValue(n);
+  };
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);

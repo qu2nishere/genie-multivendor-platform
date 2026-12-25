@@ -1,0 +1,19 @@
+# Trang chiến dịch /campaign/{slug} — nội dung tĩnh, sửa ở đây rồi phát hành lại (UC-ADM-12; plan 2026-12-23 rà soát Q6).
+# Khóa = slug. Ngoài khoảng starts-at 00:00 → hết ngày ends-at (giờ Việt Nam) thì trang trả 404 GNE-CMP-4041.
+# pictures: đường dẫn ảnh tĩnh của web hoặc URL https. voucher-code: để trống nếu không kèm mã; mã đã tắt, hết hạn, hết lượt
+# hoặc chưa tạo ở màn Voucher sàn thì trang vẫn mở, chỉ không hiện vé — vì vậy đừng nhắc tên mã trong intro.
+genie:
+  campaigns:
+    sieu-sale-12-12:
+      title: Siêu sale 12.12
+      colour: "#B3202E"
+      pictures:
+        - /img/products/sneakers.jpg
+        - /img/products/perfume.jpg
+        - /img/products/speaker.jpg
+      intro: >-
+        Các shop đã xác minh giảm sâu trong đợt 12.12. Genie vẫn giữ tiền đến khi bạn nhận hàng.
+      voucher-code: SALE1212
+      min-discount: 45
+      starts-at: 2026-12-01
+      ends-at: 2026-12-12

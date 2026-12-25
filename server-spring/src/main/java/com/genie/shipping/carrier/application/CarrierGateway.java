@@ -22,17 +22,18 @@ public interface CarrierGateway {
      * @param weight      gram; {@code length / width / height} cm
      * @param cod         tiền thu hộ (0 = không COD)
      * @param checkoutFee phí ship khách đã trả — dùng làm phí dự phòng khi mọi hãng lỗi (D6)
+     * @param goodsValue  tiền hàng trước giảm giá — giá trị khai với hãng, là mức đền khi mất hàng
      * @param from        tọa độ kho (nullable — Genie Express cần, TLCN chưa lưu)
      * @param to          tọa độ người nhận (nullable)
      */
     record Parcel(long orderId, long vendorId, String code, Integer shopId, Integer origin, int destination,
                   JsonNode address, int weight, int length, int width, int height, long cod, long checkoutFee,
-                  List<Item> items, Coordinates from, Coordinates to) {
+                  long goodsValue, List<Item> items, Coordinates from, Coordinates to) {
 
         /** Bản sao với mã gửi hãng khác (vận đơn chiều về — mỗi yêu cầu trả hàng một mã riêng). */
         public Parcel withCode(String newCode) {
             return new Parcel(orderId, vendorId, newCode, shopId, origin, destination, address, weight, length, width,
-                    height, cod, checkoutFee, items, from, to);
+                    height, cod, checkoutFee, goodsValue, items, from, to);
         }
     }
 
@@ -40,7 +41,7 @@ public interface CarrierGateway {
     }
 
     /** Dòng hàng trên vận đơn — chỉ tên + số lượng, không giá (UC-LOG-02). */
-    record Item(String name, int quantity) {
+    record Item(String name, String code, int quantity) {
     }
 
     /** Báo giá một hãng; {@code isSelected} = hãng được đề xuất (D6). */

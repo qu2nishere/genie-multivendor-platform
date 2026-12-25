@@ -1,6 +1,7 @@
 // E2E người bán (plan G13.15): mở shop + KYC (become-seller → OTP → /seller/kyc → nộp hồ sơ),
 // rồi với shop đã xác minh: tạo sản phẩm (lưu nháp) và xử lý đơn mới (xác nhận → chuẩn bị hàng).
 import { expect, test } from '@playwright/test';
+import { openSideNav } from './support/nav';
 
 // PNG 1×1 hợp lệ, thêm byte đệm cho đủ ngưỡng ảnh KYC ≥ 20 KB (KYC_MIN_IMAGE)
 const PNG = Buffer.concat([
@@ -43,7 +44,7 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
   await otp.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(page).toHaveURL(/\/seller\/kyc$/, { timeout: 15_000 });
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Chưa nộp hồ sơ KYC')).toBeVisible();
+  await expect(page.getByText('Bạn chưa nộp hồ sơ xác minh')).toBeVisible();
 
   // Thông tin + giấy tờ (Cá nhân: CCCD 2 mặt + selfie)
   await page.getByLabel('Số CCCD').fill('079123456789');
@@ -51,10 +52,15 @@ test('mở shop → OTP → hồ sơ KYC → gửi duyệt, khung Seller chuyể
   await page.getByLabel('Tải lên CCCD mặt trước').setInputFiles(png('cccd-truoc.png'));
   await page.getByLabel('Tải lên CCCD mặt sau').setInputFiles(png('cccd-sau.png'));
   await page.getByLabel(/Tải lên Ảnh chân dung/).setInputFiles(png('selfie.png'));
-  await page.getByRole('button', { name: 'Gửi duyệt KYC' }).click();
+  // Chờ tải lên xong: bấm gửi ngay thì hồ sơ còn thiếu ảnh
+  await expect(page.getByRole('img', { name: /Ảnh chân dung/ })).toBeVisible();
+  await expect(page.getByText(/cccd-truoc\.png ·/)).toBeVisible();
+  await expect(page.getByText(/cccd-sau\.png ·/)).toBeVisible();
+  await page.getByRole('button', { name: 'Gửi hồ sơ' }).click();
 
   await expect(page.getByText('Hồ sơ đang chờ duyệt').first()).toBeVisible({ timeout: 15_000 });
   // Chưa VERIFIED → các mục khác của Seller Center bị khóa (API 0.9)
+  await openSideNav(page);
   await expect(
     page.getByRole('navigation').getByRole('button', { name: 'Sản phẩm' }),
   ).toBeDisabled();

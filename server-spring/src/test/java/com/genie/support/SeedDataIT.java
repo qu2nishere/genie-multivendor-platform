@@ -62,7 +62,7 @@ class SeedDataIT {
     private static final List<String> COUNTED_TABLES = List.of("users", "customer_profiles", "categories", "brands",
             "category_attributes", "vendor_profiles", "vendor_wallets", "vendor_shipping_config", "products",
             "product_variants", "product_images", "vouchers", "home_banners", "user_coins", "coin_transactions",
-            "daily_checkins", "user_wishlists", "shop_follows", "kyc_results");
+            "daily_checkins", "user_wishlists", "shop_follows", "kyc_results", "voucher_vendors", "voucher_excluded_vendors");
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
@@ -105,6 +105,22 @@ class SeedDataIT {
                     WHERE is_active AND starts_at <= now() AND ends_at > now() GROUP BY position HAVING count(*) > 8) x""")).isZero();
         assertThat(count("SELECT count(*) FROM vendor_profiles WHERE kyc_status = 'MANUAL_REVIEW'")).isGreaterThanOrEqualTo(3);
         assertThat(queryString("SELECT role FROM users WHERE email = 'mai.tran@gmail.com'")).isEqualTo("VENDOR");
+    }
+
+    /** Đủ ca demo của policy voucher / freeship / thanh toán tối thiểu (plan 2026-12-22 P09). */
+    @Test
+    void policyDemoCasesExist() throws SQLException {
+        assertThat(count("SELECT count(*) FROM vendor_shipping_config WHERE freeship_threshold IS NOT NULL")).isPositive();
+        assertThat(count("SELECT count(*) FROM vendor_shipping_config WHERE freeship_threshold IS NULL")).isPositive();
+        assertThat(count("SELECT count(DISTINCT shipping_payer) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND shipping_payer = 'SELLER' "
+                + "AND base_price < 5000")).isPositive();
+        assertThat(count("SELECT count(*) FROM voucher_vendors")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM voucher_excluded_vendors")).isEqualTo(1);
+        // shop không có voucher freeship; freeship luôn có Max Discount; sàn tài trợ trọn voucher của sàn
+        assertThat(count("SELECT count(*) FROM vouchers WHERE is_active AND discount_type = 'FREESHIP' "
+                + "AND (vendor_id IS NOT NULL OR coalesce(max_discount_cap, 0) < 1000)")).isZero();
+        assertThat(count("SELECT count(*) FROM vouchers WHERE vendor_id IS NULL AND sponsor_type <> 'PLATFORM'")).isZero();
     }
 
     /** File 95 do công cụ Excel sinh (plan 2026-11-21 E06.02): có sản phẩm SKU 'XL-%', mỗi sản phẩm đang bán có ảnh chính. */

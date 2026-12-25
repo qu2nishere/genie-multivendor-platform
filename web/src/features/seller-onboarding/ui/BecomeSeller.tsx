@@ -11,7 +11,17 @@ import { $session } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import { Providers } from '@/shared/providers/Providers';
-import { Button, Checkbox, Icon, Input, Modal, OtpInput, Select, toast } from '@/shared/ui';
+import {
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Modal,
+  ModalCancel,
+  OtpInput,
+  Select,
+  toast,
+} from '@/shared/ui';
 import { useConfirmShop, useRegisterShop } from '../application/useRegistration';
 import { registrationSchema, type RegistrationValues } from '../domain/registration.schema';
 import { BUSINESS_TYPES, type RegistrationChallenge } from '../domain/registration.types';
@@ -232,9 +242,7 @@ function Card({ categories }: BecomeSellerProps) {
         title={t('seller-onboarding.landing.otp_title')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setChallenge(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button disabled={otp.length < 6} loading={confirm.isPending} onClick={confirmOtp}>
               {t('common.action.confirm')}
             </Button>

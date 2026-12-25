@@ -1,6 +1,7 @@
 // Lược đồ form khu tài khoản (zod) — thông điệp là khóa i18n.
 import { z } from 'zod';
 import { passwordIssue } from '@/shared/lib/password';
+import { todayVN } from '@/shared/lib/vnDate';
 import { normalizePhone, PHONE_RE } from './address.rules';
 import { GENDERS } from './account.types';
 
@@ -18,7 +19,7 @@ export const profileSchema = z.object({
   dateOfBirth: z
     .string()
     .refine(
-      (d) => d === '' || (!Number.isNaN(Date.parse(d)) && Date.parse(d) < Date.now()),
+      (d) => d === '' || (!Number.isNaN(Date.parse(d)) && d <= todayVN()),
       'account.profile.err.dob',
     ),
   bio: z.string().max(200, 'account.profile.err.bio'),

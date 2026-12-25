@@ -34,6 +34,9 @@ public class OrderItem {
     @Column(length = 100)
     private String skuSnapshot;               // NULLABLE — Mã SKU chụp lại lúc mua
 
+    @Column(length = 255)
+    private String variantNameSnapshot;       // NULLABLE — Tên biến thể chụp lại lúc mua ("Đen / 42")
+
     @Column(nullable = false)
     private Integer quantity;                 // Số lượng mua
 
@@ -84,7 +87,7 @@ public class OrderItem {
         this.vendorReceivable = this.grossAmount.subtract(this.commissionAmount);
     }
 
-    /** Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) — UC-PRO-03 */
+    /** Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) — UC-PRO-03 */
     public void allocateDiscount(BigDecimal prorated) {
         this.proratedDiscount = prorated;
     }

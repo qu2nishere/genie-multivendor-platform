@@ -13,7 +13,7 @@ export function AdminBell() {
   return (
     <Popover
       aria-label={t('notifications.panel.title')}
-      panelClassName="p-0 overflow-hidden max-md:fixed max-md:left-2 max-md:right-2 max-md:top-auto"
+      panelClassName="p-0 overflow-hidden"
       trigger={(p) => (
         <button
           type="button"

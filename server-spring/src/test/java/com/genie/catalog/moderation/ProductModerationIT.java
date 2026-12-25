@@ -200,6 +200,8 @@ class ProductModerationIT extends IntegrationTestBase {
         String email = jdbc.queryForObject("SELECT email FROM users WHERE id = ?", String.class, vendor);
         await(() -> mails.last(email, MailTemplate.PRODUCT_APPROVED).isPresent());
 
+        assertThat(notices(id)).singleElement().extracting(n -> n.get("type")).isEqualTo("PRODUCT_APPROVED");
+
         // duyệt lần nữa (người khác vừa duyệt) → 4097
         call("POST", "/api/v1/admin/products/" + id + "/approve", adminToken(), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("GNE-CAT-4097"));
@@ -224,6 +226,11 @@ class ProductModerationIT extends IntegrationTestBase {
         await(() -> mails.last(email, MailTemplate.PRODUCT_REJECTED).isPresent());
         assertThat((String) mails.last(email, MailTemplate.PRODUCT_REJECTED).get().variables().get("reason"))
                 .contains("Ảnh sản phẩm không đạt").contains("Ảnh mờ");
+
+        assertThat(notices(id)).singleElement().satisfies(n -> {
+            assertThat(n.get("type")).isEqualTo("PRODUCT_REJECTED");
+            assertThat(n.get("body").toString()).contains("Ảnh sản phẩm không đạt — Ảnh mờ, có chữ chèn");
+        });
 
         // từ chối → đưa lại hàng chờ → "Chờ duyệt lại"
         call("POST", "/api/v1/admin/products/" + id + "/requeue", admin, null).andExpect(status().isOk())
@@ -299,6 +306,11 @@ class ProductModerationIT extends IntegrationTestBase {
                 .andExpect(status().isUnprocessableEntity());
     }
 
+    private List<Map<String, Object>> notices(long productId) {
+        return jdbc.queryForList("SELECT type, title, body FROM notifications WHERE channel = 'IN_APP' "
+                + "AND reference_type = 'SELLER_PRODUCT' AND reference_id = ? ORDER BY id", String.valueOf(productId));
+    }
+
     // ===== Khóa / mở khóa của sàn + sản phẩm theo danh mục (UC-CAT-11; API 11.11; plan C1 D18, D19) =====
 
     @Test
@@ -342,6 +354,15 @@ class ProductModerationIT extends IntegrationTestBase {
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM system_logs WHERE reference_id = ? AND CAST(details AS jsonb) ->> 'action' IN ('LOCK', 'UNLOCK')",
                 Integer.class, String.valueOf(live))).isEqualTo(2);
+
+        // shop nhận thông báo cho cả hai lần, bấm vào mở form sửa sản phẩm; không gửi email "bị từ chối" (UC-CAT-11 bước 4)
+        List<Map<String, Object>> notes = notices(live);
+        assertThat(notes).extracting(n -> n.get("type")).containsExactly("SYSTEM_ALERT", "PRODUCT_APPROVED");
+        assertThat(notes.get(0).get("title")).isEqualTo("Sản phẩm bị Genie khóa");
+        assertThat(notes.get(0).get("body").toString()).contains("Ảnh sản phẩm không đạt");
+        assertThat(notes.get(1).get("title")).isEqualTo("Sản phẩm đã được mở khóa");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE channel = 'EMAIL' AND reference_type = "
+                + "'PRODUCT' AND reference_id = ?", Integer.class, String.valueOf(live))).isZero();
 
         // thiếu danh mục / tab lạ → 422
         call("GET", "/api/v1/admin/products", admin, null).andExpect(status().isUnprocessableEntity());

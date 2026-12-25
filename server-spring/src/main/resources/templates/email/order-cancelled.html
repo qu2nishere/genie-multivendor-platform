@@ -1,7 +1,7 @@
 <!doctype html>
 <!--/*
   ORDER_CANCELLED — shop từ chối / khách hủy / tự hủy quá hạn thanh toán (UC-LOG-16, UC-ORD-08, UC-ORD-10; plan 2026-12-06 C11 D7).
-  Biến: name, code (mã đơn), cancelledBy (SHOP | CUSTOMER | SYSTEM), reason, refundAmount, refundCoins, voucherRestored,
+  Biến: name, code (mã đơn), cancelledBy (SHOP | SHOP_LATE = tự hủy vì shop trễ bàn giao | CUSTOMER | SYSTEM), reason, refundAmount, refundCoins, voucherRestored,
         forShop (true = thư báo shop khi khách hủy), orderUrl.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
@@ -10,18 +10,24 @@
                    ~{::content})}">
 <body>
 <th:block th:fragment="content">
-  <p style="margin:0 0 8px 0;" th:if="${forShop}">
+  <p style="margin:0 0 8px 0;" th:if="${forShop and cancelledBy == 'SHOP_LATE'}">
+    <th:block th:if="${en}">Order <b th:text="${code}">TR</b> was cancelled automatically because it was not handed over to the carrier in time. The stock has been returned and the order counts towards your cancellation rate.</th:block>
+    <th:block th:unless="${en}">Đơn <b th:text="${code}">TR</b> đã tự hủy vì quá hạn mà chưa bàn giao cho đơn vị vận chuyển. Hàng đã trở lại kho, đơn này tính vào tỷ lệ hủy của shop.</th:block>
+  </p>
+  <p style="margin:0 0 8px 0;" th:if="${forShop and cancelledBy != 'SHOP_LATE'}">
     <th:block th:if="${en}">The customer cancelled order <b th:text="${code}">TR</b>. You no longer need to prepare or ship it.</th:block>
     <th:block th:unless="${en}">Khách hàng đã hủy đơn <b th:text="${code}">TR</b>. Shop không cần chuẩn bị hay giao đơn này nữa.</th:block>
   </p>
   <p style="margin:0 0 8px 0;" th:unless="${forShop}">
     <th:block th:if="${en}">
       <th:block th:if="${cancelledBy == 'SHOP'}">Sorry — the shop could not fulfil order <b th:text="${code}">TR</b> and has cancelled it.</th:block>
+      <th:block th:if="${cancelledBy == 'SHOP_LATE'}">Order <b th:text="${code}">TR</b> was cancelled automatically because the shop did not ship it in time.</th:block>
       <th:block th:if="${cancelledBy == 'CUSTOMER'}">Your cancellation of order <b th:text="${code}">TR</b> has been completed.</th:block>
       <th:block th:if="${cancelledBy == 'SYSTEM'}">Order <b th:text="${code}">TR</b> was cancelled automatically because payment was not received in time.</th:block>
     </th:block>
     <th:block th:unless="${en}">
       <th:block th:if="${cancelledBy == 'SHOP'}">Rất tiếc — shop không thể thực hiện đơn <b th:text="${code}">TR</b> nên đã từ chối đơn.</th:block>
+      <th:block th:if="${cancelledBy == 'SHOP_LATE'}">Đơn <b th:text="${code}">TR</b> đã tự hủy vì shop không giao hàng đúng hạn.</th:block>
       <th:block th:if="${cancelledBy == 'CUSTOMER'}">Yêu cầu hủy đơn <b th:text="${code}">TR</b> của bạn đã hoàn tất.</th:block>
       <th:block th:if="${cancelledBy == 'SYSTEM'}">Đơn <b th:text="${code}">TR</b> đã tự hủy vì quá hạn thanh toán.</th:block>
     </th:block>

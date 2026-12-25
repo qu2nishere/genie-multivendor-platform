@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -39,15 +40,18 @@ public class VoucherWalletService {
     private final VoucherReadModel readModel;
     private final VoucherViews views;
     private final PublicVoucherService publicVouchers;
+    private final VoucherManagementService management;
     private final Clock clock;
 
     public VoucherWalletService(NamedParameterJdbcTemplate jdbc, VoucherRepository vouchers, VoucherReadModel readModel,
-                                VoucherViews views, PublicVoucherService publicVouchers, Clock clock) {
+                                VoucherViews views, PublicVoucherService publicVouchers,
+                                VoucherManagementService management, Clock clock) {
         this.jdbc = jdbc;
         this.vouchers = vouchers;
         this.readModel = readModel;
         this.views = views;
         this.publicVouchers = publicVouchers;
+        this.management = management;
         this.clock = clock;
     }
 
@@ -104,16 +108,8 @@ public class VoucherWalletService {
             throw InvalidRequestException.of("size", "OUT_OF_RANGE", size, "page từ 1, size 1–50.");
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
-        MapSqlParameterSource p = new MapSqlParameterSource("uid", me).addValue("now", VoucherReadModel.ts(now))
-                .addValue("limit", sz).addValue("offset", (long) (pg - 1) * sz);
-        String used = "((SELECT count(*) FROM voucher_usages u WHERE u.voucher_id = v.id AND u.user_id = :uid) >= v.usage_per_user)";
-        String live = "(" + VoucherStatusSql.ACTIVE + " OR " + VoucherStatusSql.SCHEDULED + ")";
-        String stateSql = switch (st) {
-            case "AVAILABLE" -> "NOT " + used + " AND " + live;
-            case "USED" -> used;
-            default -> "NOT " + used + " AND NOT " + live;
-        };
-        String base = "FROM user_vouchers uv JOIN vouchers v ON v.id = uv.voucher_id WHERE uv.user_id = :uid AND " + stateSql;
+        MapSqlParameterSource p = params(me, now).addValue("limit", sz).addValue("offset", (long) (pg - 1) * sz);
+        String base = "FROM vouchers v WHERE " + stateSql(st);
         String order = st.equals("AVAILABLE")
                 ? "CASE WHEN " + VoucherStatusSql.ACTIVE + " THEN 0 ELSE 1 END, v.valid_to ASC, v.id DESC"
                 : "v.valid_to DESC, v.id DESC";
@@ -137,5 +133,32 @@ public class VoucherWalletService {
         List<Voucher> list = ids.stream().map(byId::get).filter(Objects::nonNull).toList();
         return new WalletPage(views.of(list, now, me), PageResponse.Pagination.of(pg, sz, total),
                 Map.of("counts", counts));
+    }
+
+    /** Số voucher khách dùng được hoặc sắp dùng được — {@code summary.counts.ALL} của tab mặc định và {@code GET /me}. */
+    @Transactional(readOnly = true)
+    public long availableCount(long me) {
+        Long n = jdbc.queryForObject("SELECT count(*) FROM vouchers v WHERE " + stateSql("AVAILABLE"),
+                params(me, OffsetDateTime.now(clock)), Long.class);
+        return n == null ? 0 : n;
+    }
+
+    private MapSqlParameterSource params(long me, OffsetDateTime now) {
+        Set<String> coin = management.coinRewardCodes();
+        return new MapSqlParameterSource("uid", me).addValue("now", VoucherReadModel.ts(now))
+                .addValue("coin", coin.isEmpty() ? List.of("#") : List.copyOf(coin));
+    }
+
+    private static String stateSql(String st) {
+        String saved = "EXISTS (SELECT 1 FROM user_vouchers uv WHERE uv.voucher_id = v.id AND uv.user_id = :uid)";
+        // Voucher toàn sàn (PLATFORM / FREESHIP công khai, trừ quà đổi Điểm) tự động xuất hiện trong kho của mỗi tài khoản
+        String platformPublic = "(v.type IN ('PLATFORM', 'FREESHIP') AND v.vendor_id IS NULL AND upper(v.code) NOT IN (:coin))";
+        String used = "((SELECT count(*) FROM voucher_usages u WHERE u.voucher_id = v.id AND u.user_id = :uid) >= v.usage_per_user)";
+        String live = "(" + VoucherStatusSql.ACTIVE + " OR " + VoucherStatusSql.SCHEDULED + ")";
+        return switch (st) {
+            case "AVAILABLE" -> "(" + saved + " OR " + platformPublic + ") AND NOT " + used + " AND " + live;
+            case "USED" -> "(" + saved + " OR " + platformPublic + ") AND " + used;
+            default -> saved + " AND NOT " + used + " AND NOT " + live;
+        };
     }
 }

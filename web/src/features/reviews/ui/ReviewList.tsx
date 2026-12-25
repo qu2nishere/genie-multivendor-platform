@@ -15,6 +15,7 @@ import {
   Button,
   Icon,
   Modal,
+  ModalCancel,
   Pagination,
   Rating,
   Select,
@@ -190,9 +191,7 @@ function ReportDialog({
       title={t('reviews.report.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button variant="danger" loading={report.isPending} onClick={submit}>
             {t('reviews.report.submit')}
           </Button>

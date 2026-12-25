@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countByStatus,
   disputeActions,
+  freezeBlocked,
   refundActions,
   refundTransferContent,
   statusAfter,
@@ -27,6 +28,19 @@ describe('dispute.rules', () => {
     expect(statusAfter('CARRIER_FAULT')).toBe('REFUNDED');
     expect(statusAfter('RETURN_THEN_REFUND')).toBe('AWAITING_RETURN');
     expect(statusAfter('DENY')).toBe('DENIED');
+  });
+  it('khóa nút phong tỏa khi lệnh hoàn đang chạy (policy 9.3)', () => {
+    expect(freezeBlocked({ escrow: { id: 1, status: 'DISPUTED', refundInProgress: true } })).toBe(
+      true,
+    );
+    expect(freezeBlocked({ escrow: { id: 1, status: 'DISPUTED', refundInProgress: false } })).toBe(
+      false,
+    );
+    expect(freezeBlocked({ escrow: { id: 1, status: 'DISPUTED' } })).toBe(false);
+    // đã phong tỏa thì nút gỡ vẫn dùng được
+    expect(freezeBlocked({ escrow: { id: 1, status: 'FROZEN', refundInProgress: true } })).toBe(
+      false,
+    );
   });
   it('thao tác theo trạng thái + phong tỏa', () => {
     expect(disputeActions({ status: 'OPEN', escrow: { id: 1, status: 'DISPUTED' } })).toEqual([
@@ -73,7 +87,7 @@ describe('dispute.rules', () => {
   });
   it('khối hoàn tiền: VNPay đồng bộ / thử lại, chuyển khoản tay', () => {
     expect(refundActions(refund({}))).toEqual(['sync']);
-    expect(refundActions(refund({ status: 'FAILED' }))).toEqual(['retry']);
+    expect(refundActions(refund({ status: 'FAILED' }))).toEqual(['retry', 'switch_to_transfer']);
     expect(refundActions(refund({ status: 'SUCCESS' }))).toEqual([]);
     const manual = refund({
       gateway: null,

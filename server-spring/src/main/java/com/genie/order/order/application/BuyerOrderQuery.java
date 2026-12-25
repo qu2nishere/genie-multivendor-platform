@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.genie.catalog.product.application.VariantFacade;
 import com.genie.common.api.CursorPage;
+import com.genie.common.domain.RefundClosure;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
@@ -45,8 +46,8 @@ public class BuyerOrderQuery {
         TO_RECEIVE("(o.status = 'DELIVERED' OR (o.status = 'PAID' AND o.payment_method = 'COD' "
                 + "AND o.delivered_at IS NOT NULL))"),
         COMPLETED("o.status = 'COMPLETED'"),
-        RETURN("o.status IN ('RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURNING', 'RETURNED_TO_VENDOR', "
-                + "'PARTIALLY_REFUNDED', 'REFUNDED')"),
+        RETURN("o.status IN ('RETURN_REQUESTED', 'RETURN_APPROVED', 'RETURN_REJECTED', 'RETURNING', "
+                + "'RETURNED_AWAITING_ACTION', 'RETURNED_TO_VENDOR', 'PARTIALLY_REFUNDED', 'REFUNDED')"),
         CANCELLED("o.status IN ('CANCELLED', 'CANCELLED_BY_VENDOR', 'AUTO_CANCELLED')");
 
         final String sql;
@@ -73,9 +74,11 @@ public class BuyerOrderQuery {
                    o.coin_discount_amount, o.grand_total, o.created_at, o.payment_confirmed_at, o.confirmed_at,
                    o.ready_for_pickup_at, o.delivered_at, o.customer_confirmed_at, o.completed_at, o.cancelled_at,
                    o.cancelled_by, o.cancel_reason, o.buyer_note, o.is_reviewed, o.shipping_address_snapshot_json,
+                   o.return_decision_due_at, o.shipping_expected_at, o.handover_final_notice_at,
                    s.expires_at AS session_expires_at,
                    vp.id AS shop_id, vp.shop_name, COALESCE(vp.is_mall, FALSE) AS is_mall,
-                   EXISTS (SELECT 1 FROM shipment_trackings t WHERE t.order_id = o.id AND t.direction = 'OUTBOUND')
+                   EXISTS (SELECT 1 FROM shipment_trackings t WHERE t.order_id = o.id AND t.direction = 'OUTBOUND'
+                             AND t.status <> 'RETURNED')
                        AS has_shipment,
                    EXISTS (SELECT 1 FROM refund_requests r WHERE r.order_id = o.id AND r.status IN
                        """ + OrderReadFacts.OPEN_REFUND_STATUSES + """
@@ -89,11 +92,14 @@ public class BuyerOrderQuery {
     private final JdbcTemplate jdbc;
     private final VariantFacade variants;
     private final OrderEscrowGateway escrow;
+    private final HandoverPolicy handover;
     private final ObjectMapper json;
     private final Clock clock;
 
     public BuyerOrderQuery(JdbcTemplate jdbc, VariantFacade variants, OrderEscrowGateway escrow, ObjectMapper json,
-                           Clock clock) {
+                           Clock clock,
+                           HandoverPolicy handover) {
+        this.handover = handover;
         this.jdbc = jdbc;
         this.variants = variants;
         this.escrow = escrow;
@@ -109,7 +115,8 @@ public class BuyerOrderQuery {
                OffsetDateTime customerConfirmedAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt,
                String cancelledBy, String cancelReason, String buyerNote, boolean reviewed, String addressJson,
                OffsetDateTime sessionExpiresAt, Long shopId, String shopName, boolean mall, boolean hasShipment,
-               boolean openRefund, boolean anyRefund) {
+               boolean openRefund, boolean anyRefund, OffsetDateTime returnDecisionDueAt,
+               OffsetDateTime shippingExpectedAt, OffsetDateTime handoverFinalNoticeAt) {
 
         long discountTotal() {
             return discount + platformDiscount + shippingDiscount + coinDiscount;
@@ -199,10 +206,21 @@ public class BuyerOrderQuery {
         return new BuyerOrderViews.Detail(s.id(), s.code(), s.checkoutSessionId(), s.status(), s.paymentMethod(), s.shop(),
                 s.items(), s.subtotal(), s.shippingFee(), s.discountTotal(), s.grandTotal(), s.paymentExpiresAt(),
                 s.deliveredAt(), s.customerConfirmedAt(), s.isReviewed(), s.allowedActions(), r.createdAt(),
-                new BuyerOrderViews.Money(r.subTotal(), r.shippingFee(), r.discountTotal(), r.coinDiscount(), r.grandTotal()),
+                new BuyerOrderViews.Money(r.subTotal(), r.shippingFee(), r.discountTotal(), r.discount(), r.platformDiscount(),
+                        r.shippingDiscount(), r.coinDiscount(), r.grandTotal()),
                 address(r.addressJson()), shipment(r.id(), milestones), milestones, releaseAt,
                 OrderActions.returnWindowClosed(r.deliveredAt(), now), refund(r.id()), r.cancelReason(), r.cancelledBy(),
-                r.cancelledAt(), r.buyerNote(), r.completedAt());
+                r.cancelledAt(), r.buyerNote(), r.completedAt(), r.returnDecisionDueAt(), lostParcel(r.id(), r.cod()),
+                handover.view(r.status(), r.shippingExpectedAt(), r.confirmedAt(), r.handoverFinalNoticeAt(), now));
+    }
+
+    /** Khoản đòi thất lạc chiều đi mới nhất của đơn (read-model {@code carrier_claims} — L04.05). */
+    private BuyerOrderViews.LostParcel lostParcel(long orderId, boolean cod) {
+        return jdbc.query("""
+                SELECT status, created_at FROM carrier_claims
+                WHERE order_id = ? AND kind = 'LOST_OUTBOUND' AND status <> 'DISMISSED' ORDER BY id DESC LIMIT 1""",
+                (rs, n) -> new BuyerOrderViews.LostParcel("PENDING_REVIEW".equals(rs.getString(1)) ? "VERIFYING" : "CONFIRMED",
+                        rs.getObject(2, OffsetDateTime.class), cod), orderId).stream().findFirst().orElse(null);
     }
 
     // ===== ghép =====
@@ -224,16 +242,16 @@ public class BuyerOrderQuery {
         if (orderIds.isEmpty()) {
             return out;
         }
-        record Line(long id, long orderId, long variantId, String nameSnapshot, int quantity, BigDecimal unitPrice,
-                    BigDecimal lineTotal, BigDecimal proratedDiscount) {
+        record Line(long id, long orderId, long variantId, String nameSnapshot, String variantName, int quantity,
+                    BigDecimal unitPrice, BigDecimal lineTotal, BigDecimal proratedDiscount) {
         }
         List<Line> lines = jdbc.query("""
-                SELECT id, order_id, product_variant_id, product_name_snapshot, quantity, unit_price, line_total,
-                       prorated_discount
+                SELECT id, order_id, product_variant_id, product_name_snapshot, variant_name_snapshot, quantity, unit_price,
+                       line_total, prorated_discount
                 FROM order_items WHERE order_id = ANY (CAST(? AS bigint[])) ORDER BY order_id, id""",
                 (rs, n) -> new Line(rs.getLong("id"), rs.getLong("order_id"), rs.getLong("product_variant_id"),
-                        rs.getString("product_name_snapshot"), rs.getInt("quantity"), rs.getBigDecimal("unit_price"),
-                        rs.getBigDecimal("line_total"), rs.getBigDecimal("prorated_discount")),
+                        rs.getString("product_name_snapshot"), rs.getString("variant_name_snapshot"),
+                        rs.getInt("quantity"), rs.getBigDecimal("unit_price"), rs.getBigDecimal("line_total"), rs.getBigDecimal("prorated_discount")),
                 VariantFacade.pgArray(orderIds.toArray(Long[]::new)));
         Map<Long, VariantFacade.VariantLine> info = variants.lines(lines.stream().map(Line::variantId).distinct().toList());
         for (Line l : lines) {
@@ -246,7 +264,7 @@ public class BuyerOrderQuery {
             String name = l.nameSnapshot() != null ? l.nameSnapshot() : v == null ? null : v.productName();
             out.computeIfAbsent(l.orderId(), k -> new ArrayList<>()).add(new BuyerOrderViews.Item(l.id(),
                     v == null ? 0 : v.productId(), l.variantId(), v == null ? null : v.productSlug(), name,
-                    v == null ? null : v.imageUrl(), v == null ? null : v.variantName(), l.quantity(),
+                    v == null ? null : v.imageUrl(), l.variantName(), l.quantity(),
                     l.unitPrice().longValue(), paid));
         }
         return out;
@@ -269,7 +287,7 @@ public class BuyerOrderQuery {
         return v == null || v.isNull() ? null : v.asText();
     }
 
-    /** Vận đơn chiều đi mới nhất + sự kiện hãng trộn với mốc của đơn; chưa có vận đơn → {@code null}. */
+    /** Vận đơn chiều đi mới nhất + sự kiện hãng (mọi lần giao) trộn với mốc của đơn; chưa có vận đơn → {@code null}. */
     private BuyerOrderViews.Shipment shipment(long orderId, List<BuyerOrderViews.Event> milestones) {
         record Tracking(long id, String carrier, String code, OffsetDateTime eta, OffsetDateTime deliveredAt) {
         }
@@ -285,23 +303,24 @@ public class BuyerOrderQuery {
         Tracking k = t.get(0);
         List<BuyerOrderViews.Event> carrier = jdbc.query("""
                 SELECT event_status, description, location, occurred_at FROM shipment_events
-                WHERE shipment_id = ? ORDER BY occurred_at DESC, id DESC""",
+                WHERE shipment_id IN (SELECT id FROM shipment_trackings WHERE order_id = ? AND direction = 'OUTBOUND')
+                ORDER BY occurred_at DESC, id DESC""",
                 (rs, n) -> new BuyerOrderViews.Event(rs.getString("event_status"), BuyerOrderViews.SOURCE_CARRIER,
                         rs.getString("description"), rs.getString("location"),
-                        rs.getObject("occurred_at", OffsetDateTime.class)), k.id());
+                        rs.getObject("occurred_at", OffsetDateTime.class)), orderId);
         return new BuyerOrderViews.Shipment(k.carrier(), k.code(), k.eta(), k.deliveredAt(),
                 OrderMilestones.merge(carrier, milestones));
     }
 
     /**
      * Yêu cầu trả hàng mới nhất (7.2 {@code refund_request}): {@code deadline_at} = hạn của bước hiện tại, {@code shop_message}
-     * = nội dung yêu cầu bổ sung / lý do từ chối (cùng luật {@code RefundQueries} của support — plan C8 D19).
+     * và {@code message_from}, {@code close_reason} theo {@link RefundClosure} (cùng luật {@code RefundQueries} của support).
      */
     private BuyerOrderViews.RefundSummary refund(long orderId) {
         List<BuyerOrderViews.RefundSummary> r = jdbc.query("""
                 SELECT id, status, request_type, reason, refund_amount, evidence_request_note, resolution_note,
                        shop_response_due_at, evidence_requested_at, shop_rejected_at, return_due_at, return_shipped_at,
-                       refund_bank_masked, resolved_at
+                       refund_bank_masked, resolved_at, resolved_by_staff_id
                 FROM refund_requests WHERE order_id = ? ORDER BY id DESC LIMIT 1""", (rs, n) -> {
                     String status = rs.getString("status");
                     OffsetDateTime deadline = switch (status) {
@@ -312,16 +331,18 @@ public class BuyerOrderQuery {
                                 ? rs.getObject("return_due_at", OffsetDateTime.class) : null;
                         default -> null;
                     };
-                    String message = switch (status) {
-                        case "AWAITING_EVIDENCE" -> rs.getString("evidence_request_note");
-                        case "SHOP_REJECTED", "REJECTED", "RETURN_FAILED" -> rs.getString("resolution_note");
-                        default -> null;
-                    };
+                    RefundClosure.CloseReason closed = RefundClosure.reasonOf(status,
+                            rs.getObject("resolved_by_staff_id", Long.class),
+                            rs.getObject("shop_rejected_at", OffsetDateTime.class),
+                            rs.getObject("resolved_at", OffsetDateTime.class));
+                    RefundClosure.Message message = RefundClosure.messageOf(status, closed,
+                            rs.getString("evidence_request_note"), rs.getString("resolution_note"));
                     long id = rs.getLong("id");
                     return new BuyerOrderViews.RefundSummary(id, "RFN-" + String.format("%04d", id), status,
                             rs.getString("request_type"), rs.getString("reason"),
-                            rs.getBigDecimal("refund_amount").longValue(), message, deadline,
-                            rs.getString("refund_bank_masked"), rs.getObject("resolved_at", OffsetDateTime.class));
+                            rs.getBigDecimal("refund_amount").longValue(), message.text(), message.fromName(),
+                            RefundClosure.name(closed), deadline, rs.getString("refund_bank_masked"),
+                            rs.getObject("resolved_at", OffsetDateTime.class));
                 }, orderId);
         return r.isEmpty() ? null : r.get(0);
     }
@@ -345,7 +366,10 @@ public class BuyerOrderQuery {
                 rs.getBoolean("is_reviewed"), rs.getString("shipping_address_snapshot_json"),
                 rs.getObject("session_expires_at", OffsetDateTime.class), rs.getObject("shop_id", Long.class),
                 rs.getString("shop_name"), rs.getBoolean("is_mall"), rs.getBoolean("has_shipment"),
-                rs.getBoolean("open_refund"), rs.getBoolean("any_refund"));
+                rs.getBoolean("open_refund"), rs.getBoolean("any_refund"),
+                rs.getObject("return_decision_due_at", OffsetDateTime.class),
+                rs.getObject("shipping_expected_at", OffsetDateTime.class),
+                rs.getObject("handover_final_notice_at", OffsetDateTime.class));
     }
 
     private static long money(ResultSet rs, String column) throws SQLException {

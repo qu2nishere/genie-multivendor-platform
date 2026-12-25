@@ -1,5 +1,9 @@
-// Một shop trong giỏ (prototype Cart.jsx: .tr-vhead + dòng + .tr-vfoot) — mỗi shop thành một đơn riêng.
+// Một shop trong giỏ (prototype Cart.jsx: .tr-vhead + dòng + .tr-vfoot).
+import { useStore } from '@nanostores/react';
 import type { ReactNode } from 'react';
+import { requireLogin } from '@/features/auth';
+import { openChatWidget } from '@/features/chat';
+import { $session } from '@/shared/auth/session';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
 import { Badge, Checkbox, Icon, Seal } from '@/shared/ui';
@@ -10,8 +14,6 @@ import { CartLineRow } from './CartLineRow';
 export interface CartGroupCardProps {
   group: CartGroup;
   selected: ReadonlySet<string>;
-  /** "Phí ship 18.000₫" / "Shop miễn phí vận chuyển" — có khi đã tính phí ship. */
-  shipLabel?: string;
   /** Giảm của voucher shop cho nhóm. */
   shopCut?: number;
   /** Giảm voucher sàn phân bổ theo dòng. */
@@ -29,7 +31,6 @@ export interface CartGroupCardProps {
 export function CartGroupCard({
   group,
   selected,
-  shipLabel,
   shopCut = 0,
   lineCuts = {},
   voucherSlot,
@@ -41,12 +42,32 @@ export function CartGroupCard({
   onRemove,
 }: CartGroupCardProps) {
   const { t, locale } = useT();
+  const session = useStore($session);
   const { shop, lines } = group;
   const buyable = lines.filter(isBuyable).map((l) => l.key);
   const state = checkState(selected, buyable);
   const picked = lines.filter((l) => selected.has(l.key));
   const sub = picked.reduce((n, l) => n + l.price * l.qty, 0);
   const lineCut = picked.reduce((n, l) => n + (lineCuts[l.key] ?? 0), 0);
+  const openShopChat = () => {
+    if (session.status !== 'authenticated') {
+      requireLogin('/cart');
+      return;
+    }
+    // Chỉ đính kèm các sản phẩm đang được tick trong shop; chưa tick món nào thì chỉ mở khung chat
+    openChatWidget({
+      shopId: shop.id,
+      products: picked.map((l) => ({
+        id: l.productId,
+        slug: l.productSlug,
+        name: l.title,
+        image: l.image,
+        price: l.price,
+        variantId: l.variantId,
+        variantLabel: l.variantLabel,
+      })),
+    });
+  };
 
   return (
     <section
@@ -66,17 +87,14 @@ export function CartGroupCard({
           {shop.name}
         </a>
         {shop.authentic && <Badge variant="primary">{t('common.authentic')}</Badge>}
-        <a
-          href={`/chat?shop=${shop.id}`}
-          className="inline-flex items-center gap-1 min-h-9 text-xs text-muted no-underline hover:text-primary"
+        <button
+          type="button"
+          onClick={openShopChat}
+          className="inline-flex items-center gap-1 min-h-9 border-0 bg-transparent p-0 text-xs text-muted cursor-pointer hover:text-primary"
         >
           <Icon name="message-circle" size={14} />
           {t('common.action.chat')}
-        </a>
-        <span className="tr-vhead__meta">
-          {t('cart.group.separate')}
-          {shipLabel ? ` · ${shipLabel}` : ''}
-        </span>
+        </button>
       </div>
       {lines.map((l) => (
         <CartLineRow

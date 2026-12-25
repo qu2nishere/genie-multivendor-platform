@@ -5,9 +5,9 @@
  * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.2) — sinh tự động, KHÔNG sửa tay;
  *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
  * Nhóm thực thể  : 07. NHÓM VẬN CHUYỂN, 08. NHÓM HOÀN TIỀN / KHIẾU NẠI
- * Thành phần     : 6 @Entity, 0 @IdClass, 7 enum, 60 thuộc tính, 25 phương thức nghiệp vụ
+ * Thành phần     : 6 @Entity, 0 @IdClass, 11 enum, 80 thuộc tính, 25 phương thức nghiệp vụ
  * Entity         : ShipmentTracking, ShipmentEvent, VendorShippingConfig, RefundRequest, RefundRequestItem, RefundEvidence
- * Enum           : CarrierType, ShipmentDirection, ShipmentTrackingStatus, RefundRequestType, RefundResolution, RefundStatus, MediaType
+ * Enum           : CarrierType, ShipmentDirection, ShipmentTrackingStatus, RefundRequestType, RefundResolution, RefundStatus, MediaType, EvidenceRole, DisputeOutcome, AtFaultParty, RefundReasonCode
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -23,7 +23,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.*;
 import java.util.*;
 
-// ============================== ENUMS (7 — Phụ lục A) ==============================
+// ============================== ENUMS (10 — Phụ lục A) ==============================
 
 public enum CarrierType { GHN, GHTK, VIETTEL_POST, JNT_EXPRESS, GENIE_EXPRESS }   // ← ShipmentTracking.carrierType (GENIE_EXPRESS chỉ là lựa chọn giao nội thành — không có app tài xế ở TLCN)
 
@@ -42,6 +42,12 @@ public enum RefundStatus {                                                      
 }
 
 public enum MediaType { IMAGE, VIDEO }   // ← RefundEvidence.mediaType
+
+public enum EvidenceRole { CUSTOMER, VENDOR }   // ← RefundEvidence.uploadedByRole (V32)
+
+public enum DisputeOutcome { REFUND_NOW, RETURN_THEN_REFUND, DENY, CARRIER_FAULT }   // ← RefundRequest.disputeOutcome (V32)
+
+public enum AtFaultParty { VENDOR, CARRIER }   // ← RefundRequest.atFaultParty (V40)
 
 // ============================== ENTITIES (6) ==============================
 
@@ -86,6 +92,13 @@ public class ShipmentTracking {
     @OneToMany
     @JoinColumn(name = "shipment_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua ShipmentEvent.shipmentId
     private List<ShipmentEvent> events;       // Nhật ký hành trình chi tiết
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 500)
+    private String labelObjectKey;            // NULLABLE — phiếu PDF lưu Silo (DATN; TLCN sinh mỗi lần in — plan C4 D9)
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal shippingFeeActual;     // NULLABLE — phí thật hãng tính khi tạo vận đơn (plan C4 D7 — C3 đọc khi giải ngân)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -135,6 +148,10 @@ public class ShipmentEvent {
 
     @Column(nullable = false)
     private OffsetDateTime receivedAt;         // Thời điểm hệ thống NHẬN ĐƯỢC webhook này
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 255)
+    private String carrierEventId;            // NULLABLE — khóa chống trùng sự kiện hãng = mã vận đơn|trạng thái|thời điểm (UNIQUE cùng shipment_id — plan C4 D11)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -250,6 +267,65 @@ public class RefundRequest {
     private OffsetDateTime returnShippedAt;    // NULLABLE — ĐVVC đã lấy hàng hoàn (vận đơn RETURN → PICKED_UP); từ mốc này Cron không còn đóng yêu cầu vì quá hạn
 
     private OffsetDateTime returnReceivedAt;   // NULLABLE — Hàng hoàn đã về kho shop (vận đơn RETURN → DELIVERED) → chuyển APPROVED để hoàn tiền
+
+    // ---- V32 — plan C8 D3, D9, D14, D17 ----
+    @Column(length = 30, unique = true)
+    private String refundCode;                // NULLABLE tới khi có id — TRRF{id}: nội dung chuyển khoản hoàn tay (D9)
+
+    @Column(columnDefinition = "TEXT")
+    private String refundBankSnapshotJson;    // NULLABLE — JSON tài khoản nhận hoàn của khách, MÃ HÓA AES-GCM (Base64) — chỉ Staff xem bản rõ
+
+    @Column(length = 120)
+    private String refundBankMasked;          // NULLABLE — "Vietcombank ••4471" hiển thị cho khách / shop
+
+    @Column(length = 500)
+    private String customerNote;              // NULLABLE — ghi chú của khách khi gửi yêu cầu
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean systemGenerated = false;  // yêu cầu hệ thống do hủy đơn / hãng hoàn hàng (D17)
+
+    private OffsetDateTime disputedAt;         // NULLABLE — lần chuyển DISPUTED gần nhất
+
+    @Column(length = 20)
+    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai chuyển sàn phân xử (SYSTEM: lỗi hãng, shop im lặng 48 giờ)
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private DisputeOutcome disputeOutcome;    // NULLABLE — phán quyết gần nhất của sàn (D14)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal refundGrossAmount = BigDecimal.ZERO;      // phần tiền hàng rút khỏi ký quỹ (D3)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal refundCommissionAmount = BigDecimal.ZERO; // hoa hồng của các dòng bị trả
+
+    @Builder.Default
+    @Column(name = "platform_discount_refund", nullable = false, precision = 19, scale = 2)
+    private BigDecimal platformDiscountRefund = BigDecimal.ZERO; // voucher sàn đã phân bổ cho phần trả
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal coinRefundAmount = BigDecimal.ZERO;       // Điểm đã phân bổ cho phần trả (khách nhận lại Điểm)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal shippingRefundAmount = BigDecimal.ZERO;   // phí ship khách đã trả được hoàn (trả cả đơn)
+
+    // ---- V40 — policy 11.4: bên có lỗi chịu phí ship ----
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AtFaultParty atFaultParty;        // NULLABLE — chụp lúc duyệt; yêu cầu hệ thống = NULL
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingFee = BigDecimal.ZERO;      // phí chiều về thu của shop (ghi khi hoàn xong)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal outboundShippingCharge = BigDecimal.ZERO; // phí chiều đi thu của shop — chỉ khi trả hết đơn
 
     @UpdateTimestamp
     @Column(nullable = false)
@@ -445,6 +521,11 @@ public class RefundEvidence {
     @Column(nullable = false)
     private Integer submissionRound;          // 1 = nộp khi tạo yêu cầu; 2 = nộp bổ sung theo yêu cầu của shop
 
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EvidenceRole uploadedByRole = EvidenceRole.CUSTOMER; // CUSTOMER | VENDOR — shop nộp bằng chứng khi phân xử (V32)
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm upload
@@ -459,5 +540,30 @@ public class RefundEvidence {
     /** Bằng chứng nộp bổ sung theo yêu cầu của shop — UC-SUP-01 */
     public boolean isAdditional() {
         return this.submissionRound != null && this.submissionRound > 1;
+    }
+}
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Enum RefundReasonCode — lý do trả hàng (API_SPEC 16 "Trả hàng"; plan C8 D2). Lưu ở {@code refund_requests.reason}.
+ * Hai mã cuối chỉ dùng cho yêu cầu hệ thống (D17), khách không chọn được.
+ */
+public enum RefundReasonCode {
+    DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED, CARRIER_LOST;
+
+    /** Mã khách được chọn. */
+    public static final Set<RefundReasonCode> CUSTOMER = Set.of(DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT,
+            MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE);
+
+    /** Lỗi thường do hãng vận chuyển (policy 11.4) — sàn phải xác nhận trước khi ứng tiền hoàn. */
+    public boolean carrierRelated() {
+        return this == DAMAGED_IN_TRANSIT || this == NOT_RECEIVED;
+    }
+
+    /** Không cần ảnh + video (chỉ cần ghi chú) — D2. */
+    public boolean evidenceOptional() {
+        return this == NOT_RECEIVED;
     }
 }

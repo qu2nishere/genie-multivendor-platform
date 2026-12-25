@@ -91,7 +91,7 @@ public class RefundRequest {
     private OffsetDateTime disputedAt;         // NULLABLE — lần chuyển DISPUTED gần nhất
 
     @Column(length = 20)
-    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR — ai nhờ sàn phân xử
+    private String escalatedBy;               // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai chuyển sàn phân xử (SYSTEM: lỗi hãng, shop im lặng 48 giờ)
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
@@ -116,6 +116,19 @@ public class RefundRequest {
     @Builder.Default
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shippingRefundAmount = BigDecimal.ZERO;   // phí ship khách đã trả được hoàn (trả cả đơn)
+
+    // ---- V40 — policy 11.4: bên có lỗi chịu phí ship ----
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AtFaultParty atFaultParty;        // NULLABLE — chụp lúc duyệt; yêu cầu hệ thống = NULL
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingFee = BigDecimal.ZERO;      // phí chiều về thu của shop (ghi khi hoàn xong)
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal outboundShippingCharge = BigDecimal.ZERO; // phí chiều đi thu của shop — chỉ khi trả hết đơn
 
     @UpdateTimestamp
     @Column(nullable = false)
@@ -208,6 +221,18 @@ public class RefundRequest {
         this.status = RefundStatus.APPROVED;
     }
 
+    /**
+     * Hãng làm mất hàng khách trả trên đường về shop, nhân viên đã xác nhận (policy 10.6 — S5): tính là lỗi hãng — hoàn khách
+     * phần món trả, shop giữ tiền hàng và không chịu ship chiều về, không nhập kho ({@code returnReceivedAt} để trống) — UC-SUP-04
+     */
+    public void approveAfterReturnLost(OffsetDateTime now) {
+        requireStatus(RefundStatus.AWAITING_RETURN_SHIPMENT);
+        if (this.returnShippedAt == null) this.returnShippedAt = now;   // hãng đã giữ hàng (lỡ webhook lấy hàng)
+        this.atFaultParty = AtFaultParty.CARRIER;
+        this.status = RefundStatus.APPROVED;
+        this.resolutionNote = "Đơn vị vận chuyển làm mất hàng trên đường trả về. Genie hoàn tiền và đòi đơn vị vận chuyển bồi thường";
+    }
+
     /** Cron: quá returnDueAt (7 ngày) khách chưa giao hàng hoàn cho ĐVVC → RETURN_FAILED, đóng tranh chấp, giải ngân bình thường — UC-SUP-02 */
     public boolean failReturnIfOverdue(OffsetDateTime now) {
         if (this.status != RefundStatus.AWAITING_RETURN_SHIPMENT || this.returnShippedAt != null || this.returnDueAt.isAfter(now)) return false;
@@ -227,6 +252,19 @@ public class RefundRequest {
         escalateToDispute();
         this.escalatedBy = by;
         this.disputedAt = now;
+    }
+
+    /** Bên có lỗi theo phán quyết của sàn, không có thì theo lý do khách chọn — policy 11.4 (V40) */
+    public AtFaultParty faultParty() {
+        return AtFaultParty.of(RefundReasonCode.valueOf(this.reason), this.disputeOutcome);
+    }
+
+    /**
+     * Lý do thuộc lỗi hãng thì shop đồng ý hoặc im lặng cũng chưa đủ để hoàn: tiền do sàn ứng nên sàn phải xác nhận trước —
+     * UC-SUP-02 (V40)
+     */
+    public boolean needsPlatformConfirmation() {
+        return this.disputeOutcome == null && !this.systemGenerated && faultParty() == AtFaultParty.CARRIER;
     }
 
     /** Ghi phán quyết của sàn (D14) — gọi cùng {@link #approve} / {@link #reject} */

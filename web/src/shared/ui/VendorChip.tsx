@@ -32,7 +32,7 @@ export function VendorChip({
   const box = size === 'lg' ? 'w-10 h-10' : 'w-8 h-8';
   const NameTag = href ? 'a' : 'span';
   return (
-    <span className={cn('lz-vendor inline-flex items-center gap-2', className)}>
+    <span className={cn('inline-flex items-center gap-2', className)}>
       <span
         className={cn(
           box,
@@ -62,7 +62,7 @@ export function VendorChip({
         </NameTag>
         {(meta || online) && (
           <span className="text-xs text-muted">
-            {online && <span className="text-mint-600">● Online · </span>}
+            {online && <span className="text-mint-600">{t('shop.state.online')} · </span>}
             {meta}
           </span>
         )}

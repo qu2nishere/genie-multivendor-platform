@@ -1,0 +1,30 @@
+<!doctype html>
+<!--/*
+  LOST_PARCEL_SHOP — sàn xác nhận đơn vị vận chuyển làm mất kiện, gửi shop (UC-LOG-03, UC-NOT-03; policy 10.6).
+  Biến: name, storeName, code (mã đơn), returnLeg (mất trên đường trả về shop), amount, held (ký quỹ còn bị giữ), orderUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Order ' + ${code} + ' was lost by the carrier') : ('Đơn hàng ' + ${code} + ' bị đơn vị vận chuyển làm mất'),
+                   ${lang == 'en'} ? ('You still receive ' + ${amount} + ' for this order.') : ('Shop vẫn nhận ' + ${amount} + ' cho đơn này.'),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:unless="${returnLeg}"
+     th:text="${en} ? 'We confirmed with the carrier that this parcel was lost on the way to the customer. The order is closed and you are still paid for the goods.' : 'Genie đã xác minh với đơn vị vận chuyển: kiện hàng bị mất trên đường giao tới khách. Đơn đã đóng và shop vẫn nhận tiền hàng.'">Mất chiều đi</p>
+  <p style="margin:0 0 8px 0;" th:if="${returnLeg}"
+     th:text="${en} ? 'We confirmed with the carrier that the item the customer sent back was lost on the way to your shop. You keep the money for the goods and pay no return shipping.' : 'Genie đã xác minh với đơn vị vận chuyển: hàng khách trả bị mất trên đường về shop. Shop giữ tiền hàng và không chịu phí ship chiều về.'">Mất chiều về</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;border:1px solid #E3E8E6;border-radius:8px;">
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Shop' : 'Shop', ${storeName})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${code})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'You receive' : 'Shop nhận', ${amount})}"></tr>
+  </table>
+  <p style="margin:8px 0 0 0;" th:if="${held}"
+     th:text="${en} ? 'The money is still on hold for this order and goes to your shop wallet as soon as the hold ends.' : 'Tiền của đơn đang được giữ và sẽ vào ví shop ngay khi hết giữ.'">Đang giữ</p>
+  <p style="margin:8px 0 0 0;" th:unless="${held}"
+     th:text="${en} ? 'The money is already in your shop wallet.' : 'Tiền đã vào ví shop.'">Đã vào ví</p>
+  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;"
+     th:text="${en} ? 'Genie claims compensation from the carrier. You do not need to do anything.' : 'Genie làm việc với đơn vị vận chuyển để đòi bồi thường. Shop không cần làm gì thêm.'">Ghi chú</p>
+  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'View orders' : 'Xem đơn hàng')}"></table>
+</th:block>
+</body>
+</html>

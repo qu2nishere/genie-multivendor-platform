@@ -1,0 +1,23 @@
+{
+  "api": {},
+  "apiDocOnly": {},
+  "column": {},
+  "index": {},
+  "enum": {},
+  "error": {},
+  "errorWeb": {},
+  "scenario": {},
+  "usecaseApi": {
+    "POST /shiip/public-api/v2/shipping-order/preview": "API của GHN, Genie gọi ra",
+    "POST /v2/shipping-order/fee": "API của GHN, Genie gọi ra",
+    "POST /v2/shipping-order/preview": "API của GHN, Genie gọi ra",
+    "POST /kyc/verify": "API của AI Worker (server-python), không phải controller Java",
+    "POST /sentiment": "API của AI Worker (server-python), không phải controller Java"
+  },
+  "errorStray": {
+    "GNE-WAL-4002": "mã cũ, chỉ còn trong bảng ghi việc đổi mã ở API_SPEC",
+    "GNE-WAL-4033": "mã cũ, chỉ còn trong bảng ghi việc đổi mã ở API_SPEC",
+    "GNE-WAL-4034": "mã cũ, chỉ còn trong bảng ghi việc đổi mã ở API_SPEC"
+  },
+  "coverage": {}
+}

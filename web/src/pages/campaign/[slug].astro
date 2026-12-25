@@ -4,6 +4,7 @@
 import StorefrontLayout from '@/layouts/StorefrontLayout.astro';
 import { listProducts, ProductGrid, productHref } from '@/features/product';
 import { getCampaign, SaveVoucher, type Campaign } from '@/features/promotions';
+import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { createT } from '@/shared/lib/i18n';
 import { breadcrumbLd, itemListLd } from '@/shared/lib/seo';
@@ -14,12 +15,7 @@ const t = createT(lang);
 const site = Astro.site?.toString() ?? env.PUBLIC_WEB_URL;
 const slug = Astro.params.slug ?? '';
 
-let campaign: Campaign | null = null;
-try {
-  campaign = await getCampaign(slug);
-} catch {
-  campaign = null;
-}
+const campaign: Campaign | null = await orNull(getCampaign(slug));
 if (!campaign) Astro.response.status = 404;
 
 const products = campaign
@@ -49,17 +45,17 @@ const path = `/campaign/${slug}`;
         ),
       ]}
     >
-      <div class="tr-section tr-camp pb-14">
+      <div class="tr-section pb-14">
         <nav class="tr-camp__crumb" aria-label={t('ui.breadcrumb.label')}>
           <a href="/">{t('layout.nav.home')}</a>
           <Icon name="chevron-right" size={14} />
           <span aria-current="page">{campaign.title}</span>
         </nav>
         <header class="tr-camp__head" style={`background:${campaign.colour}`}>
-          <div class="tr-camp__text">
+          <div>
             <h1>{campaign.title}</h1>
             <p>{campaign.intro}</p>
-            <SaveVoucher client:idle items={[campaign.voucher]} />
+            {campaign.voucher && <SaveVoucher client:idle items={[campaign.voucher]} />}
           </div>
           <div class="tr-camp__pics" aria-hidden="true">
             {campaign.pictures.map((src) => (
@@ -79,7 +75,7 @@ const path = `/campaign/${slug}`;
         <h1 class="m-0 mb-2 mt-6 text-xl font-bold text-strong">
           {t('promotions.campaign.gone_title')}
         </h1>
-        <p class="m-0 mb-5 text-base text-muted">{t('promotions.campaign.gone_text', { slug })}</p>
+        <p class="m-0 mb-5 text-base text-muted">{t('promotions.campaign.gone_text')}</p>
         <a href="/" class={buttonClass()}>
           {t('product.gone.home')}
         </a>

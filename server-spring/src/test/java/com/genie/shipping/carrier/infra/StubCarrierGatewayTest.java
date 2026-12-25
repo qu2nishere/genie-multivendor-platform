@@ -15,7 +15,7 @@ class StubCarrierGatewayTest {
     private static final Coordinates SHOP = new Coordinates(10.7, 106.7);
 
     private static Parcel parcel(Coordinates to, int grams) {
-        return new Parcel(1, 2, "TR-1", null, 79, 79, null, grams, 20, 15, 10, 0, 15000, List.of(), SHOP, to);
+        return new Parcel(1, 2, "TR-1", null, 79, 79, null, grams, 20, 15, 10, 0, 15000, 0, List.of(), SHOP, to);
     }
 
     @Test

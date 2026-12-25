@@ -36,6 +36,11 @@ public interface PaymentInitiator {
         return null;
     }
 
+    /** Số tiền nhỏ nhất phương thức nhận (VND); {@code 0} = không đặt mức (policy thanh toán tối thiểu mục 4). */
+    default long minAmount(PaymentMethod method) {
+        return 0;
+    }
+
     /** Hủy mọi giao dịch còn chờ của phiên (đổi phương thức / thanh toán lại — 6.12). Mặc định: không làm gì. */
     default void cancelPending(long sessionId, String reason) {
     }

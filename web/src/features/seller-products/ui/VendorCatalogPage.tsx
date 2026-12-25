@@ -8,7 +8,17 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatNumber } from '@/shared/lib/format';
 import { zodResolver } from '@/shared/lib/zodResolver';
-import { Badge, Button, Icon, Input, Modal, Select, Skeleton, toast } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Icon,
+  Input,
+  Modal,
+  ModalCancel,
+  Select,
+  Skeleton,
+  toast,
+} from '@/shared/ui';
 import { useCatalog, useCreateProposal, useProposals } from '../application/useSellerProducts';
 import { proposalSchema, type ProposalValues } from '../domain/product.schema';
 import type { ProposalStatus } from '../domain/product.types';
@@ -185,9 +195,7 @@ export default function VendorCatalogPage() {
         title={t('seller-products.catalog.propose')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setModal(false)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               iconLeft="send"
               loading={create.isPending}

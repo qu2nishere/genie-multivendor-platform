@@ -2,7 +2,7 @@
 // /admin/me). Mock báo lỗi như server: email đã dùng (GNE-ADM-4091), tên miền không được phép (GNE-ADM-4221), xóa chính
 // mình (GNE-ADM-4092), cấp MANAGE_RBAC cho Staff (GNE-SEC-4031).
 import { api, getPage, request, requestBlob } from '@/shared/api/http';
-import { mockDelay, mockFail, paginateCursor } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginateCursor, paginatePage } from '@/shared/api/mock';
 import { isMocked } from '@/shared/config/env';
 import {
   isPermission,
@@ -10,7 +10,7 @@ import {
   type PermissionCode,
   type StaffTitle,
 } from '@/shared/auth/permissions';
-import type { CursorPage } from '@/shared/api/types';
+import type { CursorPage, Page, PageRequest } from '@/shared/api/types';
 import {
   inUserTab,
   matchesStaff,
@@ -94,19 +94,21 @@ const STAFF_MOCK = isMocked('rbac');
 /** Sửa tài khoản (PATCH /admin/me) đi cùng phiên đăng nhập thật — nhóm `auth`. */
 const ME_MOCK = isMocked('auth');
 
-export async function listStaff(q: string): Promise<StaffMember[]> {
+export async function listStaff(
+  q: string,
+  { page, size }: PageRequest,
+): Promise<Page<StaffMember>> {
   if (STAFF_MOCK) {
     await mockDelay(160);
-    return staffStore
+    const rows = staffStore
       .get()
       .map(toStaff)
       .filter((s) => matchesStaff(s, q));
+    return paginatePage(rows, { page, size });
   }
-  return (
-    await getPage<StaffDto, StaffMember>('/admin/staff', toStaff, {
-      query: { q: q.trim() || undefined, size: 60 },
-    })
-  ).items;
+  return getPage<StaffDto, StaffMember>('/admin/staff', toStaff, {
+    query: { q: q.trim() || undefined, page, size },
+  });
 }
 
 function patchStaff(id: number, fn: (s: StaffDto) => StaffDto): void {
@@ -239,12 +241,15 @@ export async function deleteStaff(id: number): Promise<void> {
 /** Khóa / mở khóa người dùng (11.13) — nhóm `users` trong `PUBLIC_REAL_API` (plan B1 R05). */
 const USERS_MOCK = isMocked('users');
 
-export interface UserList {
-  items: PlatformUser[];
+export interface UserList extends Page<PlatformUser> {
   counts: UserCounts;
 }
 
-export async function listUsers(tab: UserTab, q: string): Promise<UserList> {
+export async function listUsers(
+  tab: UserTab,
+  q: string,
+  { page, size }: PageRequest,
+): Promise<UserList> {
   if (USERS_MOCK) {
     await mockDelay(180);
     const all = usersStore.get().map(toUser);
@@ -252,14 +257,15 @@ export async function listUsers(tab: UserTab, q: string): Promise<UserList> {
     const counts = Object.fromEntries(
       USER_TABS.map((t) => [t, all.filter((u) => inUserTab(u, t)).length]),
     ) as UserCounts;
-    return { items: found.filter((u) => inUserTab(u, tab)), counts };
+    const rows = found.filter((u) => inUserTab(u, tab));
+    return { ...paginatePage(rows, { page, size }), counts };
   }
   const res = await getPage<PlatformUserDto, PlatformUser>('/admin/users', toUser, {
-    query: { tab, q: q.trim() || undefined, size: 60 },
+    query: { tab, q: q.trim() || undefined, page, size },
   });
   const c = (res.summary.counts ?? {}) as Partial<UserCounts>;
   return {
-    items: res.items,
+    ...res,
     counts: {
       ALL: c.ALL ?? 0,
       CUSTOMER: c.CUSTOMER ?? 0,

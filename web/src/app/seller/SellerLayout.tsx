@@ -1,7 +1,7 @@
 // Khung Seller Center (prototype VendorShell.jsx) — plan G11.03: thanh bên tối 11 mục (huy hiệu đơn chờ
 // xác nhận / chat chưa đọc, mục bị khóa khi chưa KYC), chip shop + trạng thái KYC, thanh trên (tiêu đề,
-// tìm nhanh, ngôn ngữ, theme, chuông, trợ giúp, tài khoản). Màn hẹp: thanh bên thành dải trên cùng,
-// mục nav cuộn ngang (prototype responsive.css). Bỏ bảng "Mô phỏng KYC" (D5).
+// tìm nhanh, ngôn ngữ, theme, chuông, trợ giúp, tài khoản). Màn hẹp: đầu trang còn một dòng, thanh bên thành ngăn kéo
+// chứa cả tìm nhanh, ngôn ngữ, theme, trợ giúp (SideNav — plan 2026-12-23 U06.05). Bỏ bảng "Mô phỏng KYC" (D5).
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSellerOrders } from '@/features/seller-orders';
@@ -18,9 +18,16 @@ import {
 } from '@/features/seller-settings';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { LOCALE_LABELS, LOCALES, switchLocale, type Locale } from '@/shared/lib/locale';
-import { Icon, toast, type IconName } from '@/shared/ui';
+import { Icon, LangSwitch, toast, type IconName } from '@/shared/ui';
 import { GenieLogo, ThemePicker } from '@/shared/ui/brand';
+import {
+  shellHeaderClass,
+  shellTitleClass,
+  SideNav,
+  SideNavButton,
+  useSideNav,
+  type SideNavState,
+} from '../SideNav';
 import { AccountMenu, NotifBell, SellerSearch } from './HeaderParts';
 import { KycGate } from './KycGate';
 import { NAV, sectionOf } from './nav';
@@ -36,7 +43,24 @@ const KYC_CHIP: Record<KycGroup, { icon: IconName; cls: string }> = {
 const navCls =
   'flex flex-none items-center gap-[11px] px-3 h-11 rounded-md border-0 text-left text-sm no-underline hover:no-underline focus-visible:outline-none focus-visible:shadow-focus';
 
-function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | null }) {
+function HelpLink({ className }: { className: string }) {
+  const { t } = useT();
+  return (
+    <a href="/policies/help-center" className={className} aria-label={t('seller.shell.help')}>
+      <Icon name="circle-help" size={20} />
+    </a>
+  );
+}
+
+function Sidebar({
+  ctx,
+  active,
+  nav,
+}: {
+  ctx: SellerContext;
+  active: SellerSection | null;
+  nav: SideNavState;
+}) {
   const { t } = useT();
   const g = kycGroup(ctx.kycStatus);
   const chip = KYC_CHIP[g];
@@ -45,10 +69,14 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
     g === 'VERIFIED' && !isMocked('seller-orders'),
   );
   return (
-    <aside className="bg-[var(--side-bg,var(--ink-900))] flex flex-col sticky top-0 h-screen max-md:static max-md:h-auto">
+    <SideNav
+      nav={nav}
+      label={t('seller.shell.nav_label')}
+      className="bg-[var(--side-bg,var(--ink-900))]"
+    >
       <div className="px-[18px] pt-4 pb-3.5">
         <a href="/seller" aria-label={t('seller.shell.home')} className="inline-flex no-underline">
-          <GenieLogo size={34} tone="light" sub="Seller Center" />
+          <GenieLogo size={34} tone="light" sub={t('seller.shell.title')} />
         </a>
       </div>
       <div className="mx-3 mb-3 px-3 py-2.5 bg-white/[.06] rounded-md flex items-center gap-2.5">
@@ -63,9 +91,14 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
           </div>
         </div>
       </div>
+      {nav.narrow && (
+        <div className="mx-3 mb-2">
+          <SellerSearch />
+        </div>
+      )}
       <nav
         aria-label={t('seller.shell.nav_label')}
-        className="flex-1 min-h-0 px-3 py-1 flex flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin] max-md:flex-row max-md:flex-none max-md:overflow-x-auto"
+        className="flex-1 min-h-0 px-3 py-1 flex flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin]"
       >
         {NAV.map((n) => {
           const on = n.section === active;
@@ -119,6 +152,13 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
           );
         })}
       </nav>
+      {nav.narrow && (
+        <div className="mx-3 pt-3 flex items-center gap-2 border-0 border-t border-solid border-white/10">
+          <LangSwitch />
+          <ThemePicker className="gn-iconbtn !text-white/70" />
+          <HelpLink className="gn-iconbtn !text-white/70" />
+        </div>
+      )}
       <div className="p-3">
         <button
           type="button"
@@ -132,25 +172,7 @@ function Sidebar({ ctx, active }: { ctx: SellerContext; active: SellerSection | 
           {t('seller.shell.sign_out')}
         </button>
       </div>
-    </aside>
-  );
-}
-
-function LangSwitch() {
-  const { t, locale } = useT();
-  return (
-    <select
-      aria-label={t('layout.header.language')}
-      value={locale}
-      onChange={(e) => switchLocale(e.target.value as Locale)}
-      className="h-8 border border-solid border-line rounded-sm bg-surface-card text-xs text-body px-1.5 cursor-pointer"
-    >
-      {LOCALES.map((l) => (
-        <option key={l} value={l} lang={l}>
-          {LOCALE_LABELS[l]}
-        </option>
-      ))}
-    </select>
+    </SideNav>
   );
 }
 
@@ -158,36 +180,38 @@ export function SellerLayout({ ctx, children }: { ctx: SellerContext; children: 
   useSellerChatBadgeSync(); // badge nav Chat đổi ngay khi có tin mới (plan 2026-11-26 chat M06.04)
   const { t } = useT();
   const { pathname } = useLocation();
+  const nav = useSideNav();
   const section = sectionOf(pathname);
   const title = section ? t(`seller.shell.nav.${section}`) : t('seller.shell.not_found.title');
   const locked = section !== null && !sectionAllowed(section, ctx.kycStatus);
 
   useEffect(() => {
-    document.title = `${title} · Seller Center · Genie`;
+    document.title = `${title} · ${t('seller.shell.title')} · Genie`;
     window.scrollTo(0, 0);
-  }, [title, pathname]);
+  }, [title, pathname, t]);
 
   return (
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen bg-surface-page max-md:grid-cols-1">
-      <Sidebar ctx={ctx} active={section} />
+      <Sidebar ctx={ctx} active={section} nav={nav} />
       <div className="flex flex-col min-w-0">
-        <header className="h-16 bg-surface-card border-0 border-b border-solid border-line flex items-center gap-4 px-7 sticky top-0 z-sticky max-md:static max-md:h-auto max-md:flex-wrap max-md:px-3 max-md:py-2.5 max-md:gap-2.5">
-          <h1 className="gn-page-title m-0 text-2xl font-bold text-strong max-md:w-full">
-            {title}
-          </h1>
-          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:flex-wrap max-md:w-full">
-            <SellerSearch />
-            <LangSwitch />
-            <ThemePicker className="gn-iconbtn" />
+        <header className={shellHeaderClass}>
+          <SideNavButton nav={nav} label={t('seller.shell.open_nav')} />
+          <h1 className={shellTitleClass}>{title}</h1>
+          <div className="ml-auto flex items-center gap-2 max-md:flex-none max-md:pr-1.5">
+            {!nav.narrow && (
+              <>
+                <SellerSearch />
+                <LangSwitch />
+                <ThemePicker className="gn-iconbtn" />
+              </>
+            )}
             <NotifBell />
-            <a
-              href="/policies/help-center"
-              className="gn-iconbtn"
-              aria-label={t('seller.shell.help')}
-            >
-              <Icon name="circle-help" size={20} />
-            </a>
-            <div className="w-px h-7 bg-line mx-1" aria-hidden="true" />
+            {!nav.narrow && (
+              <>
+                <HelpLink className="gn-iconbtn" />
+                <div className="w-px h-7 bg-line mx-1" aria-hidden="true" />
+              </>
+            )}
             <AccountMenu shopName={ctx.shop.name} />
           </div>
         </header>

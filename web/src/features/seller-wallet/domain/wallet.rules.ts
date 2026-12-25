@@ -3,7 +3,7 @@
 import type { LedgerEntry, TxState, TxType, Wallet } from './wallet.types';
 
 export const MIN_WITHDRAW = 100_000;
-export const TX_TYPES: TxType[] = ['SALE', 'RELEASE', 'PAYOUT', 'REFUND'];
+export const TX_TYPES: TxType[] = ['SALE', 'RELEASE', 'PAYOUT', 'REFUND', 'RETURN_SHIPPING'];
 
 export type WithdrawIssue = 'no_account' | 'min' | 'over';
 
@@ -23,6 +23,7 @@ export const TYPE_TONE: Record<TxType, 'warning' | 'success' | 'neutral' | 'dang
   RELEASE: 'success',
   PAYOUT: 'neutral',
   REFUND: 'danger',
+  RETURN_SHIPPING: 'danger',
 };
 
 /** Hiển thị cột Trạng thái: StatusBadge (HELD / AVAILABLE) hoặc Badge. */
@@ -36,6 +37,7 @@ export const STATE_VIEW: Record<
   PAYOUT_PENDING: { kind: 'badge', variant: 'warning' },
   PAYOUT_DONE: { kind: 'badge', variant: 'neutral' },
   REFUNDED: { kind: 'badge', variant: 'danger' },
+  DEDUCTED: { kind: 'badge', variant: 'neutral' },
 };
 
 /** "2026-06" → "06/2026". */

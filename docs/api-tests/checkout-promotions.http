@@ -2,7 +2,7 @@
 # REST Client (VS Code) / IntelliJ HTTP Client; backend profile local + dữ liệu mẫu (GENIE_SEED_DEMO=true). Mật khẩu Genie@123.
 # Người mua phải KHÔNG phải chủ shop của sản phẩm (mai.tran@gmail.com là chủ TechZone → mua của shop khác, hoặc dùng khách mới).
 # Voucher mẫu (R__seed_demo_50): GENIE10 (10% tối đa 100k đơn từ 500k), GENIE50K (50k đơn từ 300k), FREESHIP30K,
-# TECHZONE5 / TECHZONE100K / TECHSHIP25 (của TechZone). Tra id: SELECT id, code FROM vouchers ORDER BY id;
+# TECHZONE5 / TECHZONE100K / TECHAUDIO10 (của TechZone). Tra id: SELECT id, code FROM vouchers ORDER BY id;
 @base = http://localhost:8080/api/v1
 
 ### 1. Đăng nhập — chép access_token vào @tok

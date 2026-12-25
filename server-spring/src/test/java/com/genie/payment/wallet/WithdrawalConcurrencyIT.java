@@ -39,7 +39,7 @@ class WithdrawalConcurrencyIT extends WalletTestSupport {
             results.add(pool.submit(() -> {
                 go.await();
                 try {
-                    withdrawals.request(vendor, 300_000);
+                    withdrawals.request(vendor, 300_000, com.genie.common.security.ClientInfo.system());
                     return "OK";
                 } catch (BusinessException e) {
                     return e.getErrorCode().name();

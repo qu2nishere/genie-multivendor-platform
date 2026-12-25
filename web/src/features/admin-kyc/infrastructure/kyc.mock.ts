@@ -9,7 +9,13 @@ const CARD = '/img/mock/kyc-card.svg';
 const SELFIE = '/img/mock/kyc-selfie.svg';
 const doc = (type: string, url = CARD) => ({ type, url, content_type: 'image/svg+xml' });
 
-const OK = { qr_code: true, national_emblem: true, mrz: true, fingerprint: true, face_match: true };
+const OK = {
+  qr_code: true,
+  national_emblem: null,
+  mrz: true,
+  fingerprint: null,
+  face_match: true,
+};
 
 const EXTRA: Record<number, KycExtraDto> = {
   1042: {
@@ -96,9 +102,9 @@ const EXTRA: Record<number, KycExtraDto> = {
       overall: 'FAIL',
       checks: {
         qr_code: false,
-        national_emblem: true,
+        national_emblem: null,
         mrz: false,
-        fingerprint: false,
+        fingerprint: null,
         face_match: false,
       },
       face_match_score: 0.41,

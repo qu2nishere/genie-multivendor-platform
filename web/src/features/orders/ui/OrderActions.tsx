@@ -8,7 +8,12 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
 import { Button, ConfirmDialog, Select, Textarea, toast } from '@/shared/ui';
-import { cancelHintOf, useCancelOrders, useConfirmReceipt } from '../application/useOrders';
+import {
+  cancelHintOf,
+  useCancelOrders,
+  useConfirmReceipt,
+  useRefundReturned,
+} from '../application/useOrders';
 import { CANCEL_REASONS } from '../domain/order.rules';
 import type { CancelReason, OrderItem, OrderSummary } from '../domain/order.types';
 
@@ -21,6 +26,8 @@ export interface OrderHandlers {
   pay: (sessionId: number) => void;
   cancel: (orders: OrderSummary[]) => void;
   confirm: (o: OrderSummary) => void;
+  /** Hàng hoàn về shop: hủy và nhận lại tiền. */
+  refundReturned: (o: OrderSummary) => void;
   again: (items: OrderItem[]) => void;
 }
 
@@ -34,6 +41,8 @@ export function useOrderHandlers(): { handlers: OrderHandlers; dialogs: ReactNod
   const [confirming, setConfirming] = useState<OrderSummary | null>(null);
   const cancel = useCancelOrders();
   const confirm = useConfirmReceipt();
+  const [ending, setEnding] = useState<OrderSummary | null>(null);
+  const endReturned = useRefundReturned();
 
   const handlers: OrderHandlers = {
     pay: setPaySession,
@@ -43,6 +52,7 @@ export function useOrderHandlers(): { handlers: OrderHandlers; dialogs: ReactNod
       setCancelling(orders);
     },
     confirm: setConfirming,
+    refundReturned: setEnding,
     again: (items) =>
       void buyAgain(items.map((i) => ({ variantId: i.variantId, qty: i.qty })))
         .then((r) => {
@@ -150,6 +160,37 @@ export function useOrderHandlers(): { handlers: OrderHandlers; dialogs: ReactNod
           })
         }
       />
+      <ConfirmDialog
+        open={ending !== null}
+        tone="danger"
+        title={t('orders.refund_returned.title')}
+        message={t(
+          ending?.paymentMethod === 'COD'
+            ? 'orders.refund_returned.text_cod'
+            : 'orders.refund_returned.text',
+          { amount: formatVND(ending?.grandTotal ?? 0, { locale }) },
+        )}
+        confirmLabel={t('orders.refund_returned.confirm')}
+        cancelLabel={t('orders.refund_returned.keep')}
+        loading={endReturned.isPending}
+        onCancel={() => setEnding(null)}
+        onConfirm={() =>
+          ending &&
+          endReturned.mutate(ending.id, {
+            onSuccess: () => {
+              toast.success(
+                t(
+                  ending.paymentMethod === 'COD'
+                    ? 'orders.refund_returned.done_cod'
+                    : 'orders.refund_returned.done',
+                ),
+              );
+              setEnding(null);
+            },
+            onError: (e) => toast.error(errorMessage(e, t)),
+          })
+        }
+      />
     </>
   );
   return { handlers, dialogs };
@@ -200,9 +241,15 @@ export function OrderActionButtons({ o, h }: { o: OrderSummary; h: OrderHandlers
         {cancel}
       </>
     );
-  if (a.has('CONFIRM_RECEIPT') || (a.has('REQUEST_RETURN') && o.status !== 'COMPLETED'))
+  const review = a.has('REVIEW') && (
+    <Button size="sm" iconLeft="star" href={`${orderHref(o.id)}?review=1`}>
+      {t('orders.action.review')}
+    </Button>
+  );
+  if (o.status !== 'COMPLETED' && (a.has('CONFIRM_RECEIPT') || a.has('REQUEST_RETURN') || review))
     return (
       <>
+        {review}
         {a.has('CONFIRM_RECEIPT') && (
           <Button size="sm" iconLeft="check" onClick={() => h.confirm(o)}>
             {t('orders.action.received')}
@@ -221,6 +268,21 @@ export function OrderActionButtons({ o, h }: { o: OrderSummary; h: OrderHandlers
         {track(false)}
       </>
     );
+  if (a.has('REFUND_RETURNED'))
+    return (
+      <>
+        {track(true)}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-red-600"
+          onClick={() => h.refundReturned(o)}
+        >
+          {t('orders.action.refund_returned')}
+        </Button>
+        {chat}
+      </>
+    );
   if (a.has('VIEW_RETURN'))
     return (
       <>
@@ -233,11 +295,7 @@ export function OrderActionButtons({ o, h }: { o: OrderSummary; h: OrderHandlers
   if (o.status === 'COMPLETED')
     return (
       <>
-        {a.has('REVIEW') ? (
-          <Button size="sm" iconLeft="star" href={`${orderHref(o.id)}?review=1`}>
-            {t('orders.action.review')}
-          </Button>
-        ) : (
+        {review || (
           <Button size="sm" iconLeft="star" disabled>
             {t('orders.action.reviewed')}
           </Button>

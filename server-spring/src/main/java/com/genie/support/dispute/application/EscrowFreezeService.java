@@ -7,6 +7,7 @@ import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
 import com.genie.common.security.ClientInfo;
+import com.genie.order.order.application.OrderReturnService;
 import com.genie.payment.escrow.application.EscrowFacade;
 import com.genie.support.refund.application.RefundWorkflow;
 import com.genie.support.refund.domain.RefundRequestRepository;
@@ -29,13 +30,15 @@ public class EscrowFreezeService {
     private final EscrowFacade escrow;
     private final RefundRequestRepository requests;
     private final RefundWorkflow workflow;
+    private final OrderReturnService orderReturns;
     private final AuditLogger audit;
 
     public EscrowFreezeService(EscrowFacade escrow, RefundRequestRepository requests, RefundWorkflow workflow,
-                               AuditLogger audit) {
+                               OrderReturnService orderReturns, AuditLogger audit) {
         this.escrow = escrow;
         this.requests = requests;
         this.workflow = workflow;
+        this.orderReturns = orderReturns;
         this.audit = audit;
     }
 
@@ -53,6 +56,8 @@ public class EscrowFreezeService {
 
     @Transactional
     public EscrowStatusView unfreeze(long staffId, long escrowId, ClientInfo client) {
+        // khóa đơn trước ký quỹ: gỡ phong tỏa có thể mở lệnh hoàn / hoàn Điểm ngay (thứ tự khóa — plan sửa sổ cái mục 5)
+        escrow.orderIdOf(escrowId).ifPresent(orderReturns::lockOrder);
         EscrowFacade.EscrowSnapshot s = escrow.unfreeze(escrowId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         record(AuditAction.ESCROW_UNFROZEN, staffId, s, null, client);

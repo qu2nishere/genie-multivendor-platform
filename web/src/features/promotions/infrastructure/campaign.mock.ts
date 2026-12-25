@@ -17,6 +17,7 @@ export const CAMPAIGN_DTOS: CampaignDto[] = [
       label: 'Đơn từ 300.000₫, dùng từ 12/12',
     },
     min_discount: 45,
+    starts_at: '2026-12-01',
     ends_at: '2026-12-12',
   },
 ];

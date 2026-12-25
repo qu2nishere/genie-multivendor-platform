@@ -4,7 +4,8 @@ import type {
   PlaceOrderInput,
 } from '../domain/checkout.types';
 import type { CheckoutSessionDto, PaymentDto, PlaceOrderDto } from './checkout.dto';
-import { toSelectionDto } from './pricing.mapper';
+import { paymentOptions } from '../domain/checkout.rules';
+import { toPaymentOptions, toSelectionDto } from './pricing.mapper';
 
 /**
  * Khối payment → hướng dẫn thanh toán. Cổng chưa trả liên kết / mã QR (cổng giả lập trước chuỗi C3) → null: giao diện
@@ -53,6 +54,9 @@ export const toCheckoutSession = (d: CheckoutSessionDto): CheckoutSession => ({
   },
   payment: d.payment ? toPayment(d.payment) : null,
   paymentStatus: d.payment?.status ?? null,
+  paymentMethods: d.payment_methods
+    ? toPaymentOptions(d.payment_methods)
+    : paymentOptions(d.summary.grand_total, 0),
 });
 
 /**
@@ -83,7 +87,11 @@ export const toPlaceOrderDto = (
           })),
         },
   use_coins: withDiscounts && i.useCoins,
+  ...(withDiscounts && i.useCoins && i.coinLimit != null ? { coin_limit: i.coinLimit } : {}),
   notes: i.notes.map((n) => ({ shop_id: n.shopId, note: n.note })),
+  ...(i.carriers && i.carriers.length > 0
+    ? { carriers: i.carriers.map((c) => ({ shop_id: c.shopId, carrier: c.carrier })) }
+    : {}),
   payment_method: i.paymentMethod,
   return_url: i.returnUrl,
 });

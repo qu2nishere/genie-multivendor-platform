@@ -4,7 +4,7 @@
 // khối "Trạng thái hoàn tiền Gateway" (đồng bộ, thử lại, đã chuyển khoản tay nội dung TRRF…).
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { errorMessage } from '@/shared/api/errors';
+import { errorMessage, isApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
@@ -13,23 +13,37 @@ import {
   Avatar,
   Badge,
   Button,
+  Checkbox,
   EmptyState,
   Icon,
+  Input,
   Modal,
+  ModalCancel,
+  Select,
   Skeleton,
+  TablePager,
   StatusBadge,
   Textarea,
   toast,
 } from '@/shared/ui';
+import { refundBankSchema, useBanks, type RefundBankValues } from '@/features/refunds';
 import { useDisputeCommand, useDisputes, type DisputeCommand } from '../application/useDisputes';
-import { COUNTED, disputeActions, OUTCOMES, refundActions } from '../domain/dispute.rules';
+import {
+  COUNTED,
+  disputeActions,
+  freezeBlocked,
+  OUTCOMES,
+  refundActions,
+} from '../domain/dispute.rules';
 import {
   freezeSchema,
+  gatewayCheckSchema,
   resolveSchema,
   type FreezeValues,
   type ResolveValues,
 } from '../domain/dispute.schema';
 import type { Dispute, GatewayRefund, Media } from '../domain/dispute.types';
+import { PaymentRefundsSection } from './PaymentRefundsSection';
 
 const info = 'text-xs text-muted';
 const val = 'text-sm font-medium text-body';
@@ -37,13 +51,18 @@ const val = 'text-sm font-medium text-body';
 function useCommand() {
   const { t } = useT();
   const cmd = useDisputeCommand();
-  const exec = (c: DisputeCommand, done: string, after?: () => void) =>
+  const exec = (
+    c: DisputeCommand,
+    done: string,
+    after?: () => void,
+    onError: (e: unknown) => void = (e) => toast.error(errorMessage(e, t)),
+  ) =>
     cmd.mutate(c, {
       onSuccess: () => {
         toast.success(done);
         after?.();
       },
-      onError: (e) => toast.error(errorMessage(e, t)),
+      onError,
     });
   return { exec, pending: cmd.isPending };
 }
@@ -80,7 +99,7 @@ function Evidence({ items, empty }: { items: Media[]; empty: string }) {
             className="inline-flex gap-1 items-center text-xs text-muted no-underline hover:underline"
           >
             <Icon name="file-text" size={14} />
-            {m.url.split('/').pop()}
+            {m.url.split('?')[0]?.split('/').pop()}
           </a>
         ),
       )}
@@ -110,6 +129,7 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
   const { exec, pending } = useCommand();
   const manual = r.manualTransfer !== null;
   const acts = refundActions(r);
+  const [switching, setSwitching] = useState(false);
   const tone = r.status === 'SUCCESS' ? 'COMPLETED' : r.status === 'FAILED' ? 'ERROR' : 'PENDING';
   const awaiting = r.manualTransfer?.awaitingCodRemittance === true;
   const label = awaiting
@@ -186,9 +206,9 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
         </div>
       </div>
       {r.status === 'FAILED' && (
-        <div className="mx-3.5 mb-3.5 flex items-start gap-2.5 bg-red-50 border border-solid border-red-200 rounded-md px-3.5 py-[11px]">
+        <div className="mx-3.5 mb-3.5 flex flex-wrap items-start gap-2.5 bg-red-50 border border-solid border-red-200 rounded-md px-3.5 py-[11px]">
           <Icon name="triangle-alert" size={18} className="text-red-600 flex-none mt-px" />
-          <div className="flex-1">
+          <div className="flex-1 min-w-[180px]">
             <div className="text-sm font-semibold text-red-600">
               {t('admin-disputes.gateway.failed')}
             </div>
@@ -208,9 +228,121 @@ function GatewayCard({ r }: { r: GatewayRefund }) {
           >
             {t('admin-disputes.gateway.retry')}
           </Button>
+          <Button variant="secondary" size="sm" onClick={() => setSwitching(true)}>
+            {t('admin-disputes.transfer.action')}
+          </Button>
         </div>
       )}
+      {switching && <TransferModal r={r} onClose={() => setSwitching(false)} />}
     </section>
+  );
+}
+
+/** VNPay từ chối hoàn: nhập tài khoản khách cung cấp rồi chuyển khoản tay nội dung TRRF… */
+function TransferModal({ r, onClose }: { r: GatewayRefund; onClose: () => void }) {
+  const { t, locale } = useT();
+  const { exec, pending } = useCommand();
+  const banks = useBanks();
+  const form = useForm<RefundBankValues>({
+    resolver: zodResolver(refundBankSchema),
+    defaultValues: { code: 'VCB', accountNumber: '', holder: '' },
+  });
+  // Server hỏi VNPay không ra (GNE-SUP-4094) → hiện phần tự kiểm trên cổng
+  const [unverified, setUnverified] = useState(false);
+  const [check, setCheck] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const checked = gatewayCheckSchema.safeParse(check);
+  const err = (m?: string) => (m ? t(m) : undefined);
+  const submit = form.handleSubmit((v) => {
+    if (unverified && (!checked.success || !confirmed)) {
+      setShowErrors(true);
+      return;
+    }
+    exec(
+      {
+        kind: 'switch_to_transfer',
+        refundId: r.id,
+        account: { bankCode: v.code, accountNumber: v.accountNumber, accountHolder: v.holder },
+        gatewayCheck: unverified && checked.success ? checked.data : null,
+      },
+      t('admin-disputes.transfer.done'),
+      onClose,
+      (e) =>
+        isApiError(e) && e.code === 'GNE-SUP-4094'
+          ? setUnverified(true)
+          : toast.error(errorMessage(e, t)),
+    );
+  });
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('admin-disputes.transfer.title')}
+      footer={
+        <>
+          <ModalCancel />
+          <Button loading={pending} onClick={() => void submit()}>
+            {t(
+              unverified
+                ? 'admin-disputes.transfer.submit_checked'
+                : 'admin-disputes.transfer.submit',
+            )}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-3">
+        <p className="m-0 text-sm text-muted leading-normal">
+          {t('admin-disputes.transfer.desc', { amount: formatVND(r.amount, { locale }) })}
+        </p>
+        <Select
+          label={t('refunds.form.bank_name')}
+          value={form.watch('code')}
+          onChange={(v) => form.setValue('code', v)}
+          options={(banks.data ?? []).map((b) => ({ value: b.code, label: b.name }))}
+        />
+        <Input
+          label={t('refunds.form.account')}
+          inputMode="numeric"
+          error={err(form.formState.errors.accountNumber?.message)}
+          {...form.register('accountNumber', {
+            onChange: (e) => form.setValue('accountNumber', e.target.value.replace(/\D/g, '')),
+          })}
+        />
+        <Input
+          label={t('refunds.form.holder')}
+          error={err(form.formState.errors.holder?.message)}
+          {...form.register('holder')}
+        />
+        {unverified && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 border border-solid border-line-subtle rounded-md p-3.5"
+          >
+            <p className="m-0 text-sm text-strong leading-normal">
+              {t('admin-disputes.transfer.unverified', { txn: r.originalTransactionId ?? '' })}
+            </p>
+            <Textarea
+              label={t('admin-disputes.transfer.check')}
+              placeholder={t('admin-disputes.transfer.check_ph')}
+              value={check}
+              onChange={(e) => setCheck(e.target.value)}
+              maxLength={500}
+              error={
+                showErrors && !checked.success ? t('admin-disputes.transfer.err.check') : undefined
+              }
+            />
+            <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)}>
+              {t('admin-disputes.transfer.confirm')}
+            </Checkbox>
+            {showErrors && !confirmed && (
+              <p className="m-0 text-xs text-red-600">{t('admin-disputes.transfer.err.confirm')}</p>
+            )}
+          </div>
+        )}
+      </form>
+    </Modal>
   );
 }
 
@@ -226,11 +358,16 @@ function StatusChips({ d }: { d: Dispute }) {
           {t('admin-disputes.state.AWAITING_RETURN')}
         </Badge>
       )}
-      {d.status === 'REFUNDED' && (
-        <Badge variant="success" icon="circle-check">
-          {t('admin-disputes.state.REFUNDED')}
-        </Badge>
-      )}
+      {d.status === 'REFUNDED' &&
+        (d.refund && d.refund.status !== 'SUCCESS' ? (
+          <Badge variant="warning" icon="clock">
+            {t('admin-disputes.state.REFUND_PENDING')}
+          </Badge>
+        ) : (
+          <Badge variant="success" icon="circle-check">
+            {t('admin-disputes.state.REFUNDED')}
+          </Badge>
+        ))}
       {d.status === 'DENIED' && (
         <Badge variant="danger" icon="ban">
           {t('admin-disputes.state.DENIED')}
@@ -276,9 +413,21 @@ function DisputeCard({
           {t('admin-disputes.opened', { at: formatDateTime(d.openedAt, { locale }) })}
         </span>
         {acts.includes('freeze') && (
-          <Button variant="ghost" size="sm" iconLeft="lock" onClick={onFreeze}>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft="lock"
+            onClick={onFreeze}
+            disabled={freezeBlocked(d)}
+            title={freezeBlocked(d) ? t('admin-disputes.freeze.blocked') : undefined}
+          >
             {t('admin-disputes.freeze.action')}
           </Button>
+        )}
+        {acts.includes('freeze') && freezeBlocked(d) && (
+          <span className="basis-full text-xs text-muted text-right">
+            {t('admin-disputes.freeze.blocked')}
+          </span>
         )}
         {acts.includes('unfreeze') && (
           <Button
@@ -306,6 +455,24 @@ function DisputeCard({
           </div>
           <div className={cn(info, 'mt-2.5')}>{t('admin-disputes.reason')}</div>
           <div className={cn(val, 'mt-[3px]')}>{t(`refunds.reason.${d.reasonCode}`)}</div>
+          {d.atFault && d.status !== 'DENIED' && (
+            <>
+              <div className={cn(info, 'mt-2.5')}>{t('admin-disputes.fault.title')}</div>
+              <div className={cn(val, 'mt-[3px]')}>
+                {t(`admin-disputes.fault.${d.atFault}`)}
+                {d.shippingCharge && d.shippingCharge.total > 0 && (
+                  <span className="block text-xs text-muted font-normal">
+                    {t(
+                      `admin-disputes.fault.${d.shippingCharge.estimated ? 'estimate' : 'charged'}`,
+                      {
+                        amount: formatVND(d.shippingCharge.total, { locale }),
+                      },
+                    )}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
         </div>
         <div>
           <div className={info}>{t('admin-disputes.seller')}</div>
@@ -385,13 +552,10 @@ function ResolveModal({ d, onClose }: { d: Dispute | null; onClose: () => void }
       open={!!d}
       onClose={onClose}
       width={540}
-      dismissible={!verdict}
       title={d ? t('admin-disputes.resolve.title', { code: d.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant={outcome === 'DENY' ? 'danger' : 'primary'}
             disabled={!verdict.trim()}
@@ -482,9 +646,7 @@ function FreezeModal({ d, onClose }: { d: Dispute | null; onClose: () => void })
       title={d ? t('admin-disputes.freeze.title', { order: d.order.code }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"
@@ -522,7 +684,7 @@ const COUNT_TONE = { OPEN: 'warning', REFUNDED: 'success', DENIED: 'danger' } as
 
 export default function RefundsPage() {
   const { t } = useT();
-  const q = useDisputes();
+  const { query: q, pager } = useDisputes();
   const [resolving, setResolving] = useState<Dispute | null>(null);
   const [freezing, setFreezing] = useState<Dispute | null>(null);
   if (q.isPending) return <Skeleton lines={10} />;
@@ -544,6 +706,7 @@ export default function RefundsPage() {
           </Badge>
         ))}
       </div>
+      <PaymentRefundsSection />
       {items.length === 0 ? (
         <EmptyState icon="undo-2" title={t('admin-disputes.empty')} />
       ) : (
@@ -555,6 +718,13 @@ export default function RefundsPage() {
             onFreeze={() => setFreezing(d)}
           />
         ))
+      )}
+      {pager && (
+        <TablePager
+          {...pager}
+          className="bg-surface-card rounded-lg shadow-sm"
+          unit={t('ui.unit.dispute')}
+        />
       )}
       <ResolveModal d={resolving} onClose={() => setResolving(null)} />
       <FreezeModal d={freezing} onClose={() => setFreezing(null)} />

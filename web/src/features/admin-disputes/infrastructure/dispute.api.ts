@@ -2,7 +2,8 @@
 // nav, "Tiền chờ hoàn cho khách" ở Tổng quan đổi theo) và mô phỏng phía server: tạo lệnh hoàn VNPay
 // (đồng bộ → SUCCESS) hoặc chuyển khoản tay TRRF… cho đơn VietQR / COD.
 import { api, getPage } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 
 /** Cờ PUBLIC_REAL_API `admin-disputes` (plan C8 D21). */
@@ -18,27 +19,30 @@ import type {
   DisputeCounts,
   DisputeOutcome,
   GatewayRefund,
+  TransferAccount,
 } from '../domain/dispute.types';
 import type { DisputeDto, RefundDto } from './dispute.dto';
 import { toDispute, toRefund } from './dispute.mapper';
 
-export interface DisputeList {
-  items: Dispute[];
+export interface DisputeList extends Page<Dispute> {
   counts: DisputeCounts;
 }
 
-export async function listDisputes(): Promise<DisputeList> {
+export async function listDisputes({ page, size }: PageRequest): Promise<DisputeList> {
   if (USE_MOCK) {
     await mockDelay(200);
     const rows = adminDisputesStore.get();
-    return { items: rows.map(toDispute), counts: countByStatus(rows) };
+    return {
+      ...paginatePage(rows.map(toDispute), { page, size }),
+      counts: countByStatus(rows),
+    };
   }
   const res = await getPage<DisputeDto, Dispute>('/admin/disputes', toDispute, {
-    query: { size: 50 },
+    query: { page, size },
   });
   const c = (res.summary.counts ?? {}) as Partial<DisputeCounts>;
   return {
-    items: res.items,
+    ...res,
     counts: {
       OPEN: c.OPEN ?? 0,
       AWAITING_RETURN: c.AWAITING_RETURN ?? 0,
@@ -139,6 +143,9 @@ export async function freezeEscrow(
     patch(disputeId, (d) => {
       if (d.escrow.status === 'RELEASED' || d.escrow.status === 'REFUNDED')
         mockFail('GNE-PAY-4093');
+      // cùng luật server (policy 9.3): lệnh hoàn đang chạy thì không phong tỏa
+      if (d.escrow.refund_in_progress === true || d.refund?.status === 'PENDING')
+        mockFail('GNE-PAY-4095');
       return { ...d, escrow: { ...d.escrow, status: 'FROZEN' } };
     });
     return;
@@ -181,6 +188,35 @@ export async function retryRefund(
   }
   return toRefund(
     await api.post<RefundDto>(`/admin/refunds/${refundId}/retry`, undefined, { idempotencyKey }),
+  );
+}
+
+/** VNPay từ chối hoàn → chuyển khoản tay. Server hỏi lại VNPay trước; chưa chắc là chưa hoàn → 409. */
+export async function switchRefundToTransfer(
+  refundId: number,
+  account: TransferAccount,
+  gatewayCheck: string | null,
+): Promise<GatewayRefund> {
+  if (USE_MOCK) {
+    await mockDelay(600);
+    if (!gatewayCheck) mockFail('GNE-SUP-4094'); // không có VNPay thật để hỏi → xem được bước tự kiểm
+    return patchRefund(refundId, (r) => ({
+      ...r,
+      gateway: null,
+      status: 'PENDING',
+      manual_transfer: {
+        to_account: `${account.bankCode} ••${account.accountNumber.slice(-4)} · ${account.accountHolder.toUpperCase()}`,
+        transfer_content: `TRRF${refundId}`,
+      },
+    }));
+  }
+  return toRefund(
+    await api.post<RefundDto>(`/admin/refunds/${refundId}/switch-to-transfer`, {
+      bank_code: account.bankCode,
+      account_number: account.accountNumber,
+      account_holder: account.accountHolder,
+      ...(gatewayCheck ? { gateway_check: gatewayCheck } : {}),
+    }),
   );
 }
 

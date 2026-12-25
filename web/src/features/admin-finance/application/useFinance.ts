@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { WithdrawRejectReason } from '../domain/finance.rules';
 import type { CommissionSettings, StatementLine } from '../domain/finance.types';
 import {
@@ -19,10 +20,12 @@ import {
   exportLedger,
   listAllLedger,
   listCodRemittances,
+  ledgerToday,
   listLedger,
   listWithdrawals,
   previewReconciliation,
   rejectWithdrawal,
+  runLedgerCheck,
   saveCategoryRates,
   saveDefaultRate,
   type LedgerQuery,
@@ -43,7 +46,7 @@ function useAdminMutation<A, R>(fn: (a: A) => Promise<R>) {
 
 // Rút tiền
 export const useWithdrawals = () =>
-  useQuery({ queryKey: [...KEY, 'withdrawals'], queryFn: listWithdrawals });
+  usePagedQuery({ queryKey: [...KEY, 'withdrawals'], queryFn: listWithdrawals });
 export const useWithdrawalTransfer = (id: number | null) =>
   useQuery({
     queryKey: [...KEY, 'transfer', id],
@@ -68,19 +71,22 @@ export const useSaveCategoryRates = () =>
   useAdminMutation((rows: CommissionSettings['categories']) => saveCategoryRates(rows));
 
 // Sổ cái
-export const useLedger = (f: LedgerQuery) =>
+export const useLedger = (f: LedgerQuery, enabled = true) =>
   useInfiniteQuery({
+    enabled,
     queryKey: [...KEY, 'ledger', f],
     queryFn: ({ pageParam }) => listLedger(f, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.has_more ? last.next_cursor : null),
     placeholderData: keepPreviousData,
   });
-export { exportLedger, listAllLedger };
+export { exportLedger, ledgerToday, listAllLedger };
+/** Chạy tay đối soát hằng đêm: không sửa sổ; có lệch thì server gửi cảnh báo cho nhân viên tài chính. */
+export const useLedgerCheck = () => useMutation({ mutationFn: runLedgerCheck });
 
 // Đối soát COD
 export const useCodRemittances = () =>
-  useQuery({ queryKey: [...KEY, 'cod'], queryFn: listCodRemittances });
+  usePagedQuery({ queryKey: [...KEY, 'cod', 'list'], queryFn: listCodRemittances });
 export const useCodRemittance = (id: number | null) =>
   useQuery({
     queryKey: [...KEY, 'cod', id],

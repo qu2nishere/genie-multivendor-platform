@@ -23,7 +23,7 @@ export interface SellerRefund {
   code: string;
   order: { id: number; code: string };
   customerName: string;
-  items: { name: string; variant: string; quantity: number }[];
+  items: { name: string; variant: string; sku: string; quantity: number }[];
   type: 'RETURN_AND_REFUND' | 'REFUND_ONLY';
   reasonCode: string;
   evidence: { url: string; kind: 'IMAGE' | 'VIDEO'; name: string }[];
@@ -32,4 +32,16 @@ export interface SellerRefund {
   deadlineAt: string | null;
   /** Shop đã dùng lượt "Yêu cầu bổ sung" (chỉ 1 lần — 409 GNE-SUP-4091). */
   evidenceRequested: boolean;
+  /** Bên có lỗi: shop → shop chịu ship; hãng → Sàn xác nhận rồi ứng tiền. */
+  atFault: 'VENDOR' | 'CARRIER' | null;
+  shippingCharge: ShippingCharge | null;
+}
+
+/** Phí ship shop chịu (policy 11.4): chiều về + chiều đi (chỉ khi trả hết đơn). */
+export interface ShippingCharge {
+  returnFee: number;
+  outboundFee: number;
+  total: number;
+  /** Chưa hoàn xong → số ước tính. */
+  estimated: boolean;
 }

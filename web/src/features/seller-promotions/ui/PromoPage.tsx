@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatMoneyShort, formatNumber, formatVND } from '@/shared/lib/format';
-import { Button, ConfirmDialog, Icon, Skeleton, toast } from '@/shared/ui';
+import { EmptyState, Button, ConfirmDialog, Icon, Skeleton, TablePager, toast } from '@/shared/ui';
 import { StatTile } from '@/shared/ui/dash';
 import { useDisableVoucher, useFlashCampaigns, useVouchers } from '../application/usePromotions';
 import { usagePercent, V_TONE, voucherActions } from '../domain/promo.rules';
@@ -19,7 +19,7 @@ const td = 'px-3.5 py-3 whitespace-nowrap';
 
 export default function PromoPage({ openFlash = false }: { openFlash?: boolean }) {
   const { t, locale } = useT();
-  const q = useVouchers();
+  const { query: q, pager } = useVouchers();
   const camps = useFlashCampaigns();
   const off = useDisableVoucher();
   const [form, setForm] = useState<VoucherFormTarget | null>(null);
@@ -115,7 +115,7 @@ export default function PromoPage({ openFlash = false }: { openFlash?: boolean }
             >
               {t('seller-promotions.table.title')}
             </h2>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse tabular-nums">
                 <thead>
                   <tr className="text-xs font-semibold text-muted text-left bg-gray-25">
@@ -143,6 +143,17 @@ export default function PromoPage({ openFlash = false }: { openFlash?: boolean }
                   </tr>
                 </thead>
                 <tbody>
+                  {q.data.items.length === 0 && (
+                    <tr>
+                      <td colSpan={7}>
+                        <EmptyState
+                          compact
+                          icon="ticket"
+                          text={t('seller-promotions.table.empty')}
+                        />
+                      </td>
+                    </tr>
+                  )}
                   {q.data.items.map((v) => {
                     const acts = voucherActions(v.status);
                     return (
@@ -226,6 +237,7 @@ export default function PromoPage({ openFlash = false }: { openFlash?: boolean }
                 </tbody>
               </table>
             </div>
+            {pager && <TablePager {...pager} unit={t('ui.unit.voucher')} />}
           </section>
         </>
       )}

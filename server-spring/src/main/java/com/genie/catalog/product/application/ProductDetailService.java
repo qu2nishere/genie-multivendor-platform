@@ -4,12 +4,14 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.genie.catalog.attribute.application.ListingAttributes;
 import com.genie.catalog.product.domain.VariantAttributes;
 import com.genie.catalog.product.domain.VariantMatrix;
 import com.genie.catalog.search.domain.SlugUtil;
 import com.genie.common.cache.JsonCache;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.realtime.OnlineUsers;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -45,16 +47,21 @@ public class ProductDetailService {
 
     private final JdbcTemplate jdbc;
     private final JsonCache cache;
+    private final ListingAttributes attributes;
     private final MediaUrls media;
     private final ObjectMapper json;
+    private final OnlineUsers online;
     private final Clock clock;
     private final JavaType snapshotType;
 
-    public ProductDetailService(JdbcTemplate jdbc, JsonCache cache, MediaUrls media, ObjectMapper json, Clock clock) {
+    public ProductDetailService(JdbcTemplate jdbc, JsonCache cache, ListingAttributes attributes, MediaUrls media,
+                                ObjectMapper json, OnlineUsers online, Clock clock) {
+        this.attributes = attributes;
         this.jdbc = jdbc;
         this.cache = cache;
         this.media = media;
         this.json = json;
+        this.online = online;
         this.clock = clock;
         this.snapshotType = cache.type(ProductSnapshot.class);
     }
@@ -81,7 +88,7 @@ public class ProductDetailService {
                 .toList();
         ProductSnapshot.Shop sh = s.shop();
         ProductDetailView.ShopInfo shop = new ProductDetailView.ShopInfo(sh.id(), sh.name(), sh.logoUrl(), sh.isMall(),
-                sh.isFavorite(), sh.ratingAvg(), sh.followerCount(), sh.provinceName(), sh.joinedYear(), false, vacation(sh));
+                sh.isFavorite(), sh.ratingAvg(), sh.followerCount(), sh.provinceName(), sh.joinedYear(), online.isOnline(sh.vendorId()), vacation(sh));
         return new ProductDetailView(s.id(), s.slug(), s.name(), s.categoryPath(), s.brand(), s.images(), null, s.price(),
                 s.originalPrice(), s.discountPercent(), s.ratingAvg(), s.ratingCount(), s.soldCount(), s.isPreOrder(),
                 s.preOrderDays(), flashSale(id), s.optionGroups(), variants, s.specs(), s.condition(), s.origin(),
@@ -125,9 +132,12 @@ public class ProductDetailService {
         return new VariantChoices(groups, choices, s.images().isEmpty() ? null : s.images().get(0));
     }
 
-    /** Phần tĩnh (cache 5 phút). Dùng chung cho sản phẩm tương tự (giá, danh mục, tên). */
+    /**
+     * Phần tĩnh (cache 5 phút). Dùng chung cho sản phẩm tương tự (giá, danh mục, tên). Quyền bán hỏi lại mỗi lần: bản cache
+     * không được giữ trang mở sau khi shop bị khóa hoặc sản phẩm bị ẩn.
+     */
     public ProductSnapshot snapshot(long id) {
-        ProductSnapshot s = cache.getOrLoad(cacheKey(id), snapshotType, TTL, () -> load(id));
+        ProductSnapshot s = onSale(id) ? cache.getOrLoad(cacheKey(id), snapshotType, TTL, () -> load(id)) : null;
         if (s == null) {
             throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE);
         }
@@ -143,6 +153,14 @@ public class ProductDetailService {
         }
         return new ProductDetailView.Vacation(
                 sh.vacationEndsAt() == null ? null : sh.vacationEndsAt().atZoneSameInstant(VN).toLocalDate(), sh.vacationMessage());
+    }
+
+    private boolean onSale(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM products p JOIN users u ON u.id = p.vendor_id
+                                 JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
+                                WHERE p.id = ? AND p.status = 'PUBLISHED' AND u.status = 'ACTIVE'
+                                  AND vp.kyc_status = 'VERIFIED')""", Boolean.class, productId));
     }
 
     private Map<Long, Integer> stock(long productId) {
@@ -263,7 +281,7 @@ public class ProductDetailService {
 
     /**
      * {@code specs_json} dạng {@code {"warranty":"12 tháng"}} → {@code [{name: "Bảo hành", value: "12 tháng"}]}:
-     * tên lấy từ {@code category_attributes} của danh mục (theo {@code display_order}), khóa lạ giữ nguyên tên khóa.
+     * tên lấy từ bộ thuộc tính của ngành, <b>gồm cả thuộc tính khai ở ngành cha</b> (UC-CAT-15), khóa lạ giữ nguyên.
      */
     private List<ProductDetailView.Spec> specs(String specsJson, Long categoryId) {
         if (specsJson == null || specsJson.isBlank()) {
@@ -295,11 +313,8 @@ public class ProductDetailService {
         // tên hiển thị của khóa là mã thuộc tính ngành
         Map<String, String> names = new LinkedHashMap<>();
         if (categoryId != null) {
-            jdbc.query("""
-                    SELECT code, name FROM category_attributes WHERE category_id = ? AND is_active = TRUE
-                     ORDER BY display_order, id""", rs -> {
-                names.put(rs.getString("code"), rs.getString("name"));
-            }, categoryId);
+            // xếp từ ngành gốc xuống: trùng mã thì ngành gần sản phẩm nhất ghi đè
+            attributes.effectiveFor(categoryId).forEach(a -> names.put(a.code(), a.name()));
         }
         if (sellerOrder != null && sellerOrder.isArray()) {
             // người bán đã tự sắp thứ tự dòng (plan C1, 2026-11-27) → hiện đúng thứ tự đó

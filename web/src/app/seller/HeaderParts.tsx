@@ -261,7 +261,7 @@ export function SellerSearch() {
                   onClick={() => go(`/products/${p.id}/edit`)}
                 >
                   <img
-                    src={p.imageUrl}
+                    src={p.imageUrl ?? undefined}
                     alt=""
                     width={28}
                     height={28}

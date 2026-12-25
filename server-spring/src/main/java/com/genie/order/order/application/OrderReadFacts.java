@@ -44,9 +44,28 @@ public class OrderReadFacts {
                 + "AND status IN " + OPEN_REFUND_STATUSES + ")", Boolean.class, orderId));
     }
 
-    /** Đã có vận đơn chiều đi — đơn đã bàn giao / đang bàn giao cho hãng, không hủy trực tiếp được (UC-ORD-10 b2). */
+    /**
+     * Đang có vận đơn chiều đi — đơn đã bàn giao cho hãng, không hủy trực tiếp được (UC-ORD-10 b2). Vận đơn đã hoàn về shop
+     * không tính: shop bấm giao lại mà chưa tạo vận đơn mới thì đơn vẫn hủy được (policy 10.5).
+     */
     public boolean hasOutboundShipment(long orderId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM shipment_trackings WHERE order_id = ? "
-                + "AND direction = 'OUTBOUND')", Boolean.class, orderId));
+                + "AND direction = 'OUTBOUND' AND status <> 'RETURNED')", Boolean.class, orderId));
+    }
+
+    /** Từng có lượt giao thất bại, hàng đã về shop — hủy đơn thì hai lượt ship đã phát sinh (policy 10.5). */
+    public boolean wasReturnedToShop(long orderId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM shipment_trackings WHERE order_id = ? "
+                + "AND direction = 'OUTBOUND' AND status = 'RETURNED')", Boolean.class, orderId));
+    }
+
+    /** Số ngày chuẩn bị dài nhất của hàng đặt trước trong đơn; không có hàng đặt trước → 0. */
+    public int preOrderDays(long orderId) {
+        Integer days = jdbc.queryForObject("""
+                SELECT coalesce(max(p.pre_order_days), 0) FROM order_items i
+                JOIN product_variants v ON v.id = i.product_variant_id
+                JOIN products p ON p.id = v.product_id AND p.is_pre_order
+                WHERE i.order_id = ?""", Integer.class, orderId);
+        return days == null ? 0 : days;
     }
 }

@@ -31,6 +31,8 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
   key: string;
 } {
   if (o.status === 'NEW') return { tone: 'PENDING', key: 'seller-orders.status.NEW' };
+  if (o.status === 'RETURN_PENDING')
+    return { tone: 'ERROR', key: 'seller-orders.status.RETURN_PENDING' };
   if (o.status === 'CONFIRMED') return { tone: 'PAID', key: 'seller-orders.status.CONFIRMED' };
   if (o.status === 'PREPARING') return { tone: 'PAID', key: 'seller-orders.status.PREPARING' };
   if (o.shipment)
@@ -40,6 +42,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
     };
   const fallback: Record<SellerOrderStatus, BadgeTone> = {
     RETURNS: 'CANCELLED',
+    RETURN_PENDING: 'ERROR',
     NEW: 'PENDING',
     CONFIRMED: 'PAID',
     PREPARING: 'PAID',
@@ -51,7 +54,7 @@ export function orderBadge(o: Pick<SellerOrder, 'status' | 'shipment'>): {
 }
 
 const TAB_MATCH: Record<Exclude<OrderTab, 'ALL'>, SellerOrderStatus[]> = {
-  RETURNS: ['RETURNS'],
+  RETURNS: ['RETURNS', 'RETURN_PENDING'],
   NEW: ['NEW'],
   TO_PREPARE: ['CONFIRMED', 'PREPARING'],
   DELIVERING: ['DELIVERING'],
@@ -97,4 +100,31 @@ export function whenLabel(iso: string, now: number): WhenLabel {
   if (d === 1) return { kind: 'yesterday' };
   if (d < 7) return { kind: 'days', days: d };
   return { kind: 'date' };
+}
+
+const SHOP_REASONS: Record<string, string> = {
+  OUT_OF_STOCK: 'seller-orders.reject.reasons.OUT_OF_STOCK',
+  WRONG_PRICE: 'seller-orders.reject.reasons.WRONG_PRICE',
+  CANNOT_DELIVER_AREA: 'seller-orders.reject.reasons.UNSERVICEABLE_AREA',
+  UNSERVICEABLE_AREA: 'seller-orders.reject.reasons.UNSERVICEABLE_AREA',
+  CHANGE_OF_MIND: 'orders.cancel.reasons.CHANGE_OF_MIND',
+  CHANGE_ADDRESS: 'orders.cancel.reasons.CHANGE_ADDRESS',
+  CHANGE_VARIANT: 'orders.cancel.reasons.CHANGE_VARIANT',
+  FOUND_BETTER_PRICE: 'orders.cancel.reasons.FOUND_BETTER_PRICE',
+};
+
+/** Câu báo đơn đã hủy: khóa theo người hủy, lý do là khóa nhãn hoặc ghi chú — không bao giờ là mã. */
+export function cancelLine(c: NonNullable<SellerOrder['cancel']>): {
+  key: string;
+  reasonKey: string | null;
+  note: string | null;
+} {
+  if (c.reason === 'HANDOVER_TIMEOUT' || c.reason === 'PAYMENT_TIMEOUT')
+    return { key: `seller-orders.cancelled.${c.reason}`, reasonKey: null, note: null };
+  const reasonKey = (c.reason && SHOP_REASONS[c.reason]) || null;
+  return {
+    key: `seller-orders.cancelled.${c.by}`,
+    reasonKey: reasonKey ?? (c.note ? null : 'seller-orders.reject.reasons.OTHER'),
+    note: c.note,
+  };
 }

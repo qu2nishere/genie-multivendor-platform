@@ -1,6 +1,8 @@
 package com.genie.support.refund;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.genie.order.order.application.AutoCompleteOrdersJob;
@@ -73,6 +75,18 @@ class PartialRefundIT extends RefundTestSupport {
         assertThat(orderStatus(o.orderId())).isEqualTo("PARTIALLY_REFUNDED");
         BigDecimal net = (BigDecimal) escrow(o.orderId()).get("net_amount");
         BigDecimal before = wallet(o.vendor());
+        jdbc.update("UPDATE escrow_ledgers SET created_at = ? WHERE order_id = ?", now().minusDays(1), o.orderId());   // đồng hồ thử khác giờ thật
+        // Gross Amount của ký quỹ đã bớt phần hoàn → doanh thu trên ví shop không được trừ phần hoàn thêm lần nữa
+        mvc.perform(get("/api/v1/seller/wallet").header("Authorization", vendorAuth(o.vendor())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.revenue_30d.value").value(50_000));
+        mvc.perform(get("/api/v1/seller/orders/" + o.orderId()).header("Authorization", vendorAuth(o.vendor())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.money.subtotal").value(100_000))
+                .andExpect(jsonPath("$.data.money.refunded").value(50_000))
+                .andExpect(jsonPath("$.data.money.gross_amount").value(50_000))
+                .andExpect(jsonPath("$.data.money.commission").value(2_500))
+                .andExpect(jsonPath("$.data.money.net_amount").value(47_500));
 
         clock.advance(Duration.ofDays(6));
         autoComplete.run();

@@ -3,7 +3,7 @@
 // div) và bỏ mọi thuộc tính trừ href an toàn — dùng cả khi lưu lẫn khi hiển thị.
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
-import { Button, Input, Modal } from '@/shared/ui';
+import { Button, Input, Modal, ModalCancel } from '@/shared/ui';
 
 const ALLOWED = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'A', 'UL', 'OL', 'LI', 'DIV']);
 
@@ -119,9 +119,7 @@ export function RichBox({
         title={t('admin-marketing.notif.rich.link_title')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setAsking(false)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               disabled={!/^https?:\/\/\S+\.\S+/.test(url)}
               onClick={() => {

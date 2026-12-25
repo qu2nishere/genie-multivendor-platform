@@ -88,4 +88,14 @@ public class OrderController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(responses.ok(lifecycle.confirmReceipt(me.id(), id, client)).getBody());
     }
+
+    @Operation(summary = "UC-ORD-10 — Khách hủy đơn hàng bị hãng hoàn về và nhận lại tiền",
+            description = "Chỉ khi RETURNED_AWAITING_ACTION (shop chưa giao lại): → RETURNED_TO_VENDOR; đơn online → hoàn tiền "
+                    + "tự động; COD → không thu tiền. Sai trạng thái → 409 GNE-ORD-4092; đơn của người khác → 404 GNE-ORD-4041.")
+    @PostMapping("/{id}/refund-returned")
+    public ResponseEntity<ApiResponse<Void>> refundReturned(@CurrentUser AuthUser me, @PathVariable long id,
+                                                            ClientInfo client) {
+        lifecycle.refundReturnedByCustomer(me.id(), id, client);
+        return responses.ok(null);
+    }
 }

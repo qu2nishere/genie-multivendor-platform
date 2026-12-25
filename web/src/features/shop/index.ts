@@ -3,6 +3,7 @@ export type { Shop, ShopVacation } from './domain/shop.types';
 export {
   shopHref,
   shopSearchHref,
+  shopPresence,
   isOnVacation,
   canOrderFrom,
   shopShipFee,

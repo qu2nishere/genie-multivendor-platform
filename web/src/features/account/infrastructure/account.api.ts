@@ -1,7 +1,7 @@
 // Hồ sơ & bảo mật (API_SPEC 3.2–3.7). Thao tác 🔐 gửi kèm X-OTP-Challenge-Id + X-OTP-Code (0.7).
 // Mock: mã OTP 123456, mật khẩu hiện tại Genie@123, email đã có chủ an.nguyen@gmail.com; giữ trong phiên tab.
 import { api, request } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState, USE_MOCK } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
 import { placedStore } from '@/shared/api/mock/placed';
 import { MOCK_USER } from '@/shared/auth/session';
 import { maskEmail } from '@/shared/lib/mask';
@@ -20,11 +20,11 @@ import type {
   StepUpPurpose,
 } from '../domain/account.types';
 
-/** Hồ sơ (GET / PATCH /me/profile) nối API thật khi `PUBLIC_REAL_API` có `profile`; phần còn lại của tài khoản vẫn theo USE_MOCK. */
+/** Hồ sơ và đổi email (GET / PATCH /me/profile, /me/email-change-requests) nối API thật khi `PUBLIC_REAL_API` có `profile`; phần còn lại của tài khoản theo cờ `security`. */
 const PROFILE_MOCK = isMocked('profile');
 /**
  * Bảo mật tài khoản — OTP bước 2, đổi / thiết lập mật khẩu, thiết bị đăng nhập, xóa tài khoản — nối API thật khi
- * `PUBLIC_REAL_API` có `security` (backend AUTH A07, A09, A14.06 đã có). Đổi email, liên kết Google vẫn mock.
+ * `PUBLIC_REAL_API` có `security`.
  */
 const SECURITY_MOCK = isMocked('security');
 
@@ -276,7 +276,7 @@ export async function updateProfile(p: ProfilePatch): Promise<Profile> {
 
 /** POST /me/email-change-requests → OTP gửi tới email MỚI. */
 export async function requestEmailChange(email: string): Promise<StepUpChallenge> {
-  if (USE_MOCK) {
+  if (PROFILE_MOCK) {
     await mockDelay(300);
     if (email === 'an.nguyen@gmail.com') mockFail('GNE-AUTH-4094');
     if (email === db.get().profile.email) mockFail('GNE-AUTH-4224');
@@ -290,7 +290,7 @@ export async function requestEmailChange(email: string): Promise<StepUpChallenge
 }
 
 export async function confirmEmailChange(p: StepUpProof): Promise<{ email: string }> {
-  if (USE_MOCK) {
+  if (PROFILE_MOCK) {
     await mockDelay(300);
     const ch = mockCheckOtp(p, 'EMAIL_CHANGE');
     save({ profile: { ...db.get().profile, email: ch.target }, pendingEmail: null });

@@ -1,19 +1,38 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Mô phỏng phiên: token cũ → làm mới 1 lần → token mới
-vi.mock('@/shared/auth/session', () => {
-  let token: string | null = 'old';
-  return {
-    getAccessToken: () => token,
-    refreshAccessToken: vi.fn(async () => {
-      token = 'new';
-      return true;
-    }),
-    clearSession: vi.fn(),
-  };
-});
+const sessionMock = vi.hoisted(() => ({
+  token: 'old' as string | null,
+  active: true,
+  refreshResult: true,
+  refreshAccessToken: vi.fn(async () => {
+    if (!sessionMock.refreshResult) return false;
+    sessionMock.token = 'new';
+    return true;
+  }),
+  clearSession: vi.fn(() => {
+    sessionMock.token = null;
+    sessionMock.active = false;
+  }),
+  expireSession: vi.fn(() => {
+    sessionMock.token = null;
+    sessionMock.active = false;
+  }),
+}));
 
-import { refreshAccessToken } from '@/shared/auth/session';
+vi.mock('@/shared/auth/session', () => ({
+  getAccessToken: () => sessionMock.token,
+  hasActiveSession: () => sessionMock.active,
+  isProtectedPath: (p: string) =>
+    ['/seller', '/admin', '/checkout', '/orders', '/account', '/chat'].some(
+      (prefix) => p === prefix || p.startsWith(`${prefix}/`),
+    ) && !p.startsWith('/checkout/result'),
+  refreshAccessToken: sessionMock.refreshAccessToken,
+  clearSession: sessionMock.clearSession,
+  expireSession: sessionMock.expireSession,
+}));
+
+import { clearSession, expireSession, refreshAccessToken } from '@/shared/auth/session';
 import { ApiError } from './errors';
 import { buildUrl, http, request } from './http';
 
@@ -22,6 +41,10 @@ const json = (status: number, body: unknown) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  sessionMock.token = 'old';
+  sessionMock.active = true;
+  sessionMock.refreshResult = true;
 });
 
 describe('http', () => {
@@ -95,5 +118,57 @@ describe('http', () => {
     );
     const err = (await http('/x').catch((e: unknown) => e)) as ApiError;
     expect(err.code).toBe('CLIENT-NETWORK');
+  });
+
+  it('401 GNE-SEC-4010 và làm mới thất bại khi đang có phiên → gọi expireSession', async () => {
+    sessionMock.refreshResult = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(401, { code: 'GNE-SEC-4010', status: 401, message: 'expired' })),
+    );
+    await expect(http('/me')).rejects.toBeInstanceOf(ApiError);
+    expect(refreshAccessToken).toHaveBeenCalledWith({ redirectOnExpiry: true });
+    expect(expireSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('401 GNE-SEC-4010 với redirectOnExpiry: false (đăng xuất) → chỉ clearSession, không đẩy login', async () => {
+    sessionMock.refreshResult = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(401, { code: 'GNE-SEC-4010', status: 401, message: 'expired' })),
+    );
+    await expect(
+      http('/auth/sessions/current', { method: 'DELETE', redirectOnExpiry: false }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(refreshAccessToken).toHaveBeenCalledWith({ redirectOnExpiry: false });
+    expect(expireSession).not.toHaveBeenCalled();
+    expect(clearSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('401 trên trang công khai khi là khách chưa đăng nhập → không gọi expireSession', async () => {
+    sessionMock.token = null;
+    sessionMock.active = false;
+    sessionMock.refreshResult = false;
+    vi.stubGlobal('window', { location: { pathname: '/p/dong-ho-1', search: '' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(401, { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' })),
+    );
+    await expect(http('/me')).rejects.toBeInstanceOf(ApiError);
+    expect(expireSession).not.toHaveBeenCalled();
+    expect(clearSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('401 trên trang cần đăng nhập (/seller) kể cả khi chưa có cookie → gọi expireSession', async () => {
+    sessionMock.token = null;
+    sessionMock.active = false;
+    sessionMock.refreshResult = false;
+    vi.stubGlobal('window', { location: { pathname: '/seller/orders', search: '' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(401, { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' })),
+    );
+    await expect(http('/seller/me')).rejects.toBeInstanceOf(ApiError);
+    expect(expireSession).toHaveBeenCalledTimes(1);
   });
 });

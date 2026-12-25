@@ -47,4 +47,8 @@ export interface ApplicableVoucher {
 export interface PickerScope {
   cartItemIds: number[];
   addressId: number | null;
+  /** Hãng vận chuyển khách đang chọn theo shop — để số giảm phí ship khớp trang thanh toán. */
+  carriers?: Record<number, string>;
+  /** Dấu vết số lượng / phân loại / đơn giá để làm mới danh sách mã khả dụng khi giỏ thay đổi. */
+  revision?: string;
 }

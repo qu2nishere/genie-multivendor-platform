@@ -12,6 +12,7 @@ import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderRepository;
 import com.genie.order.order.domain.OrderStatus;
 import com.genie.common.domain.PaymentMethod;
+import com.genie.order.order.event.HandoverOverdueEvent;
 import com.genie.order.order.event.OrderPaidEvent;
 import com.genie.order.order.event.OrderStatusChangedEvent;
 import com.genie.order.reservation.event.CheckoutSessionExpiredEvent;
@@ -53,18 +54,6 @@ public class OrderMailListener {
     static final Duration CONFIRM_WITHIN = Duration.ofHours(24);
     private static final Set<String> CANCELLED = Set.of(OrderStatus.CANCELLED.name(),
             OrderStatus.CANCELLED_BY_VENDOR.name(), OrderStatus.AUTO_CANCELLED.name());
-
-    /** Nhãn lý do (API 16.4 — nhóm hủy đơn của khách / từ chối đơn của shop). */
-    private static final Map<String, String> REASONS = Map.ofEntries(
-            Map.entry("CHANGE_OF_MIND", "Đổi ý"),
-            Map.entry("CHANGE_ADDRESS", "Muốn đổi địa chỉ"),
-            Map.entry("CHANGE_VARIANT", "Muốn đổi sản phẩm / phân loại"),
-            Map.entry("FOUND_BETTER_PRICE", "Tìm được giá tốt hơn"),
-            Map.entry("OUT_OF_STOCK", "Shop hết hàng thực tế"),
-            Map.entry("WRONG_PRICE", "Sai giá niêm yết"),
-            Map.entry("UNDELIVERABLE_AREA", "Không giao tới khu vực của bạn"),
-            Map.entry("PAYMENT_TIMEOUT", "Quá hạn thanh toán"),
-            Map.entry("AUTO_CONFIRM_TIMEOUT", "Shop không xác nhận đơn đúng hạn"));
 
     private final OrderRepository orders;
     private final NamedParameterJdbcTemplate jdbc;
@@ -168,7 +157,7 @@ public class OrderMailListener {
         }
         safely("ORDER_CANCELLED đơn " + e.orderCode(), () -> orders.findById(e.orderId()).ifPresent(o -> {
             String by = switch (e.to()) {
-                case "CANCELLED_BY_VENDOR" -> "SHOP";
+                case "CANCELLED_BY_VENDOR" -> "SYSTEM".equals(e.actor()) ? "SHOP_LATE" : "SHOP";
                 case "AUTO_CANCELLED" -> "SYSTEM";
                 default -> "VENDOR".equals(e.actor()) ? "SHOP" : "SYSTEM".equals(e.actor()) ? "SYSTEM" : "CUSTOMER";
             };
@@ -187,10 +176,8 @@ public class OrderMailListener {
 
     private void cancelled(Order o, String by, String reasonCode) {
         String code = reasonCode != null ? reasonCode : o.getCancelReason();
-        String label = code == null ? null : REASONS.get(code);
-        String note = o.getCancelNote();
-        String reason = label == null ? (note == null ? "" : note)
-                : note == null || note.isBlank() ? label : label + " — " + note;
+        boolean late = OrderLifecycleService.HANDOVER_TIMEOUT.equals(code);   // câu mở đầu của thư đã nói lý do
+        String reason = late ? "" : CancelReasonLabels.describe(code, o.getCancelNote());
         boolean paidOnline = o.getPaymentMethod() != PaymentMethod.COD && o.getPaymentConfirmedAt() != null;
         Map<String, Object> vars = new LinkedHashMap<>();
         vars.put("code", o.getOrderCode());
@@ -204,12 +191,33 @@ public class OrderMailListener {
         vars.put("orderUrl", webUrl + "/orders/" + o.getId());
         mailer.queue(MailCommand.of(o.getCustomerId(), MailTemplate.ORDER_CANCELLED, vars, "ORDER", o.getId()));
         boolean shopKnew = o.getPaymentMethod() == PaymentMethod.COD || paidOnline;   // shop đã nhận thư đơn mới
-        if ("CUSTOMER".equals(by) && shopKnew) {   // khách hủy đơn đã chốt → báo shop không cần chuẩn bị nữa (C11 mục 5)
+        if (("CUSTOMER".equals(by) || late) && shopKnew) {   // khách hủy đơn đã chốt → báo shop không cần chuẩn bị nữa (C11 mục 5)
             Map<String, Object> shopVars = new LinkedHashMap<>(vars);
             shopVars.put("forShop", true);
             shopVars.put("orderUrl", webUrl + "/seller/orders");
             mailer.queue(MailCommand.of(o.getVendorId(), MailTemplate.ORDER_CANCELLED, shopVars, "ORDER", o.getId()));
         }
+    }
+
+    // ===== Shop trễ bàn giao (policy 10.7) =====
+
+    @EventListener
+    public void onHandoverOverdue(HandoverOverdueEvent e) {
+        safely("ORDER_HANDOVER_LATE đơn " + e.orderId(), () -> orders.findById(e.orderId()).ifPresent(o -> {
+            Map<String, Object> vars = new LinkedHashMap<>();
+            vars.put("code", o.getOrderCode());
+            vars.put("shopName", shopNames(List.of(o.getVendorId())).getOrDefault(o.getVendorId(), ""));
+            vars.put("finalNotice", e.finalNotice());
+            vars.put("cancelAt", MailFormat.dateTime(e.cancelAt()));
+            vars.put("paidOnline", !OrderLifecycleService.isCod(o));
+            vars.put("forShop", false);
+            vars.put("orderUrl", webUrl + "/orders/" + o.getId());
+            mailer.queue(MailCommand.of(o.getCustomerId(), MailTemplate.ORDER_HANDOVER_LATE, vars, "ORDER", o.getId()));
+            Map<String, Object> shopVars = new LinkedHashMap<>(vars);
+            shopVars.put("forShop", true);
+            shopVars.put("orderUrl", webUrl + "/seller/orders?tab=TO_PREPARE");
+            mailer.queue(MailCommand.of(o.getVendorId(), MailTemplate.ORDER_HANDOVER_LATE, shopVars, "ORDER", o.getId()));
+        }));
     }
 
     // ===== đọc dữ liệu =====
@@ -225,21 +233,22 @@ public class OrderMailListener {
     }
 
     private Map<Long, List<Map<String, Object>>> items(Collection<Long> orderIds) {
-        record Line(long orderId, long variantId, String name, int quantity, BigDecimal lineTotal) {
+        record Line(long orderId, long variantId, String name, String variantName, int quantity, BigDecimal lineTotal) {
         }
         List<Line> lines = jdbc.query("""
-                SELECT order_id, product_variant_id, product_name_snapshot, quantity, line_total
+                SELECT order_id, product_variant_id, product_name_snapshot, variant_name_snapshot, quantity, line_total
                 FROM order_items WHERE order_id IN (:ids) ORDER BY order_id, id""",
                 new MapSqlParameterSource("ids", orderIds),
                 (rs, i) -> new Line(rs.getLong("order_id"), rs.getLong("product_variant_id"),
-                        rs.getString("product_name_snapshot"), rs.getInt("quantity"), rs.getBigDecimal("line_total")));
+                        rs.getString("product_name_snapshot"), rs.getString("variant_name_snapshot"),
+                        rs.getInt("quantity"), rs.getBigDecimal("line_total")));
         Map<Long, VariantFacade.VariantLine> info = variants.lines(lines.stream().map(Line::variantId).toList());
         Map<Long, List<Map<String, Object>>> out = new LinkedHashMap<>();
         for (Line l : lines) {
             VariantFacade.VariantLine v = info.get(l.variantId());
             Map<String, Object> it = new LinkedHashMap<>();
             it.put("name", l.name() != null ? l.name() : v == null ? "" : v.productName());
-            it.put("variant", v == null || v.variantName() == null ? "" : v.variantName());
+            it.put("variant", l.variantName() == null ? "" : l.variantName());
             it.put("quantity", l.quantity());
             it.put("total", MailFormat.vnd(l.lineTotal()));
             out.computeIfAbsent(l.orderId(), k -> new ArrayList<>()).add(it);

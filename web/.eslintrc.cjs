@@ -17,6 +17,20 @@ const DEEP_FEATURE_IMPORT = {
     'Chỉ import feature qua "@/features/<x>" (index.ts). Trong cùng feature dùng đường dẫn tương đối (TECH_STACK 5.2).',
 };
 
+// Ô chọn và ô ngày của trình duyệt: mỗi máy vẽ một kiểu, ngày theo ngôn ngữ của máy, danh sách bị khung cắt.
+// Chỉ component dùng chung mới được vẽ trực tiếp (plan 2026-12-23 U08.04).
+const DATE_TYPES = '/^(date|time|datetime-local|month|week)$/';
+const RAW_CONTROLS = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Dùng <Select> hoặc <Combobox> của @/shared/ui thay cho <select> của trình duyệt.',
+  },
+  {
+    selector: `JSXOpeningElement[name.name=/^(input|Input)$/] JSXAttribute[name.name='type'][value.value=${DATE_TYPES}]`,
+    message: 'Dùng DateField, DateTimeField hoặc DateRangeField của @/shared/ui thay cho ô ngày thô.',
+  },
+];
+
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',
@@ -62,6 +76,7 @@ module.exports = {
     'react-hooks/rules-of-hooks': 'error',
     'react-hooks/exhaustive-deps': 'warn',
     'no-restricted-imports': ['error', { patterns: [DEEP_FEATURE_IMPORT] }],
+    'no-restricted-syntax': ['error', ...RAW_CONTROLS],
     'boundaries/element-types': [
       'error',
       {
@@ -141,6 +156,8 @@ module.exports = {
     ],
   },
   overrides: [
+    // Ngoại lệ duy nhất: ô chọn ngôn ngữ (đầu trang Seller, Admin, trang đăng nhập) và chính các ô ngày dùng chung
+    { files: ['src/shared/ui/LangSwitch.tsx', 'src/shared/ui/DateField.tsx'], rules: { 'no-restricted-syntax': 'off' } },
     {
       files: ['*.astro'],
       parser: 'astro-eslint-parser',

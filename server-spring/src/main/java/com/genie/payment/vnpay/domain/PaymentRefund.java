@@ -23,8 +23,27 @@ public class PaymentRefund {
 
     private Long paymentTransactionId;        // NULLABLE — FK → payment_transactions.id — giao dịch gốc (VNPay / VietQR); COD = NULL (V32)
 
+    private Long refundRequestId;             // NULLABLE (V44) — FK → refund_requests.id, UNIQUE — mỗi yêu cầu một lệnh hoàn, thử lại dùng chính dòng này (V32); NULL khi trả trùng / trả trễ
+
+    // ---- V44 — lệnh hoàn khoản khách trả trùng / trả trễ (plan sửa sổ cái L05) ----
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private PaymentRefundPurpose purpose = PaymentRefundPurpose.REFUND_REQUEST;
+
+    private Long sourcePaymentTransactionId;  // NULLABLE — giao dịch trả trùng / trả trễ cần hoàn (UNIQUE)
+
+    private Long customerId;                  // NULLABLE — chủ khoản tiền (chỉ người này nhập tài khoản nhận tiền)
+
+    @Column(columnDefinition = "TEXT")
+    private String payoutAccountEncrypted;    // NULLABLE — tài khoản nhận tiền VietQR, mã hóa AES-GCM
+
+    @Column(length = 64)
+    private String payoutAccountMasked;       // NULLABLE — bản che số để hiển thị
+
     @Column(nullable = false)
-    private Long refundRequestId;             // FK → refund_requests.id, UNIQUE — mỗi yêu cầu một lệnh hoàn, thử lại dùng chính dòng này (V32)
+    @Builder.Default
+    private Boolean autoExecute = Boolean.TRUE; // false: lệnh cho dữ liệu cũ — nhân viên bấm mới gọi cổng
 
     @Column(length = 255)
     private String gatewayRefundId;           // NULLABLE — Mã hoàn tiền bên cổng thanh toán cấp (chuyển khoản tay = NULL)
@@ -99,5 +118,15 @@ public class PaymentRefund {
     /** Lệnh chuyển khoản tay (VietQR / COD) — UC-SUP-04 */
     public boolean isManual() {
         return this.method == PaymentRefundMethod.MANUAL_TRANSFER;
+    }
+
+    /** Lệnh hoàn khoản trả trùng / trả trễ, không có yêu cầu trả hàng — V44 */
+    public boolean isCustomerRefund() {
+        return this.purpose != null && this.purpose != PaymentRefundPurpose.REFUND_REQUEST;
+    }
+
+    /** Nội dung chuyển khoản / mô tả gửi cổng: {@code TRRF{yêu cầu}} hoặc {@code TRDP{lệnh}} (V44) */
+    public String transferCode() {
+        return isCustomerRefund() ? "TRDP" + this.id : "TRRF" + this.refundRequestId;
     }
 }

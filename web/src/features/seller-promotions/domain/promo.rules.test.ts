@@ -8,7 +8,6 @@ import {
   normalizeCode,
   voucherActions,
   voucherFieldOf,
-  voucherStartIso,
 } from './promo.rules';
 import { voucherSchema, voucherSchemaFor } from './promo.schema';
 
@@ -47,9 +46,10 @@ describe('voucherSchema', () => {
     categoryIds: [],
     productIds: [],
     excludedCategoryIds: [],
+    vendorScope: 'ALL' as const,
+    vendors: [],
+    excludedVendors: [],
     title: '',
-    fundedBy: 'PLATFORM' as const,
-    platformSharePercent: null,
   };
   const msgs = (v: object) => {
     const r = voucherSchema.safeParse({ ...ok, ...v });
@@ -59,7 +59,10 @@ describe('voucherSchema', () => {
   it('báo lỗi', () => {
     expect(msgs({ code: 'abc' })).toContain('seller-promotions.form.err.code');
     expect(msgs({ discountValue: 120 })).toContain('seller-promotions.form.err.percent');
-    expect(msgs({ discountType: 'FREESHIP', discountValue: null })).toEqual([]);
+    // shop không có voucher freeship (policy 5.2)
+    expect(msgs({ discountType: 'FREESHIP', discountValue: null })).toEqual([
+      'seller-promotions.form.err.shop_freeship',
+    ]);
     expect(msgs({ validTo: '2026-06-01' })).toContain('seller-promotions.form.err.end');
     expect(msgs({ scope: 'PRODUCT' })).toContain('seller-promotions.form.err.product');
     expect(msgs({ usageLimit: null })).toContain('seller-promotions.form.err.total');
@@ -82,9 +85,10 @@ describe('voucherSchemaFor platform (voucher sàn G12.33)', () => {
     categoryIds: [],
     productIds: [],
     excludedCategoryIds: [1],
+    vendorScope: 'ALL' as const,
+    vendors: [],
+    excludedVendors: [],
     title: 'Siêu Sale Giữa Tháng',
-    fundedBy: 'PLATFORM' as const,
-    platformSharePercent: null,
   };
   const schema = voucherSchemaFor('platform', { isNew: true, today: '2026-06-10' });
   const msgs = (v: object) => {
@@ -92,38 +96,57 @@ describe('voucherSchemaFor platform (voucher sàn G12.33)', () => {
     return r.success ? [] : r.error.issues.map((i) => i.message);
   };
   it('hợp lệ', () => expect(msgs({})).toEqual([]));
-  it('bắt buộc tên, chặn phạm vi sản phẩm, đồng tài trợ cần tỷ lệ, không bắt đầu ở quá khứ', () => {
+  it('bắt buộc tên, chặn phạm vi sản phẩm, freeship phải có trần, không bắt đầu ở quá khứ', () => {
     expect(msgs({ title: ' ' })).toEqual(['seller-promotions.form.err.title']);
     expect(msgs({ scope: 'PRODUCT', productIds: [1] })).toEqual([
       'seller-promotions.form.err.scope_platform',
     ]);
-    expect(msgs({ fundedBy: 'CO_SPONSOR' })).toEqual(['seller-promotions.form.err.share']);
-    expect(msgs({ fundedBy: 'CO_SPONSOR', platformSharePercent: 50 })).toEqual([]);
+    const ship = { discountType: 'FREESHIP', discountValue: null };
+    expect(msgs({ ...ship, maxDiscount: null })).toEqual(['seller-promotions.form.err.ship_cap']);
+    expect(msgs({ ...ship, maxDiscount: 999 })).toEqual(['seller-promotions.form.err.ship_cap']);
+    expect(msgs({ ...ship, maxDiscount: 30000 })).toEqual([]);
     expect(msgs({ validFrom: '2026-06-01' })).toEqual(['seller-promotions.form.err.past']);
+  });
+  it('freeship chọn / loại trừ shop phải có ít nhất một shop; loại giảm khác bỏ qua phạm vi shop', () => {
+    const ship = { discountType: 'FREESHIP', discountValue: null, maxDiscount: 30000 };
+    const one = [{ id: 5, name: 'TechZone' }];
+    const need = ['seller-promotions.form.err.vendors'];
+    expect(msgs({ ...ship, vendorScope: 'SELECTED' })).toEqual(need);
+    expect(msgs({ ...ship, vendorScope: 'EXCLUDED', vendors: one })).toEqual(need);
+    expect(msgs({ ...ship, vendorScope: 'SELECTED', vendors: one })).toEqual([]);
+    expect(msgs({ ...ship, vendorScope: 'EXCLUDED', excludedVendors: one })).toEqual([]);
+    expect(msgs({ vendorScope: 'SELECTED' })).toEqual([]);
   });
   it('sửa voucher cũ được giữ ngày bắt đầu đã qua', () => {
     const edit = voucherSchemaFor('platform', { isNew: false, today: '2026-06-20' });
     expect(edit.safeParse(ok).success).toBe(true);
+  });
+  it('sửa: không đổi sang ngày kết thúc đã qua, voucher đã hết hạn vẫn lưu được phần khác', () => {
+    const o = { isNew: false, today: '2026-07-05', currentTo: '2026-06-30' };
+    const edit = voucherSchemaFor('platform', o);
+    expect(edit.safeParse(ok).success).toBe(true);
+    const r = edit.safeParse({ ...ok, validTo: '2026-07-01' });
+    expect(r.error?.issues.map((x) => x.message)).toEqual(['seller-promotions.form.err.past_end']);
+  });
+  it('voucher của shop cũng không bắt đầu ở quá khứ khi tạo mới', () => {
+    const shop = voucherSchemaFor('shop', { isNew: true, today: '2026-06-16' });
+    const r = shop.safeParse(ok);
+    expect(r.error?.issues.map((x) => [x.path[0], x.message])).toEqual([
+      ['validFrom', 'seller-promotions.form.err.past'],
+    ]);
   });
 });
 
 describe('voucher — nối API thật (plan 2026-11-26 voucher V06)', () => {
   it('đổi tên trường lỗi / khóa của API sang ô form', () => {
     expect(voucherFieldOf('min_order_value')).toBe('minOrderValue');
-    expect(voucherFieldOf('platform_share_percent')).toBe('platformSharePercent');
+    expect(voucherFieldOf('max_discount')).toBe('maxDiscount');
     expect(voucherFieldOf('status')).toBeNull();
     expect([...lockedKeys(['code', 'discount_value', 'scope', 'status'])]).toEqual([
       'code',
       'discountValue',
       'scope',
     ]);
-  });
-
-  it('bắt đầu hôm nay gửi thời điểm hiện tại, ngày khác gửi 00:00 giờ VN', () => {
-    const now = new Date('2026-06-08T03:15:00Z');
-    expect(voucherStartIso('2026-06-08', '2026-06-08', now)).toBe('2026-06-08T03:15:00.000Z');
-    expect(voucherStartIso('2026-06-10', '2026-06-08', now)).toBe('2026-06-10T00:00:00+07:00');
-    expect(voucherStartIso('', '2026-06-08', now)).toBe('');
   });
 });
 

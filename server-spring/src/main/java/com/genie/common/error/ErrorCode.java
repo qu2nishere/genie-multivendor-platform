@@ -57,7 +57,7 @@ public enum ErrorCode {
     ACCOUNT_LOCKED("GNE-AUTH-4230", HttpStatus.LOCKED, "Tài khoản đang bị khóa tạm thời."),
 
     // ===== Người dùng (API_SPEC 3.5, 3.8) =====
-    ACTIVE_ORDERS_BLOCK_DELETION("GNE-USR-4091", HttpStatus.CONFLICT, "Còn đơn hàng đang xử lý, chưa thể xóa tài khoản."),
+    ACTIVE_ORDERS_BLOCK_DELETION("GNE-USR-4091", HttpStatus.CONFLICT, "Còn đơn hàng đang xử lý hoặc tiền chưa rút, chưa thể xóa tài khoản."),
     DEFAULT_ADDRESS_NOT_DELETABLE("GNE-USR-4092", HttpStatus.CONFLICT, "Không thể xóa địa chỉ mặc định."),
     DUPLICATE_ADDRESS("GNE-USR-4093", HttpStatus.CONFLICT, "Địa chỉ này đã có trong sổ địa chỉ."),
 
@@ -75,7 +75,7 @@ public enum ErrorCode {
     CATEGORY_NOT_DELETABLE("GNE-CAT-4092", HttpStatus.CONFLICT, "Danh mục còn sản phẩm hoặc danh mục con."),
     ATTRIBUTE_CODE_DUPLICATE("GNE-CAT-4095", HttpStatus.CONFLICT, "Mã thuộc tính đã có trong ngành này."),
     // ----- Đăng bán sản phẩm (API_SPEC 10.5, 10.6, 15 — UC-CAT-09…11, 17: plan C1 D16) -----
-    PRODUCT_LOCKED("GNE-CAT-4093", HttpStatus.CONFLICT, "Sản phẩm đang bị sàn khóa."),
+    PRODUCT_LOCKED("GNE-CAT-4093", HttpStatus.CONFLICT, "Sản phẩm đang bị Genie khóa."),
     PRODUCT_HAS_OPEN_ORDERS("GNE-CAT-4094", HttpStatus.CONFLICT, "Sản phẩm còn đơn đang xử lý."),
     PRODUCT_UNDER_REVIEW("GNE-CAT-4096", HttpStatus.CONFLICT,
             "Sản phẩm đang chờ duyệt. Bạn chỉ có thể xem thông tin cho tới khi có kết quả."),
@@ -94,29 +94,31 @@ public enum ErrorCode {
     // ===== Tương tác — đánh giá (API_SPEC 7.9, 7.10, 10.8, 15 — UC-SOC-03/04/05; plan 2026-11-28 C7 R02.03) =====
     REVIEW_ALREADY_EXISTS("GNE-SOC-4091", HttpStatus.CONFLICT, "Bạn đã đánh giá sản phẩm này trong đơn hàng."),
     REVIEW_ORDER_NOT_COMPLETED("GNE-SOC-4092", HttpStatus.CONFLICT,
-            "Đơn hàng chưa hoàn tất, chưa đánh giá được sản phẩm."),
+            "Bấm “Đã nhận hàng” trước khi đánh giá. Đơn đang trả hàng hoặc đã hủy thì không đánh giá được."),
     REVIEW_ALREADY_REPORTED("GNE-SOC-4093", HttpStatus.CONFLICT, "Bạn đã báo cáo đánh giá này."),
     REVIEW_ALREADY_REPLIED("GNE-SOC-4094", HttpStatus.CONFLICT, "Shop đã phản hồi đánh giá này."),
     REVIEW_REPLY_HAS_PHONE("GNE-SOC-4221", HttpStatus.UNPROCESSABLE_ENTITY,
             "Phản hồi không được chứa số điện thoại."),
 
     // ===== Mở shop & KYC người bán (API_SPEC 0.9, 9, 10.11, 10.12, 15 — UC-VND-01/02/05/07/21) =====
-    SHOP_NOT_VERIFIED("GNE-VND-4031", HttpStatus.FORBIDDEN, "Shop chưa được xác minh (KYC)."),
+    SHOP_NOT_VERIFIED("GNE-VND-4031", HttpStatus.FORBIDDEN, "Shop chưa được xác minh danh tính."),
     SHOP_RENAME_TOO_SOON("GNE-VND-4091", HttpStatus.CONFLICT, "Chỉ được đổi tên shop 1 lần trong 30 ngày."),
     VACATION_ORDERS_PENDING("GNE-VND-4092", HttpStatus.CONFLICT, "Còn đơn chưa bàn giao, chưa bật chế độ nghỉ được."),
     SHOP_ALREADY_EXISTS("GNE-VND-4093", HttpStatus.CONFLICT, "Tài khoản đã có shop."),
     SHOP_NAME_TAKEN("GNE-VND-4094", HttpStatus.CONFLICT, "Tên shop đã được dùng."),
-    KYC_NOT_EDITABLE("GNE-VND-4095", HttpStatus.CONFLICT, "Hồ sơ KYC đang được xử lý hoặc đã được duyệt."),
-    KYC_REVIEW_ALREADY_REQUESTED("GNE-VND-4096", HttpStatus.CONFLICT, "Bạn đã gửi yêu cầu xem xét hồ sơ KYC."),
-    CARRIER_REQUIRED("GNE-VND-4221", HttpStatus.UNPROCESSABLE_ENTITY, "Phải bật ít nhất 1 hãng vận chuyển."),
+    KYC_NOT_EDITABLE("GNE-VND-4095", HttpStatus.CONFLICT, "Hồ sơ xác minh đang được xử lý hoặc đã được duyệt."),
+    KYC_REVIEW_ALREADY_REQUESTED("GNE-VND-4096", HttpStatus.CONFLICT, "Bạn đã gửi yêu cầu xem xét hồ sơ."),
+    CARRIER_REQUIRED("GNE-VND-4221", HttpStatus.UNPROCESSABLE_ENTITY, "Phải bật ít nhất 1 đơn vị vận chuyển."),
     AUTO_REPLY_EMPTY("GNE-VND-4222", HttpStatus.UNPROCESSABLE_ENTITY, "Bật tự trả lời thì cần có nội dung."),
-    KYC_DOCUMENTS_MISSING("GNE-VND-4223", HttpStatus.UNPROCESSABLE_ENTITY, "Hồ sơ KYC còn thiếu giấy tờ."),
+    KYC_DOCUMENTS_MISSING("GNE-VND-4223", HttpStatus.UNPROCESSABLE_ENTITY, "Hồ sơ xác minh còn thiếu giấy tờ."),
     VACATION_RANGE_INVALID("GNE-VND-4224", HttpStatus.UNPROCESSABLE_ENTITY, "Ngày mở lại của chế độ nghỉ phải trong 30 ngày tới."),
     PAYOUT_PENDING_WITHDRAWAL("GNE-WAL-4091", HttpStatus.CONFLICT, "Còn lệnh rút đang chờ, chưa thể xóa tài khoản nhận tiền."),
     PAYOUT_HOLDER_MISMATCH("GNE-WAL-4222", HttpStatus.UNPROCESSABLE_ENTITY, "Tên chủ tài khoản không khớp với CCCD."),
     SELLER_ORDER_NOT_FOUND("GNE-ORD-4041", HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng."),
     SHIPMENT_EXISTS("GNE-LOG-4091", HttpStatus.CONFLICT, "Đơn hàng đã có vận đơn."),
-    NO_CARRIER("GNE-LOG-4092", HttpStatus.CONFLICT, "Không có hãng vận chuyển phù hợp."),
+    NO_CARRIER("GNE-LOG-4092", HttpStatus.CONFLICT, "Không có đơn vị vận chuyển phù hợp."),
+    CARRIER_CLAIM_INVALID_STEP("GNE-LOG-4093", HttpStatus.CONFLICT,
+            "Khoản đòi hãng không ở bước cho phép thao tác này."),
     COD_UNBALANCED("GNE-LOG-4221", HttpStatus.UNPROCESSABLE_ENTITY, "Bảng kê COD chưa cân."),
     CARRIER_FAILED("GNE-LOG-5021", HttpStatus.BAD_GATEWAY, "Hãng vận chuyển chưa phản hồi thành công."),
     GHN_SYNC_FAILED("GNE-LOG-5022", HttpStatus.BAD_GATEWAY, "GHN đang lỗi khi đồng bộ kho lấy hàng. Vui lòng thử lại."),
@@ -156,6 +158,9 @@ public enum ErrorCode {
     /** Thao tác chỉ làm được ở trạng thái khác ({@code details.status}). */
     FLASH_SALE_STATE("GNE-PRO-4095", HttpStatus.CONFLICT, "Chiến dịch Flash Sale không ở trạng thái cho phép thao tác này."),
 
+    // ===== Trang chiến dịch (API_SPEC 5.18, 15 — UC-ADM-12) =====
+    CAMPAIGN_NOT_FOUND("GNE-CMP-4041", HttpStatus.NOT_FOUND, "Chiến dịch không tồn tại hoặc đã kết thúc."),
+
     // ===== Voucher (API_SPEC 3.14, 5.13, 10.7, 11.14, 15 — UC-PRO-01/02/03; plan 2026-11-26 voucher V02.01) =====
     VOUCHER_NOT_FOUND("GNE-VCH-4041", HttpStatus.NOT_FOUND, "Mã voucher không tồn tại hoặc đã hết hạn."),
     VOUCHER_ALREADY_SAVED("GNE-VCH-4091", HttpStatus.CONFLICT, "Voucher đã được lưu trước đó."),
@@ -171,8 +176,19 @@ public enum ErrorCode {
     PAYMENT_GATEWAY_REJECTED("GNE-PAY-4021", HttpStatus.PAYMENT_REQUIRED, "Cổng thanh toán từ chối giao dịch."),
     PAYMENT_SESSION_NOT_FOUND("GNE-PAY-4041", HttpStatus.NOT_FOUND, "Không tìm thấy phiên thanh toán."),
     PAYMENT_ALREADY_PROCESSED("GNE-PAY-4092", HttpStatus.CONFLICT, "Giao dịch đã được xử lý trước đó."),
-    ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Ký quỹ đã giải ngân hoặc đã hoàn, không thao tác được."),
+    ESCROW_CLOSED("GNE-PAY-4093", HttpStatus.CONFLICT, "Tiền của đơn đã chuyển cho shop hoặc đã hoàn cho khách, không thao tác được nữa."),
     PAYMENT_SESSION_NOT_PENDING("GNE-PAY-4094", HttpStatus.CONFLICT, "Phiên không còn chờ thanh toán."),
+    ESCROW_REFUND_IN_PROGRESS("GNE-PAY-4095", HttpStatus.CONFLICT,
+            "Đơn đang hoàn tiền nên chưa phong tỏa được khoản đang giữ."),
+    BANK_TRANSACTION_ALREADY_SETTLED("GNE-PAY-4096", HttpStatus.CONFLICT,
+            "Giao dịch ngân hàng đã dùng cho phiếu tất toán khác."),
+    SETTLEMENT_INVALID_STEP("GNE-PAY-4097", HttpStatus.CONFLICT,
+            "Phiếu tất toán không ở bước cho phép thao tác này."),
+    SETTLEMENT_EXCEEDS_BALANCE("GNE-PAY-4222", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Số tất toán vượt số dư của tài khoản."),
+    /** {@code details {method, amount, min_amount}} — policy thanh toán tối thiểu mục 7. */
+    PAYMENT_AMOUNT_BELOW_MIN("GNE-PAY-4221", HttpStatus.UNPROCESSABLE_ENTITY,
+            "Số tiền thanh toán thấp hơn mức tối thiểu của phương thức này."),
 
     // ===== Ví & rút tiền (API_SPEC 10.10, 11.6, 15 — UC-VND-20, UC-ADM-04, UC-ADM-05; plan C9 D3, D4, D9) =====
     WALLET_INSUFFICIENT_BALANCE("GNE-WAL-4001", HttpStatus.BAD_REQUEST, "Số dư khả dụng không đủ."),
@@ -191,6 +207,8 @@ public enum ErrorCode {
     REFUND_NOT_ALLOWED("GNE-SUP-4092", HttpStatus.CONFLICT,
             "Đơn đã quá hạn trả hàng 7 ngày hoặc đang có yêu cầu trả hàng khác."),
     REFUND_INVALID_STEP("GNE-SUP-4093", HttpStatus.CONFLICT, "Yêu cầu trả hàng không ở bước cho phép thao tác này."),
+    REFUND_GATEWAY_UNVERIFIED("GNE-SUP-4094", HttpStatus.CONFLICT,
+            "Chưa hỏi được VNPay là tiền đã hoàn hay chưa. Tự kiểm trên cổng VNPay rồi ghi lại kết quả."),
     REFUND_EVIDENCE_MISSING("GNE-SUP-4221", HttpStatus.UNPROCESSABLE_ENTITY,
             "Cần ít nhất 1 ảnh và 1 video bằng chứng."),
     REFUND_QUANTITY_EXCEEDED("GNE-SUP-4222", HttpStatus.UNPROCESSABLE_ENTITY,

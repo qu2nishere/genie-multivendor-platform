@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code @RequireStepUp(PASSWORD_CHANGE)} kiểm ở controller trước khi vào đây.
  * <ul>
  *   <li>Tài khoản có mật khẩu: bắt buộc {@code current_password} đúng ({@code 401 GNE-AUTH-4011});</li>
- *   <li>tài khoản chỉ có Google / Apple ({@code password = NULL}): thiết lập lần đầu, không hỏi mật khẩu cũ;</li>
+ *   <li>tài khoản chỉ có Google / Zalo ({@code password = NULL}): thiết lập lần đầu, không hỏi mật khẩu cũ;</li>
  *   <li>mật khẩu mới trùng hiện tại → {@code 422 GNE-AUTH-4223}; thành công → thu hồi mọi phiên KHÁC, giữ phiên hiện tại.</li>
  * </ul>
  */

@@ -49,8 +49,9 @@ const FIELD_MAP = {
   category_ids: 'categoryIds',
   product_ids: 'productIds',
   excluded_category_ids: 'excludedCategoryIds',
-  funded_by: 'fundedBy',
-  platform_share_percent: 'platformSharePercent',
+  vendor_scope: 'vendorScope',
+  vendor_ids: 'vendors',
+  excluded_vendor_ids: 'excludedVendors',
 } as const;
 export type VoucherField = (typeof FIELD_MAP)[keyof typeof FIELD_MAP];
 
@@ -65,12 +66,6 @@ export function lockedKeys(apiFields: readonly string[]): Set<string> {
     if (k) out.add(k);
   }
   return out;
-}
-
-/** Ngày "YYYY-MM-DD" của form → ISO giờ VN; bắt đầu HÔM NAY thì gửi thời điểm hiện tại (API không nhận quá khứ). */
-export function voucherStartIso(day: string, today: string, now: Date = new Date()): string {
-  if (!day) return '';
-  return day === today ? now.toISOString() : `${day}T00:00:00+07:00`;
 }
 
 /**

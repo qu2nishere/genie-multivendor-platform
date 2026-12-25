@@ -17,6 +17,7 @@ export {
   type PricingRequest,
 } from './infrastructure/shipping.api';
 export type {
+  CarrierOption,
   ServerPricing,
   DiscountSelection,
   DiscountWarning,
@@ -25,6 +26,7 @@ export type {
 export { useServerPricing } from './application/useServerPricing';
 export type {
   PaymentMethod,
+  PaymentOption,
   CheckoutSession,
   CheckoutStatus,
   CheckoutQuote,
@@ -38,7 +40,8 @@ export {
   secondsLeft,
   placeLabelKey,
   isEscrowed,
-  outOfStockIds,
+  paymentOptions,
+  rejectedIds,
   resultView,
   droppedVoucherId,
   withoutVoucher,

@@ -132,7 +132,7 @@ class AdminLedgerIT extends CartTestSupport {
                 .andExpect(header().doesNotExist("X-Truncated"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String[] lines = body.split("\r\n");
-        assertThat(lines[0]).startsWith("\uFEFFSeq,");
+        assertThat(lines[0]).startsWith("\uFEFFSố thứ tự,");
         assertThat(lines).hasSize(12);
         assertThat(body).contains("COMMISSION_REVENUE").contains(ref + ",GATEWAY_CLEARING,500000,");
     }

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@/shared/hooks/useT';
+import { pushLayer } from '@/shared/lib/layers';
 import { onStorageChange, store } from '@/shared/lib/storage';
 import { Icon } from '../icon/Icon';
 import { GenieMark } from './GenieMark';
@@ -40,6 +41,7 @@ export function ThemePicker({ className = 'tr-iconbtn' }: { className?: string }
   const [cur, setCur] = useState<ThemeId>(DEFAULT_THEME);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
 
   // Đồng bộ với data-theme hiện có (ThemeBoot) và tab khác
@@ -60,14 +62,14 @@ export function ThemePicker({ className = 'tr-iconbtn' }: { className?: string }
   useEffect(() => {
     if (!open) return undefined;
     (list.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? null)?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    return pushLayer({
+      contains: (n) => !!btn.current?.contains(n) || !!pop.current?.contains(n),
+      onEscape: () => {
         setOpen(false);
         btn.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+      },
+      onOutside: () => setOpen(false),
+    });
   }, [open]);
 
   // Bảng gắn vào <body> (lớp kính backdrop-filter của thanh sẽ "nhốt" nó); màn rộng treo dưới nút.
@@ -140,6 +142,7 @@ export function ThemePicker({ className = 'tr-iconbtn' }: { className?: string }
           <>
             <span className="tr-theme__scrim" onClick={() => setOpen(false)} />
             <div
+              ref={pop}
               className="tr-theme__pop"
               role="dialog"
               aria-label={t('theme.picker.title')}

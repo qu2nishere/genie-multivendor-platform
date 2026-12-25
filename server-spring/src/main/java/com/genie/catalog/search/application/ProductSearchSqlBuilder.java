@@ -23,11 +23,58 @@ public final class ProductSearchSqlBuilder {
     /** Giá hiển thị = giá thấp nhất SKU còn bán, không có SKU thì base_price (D8). */
     static final String PRICE = "COALESCE(pv.min_price, p.base_price)";
 
+    /**
+     * Sản phẩm thuộc phạm vi của ít nhất một voucher {@code FREESHIP} của sàn đang chạy (khớp quy tắc hiệu lực,
+     * lượt dùng, ngân sách, phạm vi shop, phạm vi ALL / PRODUCT / CATEGORY gồm ngành cha và danh sách loại trừ).
+     * Yêu cầu bảng {@code products} mang bí danh {@code p} và tham số {@code :now}.
+     */
+    public static final String PLATFORM_FREESHIP_EXISTS = """
+            EXISTS (
+                SELECT 1 FROM vouchers v
+                 WHERE v.type = 'FREESHIP' AND v.vendor_id IS NULL AND v.is_active = TRUE
+                   AND v.valid_from <= :now AND v.valid_to > :now
+                   AND v.used_count < v.usage_limit
+                   AND (v.budget IS NULL OR v.total_discount_used < v.budget)
+                   AND NOT EXISTS (SELECT 1 FROM voucher_excluded_vendors vev
+                                    WHERE vev.voucher_id = v.id AND vev.vendor_id = p.vendor_id)
+                   AND (NOT EXISTS (SELECT 1 FROM voucher_vendors vv WHERE vv.voucher_id = v.id)
+                        OR EXISTS (SELECT 1 FROM voucher_vendors vv
+                                    WHERE vv.voucher_id = v.id AND vv.vendor_id = p.vendor_id))
+                   AND NOT EXISTS (SELECT 1 FROM voucher_excluded_products vep
+                                    WHERE vep.voucher_id = v.id AND vep.product_id = p.id)
+                   AND NOT EXISTS (
+                       WITH RECURSIVE anc AS (
+                           SELECT id, parent_id FROM categories WHERE id = p.category_id
+                           UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN anc ON c.id = anc.parent_id)
+                       SELECT 1 FROM voucher_excluded_categories vec JOIN anc ON anc.id = vec.category_id
+                        WHERE vec.voucher_id = v.id)
+                   AND (v.scope = 'ALL'
+                        OR (v.scope = 'PRODUCT' AND EXISTS (
+                            SELECT 1 FROM voucher_products vp2
+                             WHERE vp2.voucher_id = v.id AND vp2.product_id = p.id))
+                        OR (v.scope = 'CATEGORY' AND EXISTS (
+                            WITH RECURSIVE anc AS (
+                                SELECT id, parent_id FROM categories WHERE id = p.category_id
+                                UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN anc ON c.id = anc.parent_id)
+                            SELECT 1 FROM voucher_categories vc JOIN anc ON anc.id = vc.category_id
+                             WHERE vc.voucher_id = v.id))))""";
+
+    /**
+     * Nhãn / bộ lọc Freeship (policy 5.2, 5.3): sản phẩm do người bán trả ship, HOẶC mua một sản phẩm đã đạt ngưỡng miễn
+     * ship của shop, HOẶC thuộc một voucher freeship của sàn. Yêu cầu như {@link #PLATFORM_FREESHIP_EXISTS}.
+     */
+    public static final String FREESHIP = """
+            (p.shipping_payer = 'SELLER'
+             OR EXISTS (SELECT 1 FROM vendor_shipping_config vsc
+                         WHERE vsc.vendor_id = p.vendor_id AND vsc.freeship_threshold <= COALESCE(
+                               (SELECT MIN(fv.price) FROM product_variants fv
+                                 WHERE fv.product_id = p.id AND fv.deleted_at IS NULL), p.base_price))
+            """ + " OR " + PLATFORM_FREESHIP_EXISTS + ")";
+
     static final String FROM_BASE = """
              FROM products p
              JOIN users u ON u.id = p.vendor_id
              JOIN vendor_profiles vp ON vp.user_id = p.vendor_id
-             LEFT JOIN vendor_shipping_config vsc ON vsc.vendor_id = p.vendor_id
             """;
 
     /** Giá thấp nhất SKU — chỉ JOIN khi lọc / sắp theo giá (tránh tính MIN cho mọi dòng — đo ở SearchPerformanceIT). */
@@ -135,7 +182,7 @@ public final class ProductSearchSqlBuilder {
             and.add("vp.is_mall = TRUE");
         }
         if (Boolean.TRUE.equals(c.freeShipping())) {
-            and.add("vsc.freeship_threshold IS NOT NULL");
+            and.add(FREESHIP);
         }
         if (Boolean.TRUE.equals(c.hasShopVoucher()) && voucherVendorIds != null) {
             if (voucherVendorIds.isEmpty()) {

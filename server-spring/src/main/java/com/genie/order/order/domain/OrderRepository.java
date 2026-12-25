@@ -54,4 +54,30 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                   ('REQUESTED', 'AWAITING_EVIDENCE', 'SHOP_REJECTED', 'DISPUTED', 'AWAITING_RETURN_SHIPMENT', 'APPROVED'))
             ORDER BY o.delivered_at, o.id LIMIT :limit""", nativeQuery = true)
     List<Long> findIdsDueForAutoComplete(@Param("cutoff") OffsetDateTime cutoff, @Param("limit") int limit);
+
+    /** Id đơn hàng hoàn về shop đã quá hạn xử lý (plan 2026-12-18) — job tự hoàn tiền. Cũ trước. */
+    @Query(value = """
+            SELECT id FROM orders
+            WHERE status = 'RETURNED_AWAITING_ACTION' AND return_decision_due_at <= :now
+            ORDER BY return_decision_due_at, id LIMIT :limit""", nativeQuery = true)
+    List<Long> findIdsDueForReturnRefund(@Param("now") OffsetDateTime now, @Param("limit") int limit);
+
+    /**
+     * Id đơn trễ bàn giao có việc phải làm (policy 10.7): chưa nhắc, tới lúc cảnh báo cuối, hoặc tới lúc tự hủy. Hạn là
+     * {@code shipping_expected_at}; đơn xác nhận trước khi có mốc này thì tính từ {@code confirmed_at}. Người gọi khóa và kiểm lại.
+     */
+    @Query(value = """
+            SELECT o.id FROM orders o
+            CROSS JOIN LATERAL (SELECT coalesce(o.shipping_expected_at,
+                                    o.confirmed_at + make_interval(secs => :windowSeconds)) AS due) h
+            WHERE o.status IN ('CONFIRMED', 'PREPARING') AND o.id > :after AND h.due <= :now
+              AND (o.handover_reminded_at IS NULL
+                   OR (o.handover_final_notice_at IS NULL AND h.due <= :warnBefore)
+                   OR (o.handover_final_notice_at <= :noticeBefore AND h.due <= :cancelBefore))
+            ORDER BY o.id LIMIT :limit""", nativeQuery = true)
+    List<Long> findIdsOverdueHandover(@Param("now") OffsetDateTime now, @Param("windowSeconds") long windowSeconds,
+                                      @Param("warnBefore") OffsetDateTime warnBefore,
+                                      @Param("cancelBefore") OffsetDateTime cancelBefore,
+                                      @Param("noticeBefore") OffsetDateTime noticeBefore, @Param("after") long after,
+                                      @Param("limit") int limit);
 }

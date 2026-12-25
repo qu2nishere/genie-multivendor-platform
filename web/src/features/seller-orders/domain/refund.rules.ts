@@ -43,6 +43,37 @@ export const NEXT_STATUS: Record<SellerRefundAction, SellerRefundStatus> = {
   ESCALATE: 'DISPUTED',
 };
 
+/** Shop đồng ý yêu cầu lỗi hãng → chuyển Sàn xác nhận thay vì hoàn ngay (Sàn ứng tiền nên Sàn duyệt). */
+export function nextStatus(
+  r: Pick<SellerRefund, 'atFault'>,
+  a: SellerRefundAction,
+): SellerRefundStatus {
+  return r.atFault === 'CARRIER' && isApproval(a) ? 'DISPUTED' : NEXT_STATUS[a];
+}
+
+export const isApproval = (a: SellerRefundAction): boolean =>
+  a === 'APPROVE_WITH_RETURN' || a === 'APPROVE_REFUND_ONLY';
+
+/** Phí ship shop chịu nếu bấm thao tác này; hoàn không cần gửi lại hàng thì không có chiều về. */
+export function shippingCostOf(
+  r: Pick<SellerRefund, 'shippingCharge'>,
+  a: SellerRefundAction,
+): number {
+  const c = r.shippingCharge;
+  if (!c) return 0;
+  if (a === 'APPROVE_REFUND_ONLY') return c.outboundFee;
+  return a === 'APPROVE_WITH_RETURN' || a === 'CONFIRM_RETURN_RECEIVED' ? c.total : 0;
+}
+
+/** Nhận lại hàng tốn ship hơn cả tiền hàng → gợi ý hoàn tiền, không cần gửi lại. */
+export const suggestKeepGoods = (
+  r: Pick<SellerRefund, 'shippingCharge' | 'amount' | 'type' | 'status'>,
+): boolean =>
+  r.status === 'REQUESTED' &&
+  r.type === 'RETURN_AND_REFUND' &&
+  !!r.shippingCharge &&
+  r.shippingCharge.total > r.amount;
+
 /** Thao tác cần lời nhắn (bổ sung bằng chứng / lý do từ chối). */
 export const needsText = (a: SellerRefundAction): boolean =>
   a === 'REQUEST_EVIDENCE' || a === 'REJECT';

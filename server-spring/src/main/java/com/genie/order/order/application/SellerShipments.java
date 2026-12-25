@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,7 @@ public class SellerShipments {
     private final ObjectMapper json;
     private final ShipmentFacade shipments;
     private final OrderLifecycleService lifecycle;
+    private final OrderEscrowGateway escrow;
     private final TransactionTemplate tx;
     private final IdempotencyStore keys;
     private final Clock clock;
@@ -85,10 +87,15 @@ public class SellerShipments {
         }
         try {
             OffsetDateTime lease = OffsetDateTime.now(clock).plus(CLAIM);
-            Parcel parcel = tx.execute(status -> claim(owned(vendorId, orderId), lease));
+            ClaimedParcel claimed = tx.execute(status -> claim(owned(vendorId, orderId), lease));
             Waybill bill;
             try {
-                bill = shipments.create(parcel, carrier);
+                // Luôn ưu tiên đúng đơn vị vận chuyển khách hàng đã chọn lúc thanh toán; đơn cũ (NULL) mới dùng router
+                if (claimed.buyerCarrier() != null && !claimed.buyerCarrier().isBlank()) {
+                    bill = shipments.createForBuyerCarrier(claimed.parcel(), claimed.buyerCarrier());
+                } else {
+                    bill = shipments.create(claimed.parcel(), carrier);
+                }
             } catch (RuntimeException e) {
                 jdbc.update("UPDATE orders SET shipment_claim_until = NULL WHERE id = ? AND shipment_claim_until = ?",
                         orderId, lease);
@@ -103,7 +110,10 @@ public class SellerShipments {
         }
     }
 
-    private Parcel claim(Order order, OffsetDateTime lease) {
+    private record ClaimedParcel(Parcel parcel, String buyerCarrier) {
+    }
+
+    private ClaimedParcel claim(Order order, OffsetDateTime lease) {
         if (order.getStatus() != OrderStatus.PREPARING) {
             throw order.getGhnOrderCode() != null ? new BusinessException(ErrorCode.SHIPMENT_EXISTS)
                     : OrderLifecycleService.invalidStep();
@@ -112,7 +122,7 @@ public class SellerShipments {
             throw new BusinessException(ErrorCode.SHIPMENT_EXISTS, "Đơn hàng đang được bàn giao, vui lòng chờ.");
         }
         order.setShipmentClaimUntil(lease);
-        return parcel(order);
+        return new ClaimedParcel(parcel(order), order.getShippingCarrier());
     }
 
     private void record(long vendorId, long orderId, Waybill bill, ClientInfo client) {
@@ -123,7 +133,11 @@ public class SellerShipments {
                     throw new BusinessException(ErrorCode.ORDER_CANNOT_CANCEL,
                             "Đơn hàng đã đổi trạng thái trong lúc tạo vận đơn.");
                 }
+                boolean redelivery = shipments.hasReturnedOutbound(orderId);
                 shipments.recordOutbound(orderId, bill);
+                if (redelivery) {
+                    escrow.chargeShopShipping(orderId, bill.fee());   // giao lại hàng hoàn về: shop chịu phí (plan 2026-12-18)
+                }
                 lifecycle.handedOver(order, bill.trackingCode(), client);
             });
         } catch (RuntimeException e) {
@@ -154,6 +168,13 @@ public class SellerShipments {
         lines.add(address.path("full_address").asText());
         for (JsonNode item : detail.path("items")) {
             lines.add(item.path("quantity").asText() + " × " + item.path("product_name").asText());
+            String variant = item.path("variant_name").asText("");
+            String sku = item.path("sku").asText("");
+            String detailLine = Stream.of(variant, sku.isEmpty() || sku.equals(variant) ? "" : "SKU " + sku)
+                    .filter(s -> !s.isBlank()).collect(Collectors.joining(" · "));
+            if (!detailLine.isEmpty()) {
+                lines.add("    " + detailLine);   // dòng phụ để người đóng gói lấy đúng biến thể
+            }
         }
         if ("COD".equals(detail.path("payment_method").asText())) {
             lines.add("Thu hộ: " + detail.path("grand_total").asLong() + " ₫");
@@ -186,7 +207,7 @@ public class SellerShipments {
         Order order = orders.findById(orderId).orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
         Parcel p = buildParcel(order);
         return new Parcel(p.orderId(), p.vendorId(), p.code(), p.shopId(), p.origin(), p.destination(), p.address(),
-                p.weight(), p.length(), p.width(), p.height(), 0, 0, p.items(), p.from(), p.to());
+                p.weight(), p.length(), p.width(), p.height(), 0, 0, p.goodsValue(), p.items(), p.from(), p.to());
     }
 
     private Parcel buildParcel(Order order) {
@@ -195,14 +216,16 @@ public class SellerShipments {
         List<Item> items = new ArrayList<>();
         int[] size = {0, 0, 0, 0};   // gram, dài (max), rộng (max), cao (cộng dồn)
         jdbc.query("""
-                SELECT i.product_name_snapshot, i.quantity, p.weight, p.length, p.width, p.height
+                SELECT i.product_name_snapshot, i.quantity, p.weight, p.length, p.width, p.height,
+                       i.variant_name_snapshot, coalesce(i.sku_snapshot, '')
                 FROM order_items i
                 JOIN product_variants pv ON pv.id = i.product_variant_id
                 JOIN products p ON p.id = pv.product_id
                 WHERE i.order_id = ? ORDER BY i.id
                 """, rs -> {
             int qty = rs.getInt(2);
-            items.add(new Item(rs.getString(1), qty));
+            String variant = rs.getString(7);
+            items.add(new Item(variant == null ? rs.getString(1) : rs.getString(1) + " (" + variant + ")", rs.getString(8), qty));
             size[0] += qty * positive(rs.getDouble(3), DEFAULT_GRAMS);
             size[1] = Math.max(size[1], positive(rs.getDouble(4), DEFAULT_LENGTH));
             size[2] = Math.max(size[2], positive(rs.getDouble(5), DEFAULT_WIDTH));
@@ -213,7 +236,7 @@ public class SellerShipments {
                 toInt(shop.get("pickup_province_id")), address.path("province_id").asInt(), address,
                 size[0], size[1], size[2], size[3],
                 order.getPaymentMethod() == PaymentMethod.COD ? money(order.getGrandTotal()) : 0,
-                money(order.getShippingFee()), items, null, null);   // TLCN chưa lưu tọa độ → Genie Express bị bỏ qua (D5)
+                money(order.getShippingFee()), money(order.getSubTotal()), items, null, null);   // TLCN chưa lưu tọa độ → Genie Express bị bỏ qua (D5)
     }
 
     private JsonNode readAddress(String snapshot) {

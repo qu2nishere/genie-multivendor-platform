@@ -1,10 +1,8 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
-import { Field, inputClass } from './Field';
 import { Icon, type IconName } from './icon/Icon';
 
-// FormSection, DateInput (plan G06.28) — thay Section, lab, dateInput lặp ở form quản trị / người bán.
-// Nhãn + ô nhập dùng Field (đã có ở G06.04).
+// FormSection, FormGrid (plan G06.28) — thay Section lặp ở form quản trị / người bán. Ô ngày: DateField.tsx.
 
 export interface FormSectionProps {
   title: ReactNode;
@@ -43,45 +41,6 @@ export function FormSection({
     </section>
   );
 }
-
-export interface DateInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
-  label?: ReactNode;
-  hint?: ReactNode;
-  error?: ReactNode;
-  /** date | datetime-local | time (chọn giờ Flash Sale). */
-  kind?: 'date' | 'datetime-local' | 'time';
-  wrapperClassName?: string;
-}
-
-/** Ô chọn ngày / giờ native, cùng khung với Input (prototype dateInput: cao 44, viền 1.5). */
-export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInput(
-  { label, hint, error, kind = 'date', id, className, wrapperClassName, required, ...rest },
-  ref,
-) {
-  return (
-    <Field
-      label={label}
-      hint={hint}
-      error={error}
-      id={id}
-      required={required}
-      className={wrapperClassName}
-    >
-      {({ id: fid, describedBy, invalid }) => (
-        <input
-          ref={ref}
-          id={fid}
-          type={kind}
-          required={required}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          className={inputClass(invalid, cn('px-3', className))}
-          {...rest}
-        />
-      )}
-    </Field>
-  );
-});
 
 /** Lưới 2 cột cho form dài, thu 1 cột ở màn hẹp. */
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {

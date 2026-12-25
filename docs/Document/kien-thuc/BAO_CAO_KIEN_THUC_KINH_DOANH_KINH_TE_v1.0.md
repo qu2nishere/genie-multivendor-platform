@@ -2,6 +2,7 @@
 
 **Dự án Genie — Sàn TMĐT đa người bán (phạm vi đồ án)** · TLCN v1.1 (2026-10-29)
 
+> **Số liệu tính đến 11/2026** (giá, tỷ giá, hạn mức miễn phí, văn bản pháp luật có thể đã đổi: kiểm lại trước khi dùng). Luật tiền lấy theo [policy](./Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** nắm đủ logic kinh doanh để hiện thực đúng 87 use case của TLCN và trả lời được hội đồng câu hỏi *"sàn kiếm tiền thế nào, tiền đi đâu, ai chịu rủi ro"*.
 > **Nguồn:** tham số giữ nguyên từ DATN `DATN/kien-thuc/BAO_CAO_KIEN_THUC_KINH_DOANH_KINH_TE_v1.0.md`; các phần chỉ phục vụ tính năng của DATN (hạng thành viên, affiliate, gói VIP, PPC, tài xế, BNPL, B2B) được lược bỏ. Điểm, Flash Sale, voucher 3 tầng có trong TLCN (Phần 5B).
 > **Lưu ý:** các con số dự báo là **giả định minh họa** cho lập luận khả thi, không phải số liệu thị trường đã kiểm chứng.
@@ -32,7 +33,8 @@
 |---|---|---|
 | Hoa hồng ngành hàng | 3,5% – 8,0% (Điện tử 3,5%, Bách hóa 4,5%, Mẹ & Bé / Gia dụng 5,5%, Mỹ phẩm 7,0%, Thời trang 8,0%); mặc định 5% nếu ngành chưa cấu hình | `Category.commissionRate` — UC-CAT-14 |
 | Hoa hồng riêng của shop | Ghi đè tỷ lệ ngành nếu Admin thỏa thuận (`VendorProfile.commissionRate`) | UC-PAY-05 |
-| Voucher | **3 tầng**: Shop (shop chịu, mỗi shop 1) → Sàn (sàn chịu) → Freeship (sàn chịu); tổng giảm Shop + Sàn ≤ 85% giá trị hàng; giá trị tối thiểu sau giảm 1.000đ | `Voucher`, `OrderDiscount` — UC-PRO-01…04 |
+| Voucher | Shop tự miễn ship xét trước, rồi **3 tầng**: Shop (shop chịu, mỗi shop 1) → Sàn (sàn chịu 100%) → Freeship (sàn chịu 100%); Shop + Sàn ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của phiên ≥ 1.000đ, không gồm ship ([policy tiền](Policy_Voucher_Commission_Escrow_Refund.md)) | `Voucher`, `OrderDiscount` — UC-PRO-01…04 |
+| Mức tối thiểu của cổng | Tổng khách trả dưới 5.000đ khóa VNPay, dưới 1.000đ khóa VietQR ([policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md)) | UC-PAY-01 |
 | Điểm | 1 Điểm = 1₫; dùng tối đa 50% tiền hàng còn lại sau voucher; hết hạn 12 tháng; điểm danh 100 Điểm / ngày, ngày thứ 7 liên tiếp 1.000 Điểm | `UserCoin`, `CoinTransaction`, `DailyCheckin` — UC-PRO-08…10 |
 | Ký quỹ (Escrow) | Giữ tiền đến 7 ngày sau `DELIVERED` hoặc khi khách xác nhận; khiếu nại → `DISPUTED` | `EscrowLedger` — UC-PAY-05, UC-PAY-07 |
 | Khiếu nại | Khách gửi trong 7 ngày; shop phản hồi 48 giờ (quá hạn → tự chấp thuận); shop từ chối → khách có 48 giờ khiếu nại lên sàn | `RefundRequest` — UC-SUP-01…04 |
@@ -123,22 +125,25 @@ Chỉ khi: đơn `COMPLETED` + ký quỹ `HELD` + không khiếu nại mở. Gi�
 ### 4.5 Hoàn tiền (UC-SUP-04)
 - **Trước giải ngân** (thường gặp): tiền chưa rời sàn → hoàn VNPay hoặc chuyển khoản tay (COD); hoa hồng của phần bị hoàn không còn.
 - **Hoàn một phần:** shop vẫn nhận phần còn lại; ví dụ chuẩn đơn 1.000.000đ, trả 300.000đ → khách 300.000 + shop 665.000 + sàn 35.000 = 1.000.000đ.
-- **Sau giải ngân** (hiếm): thu hồi từ ví shop (`DEBIT_REFUND`); nếu ví không đủ → công nợ shop, trừ dần ở lần giải ngân sau.
+- **Sau giải ngân:** bản TLCN không nhận yêu cầu trả hàng. Thu hồi từ ví shop (`DEBIT_REFUND`) là phần mở rộng DATN.
+- **Ship khi trả hàng:** khách không trả chiều về; bên có lỗi chịu. Shop có lỗi thì trừ ký quỹ còn lại → ví → ghi nợ (`vendor_debts`), trừ dần ở lần giải ngân sau. Hãng có lỗi thì sàn ứng rồi đòi hãng, shop vẫn nhận đủ. Ví dụ 665.000đ ở trên chưa trừ ship chiều về; nếu lỗi do shop và chiều về 30.000đ thì shop còn 635.000đ.
 
 ---
 
 <a id="p5"></a>
 ## PHẦN 5 — LOGIC KHUYẾN MÃI 3 TẦNG + ĐIỂM
 
-| | Voucher shop (Tầng 1) | Voucher sàn (Tầng 2) | Freeship (Tầng 3) | Điểm (sau cùng) |
+| | Voucher shop (Tầng 1) | Voucher sàn (Tầng 2) | Mã freeship của sàn (Tầng 3) | Điểm (sau cùng) |
 |---|---|---|---|---|
 | Ai tạo | Shop | Finance Officer / Admin | Finance Officer / Admin | Khách tích lũy |
-| Ai chịu | Shop (giảm `grossAmount`) | Sàn (không giảm `grossAmount`; đồng tài trợ theo `platformSharePercent`) | Sàn | Sàn |
-| Phạm vi | Đơn con của shop (có thể giới hạn danh mục / sản phẩm) | Cả phiên thanh toán | Tổng phí ship | ≤ 50% tiền hàng còn lại |
+| Ai chịu | Shop (giảm `grossAmount`) | Sàn 100% (không giảm `grossAmount`) | Sàn 100% | Sàn |
+| Phạm vi | Đơn con của shop (có thể giới hạn danh mục / sản phẩm) | Cả phiên thanh toán | Phí ship của các shop trong phạm vi, trừ shop đã tự miễn ship | ≤ 50% tiền hàng còn lại |
 | Mục tiêu | Tăng chuyển đổi của shop, xả hàng | Thu hút người mua mới, kích cầu toàn sàn | Giảm rào cản phí ship | Giữ chân, quay lại hằng ngày |
-| Kiểm soát | `usageLimit`, `usagePerUser`, `minOrderValue`, `maxDiscountCap` | Thêm `budget` (trần tiền) — tự tắt khi hết | Không vượt phí ship thực tế | Hạn 12 tháng, `balanceHash` |
+| Kiểm soát | `usageLimit`, `usagePerUser`, `minOrderValue`, `maxDiscountCap` | Thêm `budget` (trần tiền) — tự tắt khi hết | Bắt buộc mức giảm tối đa; không vượt phí ship thực tế | Hạn 12 tháng, `balanceHash` |
 
-**Thứ tự áp:** Shop → Sàn → Freeship → Điểm (mỗi tầng tính trên giá trị đã trừ tầng trước) → sàn không trợ giá cho phần shop đã tự giảm. **Phân bổ xuống dòng hàng** bắt buộc để khi trả 1 món hoàn đúng phần giảm giá của món đó.
+**Thứ tự áp:** shop tự miễn ship (xét trên tiền gốc) → Shop → Sàn → Freeship → Điểm (mỗi tầng tính trên giá trị đã trừ tầng trước) → sàn không trợ giá cho phần shop đã tự giảm. **Phân bổ xuống dòng hàng** bắt buộc để khi trả 1 món hoàn đúng phần giảm giá của món đó.
+
+**Shop muốn miễn ship** thì đặt ngưỡng miễn ship hoặc chọn "Shop trả phí vận chuyển" cho sản phẩm; shop chịu phí, trừ vào `netAmount`. Shop không tạo được voucher freeship, vì trùng chức năng, chiếm suất voucher duy nhất của shop và làm lệch hoa hồng.
 
 ---
 
@@ -148,8 +153,9 @@ Chỉ khi: đơn `COMPLETED` + ký quỹ `HELD` + không khiếu nại mở. Gi�
 | Công cụ | Người chịu | Ghi sổ | Kiểm soát |
 |---|---|---|---|
 | Voucher Shop (tầng 1, mỗi shop 1) | Shop — giảm `netAmount` của shop | `OrderDiscount(tier=SHOP, fundedBy=VENDOR)` | Shop tự đặt ngân sách, lượt / người |
-| Voucher Sàn (tầng 2) | Sàn (hoặc đồng tài trợ theo `platformSharePercent`) | `PLATFORM_VOUCHER` ở sổ cái | `budget`, `usagePerUser`, KPI chi phí voucher / GMV |
+| Voucher Sàn (tầng 2) | Sàn 100% | `PLATFORM_VOUCHER` ở sổ cái | `budget`, `usagePerUser`, KPI chi phí voucher / GMV |
 | Freeship (tầng 3) | Sàn | `FREESHIP_COST` | Không vượt phí ship thực tế |
+| Shop tự miễn ship | Shop — giảm `netAmount`, tối đa bằng tiền còn lại sau hoa hồng | `EscrowLedger.shopShippingSubsidy` | Shop đặt ngưỡng hoặc cài theo sản phẩm |
 | Điểm (sau cùng, ≤ 50% tiền hàng còn lại) | Sàn — shop vẫn nhận đủ tiền hàng | `COIN_COST` khi đơn hoàn tất | Điểm hết hạn 12 tháng; `balanceHash`; khóa tiêu khi lệch |
 | Flash Sale | Shop (giảm giá bán ≥ 15% so với giá 30 ngày) | Giá snapshot vào `order_items` | Suất giới hạn, UPDATE có điều kiện |
 
@@ -202,7 +208,7 @@ Sàn không có người bán thì không có người mua và ngược lại. C
 | Lượt truy cập từ link chia sẻ | `view_count` nguồn `EXTERNAL_LINK` / tổng | `product_view_stats` | Theo dõi |
 | Tỷ lệ bán hết suất Flash Sale | Σ `sold_count` / Σ `flash_stock` | `flash_sale_items` | ≥ 70% |
 
-Tất cả tính được bằng SQL trên 64 bảng — dashboard UC-ADM-06 hiển thị các chỉ số chính.
+Tất cả tính được bằng SQL trên CSDL của sàn — dashboard UC-ADM-06 hiển thị các chỉ số chính.
 
 ---
 
@@ -230,7 +236,7 @@ Tất cả tính được bằng SQL trên 64 bảng — dashboard UC-ADM-06 hi�
 | Lạm dụng voucher (nhiều tài khoản) | Chi phí voucher sàn vượt kế hoạch | `usagePerUser`, `budget`, OTP email khi đăng ký; theo dõi KPI chi phí voucher |
 | Tự mua hàng của chính mình (thổi đánh giá, quay vòng voucher) | | Chặn `GNE-ORD-4094` |
 | COD bom hàng | Hoàn hàng, mất phí ship | Ký quỹ COD chỉ nạp khi tiền về; theo dõi tỷ lệ; có thể tắt COD theo shop / khách ở DATN |
-| Đánh giá giả / spam | Điểm shop bị thổi hoặc bị dìm | Chỉ đơn `COMPLETED` được đánh giá; báo cáo vi phạm, Moderator / CS ẩn (UC-SOC-05); tính lại điểm |
+| Đánh giá giả / spam | Điểm shop bị thổi hoặc bị dìm | Chỉ khách đã nhận hàng mới được đánh giá; báo cáo vi phạm, Moderator / CS ẩn (UC-SOC-05); tính lại điểm |
 | Lạm dụng Điểm / điểm danh nhiều tài khoản | Chi phí Điểm vượt kế hoạch | Điểm giới hạn 50% đơn, hết hạn 12 tháng; `balanceHash`; theo dõi KPI chi phí khuyến mãi |
 | Nhân viên lạm quyền | Duyệt chi sai, sửa hoa hồng | 13 mã quyền, tách biệt chi tiền / sửa hoa hồng, nhật ký hệ thống (UC-ADM-07) |
 | Bán vượt tồn kho | Hủy đơn, mất uy tín | Giữ chỗ có điều kiện + `@Version` |

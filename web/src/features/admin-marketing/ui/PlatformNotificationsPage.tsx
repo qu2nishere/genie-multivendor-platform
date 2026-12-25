@@ -10,7 +10,9 @@ import { uploadFile, UploadError } from '@/shared/api/upload';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
+import { showFieldErrors } from '@/shared/api/formErrors';
 import { maxMb } from '@/shared/lib/upload.rules';
+import { localVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Badge,
@@ -18,8 +20,10 @@ import {
   ConfirmDialog,
   EmptyState,
   Icon,
+  DateTimeField,
   Input,
   Modal,
+  ModalCancel,
   Radio,
   Select,
   Skeleton,
@@ -42,7 +46,11 @@ import {
   readRate,
   TITLE_MAX,
 } from '../domain/marketing.rules';
-import { notificationSchema, type NotificationValues } from '../domain/marketing.schema';
+import {
+  notificationSchema,
+  sendAtLimits,
+  type NotificationValues,
+} from '../domain/marketing.schema';
 import type { NotificationTarget, PlatformNotificationDetail } from '../domain/marketing.types';
 import { RichBox, sanitizeHtml } from './RichBox';
 
@@ -122,7 +130,7 @@ function ComposeModal({
             emailsText: editing.recipientEmails.join(', '),
             title: editing.title,
             contentHtml: editing.contentHtml,
-            sendAt: editing.scheduled ? editing.sendAt.slice(0, 16) : '',
+            sendAt: editing.scheduled ? localVN(editing.sendAt) : '',
           }
         : { target: 'ALL', emailsText: '', title: '', contentHtml: '', sendAt: '' },
     );
@@ -204,15 +212,8 @@ function ComposeModal({
             onClose();
           } else if (isApiError(err) && err.fieldErrors.length) {
             // 422 theo trường của server (API 11.17) → đổ về đúng ô
-            let shown = false;
-            for (const fe of err.fieldErrors) {
-              const field = FIELD_OF[fe.field];
-              if (field) {
-                form.setError(field, { message: fe.message });
-                shown = true;
-              }
-            }
-            if (!shown) toast.error(errorMessage(err, t));
+            if (!showFieldErrors(err, form.setError, (f) => FIELD_OF[f]))
+              toast.error(errorMessage(err, t));
           } else toast.error(errorMessage(err, t));
         },
       },
@@ -225,15 +226,13 @@ function ComposeModal({
         open={open}
         onClose={onClose}
         width={560}
-        dismissible={!form.formState.isDirty}
+        dirty={form.formState.isDirty}
         title={
           editing ? t('admin-marketing.notif.edit_title') : t('admin-marketing.notif.compose_title')
         }
         footer={
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button iconLeft="send" disabled={uploading} onClick={() => void ask()}>
               {editing
                 ? t('admin-marketing.notif.update')
@@ -313,7 +312,7 @@ function ComposeModal({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="mt-2 w-full py-[22px] text-center border-[1.5px] border-dashed border-line-strong rounded-md bg-gray-25 cursor-pointer text-muted focus-visible:outline-none focus-visible:shadow-focus"
+                className="mt-2 w-full py-[22px] grid justify-items-center text-center border-[1.5px] border-dashed border-line-strong rounded-md bg-gray-25 cursor-pointer text-muted focus-visible:outline-none focus-visible:shadow-focus"
               >
                 {uploading ? (
                   <Spinner size={22} />
@@ -352,17 +351,13 @@ function ComposeModal({
             )}
           </div>
           {(!editing || editing.scheduled) && (
-            <div>
-              <label className={lab} htmlFor="n-send-at">
-                {t('admin-marketing.notif.send_at')}
-              </label>
-              <input
-                id="n-send-at"
-                type="datetime-local"
-                className="block mt-1.5 h-[42px] border-[1.5px] border-solid border-line rounded-md px-2.5 text-sm bg-surface-card text-body outline-none focus:border-primary"
-                {...form.register('sendAt')}
-              />
-            </div>
+            <DateTimeField
+              label={t('admin-marketing.notif.send_at')}
+              wrapperClassName="max-w-[260px]"
+              error={m(e.sendAt?.message)}
+              {...sendAtLimits()}
+              {...form.register('sendAt')}
+            />
           )}
         </form>
       </Modal>

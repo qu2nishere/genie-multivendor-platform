@@ -26,7 +26,7 @@ public class KycSubmittedNotificationListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSubmitted(KycSubmittedEvent event) {
         if (notifiers.isEmpty()) {
-            log.info("Hồ sơ KYC mới của shop {} chờ thẩm định (chưa có module thông báo cho nhân viên)", event.vendorProfileId());
+            log.info("Hồ sơ KYC mới của shop {} chờ thẩm định (không có bộ báo nhân viên nào được bật)", event.vendorProfileId());
             return;
         }
         String shopName = profiles.findById(event.vendorProfileId()).map(p -> p.getShopName()).orElse("");

@@ -37,4 +37,16 @@ public class OrderEscrowGatewayImpl implements OrderEscrowGateway {
     public void closeUnfunded(long orderId) {
         facade.closeUnfunded(orderId);
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void closeReturned(long orderId) {
+        facade.closeUncollected(orderId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void chargeShopShipping(long orderId, long fee) {
+        facade.chargeShopShipping(orderId, fee);
+    }
 }

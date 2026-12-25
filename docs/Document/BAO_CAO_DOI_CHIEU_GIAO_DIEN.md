@@ -1,6 +1,7 @@
 # BÁO CÁO ĐỐI CHIẾU GIAO DIỆN ↔ TÀI LIỆU (client + prototype)
 
-> **Ngày lập:** 2026-10-28
+> **Ngày lập:** 2026-10-28 · **số liệu và câu "chưa có" là hiện trạng tại ngày ghi ở từng mục**, mục mới nhất 2026-11-18. Hiện trạng bây giờ: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md) (use case), [API_SPEC mục 14](document/API_SPEC.md) (màn hình và API).
+> **Ghi chú 2026-12-22:** các dòng về voucher freeship của shop, đồng tài trợ (co-sponsor) và ai chịu ship trong báo cáo này là hiện trạng tại ngày lập. Luật đang áp dụng: [policy tiền 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
 > **Mục đích:** Liệt kê mọi màn hình / chức năng đang có trên giao diện (`prototype/` và `client/`) mà tài liệu **bản ngoài = `DATN/`** (`DATN/diagrams/`, `DATN/document/`, `DATN/kien-thuc/`, `DATN/implement.md`) và/hoặc **bản TLCN** (`TLCN/`) chưa đặc tả. Báo cáo dùng làm danh sách việc cần sửa sau.
 > **Nguyên tắc phạm vi (bắt buộc):** TLCN phải đặc tả **toàn bộ** chức năng xuất hiện trên giao diện. Cụ thể là **hợp của client và prototype**:
 > - Chức năng chỉ có ở prototype → **lấy**.
@@ -102,7 +103,7 @@
 | Storefront | `Home, Discover, Search, Shop, ProductDetail, Cart, Checkout, OrderTracking, Account, AddressModal, ChatWidget, BecomeSeller, Header`, `index.html` | Trang chủ, khám phá, tìm kiếm, trang shop, chi tiết SP, giỏ, thanh toán, theo dõi đơn + trả hàng, tài khoản (9 tab), sổ địa chỉ, chat, mở shop, đặt hàng thành công / thất bại |
 | Seller Center | `VendorShell, Overview, Products, Fulfillment, Wallet, Onboarding, Chat, VendorPages` | 10 mục nav: Tổng quan, Đơn hàng, Sản phẩm, Ví & Escrow, Hồ sơ KYC, Khuyến mãi, Chat, Đánh giá, Phân tích, Cài đặt; cổng khóa KYC |
 | Admin Console | `AdminShell, KYCReview, Disputes, Finance, Catalog, AuditLog, Vouchers` | 11 mục nav: Duyệt KYC, Trả hàng & Hoàn tiền, Kiểm duyệt đánh giá, Xử lý rút tiền, Cấu hình hoa hồng, Sổ cái tài chính, Nhật ký hệ thống, Danh mục toàn sàn, Voucher sàn, Phân quyền nhân viên, Tài khoản; xem nav theo vai trò |
-| Auth | `auth/index.html` | Đăng nhập, OTP, khóa tài khoản sau 5 lần sai, đăng ký, quên mật khẩu, đăng nhập Google/Apple |
+| Auth | `auth/index.html` | Đăng nhập, OTP, khóa tài khoản sau 5 lần sai, đăng ký, quên mật khẩu, đăng nhập Google/Zalo |
 
 ### 1.2. Client (`client/dist/`)
 
@@ -204,7 +205,7 @@ Riêng `/staff` chỉ là trang giữ chỗ ("đây là trang staff").
 | A2 | Đăng nhập email + mật khẩu | P, C | ✅ AUTH-02 | ✅ AUTH-02 | |
 | A3 | **Đăng nhập bằng mã OTP gửi email** (không mật khẩu) | P, C (`login-otp/*`) | ❌ | ❌ | Prototype ghi "Nhập Email để nhận mã OTP". Client có API riêng. Cần bổ sung luồng thay thế vào AUTH-02 hoặc tạo UC mới |
 | A4 | Khóa tài khoản sau 5 lần nhập sai OTP / mật khẩu | P, C | ✅ AUTH-07 | ⚠️ | TLCN đã chuyển AUTH-07 sang yêu cầu phi chức năng. AUTH-02 chỉ có luồng 4a "đang bị khóa", chưa có bước đếm số lần sai và khóa. Còn thiếu luồng sai OTP ở AUTH-01 (client báo "sai OTP quá 5 lần, vui lòng đăng ký lại") |
-| A5 | Đăng nhập / đăng ký bằng Google, Apple | P, C | ✅ AUTH-03 | ❌ | Client: tab Tài khoản phân biệt "Tài khoản Google / Apple / Email" và có "Thiết lập mật khẩu" cho người dùng SSO |
+| A5 | Đăng nhập / đăng ký bằng Google, Zalo | P, C | ✅ AUTH-03 | ❌ | Client: tab Tài khoản phân biệt "Tài khoản Google / Zalo / Email" và có "Thiết lập mật khẩu" cho người dùng SSO |
 | A6 | Quên mật khẩu qua OTP email | P, C | ✅ AUTH-04 | ✅ AUTH-04 | |
 | A7 | Đổi mật khẩu (có OTP) cho khách, shop và admin | P, C | ✅ AUTH-06 | ✅ AUTH-06 | Tên UC TLCN "tài khoản nội bộ" chưa khớp, vì tác nhân gồm cả Customer → nên đổi tên |
 | A8 | **Thiết lập mật khẩu lần đầu cho tài khoản SSO** | P, C | ⚠️ | ❌ | Bản ngoài AUTH-03 nhắc SSO nhưng chưa có luồng "đặt mật khẩu để đăng nhập song song". Phụ thuộc A5 |
@@ -258,7 +259,7 @@ Riêng `/staff` chỉ là trang giữ chỗ ("đây là trang staff").
 | S24 | Viết đánh giá + ảnh (≤5) | P, C | ✅ SOC-03 | ✅ SOC-03 | |
 | S25 | Chat với shop: thẻ SP, gửi ảnh, trạng thái gửi / nhận / đã xem, câu hỏi gợi ý | P, C | ✅ SOC-01, SOC-02 | ⚠️ SOC-01 | TLCN chưa có SOC-02 (thẻ SP, ảnh) và **trạng thái đã xem** |
 | S26 | Mở shop (Become Seller) + **OTP email** + đồng ý Điều khoản người bán | P, C | ✅ VND-01 | ⚠️ VND-01 | Client gọi `vendor/send-otp`. Kiểm lại VND-01 TLCN có bước OTP chưa |
-| S27 | Trang chính sách tĩnh (khoảng 30 trang: Quy chế sàn, Điều khoản, Bảo mật, Hoa hồng…) | C | ⚠️ (văn bản pháp lý ở kien-thuc) | ❌ | Không phải UC. Liệt kê trong Document_Vi như "trang nội dung tĩnh" |
+| S27 | Trang chính sách tĩnh (24 trang; bỏ trang Tuyển dụng ngày 2026-12-25, đường dẫn cũ chuyển về Giới thiệu: Quy chế sàn, Điều khoản, Bảo mật, Hoa hồng…) | C | ⚠️ (văn bản pháp lý ở kien-thuc) | ❌ | Không phải UC. Liệt kê trong Document_Vi như "trang nội dung tĩnh" |
 
 ### 2.4. Seller Center
 
@@ -362,7 +363,7 @@ Hai bên phải khớp nhau, nên những mục dưới đây cần **thêm màn
 | **Cao** | **PRO-10** Dùng Điểm khi thanh toán (≤50%) | S15 | (như trên) |
 | **Cao** | **SOC-06** Theo dõi shop | K8 — `followed-shops`, `shops/{id}/follow` | `ShopFollow` |
 | **Cao** | **VND-06** Tự động trả lời chat | V27 — `vendor/auto-reply` | (trường trên `VendorProfile`) |
-| TB | **AUTH-03** Đăng nhập Google và Apple | A5, A8 | `UserSocialAccount` (hoặc trường `provider`) |
+| TB | **AUTH-03** Đăng nhập Google và Apple *(Zalo thay Apple từ 2026-11-17)* | A5, A8 | `UserSocialAccount` (hoặc trường `provider`) |
 | TB | **AUTH-10** Xóa tài khoản (bản rút gọn: ẩn danh hóa) | K3 | — |
 | TB | **SOC-02** Thẻ SP / ảnh trong chat | S25, V19 | (`ChatMessage.type`) |
 | TB | **VND-19** Chế độ tạm nghỉ | V29 | (trường trên `VendorProfile`) |
@@ -973,7 +974,7 @@ TLCN thêm **PRO-04** → khoảng **88 UC**. Danh sách việc T2 / T4 ở mụ
 
 | Mã | Tên | Nguồn | Sprint |
 |---|---|---|:---:|
-| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | Lấy lại từ DATN | S7 |
+| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) *(tên cũ: Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) — đổi 2026-11-16 theo giao diện)* | Lấy lại từ DATN | S7 |
 | `UC-AUTH-10` | Yêu cầu ẩn danh hóa & Xóa dữ liệu cá nhân (Xóa tài khoản) | Lấy lại từ DATN | S7 |
 | `UC-CAT-04` | Gợi ý từ khóa tìm kiếm & Xu hướng (Autocomplete & Trending) | Lấy lại từ DATN | S7 |
 | `UC-CAT-07` | Xem gợi ý sản phẩm tương tự | Lấy lại từ DATN | S7 |
@@ -1016,7 +1017,7 @@ DATN thêm 6 use case: `UC-CAT-16` (TLCN có từ v1.0), `UC-CAT-17`, `UC-CAT-18
 | Nhân viên: **chỉ Admin, không Super Admin**, 3 chức danh MODERATOR / CS_SPECIALIST / FINANCE_OFFICER | Tác nhân `ACT-MOD`, `ACT-CS`, `ACT-FIN`; UC-ADM-01/02; `StaffPermission`, `AdminProfile.staffTitle`; ma trận quyền Document_Vi 3.6; implement 4.5. DATN: 23 mã quyền, sửa RLS `super_admin` → `admin` |
 | Voucher **xếp chồng 3 tầng + Điểm** | UC-PRO-04, UC-PRO-10; `VoucherCategory` / `VoucherProduct` / loại trừ, `Voucher.platformSharePercent`, `OrderItem.coinDiscount`; Document_Vi 2.4.9; implement Phần 10; báo cáo kinh doanh Phần 5B |
 | Flash Sale, điểm danh, Điểm, đổi Điểm lấy voucher | UC-PRO-05/06/08/09/10; `FlashSaleCampaign`, `FlashSaleItem`, `UserCoin`, `CoinTransaction`, `DailyCheckin`; Điểm hết hạn **12 tháng** ở cả hai bản |
-| Đa ngôn ngữ, đa hãng vận chuyển, đăng nhập Google / Apple | NFR-14; UC-LOG-15 + `VendorShippingConfig`; UC-AUTH-03 + `ACT-IDP` |
+| Đa ngôn ngữ, đa hãng vận chuyển, đăng nhập Google / Zalo | NFR-14; UC-LOG-15 + `VendorShippingConfig`; UC-AUTH-03 + `ACT-IDP` |
 | Quản lý tiến độ ở Excel DATN | `DATN/…/Quản Lý UseCase.xlsx`: 86 mã TLCN = “Đã triển khai” → **cả dòng nền xám**; chọn lại “Chưa triển khai” → dòng trở về màu phân hệ (quy tắc định dạng có điều kiện ưu tiên 1). Excel TLCN có cùng quy tắc (mặc định “Chưa triển khai”) |
 
 ### 14.4. Điều chỉnh thiết kế trong lúc làm (khác với kế hoạch ở mục 4–13)
@@ -1081,7 +1082,7 @@ ENTITY.md, Java và XMI vốn khớp nhau theo annotation, nhưng 53 thuộc tí
 
 - **Thêm `nullable = false`:** `version` của 10 entity; `User.failedLoginAttempts`; `KycResult.vendorProfileId` (TLCN chỉ KYC người bán); `UserCoin.balanceHash`; `DailyCheckin.lastCheckinAt`, `streakCount`; `Order.fundingStatus`; `VendorShippingConfig.vendorId` và 5 cờ hãng vận chuyển.
 - **Thêm `optional = false`** cho 19 tham chiếu `@ManyToOne` / `@OneToOne` có FK bắt buộc (vd. `ProductVariant.product`, `Order.vendorProfile`, `CustomerProfile.user`).
-- **Bổ sung chú thích NULLABLE** cho thuộc tính đúng là được phép rỗng: `User.password` (tài khoản Google / Apple), `User.customerProfile` / `vendorProfile` / `adminProfile` (phía nghịch), `Product.category`, `Voucher.notificationBody`, `EscrowLedger.fundedAt`, `codRemittedAt`, `SystemLog.ipAddress`; `PlatformNotification.readCount` đánh dấu thuộc tính dẫn xuất (chỉ đọc).
+- **Bổ sung chú thích NULLABLE** cho thuộc tính đúng là được phép rỗng: `User.password` (tài khoản Google / Zalo), `User.customerProfile` / `vendorProfile` / `adminProfile` (phía nghịch), `Product.category`, `Voucher.notificationBody`, `EscrowLedger.fundedAt`, `codRemittedAt`, `SystemLog.ipAddress`; `PlatformNotification.readCount` đánh dấu thuộc tính dẫn xuất (chỉ đọc).
 - **Association:** `StockReservation → Order` đổi đầu Order từ `0..1` thành `1` (FK `orderId` NOT NULL); `KycResult` và `VendorShippingConfig` nay khớp đầu `1` sẵn có.
 - GIAI_NGHIA_ENTITY.md: 12 dòng cột "bắt buộc" đổi Không → Có cho khớp.
 
@@ -1168,7 +1169,7 @@ Không xuất phát từ giao diện mà từ yêu cầu của nhóm: đã có m
 ### 18.4 Đổi tên use case theo giao diện (mã giữ nguyên)
 | Mã | Tên cũ | Tên mới (theo menu / màn hình) |
 |---|---|---|
-| `UC-AUTH-03` | Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) — "Tiếp tục với Google", "Liên kết đăng nhập" |
+| `UC-AUTH-03` | Đăng nhập một lần qua Mạng xã hội (SSO OAuth2) | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) — "Tiếp tục với Google", "Liên kết đăng nhập" |
 | `UC-AUTH-06` | Đổi mật khẩu tài khoản nội bộ | Đổi / Thiết lập mật khẩu — menu "Đổi mật khẩu" / "Thiết lập mật khẩu" |
 | `UC-AUTH-11` | Đăng xuất & Thu hồi phiên đăng nhập | Đăng xuất & Quản lý thiết bị đăng nhập — menu "Thiết bị đăng nhập" |
 

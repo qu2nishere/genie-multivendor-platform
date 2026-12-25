@@ -1,6 +1,6 @@
 # Cấu hình môi trường — `.env` & `application*.yml`
 
-> Áp dụng từ 2026-11-17 (nhánh `feature/env-config-cleanup`). Bổ sung cho TECH_STACK mục 16.6.
+> Cập nhật 2026-12-24. Bổ sung cho TECH_STACK mục 16.6.
 > Đọc khi: mới clone repo, muốn đổi CSDL (Docker / cài trên máy), gửi email thật, hoặc chuẩn bị triển khai VPS.
 
 ## 1. Nguyên tắc
@@ -44,7 +44,7 @@ Code chỉ có **một** cài đặt kho tệp (`S3ObjectStorage`) cho cả Silo
 - Chạy **trước** khi Spring đọc `application*.yml` và chọn profile → dòng `SPRING_PROFILES_ACTIVE=local` trong `.env` có tác dụng, **không cần** đặt profile trong IntelliJ.
 - Độ ưu tiên thấp: biến môi trường thật của hệ điều hành, tham số dòng lệnh (`-Dspring-boot.run.profiles=…`), Run Configuration, `@ActiveProfiles` của test đều ghi đè được.
 - Không có tệp → bỏ qua (CI, Docker, VPS dùng biến môi trường như cũ).
-- Cú pháp: `KHOA=gia_tri` mỗi dòng; bỏ dòng trống, dòng `#`, dòng có giá trị rỗng; bỏ tiền tố `export`; giá trị có thể bọc `"…"` / `'…'`. Trùng tên: **dòng viết sau thắng**.
+- Cú pháp: `KHOA=gia_tri` mỗi dòng; bỏ dòng trống, dòng `#`, dòng có giá trị rỗng; bỏ tiền tố `export`; bỏ ` # ghi chú` cuối dòng (giống Docker Compose); giá trị có thể bọc `"…"` / `'…'`. Trùng tên: **dòng viết sau thắng**.
 
 **Thứ tự ưu tiên** (cao → thấp): tham số dòng lệnh → biến môi trường hệ điều hành / Run Configuration → `.env` → `application-<profile>.yml` → `application.yml`.
 
@@ -59,7 +59,7 @@ Profile quyết định Spring nạp thêm file `application-<profile>.yml` nào
 | **`test`** | `src/test/resources/application-test.yml` | `./mvnw test` / `verify` | Test tự bật bằng `@ActiveProfiles("test")` (`IntegrationTestBase`) — **không** đặt tay | CSDL / Redis do Testcontainers tạo, `FakeEmailSender`, tắt cron, khóa cố định |
 
 - **Không đặt profile nào** → chỉ có `application.yml` → thiếu `DB_URL`, `JWT_SECRET`… → backend dừng với lỗi `Could not resolve placeholder`. Đây là chủ ý (an toàn), không phải hỏng.
-- **`demo`**: TECH_STACK 16.1 có nhắc "profile `local` / `demo`" nhưng repo **chưa có** `application-demo.yml`. Demo dùng `prod` (production RDS + S3) hoặc chạy `local` trên máy.
+- Không có profile `demo`. Demo dùng `prod` (RDS + S3) hoặc chạy `local` trên máy.
 - Có thể bật **nhiều profile** cách nhau dấu phẩy, ví dụ `local,debug-sql` — file sau ghi đè file trước. Hiện chưa cần.
 
 ### Cách chọn profile (cách trên ưu tiên hơn cách dưới)
@@ -198,8 +198,10 @@ Cột **Mặc định dev** = giá trị khi không đặt biến và chạy pro
 |---|---|
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (redirect URI `http://localhost:4321/auth/oauth-callback`) |
 | Zalo | `ZALO_APP_ID`, `ZALO_APP_SECRET` |
+| Đặt hàng (policy tiền 4.5) | `CHECKOUT_MIN_NET_GOODS` (`1000`) — tiền hàng còn lại tối thiểu của một phiên sau voucher và Điểm; vượt thì cắt Điểm → voucher sàn → voucher shop |
+| Mức thanh toán tối thiểu | `VNPAY_MIN_AMOUNT` (`5000`, theo VNPay), `VIETQR_MIN_AMOUNT` (`1000`, Genie tự đặt, chưa thử chuyển khoản thật) — tổng cả phiên thấp hơn thì phương thức bị khóa, đặt thẳng qua API nhận `422 GNE-PAY-4221` |
 | Thanh toán (plan C3) | `PAYMENT_MODE` (`stub` mặc định máy dev — trang giả lập VNPay `/api/v1/dev/payments/vnpay/pay` + `POST /api/v1/dev/payments/sepay/transfers` đi qua đúng đường IPN / webhook thật; `http` = VNPay sandbox / thật, mặc định `application.yml`), `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` (stub để trống → `local-vnpay-secret`), `VNPAY_URL`, `VNPAY_RETURN_URL` (**backend** `/api/v1/payments/vnpay/return`, không phải trang web), `VNPAY_FEE_PERCENT` (`0`), `VNPAY_API_URL` (API hoàn tiền / truy vấn `merchant_webapi/api/transaction` — plan C8 D10; `PAYMENT_MODE=stub` giả lập thành công), `SEPAY_API_KEY` (stub để trống → `local-sepay-key`), `SEPAY_ACCOUNT_NUMBER`, `SEPAY_ACCOUNT_NAME`, `SEPAY_BANK_NAME`, `SEPAY_BANK_CODE`, `SEPAY_BANK_BIN`, `PUBLIC_API_URL` (backend trình duyệt mở được). IPN URL đăng ký ở VNPay: `{backend công khai}/api/v1/payments/vnpay/ipn`; webhook SePay: `{backend công khai}/api/v1/payments/sepay/webhook` |
-| Vận chuyển | `GHN_TOKEN`, `GHN_SHOP_ID`, `GHN_PICKUP_MODE` (`stub` mặc định — giả lập đăng ký kho lấy hàng UC-VND-05; `http` gọi GHN `v2/shop/register`, cần `GHN_TOKEN`), `GHTK_TOKEN`, `VTP_TOKEN`, `JT_KEY` |
+| Vận chuyển | `CARRIER_MODE` (tạo vận đơn), `GHN_MODE`, `GHTK_MODE` (tính phí): `stub` mặc định, `http` gọi hãng thật; `GHN_API_URL`, `GHTK_API_URL` đổi môi trường thử / thật; `GHN_TOKEN`, `GHN_SHOP_ID`, `GHN_MAX_DECLARED_VALUE` (`5000000`; tài khoản GHN mới chỉ được khai `500000`, để cao hơn thì mọi đơn vượt mức rơi về phí tạm tính), `GHN_PICKUP_MODE` (`stub` mặc định — giả lập đăng ký kho lấy hàng UC-VND-05; `http` gọi GHN `v2/shop/register`, cần `GHN_TOKEN`), `GHTK_TOKEN`, `VTP_TOKEN`, `JT_KEY` |
 | AI | `GEMINI_API_KEY`, `GEMINI_MODE` (`stub` mặc định — giả lập theo từ khóa; `http` gọi Google Gemini REST API), `GEMINI_MODEL` (`gemini-3.8-flash` — khóa mới tạo không dùng được `gemini-2.5-flash`, Google trả 404 "no longer available to new users"), `GEMINI_REJECT_THRESHOLD` (`85`, kẹp 1–100), `GEMINI_TIMEOUT_SECONDS` (`60`), `GEMINI_FALLBACK_MODEL` (`gemini-3.8-flash-lite` — dùng cho lần thử cuối khi model chính quá tải / quá hạn). Đọc trực tiếp bằng `@Value` / `@ConditionalOnProperty` (không khai trong `application*.yml`). Bật / tắt tính năng ở **Admin › Duyệt sản phẩm › Cấu hình** (bảng `platform_settings`, khóa `moderation.ai_screening.enabled`, mặc định tắt; chỉ `ADMIN` đổi được) |
 
 ### 6.6 Vận hành
@@ -209,21 +211,18 @@ Cột **Mặc định dev** = giá trị khi không đặt biến và chạy pro
 | `LOG_LEVEL_GENIE` | `DEBUG` (prod `INFO`) | Mức log package `com.genie` |
 | `LOG_LEVEL_ROOT` | `INFO` | Mức log chung |
 | `GENIE_SCHEDULING_ENABLED` | `true` | `false` = tắt mọi `@Scheduled` (test luôn tắt) |
+| `ORDER_HANDOVER_ENABLED` | `true` | `false` = ngừng nhắc và tự hủy đơn shop trễ bàn giao, dùng khi hãng vận chuyển gặp sự cố diện rộng |
 | `HEALTH_SHOW_DETAILS` | `always` (prod `when-authorized`) | Chi tiết `/actuator/health` |
 | `VIRTUAL_THREADS_ENABLED` | `false` | Bật virtual thread Java 21 |
 | `TRACING_SAMPLING` | `1.0` | Tỷ lệ lấy mẫu tracing |
 
-### 6.7 Biến sẽ thêm theo plan 2026-11-16 (chưa có trong code)
+### 6.7 Chỉ dùng khi kiểm thử
 
-Ghi trước để không ai đặt tên khác. Khi làm task tương ứng phải thêm vào `.env.example`, `deploy/.env.example` và bảng trên.
-
-| Biến | Plan / task | Mặc định | Ý nghĩa |
-|---|---|---|---|
-| ~~`AI_WORKER_MODE`~~ | Mở shop & KYC — D7, K05.05 | — | **Đã có** — xem mục 6.2 |
-| ~~`server-python/.env`~~ | AI Worker KYC — Y01.01 | — | **Đã có** — xem mục 6.8 |
-| `E2E_REAL_API` (web, Playwright) | Mở shop & KYC — K11.09 | không đặt | `1` = chạy E2E với backend thật |
-
-`KYC_AES_KEY` mặc định dev (`application-local.yml`) đã là khóa base64 32 byte hợp lệ — sẵn cho task K02.01 kiểm độ dài khóa.
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `E2E_REAL_API` (web, Playwright) | không đặt | `1` = chạy cả các file `*-real.spec.ts` với backend thật |
+| `E2E_PORT` / `E2E_DEV` (web, Playwright) | `4322` / không đặt | Cổng bản build; `1` = chạy trên dev server |
+| `CAMPAIGN_1212_ENDS_AT` | `2027-12-12` (chỉ profile `local`) | Giữ chiến dịch mẫu 12.12 còn mở trên máy dev |
 
 ## 7. Production — AWS RDS + S3 (profile `prod`)
 
@@ -239,7 +238,9 @@ docker compose up -d                                     # nginx, frontend, back
 - `docker-compose.yml` **không** còn container `postgres`, `silo`: CSDL là RDS, tệp nằm trên S3. Compose tự đặt
   `SPRING_PROFILES_ACTIVE=prod`, `REDIS_HOST=redis`, `AI_WORKER_URL=http://ai-worker:8000`.
 - Redis, AI Worker **không mở cổng ra ngoài**; RDS chỉ cho security group của máy chạy backend vào cổng 5432.
-- `GENIE_SEED_DEMO=false` — production không bao giờ có dữ liệu mẫu.
+- `GENIE_SEED_DEMO=false` — production không bao giờ có dữ liệu mẫu. Bản trưng bày đã lỡ nạp dữ liệu mẫu thì **giữ `true`**: đổi về
+  `false` là Flyway thiếu các file `db/seed` đã chạy và backend dừng lúc khởi động. Phải khóa ngay bốn tài khoản nội bộ mẫu
+  (`yen.dh`, `phat.nt`, `linh.tm`, `truc.ht`) vì mật khẩu của chúng ghi công khai trong repo.
 - Sao lưu: RDS automated backups 7 ngày + snapshot trước release; `deploy/backup/backup.sh` thêm bản `pg_dump`.
 - Đổi vùng AWS → đổi đồng bộ `STORAGE_REGION`, `MINIO_ENDPOINT`, `PUBLIC_S3_URL`, tham số `s3-init.sh`, CSP trong
   `deploy/nginx/conf.d/web.conf`.
@@ -275,7 +276,7 @@ docker compose up -d                                     # nginx, frontend, back
 | `MODELS_DIR` | `models` | Chứa `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` (KYC) và `phobert-sentiment-v1.onnx`, `phobert-sentiment-v1-tokenizer/`, `phobert-sentiment-v1-labels.json` (cảm xúc) — `scripts/fetch-models.sh` |
 | `STORAGE_ALLOWED_HOSTS` | `localhost:9000` (prod `*.s3.ap-southeast-1.amazonaws.com`) | Host được tải ảnh KYC, cách nhau dấu phẩy |
 | `KYC_FACE_MATCH_THRESHOLD` / `KYC_FACE_LOW_THRESHOLD` | `0.363` / `0.25` | Ngưỡng cosine SFace: khớp / dưới mức này `FACE_SCORE_LOW`, ở giữa `FACE_SCORE_BORDERLINE` |
-| `KYC_LIVENESS_THRESHOLD` | `0.5` | `liveness_score` dưới ngưỡng → `LIVENESS_SUSPECT` |
+| `KYC_LIVENESS_THRESHOLD` | `0.5` | `liveness_score` (chất lượng ảnh chân dung) dưới ngưỡng → `LIVENESS_SUSPECT` |
 | `KYC_MIN_IMAGE_SIDE` / `KYC_BLUR_THRESHOLD` | `600` / `60` | Ảnh giấy tờ nhỏ hơn / mờ hơn → `UNREADABLE_IMAGE` |
 | `KYC_DOWNLOAD_MAX_BYTES` / `KYC_DOWNLOAD_TIMEOUT_S` | `12582912` / `5` | Giới hạn tải một ảnh |
 | `KYC_MAX_CONCURRENCY` / `KYC_PIPELINE_TIMEOUT_S` | `1` / `20` | Số hồ sơ xử lý cùng lúc; quá thời gian → gửi phần đã có + `PIPELINE_TIMEOUT` |

@@ -54,7 +54,7 @@ class SessionFlowIT extends IntegrationTestBase {
     }
 
     @Test
-    void reuseInsideGraceDoesNotRevokeEverything() throws Exception {
+    void reuseInsideGraceKeepsTheSameSessionAlive() throws Exception {
         String email = uniqueEmail();
         createCustomer(email, PASSWORD);
         Cookie first = refreshCookieOf(login(email, PASSWORD));
@@ -62,10 +62,26 @@ class SessionFlowIT extends IntegrationTestBase {
 
         clock.advance(Duration.ofSeconds(3));
         MvcResult reused = refresh(first);
-        assertThat(reused.getResponse().getStatus()).isEqualTo(401);
-        assertThat(reused.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();   // không xóa cookie mới của tab kia
+        assertThat(reused.getResponse().getStatus()).isEqualTo(200);   // trang tải lại, trình duyệt chưa nhận cookie mới
+        assertThat(refreshCookieOf(reused).getValue()).isNotIn(first.getValue(), second.getValue());
 
-        assertThat(refresh(second).getResponse().getStatus()).isEqualTo(200);
+        assertThat(refresh(second).getResponse().getStatus()).isEqualTo(200);   // tab kia cũng không bị văng
+        MvcResult sessions = mvc.perform(get("/api/v1/me/sessions")
+                .header(HttpHeaders.AUTHORIZATION, bearer(accessTokenOf(reused)))).andReturn();
+        assertThat(json(sessions, "$.data.length()")).isEqualTo("1");   // vẫn là một thiết bị
+    }
+
+    @Test
+    void logoutWinsOverTheGracePeriod() throws Exception {
+        String email = uniqueEmail();
+        createCustomer(email, PASSWORD);
+        Cookie first = refreshCookieOf(login(email, PASSWORD));
+        MvcResult rotated = refresh(first);
+        mvc.perform(delete("/api/v1/auth/sessions/current")
+                .header(HttpHeaders.AUTHORIZATION, bearer(accessTokenOf(rotated))).cookie(refreshCookieOf(rotated)));
+
+        clock.advance(Duration.ofSeconds(3));
+        assertThat(refresh(first).getResponse().getStatus()).isEqualTo(401);
     }
 
     @Test

@@ -1,0 +1,123 @@
+### UC-PAY-06, UC-LOG-03, UC-SUP-04 — Giao dịch ngân hàng, khoản đòi hãng, tất toán, hoàn trả trùng, đối soát (API_SPEC 11.9, 11.19–11.22)
+# REST Client (VS Code): chạy TỪ TRÊN XUỐNG. Backend profile local, PAYMENT_MODE=stub + dữ liệu mẫu (mật khẩu Genie@123).
+# Tài chính linh.tm: VIEW_FINANCE + PROCESS_PAYOUT. Admin yen.dh: thêm HANDLE_DISPUTE.
+# CSDL mới chưa có hàng thất lạc hay khoản trả trùng nên các khối "mã không có" trả 404. Tạo dữ liệu thật bằng kịch bản
+# docs/kiem-thu/kich-ban-so-cai.md rồi thay số 999999 bằng id lấy ở danh sách.
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập nhân viên tài chính → 201
+# @name fin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "linh.tm@genie.example", "password": "Genie@123" }
+
+### 2. Đăng nhập Admin → 201
+# @name admin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "yen.dh@genie.example", "password": "Genie@123" }
+
+### 3. Giả lập SePay báo tiền vào không rõ đơn nào → 200, giao dịch ở trạng thái UNMATCHED
+POST {{base}}/dev/payments/sepay/transfers
+Content-Type: application/json
+
+{ "content": "chuyen tien khong ro noi dung", "amount": 150000, "transfer_type": "in" }
+
+### 4. Giao dịch chưa khớp → 200
+# @name banks
+GET {{base}}/admin/bank-transactions?status=UNMATCHED&page=1&size=20
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 5. Khớp lại một giao dịch → 200 (vẫn UNMATCHED khi nội dung không có mã đơn)
+POST {{base}}/admin/bank-transactions/{{banks.response.body.data[0].id}}/rematch
+Authorization: Bearer {{fin.response.body.data.access_token}}
+Idempotency-Key: {{$guid}}
+
+### 6. SAI — thiếu Idempotency-Key → 422
+POST {{base}}/admin/bank-transactions/{{banks.response.body.data[0].id}}/rematch
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 7. Khoản đòi hãng: hàng thất lạc, vỡ do hãng → 200
+GET {{base}}/admin/carrier-claims?page=1&size=20
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 8. SAI — khoản đòi không có → 404
+GET {{base}}/admin/carrier-claims/999999
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 9. SAI — xác nhận thất lạc: mã không có → 404 (mã thật: khách được hoàn, shop được trả, lập khoản đòi hãng)
+POST {{base}}/admin/carrier-claims/999999/confirm
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Idempotency-Key: {{$guid}}
+
+### 10. SAI — hãng đã tìm thấy hàng: mã không có → 404
+POST {{base}}/admin/carrier-claims/999999/dismiss
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "note": "Hãng báo đã giao lại" }
+
+### 11. SAI — hãng không đền, chấp nhận mất: mã không có → 404
+POST {{base}}/admin/carrier-claims/999999/write-off
+Authorization: Bearer {{fin.response.body.data.access_token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "reason": "Hãng từ chối sau 60 ngày" }
+
+### 12. Số dư bốn tài khoản cần tất toán → 200
+GET {{base}}/admin/settlements/balances
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 13. Đơn còn nợ phí ship của GHN → 200
+GET {{base}}/admin/settlements/carrier-payables?carrier=GHN
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 14. Lịch sử phiếu tất toán → 200
+GET {{base}}/admin/settlements?page=1&size=20
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 15. SAI — ghi nhận cổng chuyển tiền về nhiều hơn số đang treo → 422 GNE-PAY-4222
+POST {{base}}/admin/settlements
+Authorization: Bearer {{fin.response.body.data.access_token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "kind": "GATEWAY_PAYOUT", "bank_transaction_id": {{banks.response.body.data[0].id}}, "gross_amount": 999999999, "reason": "Thử vượt số dư" }
+
+### 16. SAI — hủy phiếu không có → 404
+POST {{base}}/admin/settlements/999999/cancel
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 17. Lệnh hoàn trả trùng / trả trễ → 200
+GET {{base}}/admin/payment-refunds?page=1&size=20
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 18. SAI — xác nhận đã chuyển khoản: mã không có → 404
+POST {{base}}/admin/payment-refunds/999999/mark-transferred
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "bank_reference": "FT123456" }
+
+### 19. Chạy đối soát ngay → 200, findings rỗng khi sổ khớp
+POST {{base}}/admin/ledger-reconciliation
+Authorization: Bearer {{fin.response.body.data.access_token}}
+
+### 20. Đăng nhập người mua → 201
+# @name buyer
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+### 21. Khoản trả trùng của tôi → 200
+GET {{base}}/me/payment-refunds
+Authorization: Bearer {{buyer.response.body.data.access_token}}
+
+### 22. SAI — người mua xem giao dịch ngân hàng → 403
+GET {{base}}/admin/bank-transactions
+Authorization: Bearer {{buyer.response.body.data.access_token}}

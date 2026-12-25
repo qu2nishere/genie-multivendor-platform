@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title th:text="${lang == 'en'} ? 'Your shop KYC was not approved' : 'Hồ sơ KYC của shop chưa được duyệt'">Hồ sơ KYC của shop chưa được duyệt</title>
+  <title th:text="${lang == 'en'} ? 'Your shop documents were not approved' : 'Hồ sơ xác minh của shop chưa được duyệt'">Hồ sơ xác minh của shop chưa được duyệt</title>
 </head>
 <!--
   Email kết quả KYC: TỪ CHỐI (UC-VND-03, UC-VND-04; plan Mở shop & KYC K05.11, K06.11). Có nút "Yêu cầu nhân viên
@@ -15,8 +15,8 @@
       th:with="en=${lang == 'en'}">
   <!-- Dòng xem trước trong hộp thư -->
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F3F5F4;font-size:1px;line-height:1px;"
-       th:text="${en} ? 'Your KYC was not approved — see why and how to resubmit.' : 'Hồ sơ KYC chưa đạt — xem lý do và cách gửi lại.'">
-    Hồ sơ KYC chưa đạt — xem lý do và cách gửi lại.
+       th:text="${en} ? 'Your documents were not approved. See why and how to resubmit.' : 'Hồ sơ xác minh chưa đạt. Xem lý do và cách gửi lại.'">
+    Hồ sơ xác minh chưa đạt. Xem lý do và cách gửi lại.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F3F5F4;">
@@ -53,8 +53,8 @@
                       style="color:#1F7356;background-color:#E8F5EF;font-weight:bold;padding:2px 8px;border-radius:6px;">Nguyễn Văn A</span>,
               </p>
               <p style="margin:0 0 8px 0;font-size:15px;line-height:24px;color:#3D4A45;text-align:justify;">
-                <th:block th:if="${en}">The KYC dossier of your shop <b th:text="${storeName}">TechZone</b> was <b>not approved</b>.</th:block>
-                <th:block th:unless="${en}">Hồ sơ KYC của shop <b th:text="${storeName}">TechZone</b> <b>chưa được duyệt</b>.</th:block>
+                <th:block th:if="${en}">The verification documents of your shop <b th:text="${storeName}">TechZone</b> was <b>not approved</b>.</th:block>
+                <th:block th:unless="${en}">Hồ sơ xác minh của shop <b th:text="${storeName}">TechZone</b> <b>chưa được duyệt</b>.</th:block>
               </p>
             </td>
           </tr>
@@ -87,7 +87,7 @@
               <a th:href="${webUrl + '/seller/kyc'}" href="#" target="_blank"
                  th:style="'display:inline-block;background-color:' + ${brandColor} + ';color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;'"
                  style="display:inline-block;background-color:#1F7356;color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:8px;"
-                 th:text="${en} ? 'Open my KYC dossier' : 'Mở hồ sơ KYC'">Mở Seller Center</a>
+                 th:text="${en} ? 'Open my documents' : 'Mở hồ sơ xác minh'">Mở Kênh Người bán</a>
             </td>
           </tr>
           <!-- Lời chúc -->

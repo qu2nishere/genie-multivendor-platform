@@ -128,6 +128,8 @@ public class TestDataBuilder {
 
     public final class VoucherBuilder {
         private String type = "SHOP";
+        private String scope = "ALL";
+        private final List<Long> productIds = new ArrayList<>();
         private Long vendorId;
         private boolean active = true;
         private OffsetDateTime validFrom;
@@ -144,6 +146,12 @@ public class TestDataBuilder {
         }
 
         public VoucherBuilder type(String v) { this.type = v; if (!"SHOP".equals(v)) this.vendorId = null; return this; }
+        public VoucherBuilder scope(String v) { this.scope = v; return this; }
+        public VoucherBuilder products(long... ids) {
+            this.scope = "PRODUCT";
+            for (long id : ids) this.productIds.add(id);
+            return this;
+        }
         public VoucherBuilder inactive() { this.active = false; return this; }
         public VoucherBuilder valid(OffsetDateTime from, OffsetDateTime to) { this.validFrom = from; this.validTo = to; return this; }
         public VoucherBuilder uses(int used, int limit) { this.usedCount = used; this.usageLimit = limit; return this; }
@@ -152,15 +160,20 @@ public class TestDataBuilder {
         }
 
         public long create() {
-            return jdbc.queryForObject("""
+            long id = jdbc.queryForObject("""
                     INSERT INTO vouchers (code, title, scope, type, discount_type, discount_value, min_order_value, usage_limit,
                         usage_per_user, used_count, priority, vendor_id, valid_from, valid_to, is_active, version, budget,
                         total_discount_used, sponsor_type)
-                    VALUES (?, 'Voucher test', 'ALL', ?, 'FIXED_AMOUNT', 10000, 0, ?, 1, ?, 1, ?, ?, ?, ?, 0, ?, ?, ?)
+                    VALUES (?, 'Voucher test', ?, ?, ?, 10000, 0, ?, 1, ?, 1, ?, ?, ?, ?, 0, ?, ?, ?)
                     RETURNING id""", Long.class,
-                    "T" + uniqueWord().toUpperCase(), type, usageLimit, usedCount, vendorId,
+                    "T" + uniqueWord().toUpperCase(), scope, type, "FREESHIP".equals(type) ? "FREESHIP" : "FIXED_AMOUNT",
+                    usageLimit, usedCount, vendorId,
                     Timestamp.from(validFrom.toInstant()), Timestamp.from(validTo.toInstant()), active, budget,
                     totalDiscountUsed, "SHOP".equals(type) ? "VENDOR" : "PLATFORM");
+            for (Long pid : productIds) {
+                jdbc.update("INSERT INTO voucher_products (voucher_id, product_id, created_at) VALUES (?, ?, now())", id, pid);
+            }
+            return id;
         }
     }
 

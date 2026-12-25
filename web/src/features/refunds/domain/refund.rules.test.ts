@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceMissing, isOpenRefund, maskBank, needsBank, refundEstimate } from './refund.rules';
+import vi from '@/i18n/vi.json';
+import {
+  evidenceMissing,
+  isOpenRefund,
+  maskBank,
+  needsBank,
+  REFUND_TONE,
+  refundEstimate,
+  refundNoteKey,
+  SYSTEM_REFUND_REASONS,
+} from './refund.rules';
 import { refundBankSchema } from './refund.schema';
 
 describe('refund.rules', () => {
@@ -36,7 +46,9 @@ describe('refund.rules', () => {
     expect(needsBank('COD')).toBe(true);
     expect(maskBank('Vietcombank', '0071000006712')).toBe('Vietcombank ••6712');
     expect(isOpenRefund('REQUESTED')).toBe(true);
+    expect(isOpenRefund('APPROVED')).toBe(true);
     expect(isOpenRefund('REFUNDED')).toBe(false);
+    expect(isOpenRefund('RETURN_FAILED')).toBe(false);
     expect(
       refundBankSchema.safeParse({ code: 'VCB', accountNumber: '12a', holder: 'A' }).success,
     ).toBe(false);
@@ -47,5 +59,26 @@ describe('refund.rules', () => {
         holder: 'TRAN THI MAI',
       }).success,
     ).toBe(true);
+  });
+
+  it('yêu cầu bị đóng nói đúng vì sao; server cũ chưa gửi lý do thì dùng câu chung', () => {
+    expect(refundNoteKey({ status: 'REJECTED', closeReason: 'EVIDENCE_TIMEOUT' })).toBe(
+      'refunds.closed.EVIDENCE_TIMEOUT',
+    );
+    expect(refundNoteKey({ status: 'REJECTED', closeReason: null })).toBe(
+      'refunds.status.REJECTED.note',
+    );
+    expect(refundNoteKey({ status: 'REJECTED', closeReason: 'MÃ_MỚI' })).toBe(
+      'refunds.status.REJECTED.note',
+    );
+    expect(refundNoteKey({ status: 'RETURN_FAILED' })).toBe('refunds.status.RETURN_FAILED.note');
+  });
+
+  it('mọi trạng thái và lý do hệ thống đều có câu chữ', () => {
+    for (const s of Object.keys(REFUND_TONE)) expect(vi.refunds.status).toHaveProperty(s);
+    for (const r of SYSTEM_REFUND_REASONS) {
+      expect(vi.refunds.auto).toHaveProperty(r);
+      expect(vi.refunds.reason).toHaveProperty(r);
+    }
   });
 });

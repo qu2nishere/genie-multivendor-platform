@@ -6,6 +6,7 @@ import {
   OUTCOME_ORDER,
   conversion,
   isoToVnDate,
+  monthSpan,
   pointLabel,
   useRevenue,
   type RevenueRange,
@@ -21,7 +22,15 @@ import {
 import { kycGroup, useSellerMe } from '@/features/seller-settings';
 import { useT } from '@/shared/hooks/useT';
 import { formatNumber, formatPercent, formatVND } from '@/shared/lib/format';
-import { Button, buttonClass, Icon, Segmented, Skeleton, StatusBadge } from '@/shared/ui';
+import {
+  EmptyState,
+  Button,
+  buttonClass,
+  Icon,
+  Segmented,
+  Skeleton,
+  StatusBadge,
+} from '@/shared/ui';
 import { BarList, Delta, SegBar, StackBar, TimeChart, WorkQueue, type Job } from '@/shared/ui/dash';
 import { useDashboard } from '../application/useDashboard';
 import { hoursLeft } from '../domain/dashboard.rules';
@@ -64,6 +73,7 @@ function Revenue() {
   const [range, setRange] = useState<RevenueRange>('30d');
   const q = useRevenue(range);
   const r = q.data;
+  const span = r ? monthSpan(r.points) : null;
   return (
     <section className="dash-sheet">
       <div className="dash-head">
@@ -90,7 +100,7 @@ function Revenue() {
                 against={t(`seller-dashboard.revenue.against.${range}`)}
               />
             ) : (
-              t('seller-dashboard.revenue.against.12m')
+              span && t('seller-dashboard.revenue.span', span)
             )}
           </div>
           <TimeChart
@@ -186,6 +196,13 @@ function RecentOrders() {
               </tr>
             </thead>
             <tbody>
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7}>
+                    <EmptyState compact icon="package" text={t('seller-dashboard.recent.empty')} />
+                  </td>
+                </tr>
+              )}
               {rows.map((o) => {
                 const b = orderBadge(o);
                 return (
@@ -231,6 +248,7 @@ function RecentOrders() {
 function Orders30({ d }: { d: Dashboard }) {
   const { t, locale } = useT();
   const o = d.orders30;
+  const rate = conversion(o.count, o.visits);
   return (
     <section className="dash-sheet">
       <div className="dash-head">
@@ -272,7 +290,9 @@ function Orders30({ d }: { d: Dashboard }) {
         </div>
         <div className="dash-row">
           <span>{t('seller-dashboard.orders30.conversion')}</span>
-          <b>{formatPercent(conversion(o.count, o.visits) / 100, { locale, digits: 1 })}</b>
+          <b title={rate === null ? t('seller-analytics.conversion_unknown') : undefined}>
+            {rate === null ? '—' : formatPercent(rate / 100, { locale, digits: 1 })}
+          </b>
         </div>
       </div>
     </section>
@@ -323,7 +343,10 @@ export default function OverviewPage() {
       id: 'prep',
       count: d.work.toPrepare,
       label: t('seller-dashboard.work.prep'),
-      hint: t('seller-dashboard.work.prep_hint'),
+      hint:
+        d.work.overdue > 0
+          ? t('seller-dashboard.work.prep_overdue', { count: d.work.overdue })
+          : t('seller-dashboard.work.prep_hint'),
       onClick: () => navigate('/orders?tab=TO_PREPARE'),
     },
     {

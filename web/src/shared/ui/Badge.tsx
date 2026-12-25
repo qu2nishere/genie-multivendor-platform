@@ -40,7 +40,7 @@ export function Badge({ variant = 'neutral', icon, children, className, ...rest 
   return (
     <span
       className={cn(
-        'lz-badge inline-flex items-center gap-1 px-2 py-[3px] rounded-sm whitespace-nowrap',
+        'inline-flex items-center gap-1 px-2 py-[3px] rounded-sm whitespace-nowrap',
         'font-semibold text-xs leading-[1.1] tracking-[.01em]',
         BADGE[variant],
         className,
@@ -93,7 +93,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'lz-status inline-flex items-center gap-1.5 px-[11px] py-[5px] rounded-pill whitespace-nowrap',
+        'inline-flex items-center gap-1.5 px-[11px] py-[5px] rounded-pill whitespace-nowrap',
         'font-semibold text-xs leading-none tracking-[.02em]',
         className,
       )}
@@ -122,7 +122,7 @@ export function Tag({ brand, onRemove, removeLabel, children, className, ...rest
   return (
     <span
       className={cn(
-        'lz-tag inline-flex items-center gap-1.5 h-[30px] pl-[11px] rounded-pill font-medium text-sm leading-none',
+        'inline-flex items-center gap-1.5 h-[30px] pl-[11px] rounded-pill font-medium text-sm leading-none',
         onRemove ? 'pr-1.5' : 'pr-[11px]',
         brand ? 'bg-primary-tint text-brand-700' : 'bg-gray-100 text-body',
         className,

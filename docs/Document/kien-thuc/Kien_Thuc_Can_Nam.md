@@ -1,7 +1,7 @@
 # BẢN ĐỒ KIẾN THỨC CẦN NẮM — GENIE BẢN TLCN
 ## Kiến thức kỹ thuật tối thiểu để xây, kiểm thử, triển khai và bảo vệ đồ án
 
-> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Apple, Astro + React + i18n, Docker Compose) cho 87 use case / 65 bảng. Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
+> **Phạm vi:** đúng ngăn xếp công nghệ của TLCN (Spring Boot modular monolith, PostgreSQL, Redis, Silo, FastAPI KYC, PhoBERT phân tích cảm xúc, Google Gemini API, OAuth2 Google / Zalo, Astro + React + i18n, Docker Compose) cho 87 use case (số bảng, enum, API: khối số liệu ở [docs/Document/README.md](../README.md)). Các chủ đề chỉ cần cho DATN (Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý vector, Flash Sale Redis Lua…) nằm ở `DATN/kien-thuc/Kien_Thuc_Can_Nam.md` — học khi mở rộng.
 > **Cách dùng:** mỗi phần có **Cần biết** (bắt buộc để code), **Áp dụng trong dự án** (chỗ dùng cụ thể), **Câu hỏi bảo vệ** (hội đồng hay hỏi).
 
 ---
@@ -28,7 +28,7 @@
 | 17 | [Bảng tra lỗi thường gặp](#p17) | Cả nhóm |
 | 18 | [Câu hỏi bảo vệ đồ án & cách trả lời](#p18) | Cả nhóm |
 | 19 | [Google Gemini API & structured output](#p19) | Backend |
-| 20 | [OAuth2 / OpenID Connect (Google, Apple)](#p20) | Backend, Frontend |
+| 20 | [OAuth2 / OpenID Connect (Google, Zalo)](#p20) | Backend, Frontend |
 | 21 | [RBAC 2 tầng & sổ cái kép](#p21) | Backend |
 | 22 | [Deeplink, Open Graph & đa ngôn ngữ (i18n)](#p22) | Frontend |
 | 23 | [PhoBERT — phân tích cảm xúc đánh giá](#p23) | AI, Backend |
@@ -88,7 +88,7 @@
 - Index B-Tree ghép theo thứ tự truy vấn, partial index (`WHERE status = 'HELD'`), GIN cho tsvector / JSONB.
 - `EXPLAIN ANALYZE` để kiểm tra truy vấn chậm.
 
-**Áp dụng:** 65 bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
+**Áp dụng:** các bảng ở [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md); index nóng ở mục 13.1; SQL tìm kiếm ở implement.md Phần 3.2, 5.1; gợi ý từ khóa và sản phẩm tương tự bằng `pg_trgm` (UC-CAT-04, UC-CAT-07).
 
 **Câu hỏi bảo vệ:** *Tại sao tiền dùng `DECIMAL(19,2)`?* → `double` sai số nhị phân, cộng dồn lệch sổ. *Snapshot là gì?* → chép tên / giá / địa chỉ vào đơn để đơn cũ không đổi khi shop sửa sản phẩm.
 
@@ -147,7 +147,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 ## PHẦN 08: BẢO MẬT — JWT, SPRING SECURITY, OWASP
 
 - **JWT:** header.payload.signature; HS256 với khóa bí mật ≥ 256 bit; access 15 phút; **không** lưu dữ liệu nhạy cảm trong payload.
-- **Refresh token xoay vòng:** mỗi lần dùng cấp token mới, thu hồi token cũ; token đã thu hồi bị dùng lại → thu hồi cả họ token (phát hiện đánh cắp). Hiện thực: mỗi phiên có `family_id` ổn định (= mã thiết bị ở màn Thiết bị đăng nhập, = claim `sid`); **ân hạn 10 giây** cho trường hợp hai tab cùng làm mới; khi nghi đánh cắp còn đặt `auth:revoked_before:{userId}` để access token cũ hết hiệu lực ngay (không phải chờ 15 phút).
+- **Refresh token xoay vòng:** mỗi lần dùng cấp token mới, thu hồi token cũ; token đã thu hồi bị dùng lại → thu hồi cả họ token (phát hiện đánh cắp). Hiện thực: mỗi phiên có `family_id` ổn định (= mã thiết bị ở màn Thiết bị đăng nhập, = claim `sid`); **ân hạn 10 giây**: hai tab cùng làm mới hoặc trang bị tải lại giữa chừng thì token vừa xoay vẫn đổi được token mới của cùng phiên; khi nghi đánh cắp còn đặt `auth:revoked_before:{userId}` để access token cũ hết hiệu lực ngay (không phải chờ 15 phút).
 - **Vì sao cookie `HttpOnly; SameSite=Strict` cho refresh, còn access token để trong bộ nhớ JS:** XSS không đọc được refresh token; CSRF không gửi được cookie từ trang khác; tải lại trang thì gọi `/auth/sessions/refresh` để lấy lại access token (kèm `user`).
 - **Mật khẩu:** Argon2id (`Argon2PasswordEncoder` của Spring Security, tham số OWASP 2024 `m = 19456 KiB, t = 2, p = 1`, muối 16 B) — băm chậm có muối, **tốn bộ nhớ** nên chống dò bằng GPU / ASIC tốt hơn bcrypt ("cost factor" là khái niệm của bcrypt, không phải Argon2); mật khẩu chỉ truyền qua HTTPS, không mã hóa thêm phía client. Đăng nhập sai và sai email trả **cùng** mã `GNE-AUTH-4011`, có băm giả để thời gian xử lý đồng đều (chống dò email / timing attack).
 - **OTP:** chỉ lưu SHA-256(mã + pepper) trong Redis, so sánh bằng `MessageDigest.isEqual` (thời gian hằng), đếm sai bằng `HINCRBY` (an toàn khi 2 request song song), dùng một lần; thao tác nhạy cảm khi đã đăng nhập dùng **OTP bước 2** (step-up) qua header `X-OTP-Challenge-Id` / `X-OTP-Code`.
@@ -182,7 +182,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 <a id="p10"></a>
 ## PHẦN 10: TÍCH HỢP GHN (VÀ CÁC HÃNG 3PL KHÁC)
 
-- **Adapter pattern:** một interface `CarrierAdapter` (`quote`, `create`, `mapStatus`) và một lớp cho mỗi hãng (GHN, GHTK, ViettelPost, J&T) — thêm hãng không sửa luồng đơn hàng; điều phối (UC-LOG-15) gọi `quote` song song, timeout 3 giây, chọn hãng rẻ nhất trong nhóm giao nhanh.
+- **Adapter pattern:** một interface `CarrierAdapter` (`quote`, `create`, `mapStatus`) và một lớp cho mỗi hãng (GHN, GHTK, ViettelPost, J&T) — thêm hãng không sửa luồng đơn hàng; checkout gọi `quote` các hãng shop bật, timeout 3 giây; khách chọn hãng, mặc định GHN (UC-LOG-15).
 
 - Header `Token` (theo tài khoản), `ShopId` (theo cửa hàng con của từng shop).
 - Địa giới hành chính GHN (`ProvinceID`, `DistrictID`, `WardCode`) phải lưu trong `addresses` và `vendor_profiles.pickup*` — dùng mã GHN, không dùng tên.
@@ -211,11 +211,11 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | Ảnh | OpenCV đọc / xoay / cắt, phát hiện mờ (phương sai Laplacian), lóa (tỷ lệ điểm ảnh bão hòa) |
 | QR CCCD | Chuỗi phân tách bằng `|`: số CCCD, số CMND cũ, họ tên, ngày sinh, giới tính, địa chỉ, ngày cấp |
 | MRZ (TD1 – 3 dòng × 30 ký tự) | Cấu trúc, check digit (trọng số 7-3-1), đối chiếu với QR |
-| Nhận diện khuôn mặt | **YuNet** phát hiện mặt + 5 điểm mốc; **SFace** sinh embedding 128 chiều; so **cosine similarity** (ngưỡng ~0,85 — hiệu chỉnh trên tập thử) |
-| Liveness | Thử thách chủ động (nháy mắt / quay đầu) phía client + kiểm tra ảnh in / màn hình đơn giản |
+| Nhận diện khuôn mặt | **YuNet** phát hiện mặt + 5 điểm mốc; **SFace** sinh embedding 128 chiều; so **cosine similarity** (≥ 0,363 là khớp; 0,25–0,363 là chưa chắc) |
+| Ảnh chân dung | Chấm độ nét, cỡ mặt, số mặt, vân màn hình trên **một** ảnh. Chưa kiểm được người thật trước máy quay (cần nhiều khung hình, để DATN) |
 | ONNX Runtime | Nạp mô hình một lần, chạy CPU; đo thời gian suy luận |
 | Đánh giá | FAR (chấp nhận nhầm) vs FRR (từ chối nhầm); chọn ngưỡng theo mục tiêu an toàn |
-| Dữ liệu sinh trắc | Chỉ xử lý khi có đồng ý riêng; không lưu ảnh ở AI Worker; xóa embedding khi xóa hồ sơ |
+| Dữ liệu sinh trắc | Chỉ xử lý khi có đồng ý riêng; không lưu ảnh và không lưu vector khuôn mặt ở AI Worker |
 
 **Câu hỏi bảo vệ:** *Có chặn được CCCD giả không?* → Không tuyệt đối (không đọc chip NFC / C06); rủi ro khống chế bằng tầng 2: tiền chỉ rút về tài khoản ngân hàng đúng tên — ngân hàng đã xác thực sinh trắc chủ tài khoản.
 
@@ -267,9 +267,9 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 - **Tách đơn:** 1 phiên thanh toán → N đơn con theo shop; mỗi đơn con có vận đơn, ký quỹ, khiếu nại riêng.
 - **Ký quỹ 7 ngày & hoa hồng theo dòng hàng:** `netAmount = grossAmount − commissionFee − shopShippingSubsidy`.
-- **Ai chịu voucher:** voucher shop giảm tiền shop nhận; voucher sàn do sàn chịu.
+- **Ai chịu tiền:** voucher shop và ship shop tự miễn → shop; voucher sàn, mã freeship của sàn, Điểm → sàn 100%; ship trả hàng → bên có lỗi. Chi tiết: [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md).
 - **COD kết hợp ký quỹ:** hai mốc tiền — khách trả (lúc giao) ≠ tiền về sàn (đối soát); ký quỹ COD ở `PENDING_FUNDING` tới khi tiền về, sau đó dùng chung quy tắc 7 ngày với VNPay / VietQR.
-- **Voucher xếp chồng 3 tầng + Điểm:** Shop (mỗi shop 1) → Sàn (1) → Freeship (1) → Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫, hết hạn 12 tháng); chiết khấu phân bổ xuống từng dòng để hoàn một phần đúng.
+- **Voucher xếp chồng 3 tầng + Điểm:** shop tự miễn ship (xét trước voucher) → Shop (mỗi shop 1) → Sàn (1) → Freeship (1) → Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫, hết hạn 12 tháng); chiết khấu phân bổ xuống từng dòng để hoàn một phần đúng.
 - **Flash Sale:** suất giới hạn, giá snapshot vào đơn, shop đăng ký giảm ≥ 15% so với giá 30 ngày.
 - **Pháp lý tối thiểu:** quy chế sàn, chính sách quyền riêng tư & đồng ý sinh trắc, đổi trả 7 ngày, không giữ ví người mua, nghĩa vụ thuế khi vận hành thật.
 - **Quyền xóa dữ liệu (Luật Bảo vệ dữ liệu cá nhân 2025, hiệu lực 01/01/2026; trước đó Nghị định 13/2023/NĐ-CP):** người dùng tự yêu cầu xóa tài khoản (UC-AUTH-10) → 30 ngày để đổi ý → hệ thống **ẩn danh hóa** (không xóa cứng) vì chứng từ kế toán (đơn, thanh toán, sổ cái) phải lưu tối thiểu 10 năm theo Luật Kế toán; dữ liệu nhận dạng (email, họ tên, SĐT, ảnh, địa chỉ, liên kết Google) bị xóa / ghi đè, đánh giá hiển thị "Người dùng đã xóa". Mọi lần yêu cầu / hủy / ẩn danh ghi nhật ký kiểm toán.
@@ -301,7 +301,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | `docker compose up` báo không kéo được `minio/minio` / test `*IT` đỏ vì Testcontainers | Image MinIO đã bị gỡ khỏi Docker Hub (2026) | Dùng `pgsty/silo` (ADR 0009); máy có dữ liệu cũ thì chép volume `miniodata` → `silodata` |
 | Tài khoản tạo bằng Google đăng nhập bằng mật khẩu bị báo lỗi | Tài khoản chưa có mật khẩu (`password = NULL`) | Backend trả `GNE-AUTH-4012` (không tính lần sai); dùng Google, mã OTP email hoặc Quên mật khẩu để thiết lập |
 | Liên kết Google ở trang tài khoản báo `GNE-AUTH-4098` | Chọn Gmail khác email tài khoản Genie | Chọn đúng tài khoản Google có cùng email |
-| Hai tab cùng mở, một tab bị đăng xuất | Hai tab làm mới token cùng lúc | Web gom làm mới một lần / tab; backend có ân hạn 10 giây cho token vừa xoay |
+| Hai tab cùng mở, một tab bị đăng xuất | Hai tab làm mới token cùng lúc | Web gom làm mới một lần / tab; backend cho token vừa xoay đổi tiếp trong 10 giây, cả hai tab giữ được phiên |
 | Biến màu / font trong CSS không có tác dụng, build cảnh báo `@import` | `@import` đặt sau `@tailwind` — CSS bắt buộc `@import` đứng đầu file | Đưa mọi `@import` lên trước `@tailwind base` *(plan_chuyen_giao_dien.md — G02.08)* |
 | Chạy dev thấy đúng, build xong mất kiểu dáng một số khối | Tên lớp ghép động (`'tr-root--' + x`) nên Tailwind không thấy và loại bỏ | Viết đủ tên lớp trong mã hoặc khai `safelist` *(plan_chuyen_giao_dien.md — G07.03)* |
 | Tải trang nháy từ theme mặc định sang theme đã chọn | Đặt `data-theme` sau khi React chạy | Script nội tuyến trong `<head>` đọc lựa chọn và đặt `data-theme` trước khi trình duyệt vẽ *(plan_chuyen_giao_dien.md — G07.05)* |
@@ -319,11 +319,14 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 | Câu hỏi | Ý trả lời |
 |---|---|
-| Phạm vi đồ án có quá lớn không? | TLCN 87 use case / 65 bảng phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
+| Phạm vi đồ án có quá lớn không? | TLCN 87 use case phủ đúng giao diện đã dựng, chia 8 sprint; 6 sprint đầu là vòng nghiệp vụ lõi; DATN 206 UC là đồ án tốt nghiệp, tên / mã giữ nguyên để mở rộng |
 | Vì sao dùng Gemini mà không tự huấn luyện mô hình kiểm duyệt? | Không có dữ liệu gán nhãn; Gemini hiểu chữ + ảnh, trả JSON theo schema; chỉ sàng lọc — Moderator luôn duyệt cuối; ~40đ / lượt |
 | Gửi dữ liệu sang Gemini có lộ thông tin không? | Chỉ gửi nội dung sản phẩm công khai; không gửi CCCD, số tài khoản, nội dung giấy tờ |
 | Nhân viên sàn phân quyền thế nào? | Vai trò + 13 mã quyền; 3 chức danh chỉ là mẫu quyền mặc định; Admin chỉnh từng quyền; API kiểm `@PreAuthorize`, giao diện chỉ ẩn mục; không có Super Admin |
-| Xếp chồng voucher có làm âm tiền shop không? | Voucher Sàn / Freeship / Điểm do sàn chịu (ghi sổ cái `PLATFORM_VOUCHER`, `FREESHIP_COST`, `COIN_COST`); shop chỉ chịu voucher Shop của mình |
+| Xếp chồng voucher có làm âm tiền shop không? | Không. Voucher sàn / Freeship / Điểm do sàn chịu 100%. Shop chỉ chịu voucher shop (tối đa 85% tiền gốc) và ship tự miễn, mà ship tự miễn không vượt tiền còn lại sau hoa hồng nên tiền shop nhận thấp nhất là 0đ |
+| Vì sao cấm shop tạo voucher freeship? | Shop đã có hai cách miễn ship không cần mã (ngưỡng của shop, shop trả phí theo sản phẩm). Voucher freeship của shop trùng chức năng, chiếm suất voucher duy nhất của shop, và bị tính như giảm tiền hàng nên làm lệch hoa hồng |
+| Đơn 4.000đ trả VNPay được không? | Không, VNPay chỉ nhận từ 5.000đ. Hệ thống khóa VNPay trước khi giữ hàng và gợi ý VietQR, COD hoặc dùng bớt Điểm; API trả `422 GNE-PAY-4221` |
+| Khách trả hàng thì ai trả ship? | Bên có lỗi. Khách không trả chiều về. Shop có lỗi: trừ ký quỹ còn lại → ví → ghi nợ, ví không âm. Hãng có lỗi: sàn ứng trước rồi đòi hãng, shop vẫn nhận đủ |
 | Vì sao các "use case" Kafka, Saga… không còn? | Chúng không có tác nhân chủ động → là yêu cầu phi chức năng, không phải use case UML; MVP không cần hạ tầng đó |
 | Đảm bảo không bán vượt tồn thế nào? | UPDATE có điều kiện + `@Version` + giữ chỗ 15 phút + sweeper; có test 100 luồng |
 | Nếu IPN tới 2 lần? | Khóa dòng giao dịch, đã `SUCCESS` thì trả `02`, không ghi lại; webhook SePay chống trùng theo `id` |
@@ -331,7 +334,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | SePay có chuyển tiền cho shop được không? | Không — SePay chỉ báo biến động số dư; Staff chuyển khoản tay, SePay xác nhận để hệ thống tự hoàn tất lệnh |
 | Tiền khách nằm ở đâu? | Tài khoản doanh nghiệp của sàn; `escrow_ledgers` ghi phần nợ từng shop; giải ngân sau 7 ngày hoặc khi khách xác nhận |
 | Vì sao không làm ví khách hàng? | Cần giấy phép trung gian thanh toán; MVP hoàn tiền về VNPay / chuyển khoản |
-| KYC có an toàn không? | 3 tầng: tài liệu (QR + MRZ), sinh trắc (face match + liveness), tài chính (rút tiền chính chủ); điểm rủi ro + lấy mẫu hậu kiểm; nêu rõ giới hạn không đọc chip |
+| KYC có an toàn không? | 3 tầng: tài liệu (QR + MRZ), sinh trắc (so khuôn mặt + chất lượng ảnh), tài chính (rút tiền chính chủ); điểm rủi ro + lấy mẫu hậu kiểm; nêu rõ giới hạn: không đọc chip, không kiểm người thật |
 | Hệ thống chịu được bao nhiêu người? | Mục tiêu TLCN 50 CCU, đo bằng k6; hướng mở rộng: tách module, thêm instance, broker, search engine (DATN) |
 | Hoàn một phần tính thế nào? | Ví dụ đơn 1.000.000đ trả 300.000đ → khách 300.000 + shop 665.000 + sàn 35.000 |
 | Vì sao đổi MinIO sang Silo giữa chừng? Có rủi ro không? | MinIO ngừng phát hành bản cộng đồng, image bị gỡ → không dựng được môi trường mới, không có bản vá. Silo là fork giữ nguyên API S3 nên code chỉ đổi tên lớp; nhờ cổng `ObjectStorage` đổi nhà cung cấp chỉ là đổi image. Rủi ro: phụ thuộc Pigsty → ghim tag, có phương án RustFS / Garage / cloud S3 |
@@ -339,6 +342,12 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 | Tài khoản tạo bằng Google muốn dùng mật khẩu thì sao? | "Thiết lập mật khẩu" qua OTP email (đang đăng nhập: UC-AUTH-06; chưa đăng nhập: Quên mật khẩu). Đăng nhập mật khẩu khi chưa có → `GNE-AUTH-4012`, không bị tính là sai |
 | Sao liên kết Google phải trùng email? | Một người = một tài khoản = một email; tránh gắn Gmail của người khác hoặc Gmail đang là tài khoản Genie khác; đồng nhất với tự liên kết theo email khi đăng nhập Google |
 | Xóa tài khoản có xóa đơn hàng không? | Không — chờ 30 ngày rồi ẩn danh dữ liệu cá nhân; đơn / thanh toán / sổ cái giữ để đúng Luật Kế toán; cron 02:30 xử lý theo lô `FOR UPDATE SKIP LOCKED` |
+| Hàng bị hãng làm mất thì ai chịu? | Khách được hoàn đủ, shop vẫn nhận đủ, sàn ứng trước rồi đòi hãng. Hệ thống không tự hoàn khi hãng báo mất: nhân viên xác nhận xong mới chạy tiền, vì hãng có thể tìm lại được |
+| Khách lỡ trả tiền hai lần thì sao? | Lần trả thứ hai không cộng vào đơn; hệ thống tạo lệnh hoàn riêng `TRDP…`, không đụng ký quỹ của shop |
+| Làm sao biết sổ cái đúng? | Mỗi bút toán có tổng nợ = tổng có; mỗi đêm chạy 8 phép đối soát, lệch thì báo nhân viên; có câu SQL chạy tay `scripts/sql/ledger-reconciliation.sql`, 0 dòng là khớp |
+| Shop còn tiền mà xóa tài khoản thì tiền đi đâu? | Không cho xóa khi ví còn số dư hoặc còn tiền ký quỹ; ngày thứ 30 kiểm lại lần nữa trước khi ẩn danh |
+| Nhiều khách vào web cùng lúc có bị chặn oan do giới hạn lượt gọi? | Không. Web gửi tiếp địa chỉ từng khách, backend đếm theo từng khách. Backend chỉ tin địa chỉ này khi kết nối đến từ Nginx hoặc web của sàn; người ngoài tự ghi địa chỉ giả thì phần đó bị bỏ qua |
+| Phần nào đang là giả lập? | ViettelPost, J&T, tra tên chủ tài khoản ngân hàng. Đăng nhập Zalo có code nhưng chờ tên miền thật. GHN, GHTK, VNPay, SePay, Gemini, Google chạy thật khi có khóa |
 | Phát hiện refresh token bị đánh cắp thế nào? | Mỗi lần làm mới token cũ bị thu hồi; ai dùng lại token cũ (quá 10 giây ân hạn) → thu hồi mọi phiên + chặn access token cũ bằng `revoked_before` |
 
 ---
@@ -357,23 +366,23 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 ---
 
 <a id="p20"></a>
-## PHẦN 20: OAUTH2 / OPENID CONNECT (GOOGLE, APPLE)
+## PHẦN 20: OAUTH2 / OPENID CONNECT (GOOGLE, ZALO)
 
 - **Authorization Code + PKCE:** trình duyệt → trang đồng ý của nhà cung cấp → quay về `redirect_uri` kèm `code` → backend đổi `code` lấy `id_token`.
 - **Kiểm `id_token`:** chữ ký theo JWKS của nhà cung cấp, `iss`, `aud` = client id, `exp`, `nonce`; `state` chống CSRF (Redis 10 phút).
-- **Nguyên tắc:** một người = một tài khoản = tối đa một mật khẩu; Google / Apple chỉ là **thêm một cách đăng nhập** vào cùng tài khoản (cùng đơn hàng, ví, Điểm), không tạo tài khoản thứ hai. Liên kết = gắn `oauthProvider` + `oauthProviderId` (= claim `sub`) vào `users` đã có.
+- **Nguyên tắc:** một người = một tài khoản = tối đa một mật khẩu; Google / Zalo chỉ là **thêm một cách đăng nhập** vào cùng tài khoản (cùng đơn hàng, ví, Điểm), không tạo tài khoản thứ hai. Liên kết = gắn `oauthProvider` + `oauthProviderId` (= claim `sub`) vào `users` đã có.
 - **Luồng khi bấm "Đăng nhập Google" (UC-AUTH-03):**
   1. Tìm `users` theo (`oauthProvider`, `oauthProviderId = sub`) → có thì kiểm `status` rồi đăng nhập luôn.
   2. Không có → `email_verified` phải là `true`, nếu không thì **từ chối liên kết** (chống chiếm tài khoản: kẻ gian tạo tài khoản IdP mang email nạn nhân chưa xác minh).
   3. Tìm theo email → có: kiểm trạng thái (đang khóa tạm `lockedUntil` → `423`, `SUSPENDED` → `403`; không liên kết, không cấp phiên; đã gắn nhà cung cấp khác → `409 GNE-AUTH-4092`), hợp lệ thì **liên kết** rồi đăng nhập; không có: tạo user mới `password = NULL`, `role = CUSTOMER`, `status = ACTIVE`; ảnh Google tải về lưu Silo.
   4. Tài khoản đã có: tên / ảnh Google **chỉ điền khi hồ sơ trống** — không ghi đè thông tin người dùng tự nhập.
 - **Nhận diện bằng `sub`, không bằng email:** email bên Google đổi được, `sub` thì không; sau khi đã liên kết luôn tìm theo `sub` trước.
-- **Ràng buộc CSDL:** `users.email` UNIQUE; `users.password` cho phép NULL (tài khoản chỉ có Google / Apple); UNIQUE (`oauth_provider`, `oauth_provider_id`) — `uk_users_oauth`, một tài khoản Google chỉ gắn với một user. TLCN lưu thẳng trên `users` (mỗi user tối đa 1 nhà cung cấp); khi cần nhiều nhà cung cấp cho cùng user (DATN) tách bảng `user_identities` (`user_id`, `provider`, `provider_user_id`, UNIQUE (`provider`, `provider_user_id`)).
+- **Ràng buộc CSDL:** `users.email` UNIQUE; `users.password` cho phép NULL (tài khoản chỉ có Google / Zalo); UNIQUE (`oauth_provider`, `oauth_provider_id`) — `uk_users_oauth`, một tài khoản Google chỉ gắn với một user. TLCN lưu thẳng trên `users` (mỗi user tối đa 1 nhà cung cấp); khi cần nhiều nhà cung cấp cho cùng user (DATN) tách bảng `user_identities` (`user_id`, `provider`, `provider_user_id`, UNIQUE (`provider`, `provider_user_id`)).
 - **Mật khẩu (UC-AUTH-06):** `password = NULL` → nút "Thiết lập mật khẩu", không hỏi mật khẩu cũ, xác thực OTP email; đã có mật khẩu → "Đổi mật khẩu", bắt buộc mật khẩu cũ. Sau khi thiết lập, đăng nhập được bằng cả email + mật khẩu lẫn Google. Đăng nhập email + mật khẩu với `password = NULL` → `401 GNE-AUTH-4012` ("Tài khoản đăng nhập bằng Google — dùng Google, đăng nhập bằng mã email hoặc thiết lập mật khẩu"), **không** tính là một lần sai.
 - **Liên kết / gỡ liên kết thủ công** (Tài khoản → "Liên kết đăng nhập"): người đang đăng nhập bấm "Liên kết Google" → web gọi `POST /me/identities/google/authorize` (XHR có token, vì trình duyệt chuyển hướng không mang access token) → Google → callback chung → `POST /me/identities/google` gắn `sub` vào tài khoản hiện tại. Luật đã hiện thực: **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`), `sub` đã gắn user khác → `4092`, state đăng nhập và state liên kết không dùng lẫn. "Gỡ liên kết" chỉ cho khi tài khoản đã có mật khẩu (`4093`) **và phải nhập lại mật khẩu hiện tại** (người mượn máy đang đăng nhập không gỡ được).
 - **Tình huống đặc biệt:** quên mật khẩu với tài khoản chỉ có Google → cho "Thiết lập mật khẩu" qua OTP email hoặc nhắc dùng Google; người dùng đổi email bên Google → vẫn vào đúng tài khoản nhờ `sub`, email trong CSDL giữ nguyên; hai email khác nhau (một đăng ký thường, một Google) → hai tài khoản khác nhau, đúng hành vi mong đợi.
 - **Kiểm thử nên có:** đã liên kết → đăng nhập bằng `sub`; email trùng + `email_verified = false` → từ chối; email trùng tài khoản bị khóa → từ chối; email mới → tạo user `password = NULL`; gỡ liên kết khi chưa có mật khẩu → từ chối; liên kết `sub` đang thuộc user khác → vi phạm `uk_users_oauth`. Tài liệu gốc: `account-linking-google-login.md` ở thư mục gốc repo; giao diện mô phỏng ở `genie/ui_kits/auth/` (bảng tình huống Google) và Tài khoản → "Liên kết đăng nhập".
-- Apple: email có thể là địa chỉ chuyển tiếp ẩn danh; chỉ trả họ tên ở lần đầu đồng ý — phải lưu ngay. **Hiện trạng:** Apple tắt bằng cờ `genie.oauth.apple.enabled = false` (cần Apple Developer Program trả phí, tên miền HTTPS, `client_secret` ký ES256) — Google đã chạy thật.
+- Zalo: OAuth v4 + Graph API, không có `id_token` và **không trả email** → lần đầu phải nhập email, xác minh OTP rồi mới tạo tài khoản. **Hiện trạng:** Google đã chạy thật; Zalo có code và test, chờ tên miền thật để Zalo duyệt.
 - **Callback cố định:** backend không nhận `redirect_uri` từ client (chống open redirect); trang cần quay về (`next`) lưu trong `state` ở Redis 10 phút, `state` đọc xong xóa ngay (dùng một lần).
 
 ---
@@ -496,7 +505,7 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 
 **Cần biết:**
 - Mock đặt ở tầng `infrastructure`, **dạng DTO** giống hệt JSON sau này của API, rồi vẫn đi qua mapper. Giao diện không bao giờ import mock trực tiếp.
-- Hàm trong `*.api.ts` có **chữ ký cuối cùng** ngay từ đầu (tham số, kiểu trả về, phân trang cursor); một cờ môi trường quyết định trả mock hay gọi thật. Nối backend = thay thân hàm.
+- Hàm trong `*.api.ts` có **chữ ký cuối cùng** ngay từ đầu (tham số, kiểu trả về, phân trang cursor); cờ môi trường `PUBLIC_REAL_API` quyết định từng nhóm trả mock hay gọi thật. Hiện mọi nhóm đã nối thật, mock chỉ còn để xem giao diện và chạy Playwright không cần backend.
 - Biến môi trường của Astro: tiền tố `PUBLIC_` thì trình duyệt đọc được, không có tiền tố thì chỉ máy chủ đọc; kiểm bằng zod ngay lúc khởi động để thiếu biến là báo lỗi sớm.
 - Mock nên có độ trễ giả và trường hợp lỗi (ví dụ hết hàng) để giao diện có đủ trạng thái đang tải / lỗi / rỗng.
 
@@ -570,7 +579,8 @@ Nguyên tắc: Redis **không** là nguồn sự thật của tiền, tồn kho,
 ---
 
 ## LỊCH SỬ PHIÊN BẢN
-- **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: Phần 07 viết lại cho **Silo** (vì sao rời MinIO, giữ API S3, giấy phép AGPL, luồng ảnh đại diện thật); Phần 06 khóa Redis của AUTH; Phần 08 tham số Argon2id, OTP bước 2, `family_id` + ân hạn 10 giây, `revoked_before`; Phần 09 nội dung chuyển khoản `TR` / `TRWD` / `TRRF`, endpoint webhook SePay trong repo; Phần 16 quyền xóa dữ liệu (Luật BVDLCN 2025) + giấy phép phần mềm; Phần 17 thêm 5 lỗi thường gặp; Phần 18 thêm 6 câu hỏi bảo vệ; Phần 20 theo hiện thực (`GNE-AUTH-4012`, liên kết phải trùng email `GNE-AUTH-4098`, gỡ liên kết nhập lại mật khẩu, callback cố định, Apple sau cờ).
+
+- **TLCN v1.5 (2026-12-24):** bỏ số bảng chép tay; thêm câu hỏi bảo vệ về hàng thất lạc, trả trùng, đối soát sổ cái, xóa tài khoản shop, giới hạn lượt gọi, phần còn giả lập; Phần 24.6 theo trạng thái đã nối thật.- **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: Phần 07 viết lại cho **Silo** (vì sao rời MinIO, giữ API S3, giấy phép AGPL, luồng ảnh đại diện thật); Phần 06 khóa Redis của AUTH; Phần 08 tham số Argon2id, OTP bước 2, `family_id` + ân hạn 10 giây, `revoked_before`; Phần 09 nội dung chuyển khoản `TR` / `TRWD` / `TRRF`, endpoint webhook SePay trong repo; Phần 16 quyền xóa dữ liệu (Luật BVDLCN 2025) + giấy phép phần mềm; Phần 17 thêm 5 lỗi thường gặp; Phần 18 thêm 6 câu hỏi bảo vệ; Phần 20 theo hiện thực (`GNE-AUTH-4012`, liên kết phải trùng email `GNE-AUTH-4098`, gỡ liên kết nhập lại mật khẩu, callback cố định, Apple sau cờ).
 - **TLCN v1.3 (2026-11-11):** thêm Phần 24 (dựng frontend từ prototype: 3 kiểu trang & chỉ thị hydrate, 4 tầng trong feature, nanostores / TanStack Query / react-hook-form + zod, token → theme Tailwind, nhiều theme chống nháy, lớp mock, SEO kỹ thuật, i18n, trợ năng, kiểm thử frontend, commit có máy kiểm) — mỗi mục ghi rõ nằm trong `plan_chuyen_giao_dien.md` ở mục / task nào; Phần 17 thêm 9 lỗi frontend thường gặp; Phần 13 thêm dòng dẫn sang Phần 24.
 - **MVP v1.0 (2026-10-28):** viết lại từ bản đầy đủ (30 phần, 1.800 dòng) theo ngăn xếp MVP; bỏ Kafka, RabbitMQ, Elasticsearch, Qdrant, Kubernetes, Saga, A/B testing, ML gợi ý, Flash Sale Lua, Genie Express, PWA offline; thêm phần tích hợp VNPay / GHN, KYC ONNX, full-text PostgreSQL, câu hỏi bảo vệ.
 - **TLCN v1.2 (2026-11-06):** thêm Phần 23 (PhoBERT phân tích cảm xúc đánh giá, UC-AI-07 — 87 use case). Phần 20 bổ sung đầy đủ liên kết tài khoản Google (luồng 3 bước, nhận diện bằng `sub`, UNIQUE `uk_users_oauth`, thiết lập / đổi mật khẩu, gỡ liên kết, tình huống đặc biệt, ca kiểm thử) theo `account-linking-google-login.md`; đổi thương hiệu Genie / Điểm.

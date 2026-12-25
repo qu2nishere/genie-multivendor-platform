@@ -33,10 +33,10 @@ LEFT JOIN users u ON u.email = v.owner_email
 WHERE v.owner_email IS NULL OR u.id IS NOT NULL
 ON CONFLICT (code) DO NOTHING;
 
--- plan 2026-11-26 voucher V09.01 (D1, D10, D8): demo đủ tab trạng thái + phạm vi theo ngành + freeship của shop.
+-- plan 2026-11-26 voucher V09.01 (D1, D10, D8): demo đủ tab trạng thái + phạm vi theo ngành.
 -- GENIESOON: voucher sàn SẮP DIỄN RA (bắt đầu sau 2 ngày) — tab "Sắp ra mắt" Admin, nhãn "Chưa tới giờ" ở Kho.
 -- TECHAUDIO10: TechZone chỉ áp cho ngành "Thiết bị âm thanh", loại trừ "Phụ kiện điện tử" (2 bảng phạm vi tra theo slug).
--- TECHSHIP25: TechZone tài trợ phí ship (voucher SHOP + discount_type FREESHIP — lưu trần hỗ trợ vào discount_value).
+-- Shop không có voucher freeship (policy 5.2): shop tự miễn ship bằng ngưỡng đơn (seed 30) hoặc shipping_payer = SELLER.
 INSERT INTO vouchers (code, title, scope, type, discount_type, discount_value, max_discount_cap, min_order_value,
                       usage_limit, usage_per_user, used_count, priority, vendor_id, valid_from, valid_to, is_active,
                       version, budget, total_discount_used, notification_body, sponsor_type, platform_share_percent)
@@ -45,9 +45,8 @@ SELECT v.code, v.title, v.scope, v.type, v.discount_type, v.discount_value, v.ma
        now() + make_interval(days => v.start_in), now() + make_interval(days => v.start_in + v.valid_days), TRUE,
        0, v.budget, 0, v.notification, v.sponsor, v.share
 FROM (VALUES
-    ('GENIESOON',   'Sale cuối tuần — giảm 15% tối đa 80.000₫',          'ALL',      'PLATFORM', 'PERCENTAGE', 15,     80000, 300000, 2000, 1, 2, NULL::text,           2, 14, 30000000, 'CO_SPONSOR', 'Sale cuối tuần sắp bắt đầu — lưu mã trước nhé!', 60),
-    ('TECHAUDIO10', 'Giảm 10% tối đa 150.000₫ đơn từ 500.000₫',          'CATEGORY', 'SHOP',     'PERCENTAGE', 10,     150000, 500000, 300, 1, 1, 'mai.tran@gmail.com', 0, 45, NULL,     'VENDOR',     NULL, NULL),
-    ('TECHSHIP25',  'Freeship tối đa 25.000₫ đơn từ 150.000₫',           'ALL',      'SHOP',     'FREESHIP',   25000,  25000, 150000, 500, 2, 1, 'mai.tran@gmail.com', 0, 45, NULL,     'VENDOR',     NULL, NULL)
+    ('GENIESOON',   'Sale cuối tuần — giảm 15% tối đa 80.000₫',          'ALL',      'PLATFORM', 'PERCENTAGE', 15,     80000, 300000, 2000, 1, 2, NULL::text,           2, 14, 30000000, 'PLATFORM', 'Sale cuối tuần sắp bắt đầu — lưu mã trước nhé!', NULL::numeric),
+    ('TECHAUDIO10', 'Giảm 10% tối đa 150.000₫ đơn từ 500.000₫',          'CATEGORY', 'SHOP',     'PERCENTAGE', 10,     150000, 500000, 300, 1, 1, 'mai.tran@gmail.com', 0, 45, NULL,     'VENDOR',     NULL, NULL)
 ) AS v(code, title, scope, type, discount_type, discount_value, max_cap, min_order, usage_limit, per_user, priority,
        owner_email, start_in, valid_days, budget, sponsor, notification, share)
 LEFT JOIN users u ON u.email = v.owner_email
@@ -62,4 +61,27 @@ ON CONFLICT DO NOTHING;
 INSERT INTO voucher_excluded_categories (voucher_id, category_id, created_at)
 SELECT v.id, c.id, now() FROM vouchers v JOIN categories c ON c.slug = 'phu-kien-dien-tu'
 WHERE v.code = 'TECHAUDIO10'
+ON CONFLICT DO NOTHING;
+
+-- plan 2026-12-22 P09.02 (policy 5.3): hai mã freeship có phạm vi shop — không có dòng ở 2 bảng dưới = toàn sàn (FREESHIP30K).
+-- GENIESHIPTECH: chỉ TechZone và Shoe Republic. GENIESHIP20K: mọi shop trừ Home & Living.
+INSERT INTO vouchers (code, title, scope, type, discount_type, discount_value, max_discount_cap, min_order_value,
+                      usage_limit, usage_per_user, used_count, priority, vendor_id, valid_from, valid_to, is_active,
+                      version, budget, total_discount_used, notification_body, sponsor_type, platform_share_percent)
+SELECT v.code, v.title, 'ALL', 'FREESHIP', 'FREESHIP', v.cap, v.cap, v.min_order, 1000, 2, 0, 3, NULL,
+       now() - interval '1 day', now() + interval '60 days', TRUE, 0, v.budget, 0, NULL, 'PLATFORM', NULL
+FROM (VALUES
+    ('GENIESHIPTECH', 'Giảm phí ship tối đa 35.000₫ tại TechZone và Shoe Republic', 35000, 150000, 20000000),
+    ('GENIESHIP20K',  'Giảm phí ship tối đa 20.000₫ (trừ Home & Living)',           20000, 50000,  20000000)
+) AS v(code, title, cap, min_order, budget)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO voucher_vendors (voucher_id, vendor_id, created_at)
+SELECT v.id, u.id, now() FROM vouchers v JOIN users u ON u.email IN ('mai.tran@gmail.com', 'owner.shoe@genie.example')
+WHERE v.code = 'GENIESHIPTECH'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO voucher_excluded_vendors (voucher_id, vendor_id, created_at)
+SELECT v.id, u.id, now() FROM vouchers v JOIN users u ON u.email = 'owner.home@genie.example'
+WHERE v.code = 'GENIESHIP20K'
 ON CONFLICT DO NOTHING;

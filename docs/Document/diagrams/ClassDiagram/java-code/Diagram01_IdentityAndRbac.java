@@ -2,12 +2,12 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 01: Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 01. NHÓM NGƯỜI DÙNG & ĐỊNH DANH
- * Thành phần     : 8 @Entity, 0 @IdClass, 10 enum, 154 thuộc tính, 35 phương thức nghiệp vụ
+ * Thành phần     : 8 @Entity, 0 @IdClass, 10 enum, 168 thuộc tính, 65 phương thức nghiệp vụ
  * Entity         : User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission
- * Enum           : UserRole, AccountStatus, Gender, BusinessType, KycStatus, KycVerificationMethod, KycOverallResult, StaffPermissionEnum, StaffTitle, AddressLabel
+ * Enum           : UserRole, AccountStatus, Gender, AddressLabel, BusinessType, KycStatus, KycVerificationMethod, KycOverallResult, StaffPermissionEnum, StaffTitle
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -18,6 +18,8 @@ package com.genie.platform.d01_identity;
 import jakarta.persistence.*;
 import lombok.*;
 import com.genie.platform.common.util.NameNormalizer;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -73,7 +75,7 @@ public class User {
     private String email;                     // Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username
 
     @Column(length = 255)
-    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
+    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -110,10 +112,10 @@ public class User {
 
     // ---- Đăng nhập mạng xã hội (UC-AUTH-03) ----
     @Column(length = 30)
-    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "apple"
+    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "zalo"
 
     @Column(length = 255)
-    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Apple chỉ gắn với một user
+    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Zalo chỉ gắn với một user
 
     // ---- Xóa tài khoản (UC-AUTH-10) — bổ sung bằng V14__auth_additions.sql (plan AUTH D7) ----
     private OffsetDateTime deletionRequestedAt; // NULLABLE — Thời điểm khách yêu cầu xóa; NULL = không có yêu cầu; quá 30 ngày thì cron ẩn danh
@@ -344,6 +346,10 @@ public class Address {
     @UpdateTimestamp
     @Column(nullable = false)
     private OffsetDateTime updatedAt;          // Thời điểm cập nhật gần nhất
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 200)
+    private String deliveryNote;              // NULLABLE — ghi chú cho người giao hàng ("Gần cổng ĐH NEU, gửi phòng bảo vệ") — UC-AUTH-09, plan AUTH D27 (V17)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -936,9 +942,9 @@ public class KycResult {
     private BigDecimal faceMatchScore;        // NULLABLE — Điểm tương đồng cosine 0.0000 → 1.0000 (YuNet + SFace)
 
     @Column(precision = 5, scale = 4)
-    private BigDecimal livenessScore;         // NULLABLE — Điểm người thật 0.0000 → 1.0000 (thử thách nháy mắt/quay đầu phía client + anti-spoof thụ động)
+    private BigDecimal livenessScore;         // NULLABLE — Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật
 
-    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB)
+    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn NULL vì hệ thống không lưu vector khuôn mặt (để DATN)
 
     // ===== Điểm rủi ro tổng hợp =====
     private Integer riskScore;                // NULLABLE — Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng

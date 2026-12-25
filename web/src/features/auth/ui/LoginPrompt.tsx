@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react';
 import { useT } from '@/shared/hooks/useT';
-import { buttonClass, Button, Icon, Modal } from '@/shared/ui';
+import { buttonClass, Icon, Modal, ModalCancel } from '@/shared/ui';
 import { $loginPrompt, closeLoginPrompt, loginHref } from '../application/loginPrompt.store';
 
 /** Hộp nhắc đăng nhập khi khách bấm thao tác cần tài khoản (prototype index.html LoginPrompt) — G07.20. */
@@ -19,9 +19,9 @@ export function LoginPrompt() {
         <h2 className="m-0 mb-2 font-bold text-lg text-strong">{t('auth.prompt.title')}</h2>
         <p className="m-0 mb-[22px] text-base text-muted leading-normal">{t('auth.prompt.text')}</p>
         <div className="flex gap-3">
-          <Button variant="secondary" className="flex-1" onClick={closeLoginPrompt}>
+          <ModalCancel variant="secondary" className="flex-1">
             {t('auth.prompt.later')}
-          </Button>
+          </ModalCancel>
           <a href={loginHref(state.next)} className={buttonClass({ className: 'flex-1' })}>
             {t('common.action.login')}
           </a>

@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Quên mật khẩu (UC-AUTH-04, API_SPEC 2.2 / 2.4 / 2.8; plan AUTH A08).
  * <ol>
  *   <li>Xin mã: luôn {@code 202} — email không tồn tại, đang bị khóa khôi phục thì không gửi thư. Tài khoản chỉ có
- *       Google / Apple (chưa có mật khẩu) VẪN nhận mã: luồng này thành "thiết lập mật khẩu qua OTP email"
+ *       Google / Zalo (chưa có mật khẩu) VẪN nhận mã: luồng này thành "thiết lập mật khẩu qua OTP email"
  *       (Kien_Thuc_Can_Nam Phần 20 — tình huống đặc biệt);</li>
  *   <li>mã đúng → {@code reset_token} ({@code rst_…}, 10 phút, dùng một lần, Redis {@code auth:reset:{sha256}});
  *       sai 5 lần → khóa khôi phục email này 30 phút ({@code auth:pwreset_lock:{email}});</li>
@@ -103,19 +103,21 @@ public class PasswordResetService {
             throw new BusinessException(ErrorCode.OTP_EXPIRED);
         }
         String token = "rst_" + Hashing.randomToken(32);
-        write(RESET_KEY + Hashing.sha256Hex(token), challenge.userId().toString(), RESET_TOKEN_TTL);
+        write(RESET_KEY + Hashing.sha256Hex(token), challenge.userId() + ":" + challenge.email(), RESET_TOKEN_TTL);
         return new ResetTicket(token, RESET_TOKEN_TTL.toSeconds());
     }
 
     @Transactional
     public void reset(String resetToken, String newPassword, ClientInfo client) {
         String key = RESET_KEY + Hashing.sha256Hex(resetToken == null ? "" : resetToken);
-        String userId = read(key);
-        if (userId == null) {
+        String owner = read(key);   // "id:email"
+        if (owner == null) {
             throw new BusinessException(ErrorCode.RESET_TOKEN_EXPIRED);
         }
-        User user = users.findByIdForUpdate(Long.valueOf(userId))
+        int sep = owner.indexOf(':');
+        User user = users.findByIdForUpdate(Long.valueOf(owner.substring(0, sep)))
                 .filter(u -> u.getStatus() == AccountStatus.ACTIVE)
+                .filter(u -> owner.substring(sep + 1).equals(u.getEmail()))   // đã đổi email thì mã ở hộp thư cũ vô hiệu
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESET_TOKEN_EXPIRED));
         boolean setup = !user.hasPassword();
         if (!setup && passwordEncoder.matches(newPassword, user.getPassword())) {

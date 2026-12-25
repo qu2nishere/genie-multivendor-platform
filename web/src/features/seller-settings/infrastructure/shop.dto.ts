@@ -9,7 +9,7 @@ export interface SellerMeDto {
 
 export interface SellerSearchDto {
   orders: { id: number; code: string; customer_name: string; status: string }[];
-  products: { id: number; name: string; image_url: string; status: string }[];
+  products: { id: number; name: string; image_url: string | null; status: string }[];
 }
 
 export interface PayoutAccountDto {

@@ -12,6 +12,7 @@ import com.genie.payment.ledger.application.LedgerGroup;
 import com.genie.payment.ledger.application.LedgerPoster;
 import com.genie.payment.ledger.domain.FinancialEventType;
 import com.genie.payment.ledger.domain.LedgerAccount;
+import com.genie.payment.wallet.application.VendorDebts;
 import com.genie.payment.wallet.application.WalletPoster;
 import com.genie.payment.wallet.domain.WalletReferenceType;
 import com.genie.payment.wallet.domain.WalletTransaction;
@@ -35,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
  *       {@code SHIPPING_PAYABLE} = phần ship shop hỗ trợ, {@code VENDOR_PAYABLE} = thực nhận. Chi phí sàn tài trợ (voucher
  *       sàn / freeship / Điểm) đã ghi lúc tiền vào ({@code ESCROW_IN} — D12) nên không ghi lại; {@code ESCROW_LIABILITY}
  *       của đơn về 0;</li>
+ *   <li>phí ship trả hàng shop chịu ({@code return_shipping_charge}): trừ trong ký quỹ, thiếu thì ví, thiếu nữa thì ghi nợ;
+ *       shop đang nợ thì trừ ngay vào tiền vừa giải ngân ({@link VendorDebts});</li>
+ *   <li>{@link ShippingCostLedger}: phí hãng chưa ai chịu (vượt mức shop chịu, lượt hoàn về) → sàn chịu;</li>
  *   <li>nhật ký {@code ESCROW_RELEASED} (hệ thống) + sự kiện {@link EscrowReleasedEvent} (thông báo sau commit).</li>
  * </ol>
  * Lỗi bất kỳ bước nào (ví sai hash, sổ lệch) → rollback cả ký quỹ.
@@ -45,14 +49,18 @@ public class EscrowReleaser {
     private final EscrowLedgerRepository escrows;
     private final WalletPoster wallets;
     private final LedgerPoster ledger;
+    private final ShippingCostLedger shippingCosts;
+    private final VendorDebts debts;
     private final AuditLogger audit;
     private final ApplicationEventPublisher events;
 
-    public EscrowReleaser(EscrowLedgerRepository escrows, WalletPoster wallets, LedgerPoster ledger, AuditLogger audit,
-                          ApplicationEventPublisher events) {
+    public EscrowReleaser(EscrowLedgerRepository escrows, WalletPoster wallets, LedgerPoster ledger,
+                          ShippingCostLedger shippingCosts, VendorDebts debts, AuditLogger audit, ApplicationEventPublisher events) {
         this.escrows = escrows;
         this.wallets = wallets;
         this.ledger = ledger;
+        this.shippingCosts = shippingCosts;
+        this.debts = debts;
         this.audit = audit;
         this.events = events;
     }
@@ -63,24 +71,30 @@ public class EscrowReleaser {
         BigDecimal gross = e.getGrossAmount();
         BigDecimal commission = e.getCommissionFee();
         BigDecimal subsidy = e.getShopShippingSubsidy();
+        BigDecimal returnCharge = e.returnChargeCoveredByEscrow();
         BigDecimal net = e.release(now);
-        if (gross.compareTo(commission.add(subsidy).add(net)) != 0) {
+        if (gross.compareTo(commission.add(subsidy).add(returnCharge).add(net)) != 0) {
             throw new IllegalStateException("Ký quỹ đơn " + orderCode + " lệch: tiền hàng " + gross + " ≠ hoa hồng "
-                    + commission + " + ship shop hỗ trợ " + subsidy + " + thực nhận " + net);
+                    + commission + " + ship shop hỗ trợ " + subsidy + " + ship trả hàng " + returnCharge + " + thực nhận "
+                    + net);
         }
         escrows.save(e);
 
         WalletTransaction credit = null;
         if (net.signum() > 0) {
             credit = wallets.credit(e.getVendorId(), net, WalletTransactionType.CREDIT_ESCROW_RELEASE,
-                    WalletReferenceType.ORDER, orderCode, "Giải ngân đơn " + orderCode);
+                    WalletReferenceType.ORDER, orderCode, "Tiền bán hàng đơn " + orderCode);
         }
         ledger.post(LedgerGroup.of(orderCode).order(e.getOrderId()).vendor(e.getVendorId())
-                .debit(FinancialEventType.ESCROW_RELEASE, LedgerAccount.ESCROW_LIABILITY, gross)
+                .debit(FinancialEventType.ESCROW_RELEASE, LedgerAccount.ESCROW_LIABILITY, gross.subtract(returnCharge))
                 .credit(FinancialEventType.COMMISSION, LedgerAccount.COMMISSION_REVENUE, commission)
                 .credit(FinancialEventType.ESCROW_RELEASE, LedgerAccount.SHIPPING_PAYABLE, subsidy)
                 .credit(FinancialEventType.PAYOUT_ACCRUE, LedgerAccount.VENDOR_PAYABLE, net)
                 .build());
+        shippingCosts.chargeVendor(e, orderCode, returnCharge);
+        shippingCosts.settle(e, orderCode, false);
+        BigDecimal repaid = net.signum() > 0
+                ? debts.repayFromRelease(e.getVendorId(), e.getOrderId(), orderCode, net) : BigDecimal.ZERO;
 
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("order_code", orderCode);
@@ -88,7 +102,9 @@ public class EscrowReleaser {
         details.put("gross_amount", gross.longValue());
         details.put("commission_fee", commission.longValue());
         details.put("shop_shipping_subsidy", subsidy.longValue());
+        details.put("return_shipping_charge", e.getReturnShippingCharge().longValue());
         details.put("net_amount", net.longValue());
+        details.put("debt_repaid", repaid.longValue());
         details.put("trigger", trigger);
         audit.record(AuditAction.ESCROW_RELEASED, AuditActor.SYSTEM, String.valueOf(e.getOrderId()), details,
                 ClientInfo.system(), true);

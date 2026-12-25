@@ -2,10 +2,10 @@
  * ============================================================================
  * GENIE — SƠ ĐỒ LỚP 02: Danh mục, Thương hiệu, Sản phẩm, Biến thể SKU, Yêu thích & Giỏ hàng (Nhóm 2–3)
  * ============================================================================
- * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.3) — sinh tự động, KHÔNG sửa tay;
- *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
+ * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (sinh ở bản v1.3; phần thêm sau đó chép từ code,
+ *                  đồng bộ tới V48 ngày 2026-12-24). Đổi entity thì sửa ENTITY.md và file này trong cùng PR.
  * Nhóm thực thể  : 02. NHÓM DANH MỤC & SẢN PHẨM, 03. NHÓM GIỎ HÀNG
- * Thành phần     : 9 @Entity, 0 @IdClass, 4 enum, 109 thuộc tính, 24 phương thức nghiệp vụ
+ * Thành phần     : 9 @Entity, 0 @IdClass, 4 enum, 114 thuộc tính, 24 phương thức nghiệp vụ
  * Entity         : Category, Product, ProductVariant, ProductImage, UserWishlist, CategoryAttribute, Brand, Cart, CartItem
  * Enum           : ProductStatus, ShippingPayer, AttributeDataType, ProductCondition
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
@@ -222,6 +222,24 @@ public class Product {
     @ManyToOne(optional = false)
     @JoinColumn(name = "vendor_id", referencedColumnName = "user_id", insertable = false, updatable = false)
     private VendorProfile vendorProfile;      // Hồ sơ shop bán sản phẩm này
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private String optionImagesJson;          // NULLABLE — Ảnh theo giá trị của MỌI nhóm phân loại {"Màu sắc": {"Đỏ": "<khóa>"}} (V26)
+
+    private OffsetDateTime submittedAt;       // NULLABLE — Lần gửi duyệt gần nhất: sắp hàng chờ, đối chiếu kết quả kiểm duyệt AI cũ / mới (UC-CAT-12, 13)
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Boolean isRequeued = false;       // true = "Chờ duyệt lại" (sửa trường quan trọng của sản phẩm đã bán / Staff đưa lại hàng chờ) — UC-CAT-10, 13
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Boolean isLocked = false;         // true = sàn khóa (đi kèm status HIDDEN) — shop không tự mở bán lại, phải sửa và gửi duyệt (UC-CAT-11)
+
+    @Column(length = 500)
+    private String videoUrl;                  // NULLABLE — Khóa video sản phẩm trên Silo (bucket product-media, mp4 ≤ 30 MB — UC-CAT-09)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 

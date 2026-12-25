@@ -61,10 +61,9 @@ class AuditLogQueryIT extends AuditLogTestSupport {
     void exposesReferenceUserAgentAndChanges() throws Exception {
         String token = adminToken();
         clearLogs();
-        String updated = insertLog(NOW.minusSeconds(60), 1L, "yen.dh@genie.example", "ADMIN", "BANNER_UPDATED", "22",
+        insertLog(NOW.minusSeconds(60), 1L, "yen.dh@genie.example", "ADMIN", "BANNER_UPDATED", "22",
                 "{\"target_label\":\"BN-22 · hihi\",\"changes\":{\"sort_order\":{\"from\":\"8\",\"to\":\"2\"},"
-                        + "\"ends_at\":{\"from\":null,\"to\":\"2026-11-26\"}}}", "::1", "SUCCESS");
-        jdbc.update("UPDATE system_logs SET user_agent = 'Mozilla/5.0 test' WHERE id = ?", updated);
+                        + "\"ends_at\":{\"from\":null,\"to\":\"2026-11-26\"}}}", "::1", "SUCCESS", "Mozilla/5.0 test");
         insertLog(NOW.minusSeconds(120), 1L, "yen.dh@genie.example", "ADMIN", "BANNER_CHANGED", "21",
                 "{\"op\":\"UPDATE\",\"changes\":[\"title\"]}", "::1", "SUCCESS");
         insertLog(NOW.minusSeconds(180), null, "system@genie.vn", "SYSTEM", "ESCROW_RELEASED", "TR-1", "khong-phai-json",

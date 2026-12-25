@@ -15,6 +15,7 @@ export type OrderStatus =
   | 'RETURN_APPROVED'
   | 'RETURN_REJECTED'
   | 'RETURNING'
+  | 'RETURNED_AWAITING_ACTION'
   | 'RETURNED_TO_VENDOR'
   | 'PARTIALLY_REFUNDED'
   | 'REFUNDED'
@@ -38,7 +39,9 @@ export type OrderAction =
   | 'REQUEST_RETURN'
   | 'VIEW_RETURN'
   | 'REVIEW'
-  | 'BUY_AGAIN';
+  | 'BUY_AGAIN'
+  /** Hàng bị hãng hoàn về shop, shop chưa giao lại — khách hủy và nhận lại tiền (API 7.5). */
+  | 'REFUND_RETURNED';
 
 /** Lý do hủy của khách (API_SPEC 16.4). */
 export type CancelReason =
@@ -115,6 +118,8 @@ export interface OrderRefund {
   reasonCode: string;
   refundAmount: number;
   shopMessage: string | null;
+  messageFrom?: 'SHOP' | 'PLATFORM' | null;
+  closeReason?: string | null;
   deadlineAt: string | null;
   refundBankMasked: string | null;
   resolvedAt: string | null;
@@ -123,10 +128,19 @@ export interface OrderRefund {
 /** Trang theo dõi đơn (7.2). */
 export interface OrderDetail extends OrderSummary {
   placedAt: string;
+  shopDiscount: number;
+  platformDiscount: number;
+  freeshipDiscount: number;
   coinDiscount: number;
+  /** Phần giảm chưa rõ của voucher nào (dữ liệu chỉ có tổng). */
+  otherDiscount: number;
   address: { recipient: string; phone: string; full: string };
   shipment: Shipment | null;
   escrowReleaseAt: string | null;
+  /** Hạn shop / khách xử lý hàng hoàn về (RETURNED_AWAITING_ACTION) — quá hạn Genie tự hoàn tiền. */
+  returnDecisionDueAt: string | null;
+  /** Shop trễ hạn bàn giao và lúc đơn tự hủy (policy 10.7). */
+  handover: { overdue: boolean; autoCancelAt: string } | null;
   returnWindowClosed: boolean;
   refund: OrderRefund | null;
   cancelReason: string | null;
@@ -136,6 +150,8 @@ export interface OrderDetail extends OrderSummary {
   cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
   cancelledAt: string | null;
   completedAt: string | null;
+  /** Hãng báo thất lạc kiện chiều đi (policy 10.6): Genie đang xác minh / đã xác nhận. */
+  lostParcel: { status: 'VERIFYING' | 'CONFIRMED'; reportedAt: string } | null;
 }
 
 /** Một trang "Đơn mua" (7.1 cursor) + số đơn theo tab do server đếm. */

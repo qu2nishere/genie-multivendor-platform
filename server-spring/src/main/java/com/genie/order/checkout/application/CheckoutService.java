@@ -10,6 +10,7 @@ import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
 import com.genie.common.idempotency.IdempotencyStore;
+import com.genie.order.cart.application.PurchaseRules;
 import com.genie.order.cart.domain.CartItemRepository;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.AppliedVoucher;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.Discounts;
@@ -83,6 +84,7 @@ public class CheckoutService {
     private final ShopFacade shops;
     private final CategoryFacade categories;
     private final PaymentInitiator payments;
+    private final PaymentMethodPolicy methodPolicy;
     private final CheckoutDiscountPolicy discountPolicy;
     private final FlashSaleReservations flashSales;
     private final OrderDiscountRepository orderDiscounts;
@@ -96,7 +98,8 @@ public class CheckoutService {
     public CheckoutService(CheckoutPricer pricer, CheckoutSessionRepository sessions, OrderRepository orders,
                            OrderItemRepository orderItems, CartItemRepository cartItems, ReservationService reservations,
                            OrderCodeGenerator codes, ShopFacade shops, CategoryFacade categories,
-                           PaymentInitiator payments, CheckoutDiscountPolicy discountPolicy,
+                           PaymentInitiator payments, PaymentMethodPolicy methodPolicy,
+                           CheckoutDiscountPolicy discountPolicy,
                            FlashSaleReservations flashSales, OrderDiscountRepository orderDiscounts,
                            IdempotencyStore idempotency, ApplicationEventPublisher events,
                            ObjectMapper json, Clock clock, PlatformTransactionManager txManager,
@@ -111,6 +114,7 @@ public class CheckoutService {
         this.shops = shops;
         this.categories = categories;
         this.payments = payments;
+        this.methodPolicy = methodPolicy;
         this.discountPolicy = discountPolicy;
         this.flashSales = flashSales;
         this.orderDiscounts = orderDiscounts;
@@ -122,9 +126,14 @@ public class CheckoutService {
         this.ttl = ttl;
     }
 
-    /** Yêu cầu đặt hàng (6.10). {@code notes}: {@code shop_id} (= vendor_profiles.id) → lời nhắn. */
+    /** Yêu cầu đặt hàng (6.10). {@code notes} / {@code carriers}: {@code shop_id} (= vendor_profiles.id) → giá trị. */
     public record PlaceCommand(List<Long> cartItemIds, Long addressId, Selection selection, Map<Long, String> notes,
-                               PaymentMethod paymentMethod, String returnUrl) {
+                               Map<Long, String> carriers, PaymentMethod paymentMethod, String returnUrl) {
+
+        public PlaceCommand(List<Long> cartItemIds, Long addressId, Selection selection, Map<Long, String> notes,
+                            PaymentMethod paymentMethod, String returnUrl) {
+            this(cartItemIds, addressId, selection, notes, Map.of(), paymentMethod, returnUrl);
+        }
     }
 
     /**
@@ -173,7 +182,7 @@ public class CheckoutService {
             throw InvalidRequestException.of("payment_method", "REQUIRED", null, "Chọn phương thức thanh toán.");
         }
         validateNotes(cmd.notes());
-        Priced priced = pricer.price(userId, cmd.cartItemIds(), cmd.addressId(), cmd.selection());
+        Priced priced = pricer.price(userId, cmd.cartItemIds(), cmd.addressId(), cmd.selection(), cmd.carriers());
         if (priced.address() == null) {
             throw InvalidRequestException.of("address_id", "REQUIRED", null, "Chọn địa chỉ giao hàng.");
         }
@@ -186,6 +195,7 @@ public class CheckoutService {
         }
         rejectUnavailable(userId, priced);
         rejectDroppedVouchers(cmd.selection(), priced.discounts());
+        methodPolicy.require(cmd.paymentMethod(), priced.summary().grandTotal());   // trước khi tạo phiên / giữ hàng / trừ mã
 
         OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime expiresAt = now.plus(ttl);
@@ -213,7 +223,8 @@ public class CheckoutService {
                     .coinUsedCount((int) s.coinDiscount()).coinDiscountAmount(BigDecimal.valueOf(s.coinDiscount()))
                     .grandTotal(BigDecimal.valueOf(s.total())).paymentMethod(cmd.paymentMethod())
                     .paymentStatus(PaymentStatus.PENDING).fundingStatus(FundingStatus.UNFUNDED)
-                    .status(OrderStatus.PENDING_PAYMENT).buyerNote(note(cmd.notes(), s)).build());
+                    .status(OrderStatus.PENDING_PAYMENT).buyerNote(note(cmd.notes(), s))
+                    .shippingCarrier(s.selectedCarrier()).build());
             created.add(o);
             discountRows.addAll(discountRows(o.getId(), d, disc));
             List<OrderItem> items = new ArrayList<>();
@@ -240,7 +251,8 @@ public class CheckoutService {
                     BigDecimal gross = BigDecimal.valueOf(part[2] - shopPart[k]);   // tiền hàng sau voucher shop
                     BigDecimal commission = gross.multiply(rate).setScale(0, RoundingMode.HALF_UP);
                     items.add(OrderItem.builder().orderId(o.getId()).productVariantId(i.variantId())
-                            .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku()).quantity((int) part[1])
+                            .productNameSnapshot(i.productName()).skuSnapshot(i.line().sku())
+                            .variantNameSnapshot(shorten(i.variantName())).quantity((int) part[1])
                             .unitPrice(BigDecimal.valueOf(part[0])).lineTotal(lineTotal)
                             .shopDiscount(BigDecimal.valueOf(shopPart[k]))
                             .platformDiscount(BigDecimal.valueOf(platformPart[k]))
@@ -288,10 +300,11 @@ public class CheckoutService {
         return view(session, created);
     }
 
-    /** Lỗi theo đúng loại (API 6.10): shop nghỉ / không giao được → 4093, hàng của chính mình → 4094, còn lại → 4090. */
+    /** Lỗi theo đúng loại (API 6.10): shop nghỉ / không giao được → 4093, hàng của chính mình → 4094, không còn bán → 4042, còn lại → 4090. */
     private static void rejectUnavailable(long userId, Priced priced) {
         List<Long> restingShops = new ArrayList<>();
         List<Long> outOfStock = new ArrayList<>();
+        List<Long> unavailable = new ArrayList<>();
         boolean own = false;
         for (PricedShop s : priced.shops()) {
             for (PricedItem i : s.items()) {
@@ -305,6 +318,8 @@ public class CheckoutService {
                     if (s.shop() != null && !restingShops.contains(s.shop().shopId())) {
                         restingShops.add(s.shop().shopId());
                     }
+                } else if (PurchaseRules.Reason.PRODUCT_UNAVAILABLE.name().equals(i.unavailableReason())) {
+                    unavailable.add(i.cartItemId());
                 } else {
                     outOfStock.add(i.cartItemId());
                 }
@@ -312,6 +327,9 @@ public class CheckoutService {
         }
         if (own) {
             throw new BusinessException(ErrorCode.OWN_SHOP_PRODUCT);
+        }
+        if (!unavailable.isEmpty()) {
+            throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE, Map.of("unavailable_cart_item_ids", unavailable));
         }
         if (!restingShops.isEmpty()) {
             throw new BusinessException(ErrorCode.SHOP_ON_VACATION, Map.of("shop_ids", restingShops));
@@ -488,7 +506,8 @@ public class CheckoutService {
                 : list.get(0).getPaymentMethod().name();
         return new CheckoutView(s.getId(), OrderCodeGenerator.sessionCode(s.getId()), s.getStatus().name(), method,
                 s.getCreatedAt(), s.getExpiresAt(), lines,
-                new CheckoutView.Summary(sub, ship, disc, coin, money(s.getTotalAmount())), null);
+                new CheckoutView.Summary(sub, ship, disc, coin, money(s.getTotalAmount())), null,
+                methodPolicy.options(money(s.getTotalAmount()), 0));   // đã đặt xong: không đổi được Điểm
     }
 
     /** Khối payment: COD → chỉ method; online còn chờ → hỏi cổng thanh toán; đã kết thúc → null. */
@@ -506,5 +525,10 @@ public class CheckoutService {
 
     private static long money(BigDecimal v) {
         return v == null ? 0 : v.setScale(0, RoundingMode.HALF_UP).longValueExact();
+    }
+
+    /** Tên ghép từ thuộc tính có thể dài hơn cột {@code variant_name_snapshot}; cắt bớt chứ không làm hỏng việc đặt hàng. */
+    private static String shorten(String name) {
+        return name == null || name.length() <= 255 ? name : name.substring(0, 254) + "…";
     }
 }

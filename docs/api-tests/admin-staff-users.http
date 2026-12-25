@@ -1,0 +1,94 @@
+### UC-ADM-01, 02, 03 — Nhân viên, phân quyền, khóa / mở người dùng (API_SPEC 2.11, 11.13, 11.18)
+# REST Client (VS Code): chạy TỪ TRÊN XUỐNG. Backend profile local + dữ liệu mẫu (mật khẩu Genie@123).
+# Lời mời gửi tới Mailpit http://localhost:8025; nhân viên bấm liên kết trong thư để đặt mật khẩu (khối 9).
+@base = http://localhost:8080/api/v1
+@email = nv.{{$timestamp}}@genie.example
+
+### 1. Đăng nhập Admin → 201
+# @name admin
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "yen.dh@genie.example", "password": "Genie@123" }
+
+### 2. Tài khoản đang đăng nhập + mã quyền → 200
+GET {{base}}/admin/me
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 3. Danh mục 13 quyền và bộ mặc định theo chức danh → 200
+GET {{base}}/admin/permission-catalog
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 4. Danh sách nhân viên → 200
+GET {{base}}/admin/staff?page=1&size=20
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 5. Email mời đã có ai dùng chưa → 200
+GET {{base}}/admin/staff/email-check?email={{email}}
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 6. Mời nhân viên → 201 (thư kích hoạt sống 48 giờ)
+# @name staff
+POST {{base}}/admin/staff/invitations
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "email": "{{email}}", "full_name": "Nhân Viên Thử", "staff_title": "MODERATOR", "permissions": ["REVIEW_KYC", "MANAGE_CATALOG", "MODERATE_REVIEW"] }
+
+### 7. SAI — mời lại đúng email đó → 409
+POST {{base}}/admin/staff/invitations
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "email": "{{email}}", "full_name": "Nhân Viên Thử", "staff_title": "MODERATOR", "permissions": ["REVIEW_KYC"] }
+
+### 8. Đổi quyền → 200
+PUT {{base}}/admin/staff/{{staff.response.body.data.id}}/permissions
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "staff_title": "CS_SPECIALIST", "permissions": ["HANDLE_DISPUTE"] }
+
+### 9. SAI — nhân viên xin mã kích hoạt bằng liên kết giả → 410 (liên kết thật: lấy phần sau "token=" trong thư mời)
+POST {{base}}/auth/staff-activations/otp-challenges
+Content-Type: application/json
+
+{ "invitation_token": "khong-co-that" }
+
+### 10. Xóa nhân viên → 204
+DELETE {{base}}/admin/staff/{{staff.response.body.data.id}}
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 11. Người dùng: mọi vai → 200
+GET {{base}}/admin/users?tab=ALL&page=1&size=20
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 12. Tìm người bán theo tên shop → 200
+# @name found
+GET {{base}}/admin/users?tab=VENDOR&q=Cheap
+Authorization: Bearer {{admin.response.body.data.access_token}}
+
+### 13. Khóa 7 ngày (P7D, P30D, hoặc null = vô thời hạn) → 200, mọi phiên của người đó bị đăng xuất
+POST {{base}}/admin/users/{{found.response.body.data[0].id}}/suspend
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "reason_code": "ABNORMAL_RETURNS", "note": null, "duration": "P7D" }
+
+### 14. Mở khóa (bắt buộc lý do) → 200
+POST {{base}}/admin/users/{{found.response.body.data[0].id}}/reactivate
+Authorization: Bearer {{admin.response.body.data.access_token}}
+Content-Type: application/json
+
+{ "reason": "Đã xác minh lại với chủ shop" }
+
+### 15. Đăng nhập Moderator (không có MANAGE_USER, MANAGE_RBAC) → 201
+# @name mod
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "phat.nt@genie.example", "password": "Genie@123" }
+
+### 16. SAI — xem người dùng khi thiếu quyền → 403
+GET {{base}}/admin/users
+Authorization: Bearer {{mod.response.body.data.access_token}}

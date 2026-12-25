@@ -17,27 +17,37 @@ public interface CheckoutDiscountPolicy {
     record LineAmount(long cartItemId, long variantId, long productId, Long categoryId, long amount) {
     }
 
-    /** Tiền hàng của một shop trước giảm giá. {@code shopId} = {@code vendor_profiles.id} (khớp {@code shop_vouchers}). */
-    record ShopAmount(long vendorUserId, long shopId, long subtotal, long shippingFee, List<LineAmount> lines) {
+    /**
+     * Tiền hàng của một shop trước giảm giá. {@code shopId} = {@code vendor_profiles.id} (khớp {@code shop_vouchers});
+     * {@code freeByShop} = shop tự miễn trọn phí ship.
+     */
+    record ShopAmount(long vendorUserId, long shopId, long subtotal, long shippingFee, boolean freeByShop,
+                      List<LineAmount> lines) {
 
         /** Giữ chữ ký cũ của C2 (không có dòng — mọi voucher có phạm vi đều không áp được). */
         public ShopAmount(long vendorUserId, long subtotal, long shippingFee) {
-            this(vendorUserId, 0, subtotal, shippingFee, List.of());
+            this(vendorUserId, 0, subtotal, shippingFee, false, List.of());
         }
     }
 
     /**
      * Lựa chọn voucher của khách (API 6.8 {@code vouchers}). {@code auto = true} khi client không gửi {@code vouchers}
-     * → server tự chọn bộ giảm nhiều nhất (plan C6 D2, D6).
+     * → server tự chọn bộ giảm nhiều nhất (plan C6 D2, D6). {@code coinLimit} = số Điểm tối đa khách muốn dùng
+     * ({@code null} = dùng hết mức cho phép) — để đủ mức tối thiểu của phương thức thanh toán.
      */
     record Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers, boolean useCoins,
-                     boolean auto) {
+                     boolean auto, Long coinLimit) {
 
         public static final Selection EMPTY = new Selection(null, null, List.of(), false, false);
 
         public Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers,
                          boolean useCoins) {
-            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, false);
+            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, false, null);
+        }
+
+        public Selection(Long platformVoucherId, Long freeshipVoucherId, List<ShopVoucher> shopVouchers,
+                         boolean useCoins, boolean auto) {
+            this(platformVoucherId, freeshipVoucherId, shopVouchers, useCoins, auto, null);
         }
 
         public Selection {
@@ -48,7 +58,7 @@ public interface CheckoutDiscountPolicy {
     record ShopVoucher(long shopId, long voucherId) {
     }
 
-    /** Một mã đã áp. {@code type} ∈ SHOP / PLATFORM / FREESHIP; {@code fundedBy} ∈ PLATFORM / VENDOR / CO_SPONSOR. */
+    /** Một mã đã áp. {@code type} ∈ SHOP / PLATFORM / FREESHIP; {@code fundedBy} ∈ PLATFORM / VENDOR. */
     record AppliedVoucher(long id, String code, String type, String fundedBy, long discount) {
     }
 
@@ -117,9 +127,9 @@ public interface CheckoutDiscountPolicy {
     }
 
     /**
-     * Khoản giảm của một shop. {@code shopDiscount} gồm cả voucher shop loại FREESHIP (shop chịu — trừ vào tiền shop nhận);
+     * Khoản giảm của một shop. {@code shopDiscount} do shop chịu (trừ vào tiền shop nhận);
      * {@code platformDiscount} (phần của voucher sàn) / {@code freeshipDiscount} (phần của mã freeship sàn) do sàn chịu
-     * (đồng tài trợ: {@code order_discounts.funded_by = CO_SPONSOR}); {@code coinDiscount} = phần Điểm của đơn con này.
+     * 100%; {@code coinDiscount} = phần Điểm của đơn con này.
      */
     record ShopDiscount(long vendorUserId, long shopDiscount, long platformDiscount, long freeshipDiscount,
                         long coinDiscount, AppliedVoucher shopVoucher) {

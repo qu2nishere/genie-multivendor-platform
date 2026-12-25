@@ -7,7 +7,7 @@ import { markOAuthIntent } from '@/shared/auth/oauth-intent';
 import { isMocked } from '@/shared/config/env';
 import { env } from '@/shared/config/env';
 import { useT } from '@/shared/hooks/useT';
-import { Button, Modal, SocialLogo, toast } from '@/shared/ui';
+import { Button, Modal, ModalCancel, SocialLogo, toast } from '@/shared/ui';
 import { completeLogin } from './completeLogin';
 import type { SocialProvider } from '../domain/auth.types';
 import { finishOAuth, oauthStartUrl } from '../application/useAuth';
@@ -72,9 +72,7 @@ export function SocialButtons({ next }: { next: string | null }) {
         title={sso ? t('auth.social.title', { provider: SOCIAL_LABEL[sso] }) : ''}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setSso(null)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button loading={busy} onClick={() => void continueMock()}>
               {t('auth.social.continue')}
             </Button>

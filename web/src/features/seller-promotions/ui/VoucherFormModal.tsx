@@ -1,33 +1,46 @@
 // "Tạo / Chỉnh sửa / Nhân bản voucher" (prototype VendorPages.jsx VoucherFormModal) — plan G11.40:
-// react-hook-form + zod; mã (Tự tạo), loại Giảm % / Giảm ₫ / Freeship, giá trị + giảm tối đa, đơn tối thiểu,
+// react-hook-form + zod; mã (Tự tạo), loại Giảm % / Giảm ₫ (Freeship chỉ có ở voucher sàn), giá trị + giảm tối đa, đơn tối thiểu,
 // số lượng, giới hạn / người, ngân sách, thời gian, phạm vi (tất cả / danh mục / sản phẩm + ngoại trừ).
 // `VoucherEditor` là phần form dùng chung: Seller (voucher shop) và Admin (voucher sàn — plan G12.33,
-// prototype admin/Vouchers.jsx PlatformVoucherModal: thêm tên chương trình, nhà tài trợ, tỷ lệ sàn
-// tài trợ; phạm vi chỉ Toàn sàn / Danh mục). Nơi gọi cấp dữ liệu và hàm lưu.
+// prototype admin/Vouchers.jsx PlatformVoucherModal: thêm tên chương trình, loại Freeship
+// có trần bắt buộc; phạm vi chỉ Toàn sàn / Danh mục). Nơi gọi cấp dữ liệu và hàm lưu.
 import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { errorMessage, isApiError } from '@/shared/api/errors';
 import { lockedKeys, voucherFieldOf } from '../domain/promo.rules';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { isoDateVN } from '@/shared/lib/format';
+import { showFieldErrors } from '@/shared/api/formErrors';
+import { addDays, todayVN } from '@/shared/lib/vnDate';
 import { zodResolver } from '@/shared/lib/zodResolver';
 import {
   Button,
   Checkbox,
+  DateRangeField,
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Radio,
-  Select,
   Skeleton,
   toast,
   type IconName,
 } from '@/shared/ui';
 import { useSaveVoucher, useVoucher, useVoucherTargets } from '../application/usePromotions';
+import {
+  categoryRows,
+  excludableRows,
+  MAX_CATEGORIES,
+  MAX_EXCLUDED_CATEGORIES,
+  pruneExcluded,
+  scopeSummary,
+  type PickCategory,
+} from '../domain/category.rules';
 import { genCode, normalizeCode } from '../domain/promo.rules';
 import { voucherSchemaFor, type VoucherFormMode, type VoucherValues } from '../domain/promo.schema';
-import type { DiscountType, VoucherInput } from '../domain/promo.types';
+import type { DiscountType, ShopRef, VoucherInput } from '../domain/promo.types';
+import { CategoryTreePicker } from './CategoryTreePicker';
+import { ShopScopePicker } from './ShopScopePicker';
 
 const KINDS: [DiscountType, IconName][] = [
   ['PERCENTAGE', 'percent'],
@@ -35,7 +48,7 @@ const KINDS: [DiscountType, IconName][] = [
   ['FREESHIP', 'truck'],
 ];
 
-/** Giá trị trống của form (voucher shop bỏ qua 3 trường cuối). */
+/** Giá trị trống của form (voucher shop bỏ qua `title`). */
 export const EMPTY_VOUCHER: VoucherValues = {
   code: '',
   discountType: 'PERCENTAGE',
@@ -51,17 +64,16 @@ export const EMPTY_VOUCHER: VoucherValues = {
   categoryIds: [],
   productIds: [],
   excludedCategoryIds: [],
+  vendorScope: 'ALL',
+  vendors: [],
+  excludedVendors: [],
   title: '',
-  fundedBy: 'PLATFORM',
-  platformSharePercent: null,
 };
 
 const int = (s: string): number | null => {
   const d = s.replace(/\D/g, '');
   return d ? Number(d) : null;
 };
-const dateCls =
-  'flex-1 min-w-0 h-11 border-[1.5px] border-solid rounded-md px-3 text-base text-strong bg-surface-card outline-none focus:border-primary';
 const labCls = 'block font-semibold text-sm text-strong';
 
 export interface VoucherEditorProps {
@@ -69,10 +81,12 @@ export interface VoucherEditorProps {
   /** true = sửa (mã khóa lại); false = tạo mới / nhân bản. */
   editing: boolean;
   initial: VoucherValues;
-  /** Danh mục chọn được cho phạm vi / ngoại trừ; undefined = đang tải. */
-  categories: { id: number; name: string }[] | undefined;
+  /** Cả cây ngành đang hiển thị (danh sách phẳng, đủ 3 cấp) cho phạm vi / ngoại trừ; undefined = đang tải. */
+  categories: PickCategory[] | undefined;
   /** Sản phẩm của shop (chỉ chế độ shop). */
   products?: { id: number; name: string }[];
+  /** Tìm shop cho phạm vi của voucher freeship sàn (chỉ chế độ platform). */
+  searchShops?: (q: string) => Promise<ShopRef[]>;
   saving: boolean;
   /** Lưu; ném ApiError GNE-VCH-4092 thì form báo trùng mã dưới ô. Trả mã đã lưu để báo thành công. */
   onSave: (v: VoucherValues) => Promise<{ code: string }>;
@@ -87,6 +101,7 @@ export function VoucherEditor({
   initial,
   categories,
   products = [],
+  searchShops,
   saving,
   onSave,
   onClose,
@@ -96,9 +111,10 @@ export function VoucherEditor({
   const platform = mode === 'platform';
   const locked = lockedKeys(lockedFields);
   const lk = (k: keyof VoucherValues) => locked.has(k);
+  const today = todayVN();
   const schema = useMemo(
-    () => voucherSchemaFor(mode, { isNew: !editing, today: isoDateVN() }),
-    [mode, editing],
+    () => voucherSchemaFor(mode, { isNew: !editing, today, currentTo: initial.validTo }),
+    [mode, editing, today, initial.validTo],
   );
   const form = useForm<VoucherValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const { errors } = form.formState;
@@ -125,15 +141,7 @@ export function VoucherEditor({
         form.setError('code', { message: 'errors.GNE-VCH-4092' });
       else if (isApiError(e) && e.fieldErrors.length) {
         // lỗi theo trường của server (422) → hiện dưới đúng ô
-        let placed = false;
-        for (const fe of e.fieldErrors) {
-          const k = voucherFieldOf(fe.field);
-          if (k) {
-            form.setError(k, { message: fe.message });
-            placed = true;
-          }
-        }
-        if (!placed) toast.error(errorMessage(e, t));
+        if (!showFieldErrors(e, form.setError, voucherFieldOf)) toast.error(errorMessage(e, t));
       } else if (isApiError(e) && e.code === 'GNE-VCH-4094') {
         const fields = (e.details.locked_fields as string[] | undefined) ?? [];
         toast.error(
@@ -145,9 +153,28 @@ export function VoucherEditor({
     }
   });
 
-  const toggle = (k: 'categoryIds' | 'productIds', id: number) => {
-    const cur = form.getValues(k);
-    set(k, cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  const toggleProduct = (id: number) => {
+    const cur = form.getValues('productIds');
+    set('productIds', cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  };
+
+  const rows = useMemo(() => categoryRows(categories ?? []), [categories]);
+  const chosen = v.categoryIds ?? [];
+  const excluded = v.excludedCategoryIds ?? [];
+  const excludable = excludableRows(rows, v.scope ?? 'ALL', chosen);
+  const summary = scopeSummary(rows, chosen);
+  // Đổi phạm vi / ngành áp dụng → bỏ ngành loại trừ không còn nằm dưới ngành áp dụng (server trả 422 OVERLAP)
+  const prune = (scope: VoucherValues['scope'], ids: number[]) => {
+    const kept = pruneExcluded(rows, scope, ids, excluded);
+    if (kept.length !== excluded.length) set('excludedCategoryIds', kept);
+  };
+  const setCategories = (ids: number[]) => {
+    set('categoryIds', ids);
+    prune('CATEGORY', ids);
+  };
+  const setScope = (scope: VoucherValues['scope']) => {
+    set('scope', scope);
+    if (scope !== 'PRODUCT') prune(scope, chosen);
   };
 
   const titleKey = editing
@@ -161,7 +188,7 @@ export function VoucherEditor({
       open
       onClose={onClose}
       width={580}
-      dismissible={!form.formState.isDirty}
+      dirty={form.formState.isDirty}
       title={
         <span className="inline-flex items-center gap-2">
           <Icon name="ticket" size={18} className="text-primary" />
@@ -170,9 +197,7 @@ export function VoucherEditor({
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={saving} onClick={() => void submit()}>
             {editing ? t('seller-promotions.form.save') : t('seller-promotions.form.create')}
           </Button>
@@ -227,10 +252,10 @@ export function VoucherEditor({
             hint={errors.code ? undefined : t('seller-promotions.form.code_hint')}
           />
         </div>
-        <fieldset className="border-0 p-0 m-0">
+        <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.kind')}</legend>
-          <div className="flex gap-2 mt-2 max-sm:flex-col">
-            {KINDS.map(([id, icon]) => {
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 mt-2">
+            {KINDS.filter(([id]) => platform || id !== 'FREESHIP').map(([id, icon]) => {
               const on = v.discountType === id;
               return (
                 <button
@@ -240,7 +265,7 @@ export function VoucherEditor({
                   disabled={lk('discountType')}
                   onClick={() => set('discountType', id)}
                   className={cn(
-                    'flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-md border-[1.5px] border-solid font-semibold text-[13px] cursor-pointer',
+                    'inline-flex items-center justify-center gap-1.5 min-h-10 px-2 py-1.5 leading-tight rounded-md border-[1.5px] border-solid font-semibold text-[13px] cursor-pointer',
                     on
                       ? 'border-primary bg-primary text-white'
                       : 'border-line bg-surface-card text-body',
@@ -252,12 +277,33 @@ export function VoucherEditor({
               );
             })}
           </div>
+          {errors.discountType && (
+            <p className="m-0 mt-1.5 text-xs text-red-600" role="alert">
+              {err(errors.discountType.message)}
+            </p>
+          )}
+          {!platform && (
+            <p className="m-0 mt-2 text-[13px] text-muted">
+              {t('seller-promotions.form.shop_ship_hint')}{' '}
+              <a href="/seller/settings" className="text-brand-600 font-semibold">
+                {t('seller-promotions.form.shop_ship_link')}
+              </a>
+            </p>
+          )}
         </fieldset>
         {v.discountType === 'FREESHIP' ? (
-          <div className="flex gap-[9px] items-center bg-mint-50 rounded-md px-[13px] py-[11px] text-sm text-body">
-            <Icon name="truck" size={16} className="text-mint-600" />
-            {t('seller-promotions.form.freeship_note')}
-          </div>
+          <Input
+            label={t('seller-promotions.form.ship_cap')}
+            required
+            inputMode="numeric"
+            iconRight="truck"
+            placeholder="30000"
+            value={v.maxDiscount ?? ''}
+            disabled={lk('maxDiscount')}
+            onChange={(e) => set('maxDiscount', int(e.target.value))}
+            error={err(errors.maxDiscount?.message)}
+            hint={errors.maxDiscount ? undefined : t('seller-promotions.form.freeship_note')}
+          />
         ) : (
           <div className="flex gap-3.5 max-sm:flex-col">
             <div className="flex-1">
@@ -334,69 +380,35 @@ export function VoucherEditor({
             />
           </div>
         </div>
-        <fieldset className="border-0 p-0 m-0">
-          <legend className={labCls}>{t('seller-promotions.form.period')}</legend>
-          <div className="flex gap-2.5 items-center mt-1.5">
-            <input
-              type="date"
-              aria-label={t('seller-promotions.form.from')}
-              value={v.validFrom ?? ''}
-              disabled={lk('validFrom')}
-              onChange={(e) => set('validFrom', e.target.value)}
-              className={cn(dateCls, errors.validFrom ? 'border-red-500' : 'border-line')}
-            />
-            <Icon name="arrow-right" size={16} className="text-subtle flex-none" />
-            <input
-              type="date"
-              aria-label={t('seller-promotions.form.to')}
-              value={v.validTo ?? ''}
-              min={v.validFrom || undefined}
-              onChange={(e) => set('validTo', e.target.value)}
-              className={cn(dateCls, errors.validTo ? 'border-red-500' : 'border-line')}
-            />
-          </div>
-          {(errors.validFrom || errors.validTo) && (
-            <p className="m-0 mt-1.5 flex items-center gap-1 text-xs text-red-600" role="alert">
-              <Icon name="circle-alert" size={13} />
-              {err(errors.validTo?.message ?? errors.validFrom?.message)}
-            </p>
-          )}
-        </fieldset>
-        {platform && (
-          <div className="flex gap-3.5 items-end max-sm:flex-col max-sm:items-stretch">
-            <Select<'PLATFORM' | 'CO_SPONSOR'>
-              label={t('seller-promotions.form.sponsor')}
-              className="flex-1"
-              value={v.fundedBy ?? 'PLATFORM'}
-              disabled={lk('fundedBy')}
-              onChange={(x) => set('fundedBy', x)}
-              options={[
-                { value: 'PLATFORM', label: t('seller-promotions.form.sponsor_platform') },
-                { value: 'CO_SPONSOR', label: t('seller-promotions.form.sponsor_co') },
-              ]}
-            />
-            {v.fundedBy === 'CO_SPONSOR' && (
-              <Input
-                label={t('seller-promotions.form.share')}
-                wrapperClassName="flex-1"
-                inputMode="numeric"
-                iconRight="percent"
-                placeholder="50"
-                value={v.platformSharePercent ?? ''}
-                disabled={lk('platformSharePercent')}
-                onChange={(e) => set('platformSharePercent', int(e.target.value.slice(0, 3)))}
-                error={err(errors.platformSharePercent?.message)}
-              />
-            )}
-          </div>
-        )}
-        <fieldset className="border-0 p-0 m-0">
+        <DateRangeField
+          label={t('seller-promotions.form.period')}
+          error={err(errors.validFrom?.message ?? errors.validTo?.message)}
+          start={{
+            label: t('seller-promotions.form.from'),
+            invalid: !!errors.validFrom,
+            min: editing ? undefined : today,
+            value: v.validFrom ?? '',
+            disabled: lk('validFrom'),
+            onChange: (e) => set('validFrom', e.target.value),
+          }}
+          end={{
+            label: t('seller-promotions.form.to'),
+            invalid: !!errors.validTo,
+            min: v.validFrom && v.validFrom >= today ? addDays(v.validFrom, 1) : today,
+            value: v.validTo ?? '',
+            onChange: (e) => set('validTo', e.target.value),
+          }}
+        />
+        <fieldset className="border-0 p-0 m-0 min-w-0">
           <legend className={labCls}>{t('seller-promotions.form.scope')}</legend>
           {!categories ? (
             <Skeleton lines={3} className="mt-2" />
           ) : (
-            <fieldset disabled={lk('scope')} className="flex flex-col gap-1 mt-2 border-0 p-0 m-0">
-              <Radio name="vscope" checked={v.scope === 'ALL'} onChange={() => set('scope', 'ALL')}>
+            <fieldset
+              disabled={lk('scope')}
+              className="flex flex-col gap-1 mt-2 border-0 p-0 m-0 min-w-0"
+            >
+              <Radio name="vscope" checked={v.scope === 'ALL'} onChange={() => setScope('ALL')}>
                 {t(
                   platform
                     ? 'seller-promotions.form.scope_platform'
@@ -406,29 +418,36 @@ export function VoucherEditor({
               <Radio
                 name="vscope"
                 checked={v.scope === 'CATEGORY'}
-                onChange={() => set('scope', 'CATEGORY')}
+                onChange={() => setScope('CATEGORY')}
               >
                 {t('seller-promotions.form.scope_cat')}
               </Radio>
               {v.scope === 'CATEGORY' && (
-                <div className="flex flex-col gap-0.5 px-3 py-2 border border-solid border-line-subtle rounded-md">
-                  {categories.map((c) => (
-                    <Checkbox
-                      key={c.id}
-                      checked={(v.categoryIds ?? []).includes(c.id)}
-                      onChange={() => toggle('categoryIds', c.id)}
-                      className="text-sm"
-                    >
-                      {c.name}
-                    </Checkbox>
-                  ))}
-                </div>
+                <>
+                  <CategoryTreePicker
+                    label={t('seller-promotions.form.scope_cat')}
+                    rows={rows}
+                    allRows={rows}
+                    selected={chosen}
+                    onChange={setCategories}
+                    max={MAX_CATEGORIES}
+                  />
+                  {summary.names.length > 0 && (
+                    <p className="m-0 text-sm text-body" role="status">
+                      {t('seller-promotions.form.cat_summary', { names: summary.names.join(', ') })}{' '}
+                      {summary.parents.length > 0 &&
+                        t('seller-promotions.form.cat_summary_not', {
+                          names: summary.parents.join(', '),
+                        })}
+                    </p>
+                  )}
+                </>
               )}
               {!platform && (
                 <Radio
                   name="vscope"
                   checked={v.scope === 'PRODUCT'}
-                  onChange={() => set('scope', 'PRODUCT')}
+                  onChange={() => setScope('PRODUCT')}
                 >
                   {t('seller-promotions.form.scope_product')}
                 </Radio>
@@ -439,7 +458,7 @@ export function VoucherEditor({
                     <Checkbox
                       key={p.id}
                       checked={(v.productIds ?? []).includes(p.id)}
-                      onChange={() => toggle('productIds', p.id)}
+                      onChange={() => toggleProduct(p.id)}
                       className="text-sm"
                     >
                       {p.name}
@@ -457,20 +476,52 @@ export function VoucherEditor({
                 </p>
               )}
               {v.scope !== 'PRODUCT' && (
-                <Select
-                  label={t('seller-promotions.form.exclude')}
-                  className="mt-2"
-                  value={v.excludedCategoryIds?.[0] ?? 0}
-                  onChange={(id) => set('excludedCategoryIds', id ? [id] : [])}
-                  options={[
-                    { value: 0, label: t('seller-promotions.form.exclude_none') },
-                    ...categories.map((c) => ({ value: c.id, label: c.name })),
-                  ]}
-                />
+                <div className="flex flex-col gap-1.5 mt-2">
+                  <span className={labCls}>{t('seller-promotions.form.exclude')}</span>
+                  {excludable.length > 0 || excluded.length > 0 ? (
+                    <CategoryTreePicker
+                      label={t('seller-promotions.form.exclude')}
+                      rows={excludable}
+                      allRows={rows}
+                      selected={excluded}
+                      onChange={(ids) => set('excludedCategoryIds', ids)}
+                      max={MAX_EXCLUDED_CATEGORIES}
+                    />
+                  ) : (
+                    <p className="m-0 text-sm text-muted">
+                      {t('seller-promotions.form.exclude_unavailable')}
+                    </p>
+                  )}
+                  {errors.excludedCategoryIds && (
+                    <p className="m-0 text-xs text-red-600" role="alert">
+                      {err(errors.excludedCategoryIds.message)}
+                    </p>
+                  )}
+                </div>
               )}
             </fieldset>
           )}
         </fieldset>
+        {platform && searchShops && v.discountType === 'FREESHIP' && (
+          <ShopScopePicker
+            scope={v.vendorScope ?? 'ALL'}
+            onScope={(s) => set('vendorScope', s)}
+            shops={(v.vendorScope === 'EXCLUDED'
+              ? form.getValues('excludedVendors')
+              : form.getValues('vendors')
+            ).slice()}
+            onShops={(list) =>
+              set(v.vendorScope === 'EXCLUDED' ? 'excludedVendors' : 'vendors', list)
+            }
+            search={searchShops}
+            disabled={lk('vendorScope')}
+            error={err(
+              errors.vendorScope?.message ??
+                errors.vendors?.message ??
+                errors.excludedVendors?.message,
+            )}
+          />
+        )}
       </form>
     </Modal>
   );
@@ -502,17 +553,22 @@ export function VoucherFormModal({
   if (target.id !== null && !q.data) return null;
   const editing = target.id !== null && !target.duplicate;
   const base = q.data ? toValues(q.data) : EMPTY_VOUCHER;
+  // Nhân bản mã freeship cũ của shop (không còn được tạo) → đổi về giảm %
+  const copy: VoucherValues =
+    base.discountType === 'FREESHIP'
+      ? { ...base, code: '', discountType: 'PERCENTAGE', maxDiscount: null }
+      : { ...base, code: '' };
   return (
     <VoucherEditor
       mode="shop"
       editing={editing}
-      initial={target.duplicate ? { ...base, code: '' } : base}
+      initial={target.duplicate ? copy : base}
       categories={targets.data?.categories}
       products={targets.data?.products}
       saving={save.isPending}
       lockedFields={editing ? (q.data?.lockedFields ?? []) : []}
       onSave={(vals) => {
-        const { title: _t, fundedBy: _f, platformSharePercent: _p, ...input } = vals;
+        const { title: _t, vendorScope: _s, vendors: _v, excludedVendors: _x, ...input } = vals; // các trường chỉ voucher sàn có
         // sửa: giữ mốc giờ gốc khi ngày không đổi (form chỉ có ngày)
         const times = editing
           ? { validFromIso: q.data?.validFromIso, validToIso: q.data?.validToIso }

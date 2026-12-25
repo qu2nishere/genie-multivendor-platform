@@ -55,11 +55,18 @@ class WithdrawalRequestIT extends WalletTestSupport {
         assertThat(notificationEvents(vendor)).contains("WITHDRAWAL_REQUESTED");
         assertThat(count("SELECT count(*) FROM admin_notifications WHERE type = 'WITHDRAW_REQUEST'")).isEqualTo(admins + 1);
 
+        // nhật ký: đúng một dòng, số tài khoản đã che (plan 2026-12-23 rà soát F04)
+        String logged = jdbc.queryForObject("SELECT details FROM system_logs WHERE action_type = 'WITHDRAWAL_REQUESTED' "
+                + "AND reference_id = ?", String.class, String.valueOf(id));
+        assertThat(logged).contains("400000").doesNotContain("0071000006712");
+
         // gửi lại cùng Idempotency-Key → trả đúng lệnh cũ, không tạo lệnh mới
         withdraw(vendor, 400_000, otp(vendor, "WITHDRAWAL"), key)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.id").value(id));
         assertThat(count("SELECT count(*) FROM withdrawal_requests WHERE wallet_id = ?", w.get("id"))).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM system_logs WHERE action_type = 'WITHDRAWAL_REQUESTED' AND reference_id = ?",
+                String.valueOf(id))).isEqualTo(1);
     }
 
     @Test
@@ -81,6 +88,8 @@ class WithdrawalRequestIT extends WalletTestSupport {
         withdraw(vendor, 100_000, otp(vendor, "WITHDRAWAL"), OrderTestData.key())
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GNE-WAL-4093"));
         assertThat((BigDecimal) wallet(vendor).get("pending_withdrawal")).isEqualByComparingTo("200000");
+        assertThat(count("SELECT count(*) FROM system_logs WHERE action_type = 'WITHDRAWAL_REQUESTED' AND user_id = ?",
+                vendor)).isEqualTo(1);
     }
 
     @Test

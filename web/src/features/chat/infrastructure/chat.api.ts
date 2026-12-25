@@ -1,9 +1,10 @@
 // Chat khách ↔ shop (API_SPEC 8.1–8.6). Nối thật theo cờ `chat` (plan 2026-11-26 chat M06.01, D19); realtime qua hub
 // WebSocket (application/chatRealtime.ts), REST ở đây là đường dự phòng. Mock: 4 hội thoại mẫu của prototype, shop tự
 // trả lời sau ~1,1 s (như "tự trả lời" của shop — UC-VND-06), giữ trong phiên tab.
-import { api, request } from '@/shared/api/http';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
-import type { CursorPagination } from '@/shared/api/types';
+import { api, getCursorPage, request } from '@/shared/api/http';
+import { mockDelay, mockFail, mockState, paginateCursor } from '@/shared/api/mock';
+import type { CursorPage, CursorPagination } from '@/shared/api/types';
+import { totalUnread } from '../domain/chat.rules';
 import { isMocked } from '@/shared/config/env';
 import { SEED_PRODUCTS, SEED_SHOPS } from '@/shared/api/mock/seed';
 import { productImg } from '@/shared/lib/assets';
@@ -334,14 +335,23 @@ function convDto(t: MockThread): ConversationDto {
 }
 
 // ---- API ----
-export async function listConversations(): Promise<Conversation[]> {
+export interface Inbox extends CursorPage<Conversation> {
+  /** Tổng tin chưa đọc của MỌI hội thoại (huy hiệu nút chat). */
+  unreadTotal: number;
+}
+
+export async function listConversations(cursor: string | null): Promise<Inbox> {
   if (CHAT_MOCKED) {
     await mockDelay(120);
-    return threads().map(convDto).map(toConversation);
+    const all = threads().map(convDto).map(toConversation);
+    return { ...paginateCursor(all, { cursor }), unreadTotal: totalUnread(all) };
   }
-  return (await api.get<ConversationDto[]>('/me/conversations', { query: { limit: 50 } })).map(
+  const res = await getCursorPage<ConversationDto, Conversation>(
+    '/me/conversations',
     toConversation,
+    { query: { limit: 20, cursor } },
   );
+  return { ...res, unreadTotal: Number(res.summary.unread_total ?? totalUnread(res.items)) };
 }
 
 /** POST /me/conversations — mở hoặc lấy hội thoại với shop. */

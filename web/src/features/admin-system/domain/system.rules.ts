@@ -5,11 +5,9 @@ import {
   type PermissionCode,
   type StaffTitle,
 } from '@/shared/auth/permissions';
-import { isoDateVN as day } from '@/shared/lib/format';
 import type {
   AccountState,
   AuditCategory,
-  AuditRange,
   PlatformUser,
   StaffMember,
   UserTab,
@@ -129,19 +127,6 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
   'SECURITY',
   'CONFIG',
 ];
-
-/** Khoảng thời gian → [from, to] dạng "YYYY-MM-DD" (giờ VN), tính lùi từ `now`. */
-export function rangeOf(
-  r: AuditRange,
-  now: Date,
-  custom: { from: string; to: string },
-): { from: string | null; to: string | null } {
-  const today = day(now);
-  if (r === 'TODAY') return { from: today, to: today };
-  if (r === '7D') return { from: day(new Date(now.getTime() - 7 * 864e5)), to: today };
-  if (r === '30D') return { from: day(new Date(now.getTime() - 30 * 864e5)), to: today };
-  return { from: custom.from || null, to: custom.to || null };
-}
 
 /** Màu nhãn hành động (prototype VARIANT; plan 2026-11-22 nhật ký banner N5). */
 export function actionTone(

@@ -2,7 +2,14 @@
 
 // ---------- 11.6 Rút tiền ----------
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
-export type ShopKycStatus = 'VERIFIED' | 'SUPPLEMENT_REQUESTED' | 'PENDING' | 'REJECTED';
+export type ShopKycStatus =
+  | 'NOT_SUBMITTED'
+  | 'PENDING'
+  | 'AI_PROCESSING'
+  | 'MANUAL_REVIEW'
+  | 'VERIFIED'
+  | 'REJECTED'
+  | 'SUPPLEMENT_REQUESTED';
 
 export interface Withdrawal {
   id: number;
@@ -50,9 +57,10 @@ export type LedgerEvent =
   | 'PAYOUT_ACCRUE'
   | 'PAYOUT_SETTLE'
   | 'REFUND'
-  | 'GATEWAY_FEE';
+  | 'GATEWAY_FEE'
+  | 'SETTLEMENT';
 
-/** 11 tài khoản kế toán của sổ cái (ENTITY 6.7, API 11.9 — plan C10 D8). */
+/** 12 tài khoản kế toán của sổ cái (ENTITY 6.7, API 11.9 — plan C10 D8). */
 export type LedgerAccount =
   | 'GATEWAY_CLEARING'
   | 'BANK'
@@ -64,7 +72,9 @@ export type LedgerAccount =
   | 'MARKETING_EXPENSE'
   | 'GATEWAY_FEE_EXPENSE'
   | 'CUSTOMER_REFUND_PAYABLE'
-  | 'CARRIER_CLAIM_RECEIVABLE';
+  | 'CARRIER_CLAIM_RECEIVABLE'
+  | 'VENDOR_RECEIVABLE'
+  | 'CARRIER_LOSS_EXPENSE';
 
 export interface LedgerEntry {
   seq: number;
@@ -74,6 +84,12 @@ export interface LedgerEntry {
   account: LedgerAccount;
   debit: number | null;
   credit: number | null;
+}
+
+/** Một phép kiểm có lệch: mã phép kiểm + mã đối tượng (shop, đơn, giao dịch…). */
+export interface LedgerCheck {
+  code: string;
+  items: string[];
 }
 
 // ---------- 11.7 Đối soát COD ----------

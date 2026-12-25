@@ -25,7 +25,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * {@code GET /public/flash-sales/current} — khối FLASH SALE trang chủ (API 5.16; UC-PRO-06; plan C6 D18): chiến dịch sàn
  * đang chạy (hoặc chiến dịch sắp mở trong 24 giờ — {@code upcoming = true}), mỗi sản phẩm là {@code $ProductCard} với giá
  * Flash ({@code price}), giá thường ({@code original_price}), {@code flash_sale {sold_count, total_count}}. Cache Redis 30
- * giây; xóa khi mở / đóng / lên lịch.
+ * giây; xóa khi mở / đóng / lên lịch. Chỉ lấy sản phẩm còn bán của shop còn hoạt động (plan 2026-12-24 SL01.08);
+ * hàng vừa bị ẩn / khóa biến khỏi khối chậm nhất sau một vòng cache.
  */
 @Service
 public class PublicFlashSaleService {
@@ -85,8 +86,11 @@ public class PublicFlashSaleService {
         long id = ((Number) c.get("id")).longValue();
         Map<Long, long[]> byProduct = new LinkedHashMap<>();   // product → {variant, flashPrice, sold, total}
         jdbc.query("""
-                SELECT product_id, product_variant_id, flash_price, sold_count, flash_stock FROM flash_sale_items
-                WHERE campaign_id = :id AND status = 'APPROVED' AND product_variant_id IS NOT NULL ORDER BY id""",
+                SELECT i.product_id, i.product_variant_id, i.flash_price, i.sold_count, i.flash_stock
+                FROM flash_sale_items i JOIN products p ON p.id = i.product_id
+                JOIN vendor_profiles vp ON vp.user_id = p.vendor_id JOIN users u ON u.id = p.vendor_id
+                WHERE i.campaign_id = :id AND i.status = 'APPROVED' AND i.product_variant_id IS NOT NULL
+                  AND p.status = 'PUBLISHED' AND vp.kyc_status = 'VERIFIED' AND u.status = 'ACTIVE' ORDER BY i.id""",
                 new MapSqlParameterSource("id", id), rs -> {
                     long[] r = {rs.getLong(2), rs.getBigDecimal(3).longValue(), rs.getInt(4), rs.getInt(5)};
                     byProduct.merge(rs.getLong(1), r, (a, b) -> a[1] <= b[1] ? a : b);

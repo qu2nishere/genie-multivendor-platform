@@ -9,6 +9,7 @@ import com.genie.order.checkout.application.CheckoutPricer;
 import com.genie.order.checkout.application.CheckoutPricer.Priced;
 import com.genie.order.checkout.application.CheckoutPricer.PricedItem;
 import com.genie.order.checkout.application.CheckoutPricer.PricedShop;
+import com.genie.order.checkout.application.PaymentMethodPolicy;
 import com.genie.vendor.shop.application.ShopFacade.ShopMiniView;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.List;
  */
 public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied vouchersApplied,
                               BestSelection bestSelection, Coins coins, List<Warning> warnings, boolean capped,
-                              Summary summary) {
+                              Summary summary, List<PaymentMethodPolicy.Option> paymentMethods) {
 
     /** {@code $Address} rút gọn từ ảnh chụp sổ địa chỉ (địa giới 2 cấp). */
     public record Address(long id, String recipientName, String phoneNumber, Region province, Ward ward,
@@ -44,8 +45,13 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
     public record VoucherRef(long id, String code, long discount) {
     }
 
+    public record CarrierOption(String carrier, long fee, long baseFee, int estimatedDays, boolean isEstimated,
+                                boolean isSelected) {
+    }
+
     public record Shop(ShopMiniView shop, List<Item> items, long subtotal, Long shippingFee, Long baseShippingFee,
                        Long freeShipThreshold, boolean isFreeShippingByShop, boolean isEstimatedFee,
+                       String selectedCarrier, List<CarrierOption> carriers,
                        VoucherRef shopVoucher, long shopDiscount, long freeshipDiscount, long platformDiscount,
                        long coinDiscount, long total) {
     }
@@ -72,7 +78,7 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
                           long shopDiscount, long coinDiscount, long grandTotal, int orderCount, int itemCount) {
     }
 
-    static PreviewResponse of(Priced p) {
+    static PreviewResponse of(Priced p, List<PaymentMethodPolicy.Option> methods) {
         Discounts d = p.discounts();
         List<Shop> shops = p.shops().stream().map(s -> shop(s, d)).toList();
         CheckoutPricer.Summary s = p.summary();
@@ -86,7 +92,8 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
                 .map(w -> new Warning(w.voucherId(), w.code(), w.reason(), w.message())).toList();
         return new PreviewResponse(address(p.address()), shops, applied, best, coins, warnings, d.capped(),
                 new Summary(s.subtotal(), s.shippingTotal(), s.platformDiscount(), s.freeshipDiscount(),
-                        s.shopDiscount(), s.coinDiscount(), s.grandTotal(), s.orderCount(), s.itemCount()));
+                        s.shopDiscount(), s.coinDiscount(), s.grandTotal(), s.orderCount(), s.itemCount()),
+                methods);
     }
 
     static Address address(AddressSnapshot a) {
@@ -108,9 +115,15 @@ public record PreviewResponse(Address address, List<Shop> shops, VouchersApplied
 
     private static Shop shop(PricedShop s, Discounts d) {
         List<Item> items = s.items().stream().map(i -> item(i, d.forLine(i.cartItemId()))).toList();
+        List<CarrierOption> carriers = s.carriers() == null ? List.of()
+                : s.carriers().stream()
+                        .map(c -> new CarrierOption(c.carrier(), c.customerFee(), c.carrierFee(), c.estimatedDays(),
+                                c.estimated(), c.selected()))
+                        .toList();
         return new Shop(CheckoutPricer.mini(s), items, s.subtotal(), s.shippingFee(), s.baseShippingFee(),
-                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), ref(s.shopVoucher()), s.shopDiscount(),
-                s.freeshipDiscount(), s.platformDiscount(), s.coinDiscount(), s.total());
+                s.freeShipThreshold(), s.freeByShop(), s.estimatedFee(), s.selectedCarrier(), carriers,
+                ref(s.shopVoucher()), s.shopDiscount(), s.freeshipDiscount(), s.platformDiscount(), s.coinDiscount(),
+                s.total());
     }
 
     private static Item item(PricedItem i, LineAllocation a) {

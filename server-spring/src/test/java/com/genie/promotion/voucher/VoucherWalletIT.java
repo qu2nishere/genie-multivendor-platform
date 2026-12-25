@@ -92,13 +92,14 @@ class VoucherWalletIT extends VoucherTestSupport {
         String me0 = auth(buyer, UserRole.CUSTOMER);
         long avail = platform(code(), 0, 5, null);
         long soon = platform(code(), 1, 5, null);
+        long autoPlatform = platform(code(), 0, 5, null);   // không cần bấm lưu vẫn tự hiện trong Kho Voucher
         long usedUp = platform(code(), 0, 5, null);
         long expired = platform(code(), 0, 1, null);
         for (long id : List.of(avail, soon, usedUp, expired)) {
             assertThat(post_("/api/v1/me/vouchers", me0, "{\"voucher_id\":" + id + "}").status()).isEqualTo(201);
         }
         long shop = post_("/api/v1/seller/vouchers", auth(data.shop().create().userId(), UserRole.VENDOR),
-                "{\"code\":\"" + code() + "\",\"discount_type\":\"FREESHIP\",\"max_discount\":30000,\"min_order_value\":0,"
+                "{\"code\":\"" + code() + "\",\"discount_type\":\"FIXED_AMOUNT\",\"discount_value\":30000,\"min_order_value\":30000,"
                         + "\"usage_limit\":10,\"usage_per_user\":1,\"valid_from\":\"" + now() + "\",\"valid_to\":\""
                         + now().plusDays(3) + "\"}").data().get("id").asLong();
         post_("/api/v1/me/vouchers", me0, "{\"voucher_id\":" + shop + "}");
@@ -113,12 +114,13 @@ class VoucherWalletIT extends VoucherTestSupport {
         String me = auth(buyer, UserRole.CUSTOMER);      // token cũ hết hạn theo đồng hồ test
 
         JsonNode available = get_("/api/v1/me/vouchers", me).body();
-        assertThat(available.get("data")).extracting(v -> v.get("id").asLong()).containsExactly(shop, soon, avail);   // sau 2 ngày cả hai đều đang chạy, cùng hạn → id mới trước
-        assertThat(available.at("/summary/counts/ALL").asInt()).isEqualTo(3);
-        assertThat(available.at("/summary/counts/FREESHIP").asInt()).isEqualTo(1);
+        assertThat(available.get("data")).extracting(v -> v.get("id").asLong())
+                .contains(shop, autoPlatform, soon, avail)
+                .doesNotContain(usedUp, expired);
         assertThat(available.at("/summary/counts/SHOP").asInt()).isEqualTo(1);
-        assertThat(get_("/api/v1/me/vouchers?type=FREESHIP", me).body().get("data")).hasSize(1);
-        assertThat(get_("/api/v1/me/vouchers?type=PLATFORM", me).body().at("/pagination/total_items").asInt()).isEqualTo(2);
+        assertThat(get_("/api/v1/me/vouchers?type=SHOP", me).body().get("data")).hasSize(1);
+        assertThat(get_("/api/v1/me/vouchers?type=PLATFORM", me).body().get("data"))
+                .extracting(v -> v.get("id").asLong()).contains(autoPlatform, soon, avail);
 
         JsonNode used = get_("/api/v1/me/vouchers?state=USED", me).body().get("data");
         assertThat(used).hasSize(1);
@@ -129,9 +131,12 @@ class VoucherWalletIT extends VoucherTestSupport {
         assertThat(exp.get(0).get("state").asText()).isEqualTo("EXPIRED");
         assertThat(get_("/api/v1/me/vouchers?state=BAD", me).status()).isEqualTo(422);
 
-        assertThat(delete_("/api/v1/me/vouchers/" + avail, me).status()).isEqualTo(204);
-        assertThat(delete_("/api/v1/me/vouchers/" + avail, me).status()).isEqualTo(204);
-        assertThat(get_("/api/v1/me/vouchers", me).body().at("/summary/counts/ALL").asInt()).isEqualTo(2);
+        // Xóa voucher shop khỏi kho → biến mất ngay (idempotent)
+        int beforeDelete = available.at("/summary/counts/ALL").asInt();
+        assertThat(delete_("/api/v1/me/vouchers/" + shop, me).status()).isEqualTo(204);
+        assertThat(delete_("/api/v1/me/vouchers/" + shop, me).status()).isEqualTo(204);
+        assertThat(get_("/api/v1/me/vouchers", me).body().at("/summary/counts/ALL").asInt()).isEqualTo(beforeDelete - 1);
+        assertThat(get_("/api/v1/me/vouchers?type=SHOP", me).body().get("data")).isEmpty();
     }
 
     @Test

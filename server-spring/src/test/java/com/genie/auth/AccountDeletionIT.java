@@ -111,6 +111,25 @@ class AccountDeletionIT extends IntegrationTestBase {
         assertThat(userRepository.findByEmail(email).orElseThrow().getDeletionRequestedAt()).isNull();
     }
 
+    /** Trong 30 ngày chờ vẫn mua bán được: tới hạn mà còn đơn mở thì hoãn, các tài khoản sau vẫn được xử lý. */
+    @Test
+    void orderOpenedDuringGracePeriodPostponesAnonymizationWithoutBlockingOthers() throws Exception {
+        String busy = uniqueEmail();
+        User busyUser = createCustomer(busy, PASSWORD);
+        requestDeletion(busy);
+        String free = uniqueEmail();
+        User freeUser = createCustomer(free, PASSWORD);
+        requestDeletion(free);
+        deletionBlocker.blockWithOrders(busyUser.getId(), "TR-20260620-000001");
+
+        clock.advance(Duration.ofDays(31));
+        runJobUntilAnonymized(freeUser.getId());
+        assertThat(userRepository.findById(busyUser.getId()).orElseThrow().getStatus()).isEqualTo(AccountStatus.ACTIVE);
+
+        deletionBlocker.clear();
+        runJobUntilAnonymized(busyUser.getId());
+    }
+
     @Test
     void cancelWithinGracePeriodKeepsAccount() throws Exception {
         String email = uniqueEmail();
@@ -142,7 +161,7 @@ class AccountDeletionIT extends IntegrationTestBase {
         assertThat(login(email, PASSWORD).getResponse().getStatus()).isEqualTo(201);       // vẫn đăng nhập được
 
         clock.advance(Duration.ofDays(2));
-        assertThat(job.run()).isGreaterThanOrEqualTo(1);
+        runJobUntilAnonymized(user.getId());
 
         User anonymized = userRepository.findById(user.getId()).orElseThrow();
         assertThat(anonymized.getStatus()).isEqualTo(AccountStatus.ANONYMIZED);
@@ -165,6 +184,21 @@ class AccountDeletionIT extends IntegrationTestBase {
                         + "\"password\":\"NewUser@2026\",\"accept_terms\":true}")).andReturn();
         assertThat(again.getResponse().getStatus()).isEqualTo(202);                        // email cũ đăng ký mới được
         assertThat(job.run()).isZero();                                                     // không xử lý lại
+    }
+
+    /**
+     * Chạy job tới khi tài khoản được ẩn danh, tối đa 5 giây. Job dùng {@code SKIP LOCKED}: luồng nền vừa ghi thông báo
+     * (khóa ngoại tới {@code users}) còn giữ dòng thì lượt đó bỏ qua, ngoài đời là để hôm sau.
+     */
+    private void runJobUntilAnonymized(long userId) throws InterruptedException {
+        for (int i = 0; i < 50; i++) {
+            job.run();
+            if (userRepository.findById(userId).orElseThrow().getStatus() == AccountStatus.ANONYMIZED) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Job không ẩn danh tài khoản " + userId);
     }
 
     /** Email gửi nền sau commit ({@code @Async}) — chờ tối đa 5 giây. */

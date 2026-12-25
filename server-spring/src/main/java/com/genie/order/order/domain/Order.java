@@ -96,12 +96,19 @@ public class Order {
     private OrderStatus status;               // Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới)
                                               // - Online Flow: PENDING_PAYMENT → PAID → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → COMPLETED
                                               // - COD Flow:    PENDING_PAYMENT → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → PAID → COMPLETED
-                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
+                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi (tên cột giữ từ bản GHN; chứa mã của mọi hãng — ENTITY 5.2)
 
-    private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
+    @Column(name = "shipping_carrier", length = 30)
+    private String shippingCarrier;           // NULLABLE — Hãng vận chuyển khách đã chọn ở bước thanh toán (GHN / GHTK / VIETTEL_POST / JNT_EXPRESS)
+
+    private OffsetDateTime shippingExpectedAt; // NULLABLE — Hạn shop bàn giao kiện cho ĐVVC (policy 10.7)
+
+    private OffsetDateTime handoverRemindedAt; // NULLABLE — Lúc đã nhắc shop trễ bàn giao (V49)
+
+    private OffsetDateTime handoverFinalNoticeAt; // NULLABLE — Lúc đã cảnh báo sắp tự hủy; hủy sau mốc này ít nhất 24 giờ (V49)
 
     @Version
     @Column(nullable = false)
@@ -137,6 +144,8 @@ public class Order {
 
     private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
 
+    private OffsetDateTime returnDecisionDueAt; // NULLABLE — hạn shop / khách xử lý hàng hoàn về (chỉ có khi RETURNED_AWAITING_ACTION)
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -167,7 +176,8 @@ public class Order {
         Map.entry(OrderStatus.READY_FOR_PICKUP, EnumSet.of(OrderStatus.DELIVERING)),
         Map.entry(OrderStatus.DELIVERING, EnumSet.of(OrderStatus.DELIVERED, OrderStatus.DELIVERY_FAILED)),
         Map.entry(OrderStatus.DELIVERY_FAILED, EnumSet.of(OrderStatus.DELIVERING, OrderStatus.RETURNING)),
-        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_TO_VENDOR)),
+        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_AWAITING_ACTION)),
+        Map.entry(OrderStatus.RETURNED_AWAITING_ACTION, EnumSet.of(OrderStatus.PREPARING, OrderStatus.RETURNED_TO_VENDOR)),   // PREPARING: shop giao lại (vận đơn mới); RETURNED_TO_VENDOR: kết thúc + hoàn tiền
         Map.entry(OrderStatus.RETURNED_TO_VENDOR, EnumSet.of(OrderStatus.REFUNDED)),   // đơn đã trả online (VNPay / VietQR) bị GHN hoàn về shop → tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
         Map.entry(OrderStatus.DELIVERED, EnumSet.of(OrderStatus.PAID, OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED)),
         Map.entry(OrderStatus.RETURN_REQUESTED, EnumSet.of(OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED)),
@@ -261,8 +271,29 @@ public class Order {
     }
 
     /** Shop đã nhận lại hàng hoàn — UC-LOG-03 */
+    /** Hãng đã hoàn hàng về shop: chờ shop / khách xử lý tới {@code dueAt} (hết hạn → hệ thống hoàn tiền) */
+    public void markReturnedAwaitingAction(OffsetDateTime dueAt) {
+        transitionTo(OrderStatus.RETURNED_AWAITING_ACTION);
+        this.returnDecisionDueAt = dueAt;
+    }
+
+    /** Shop giao lại hàng đã hoàn về: quay lại PREPARING để tạo vận đơn chiều đi mới */
+    public void redeliver() {
+        transitionTo(OrderStatus.PREPARING);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Kết thúc đơn hàng hoàn về shop (shop / khách / hết hạn) — người gọi trả kho và hoàn tiền */
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Đặt hạn bàn giao mới; dời hạn thì các lượt nhắc tính lại từ đầu — UC-LOG-01 (policy 10.7) */
+    public void scheduleHandover(OffsetDateTime dueAt) {
+        this.shippingExpectedAt = dueAt;
+        this.handoverRemindedAt = null;
+        this.handoverFinalNoticeAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */
@@ -280,6 +311,27 @@ public class Order {
         this.cancelReason = reasonCode;
         this.cancelNote = note;
         this.cancelledAt = now;
+    }
+
+    /** Trạng thái đơn đang trong tay hãng — chỉ từ đây hủy được vì thất lạc (policy 10.6; V43) */
+    private static final Set<OrderStatus> LOST_CANCELLABLE = EnumSet.of(OrderStatus.READY_FOR_PICKUP, OrderStatus.DELIVERING,
+            OrderStatus.DELIVERY_FAILED, OrderStatus.RETURNING);
+
+    /**
+     * Hãng làm mất kiện, nhân viên đã xác nhận: đơn → CANCELLED, bên hủy hệ thống, lý do CARRIER_LOST. Đường riêng, không mở
+     * qua bảng ALLOWED — khách / shop vẫn không hủy được đơn đang giao (plan sửa sổ cái L03.04) — UC-LOG-03
+     */
+    public void cancelLost(OffsetDateTime now) {
+        if (!LOST_CANCELLABLE.contains(this.status))
+            throw new IllegalStateException("Đơn " + this.orderCode + ": không thể hủy vì thất lạc ở " + this.status);
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledBy = CancelledBy.SYSTEM;
+        this.cancelReason = "CARRIER_LOST";
+        this.cancelledAt = now;
+    }
+
+    public static boolean lostCancellable(OrderStatus status) {
+        return LOST_CANCELLABLE.contains(status);
     }
 
     /** Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) — UC-SUP-01 */
@@ -300,8 +352,8 @@ public class Order {
 
     /** Đồng bộ khi RefundRequest → REFUNDED; cộng dồn refundedAmount: đủ grandTotal → REFUNDED, chưa đủ → PARTIALLY_REFUNDED (hoàn nhiều đợt được) — UC-SUP-04 */
     public void markRefunded(BigDecimal amount) {
-        if (amount.signum() <= 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
-            throw new IllegalArgumentException("Số hoàn phải > 0 và tổng hoàn không vượt grandTotal");
+        if (amount.signum() < 0 || this.refundedAmount.add(amount).compareTo(this.grandTotal) > 0)
+            throw new IllegalArgumentException("Số hoàn không được âm và tổng hoàn không vượt grandTotal");   // = 0 khi phần trả chỉ gồm Điểm
         this.refundedAmount = this.refundedAmount.add(amount);
         boolean full = this.refundedAmount.compareTo(this.grandTotal) >= 0;
         transitionTo(full ? OrderStatus.REFUNDED : OrderStatus.PARTIALLY_REFUNDED);   // từ RETURN_APPROVED, hoặc RETURNED_TO_VENDOR (hoàn toàn bộ)

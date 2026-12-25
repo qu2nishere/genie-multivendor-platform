@@ -1,5 +1,6 @@
 package com.genie.vendor.kyc.api;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.genie.common.api.ApiResponse;
 import com.genie.common.api.ApiResponseFactory;
 import com.genie.vendor.kyc.application.KycAiResult;
@@ -44,9 +45,10 @@ public class InternalKycController {
     public record SignalDto(@NotBlank @Size(max = 50) String code) {
     }
 
+    /** {@code issue_date} ghi rõ vì Swagger hiểu nhầm tên bắt đầu bằng "is" là getter và giữ nguyên camelCase. */
     public record ExtractedDto(@Size(max = 20) String identityNumber, @Size(max = 255) String fullName,
                                @Size(max = 20) String dateOfBirth, @Size(max = 10) String gender, String address,
-                               @Size(max = 20) String issueDate, @Size(max = 20) String expiryDate,
+                               @JsonProperty("issue_date") @Size(max = 20) String issueDate, @Size(max = 20) String expiryDate,
                                @Size(max = 20) String legacyIdentityNumber) {
     }
 

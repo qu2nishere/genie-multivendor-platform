@@ -5,11 +5,13 @@ import com.genie.order.checkout.application.CheckoutDiscountPolicy.LineAmount;
 import com.genie.order.checkout.application.CheckoutDiscountPolicy.ShopAmount;
 import com.genie.promotion.coin.application.CoinFacade;
 import com.genie.promotion.stacking.application.StackingModel.Candidate;
+import com.genie.promotion.stacking.application.StackingModel.Input;
 import com.genie.promotion.stacking.application.StackingModel.Line;
 import com.genie.promotion.stacking.application.StackingModel.ShopIn;
 import com.genie.promotion.voucher.application.VoucherManagementService;
 import com.genie.promotion.voucher.application.VoucherReadModel;
 import com.genie.promotion.voucher.application.VoucherScopes;
+import com.genie.promotion.voucher.domain.DiscountType;
 import com.genie.promotion.voucher.domain.Voucher;
 import com.genie.promotion.voucher.domain.VoucherRepository;
 import com.genie.promotion.voucher.domain.VoucherStatus;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -45,20 +48,29 @@ public class CandidateLoader {
     private final VoucherReadModel readModel;
     private final VoucherManagementService management;
     private final CoinFacade coins;
+    private final long minNetGoods;
 
     public CandidateLoader(NamedParameterJdbcTemplate jdbc, VoucherRepository vouchers, VoucherScopes scopes,
-                           VoucherReadModel readModel, VoucherManagementService management, CoinFacade coins) {
+                           VoucherReadModel readModel, VoucherManagementService management, CoinFacade coins,
+                           @Value("${genie.checkout.min-net-goods:1000}") long minNetGoods) {
         this.jdbc = jdbc;
         this.vouchers = vouchers;
         this.scopes = scopes;
         this.readModel = readModel;
         this.management = management;
         this.coins = coins;
+        this.minNetGoods = minNetGoods;
     }
 
     /** Dữ liệu đã nạp. {@code shopIdToVendor}: {@code vendor_profiles.id → users.id} của các shop trong giỏ. */
     public record Loaded(List<Line> lines, List<ShopIn> shops, List<Candidate> candidates, int coinBalance,
-                         Map<Long, Long> shopIdToVendor, Map<Long, Voucher> vouchersById) {
+                         Map<Long, Long> shopIdToVendor, Map<Long, Voucher> vouchersById, long minNetGoods) {
+
+        /** {@code coinLimit}: số Điểm tối đa khách muốn dùng ({@code null} = theo số dư). */
+        public Input input(boolean useCoins, Long coinLimit) {
+            int usable = coinLimit == null ? coinBalance : (int) Math.max(0, Math.min(coinBalance, coinLimit));
+            return new Input(lines, shops, candidates, usable, useCoins, minNetGoods);
+        }
     }
 
     /**
@@ -70,7 +82,7 @@ public class CandidateLoader {
         Map<Long, Long> shopIdToVendor = new HashMap<>();
         Set<Long> categoryIds = new HashSet<>();
         for (ShopAmount s : shops) {
-            shopIns.add(new ShopIn(s.vendorUserId(), s.shopId(), s.shippingFee()));
+            shopIns.add(new ShopIn(s.vendorUserId(), s.shopId(), s.shippingFee(), s.freeByShop()));
             shopIdToVendor.put(s.shopId(), s.vendorUserId());
             s.lines().stream().map(LineAmount::categoryId).filter(java.util.Objects::nonNull).forEach(categoryIds::add);
         }
@@ -118,14 +130,14 @@ public class CandidateLoader {
                     isCoinReward, v.getVendorId() == null || owners.contains(v.getVendorId()));
             candidates.add(toCandidate(v, sets.getOrDefault(id, null), blocked, saved.contains(id)));
         }
-        return new Loaded(lines, shopIns, candidates, coins.balanceOf(userId), shopIdToVendor, byId);
+        return new Loaded(lines, shopIns, candidates, coins.balanceOf(userId), shopIdToVendor, byId, minNetGoods);
     }
 
     /** Lý do không dùng được biết trước khi nhìn giỏ (thứ tự ưu tiên như khách thấy). */
     static IneligibleReason blockedReason(Voucher v, OffsetDateTime now, int usedByUser, boolean saved,
                                           boolean coinReward, boolean shopVisible) {
-        if (!shopVisible) {
-            return IneligibleReason.DISABLED;
+        if (!shopVisible || (v.getType() == VoucherType.SHOP && v.getDiscountType() == DiscountType.FREESHIP)) {
+            return IneligibleReason.DISABLED;   // shop không còn voucher freeship (policy 5.2) — mã cũ chỉ để đọc
         }
         VoucherStatus st = v.status(now);
         switch (st) {
@@ -158,7 +170,8 @@ public class CandidateLoader {
                 v.getMinOrderValue() == null ? 0 : v.getMinOrderValue().longValue(), v.getSponsorType(), v.getScope(),
                 s == null ? Set.of() : s.categoryIds(), s == null ? Set.of() : s.productIds(),
                 s == null ? Set.of() : s.excludedCategoryIds(), s == null ? Set.of() : s.excludedProductIds(), blocked,
-                saved, v.getPriority() == null ? 0 : v.getPriority());
+                saved, v.getPriority() == null ? 0 : v.getPriority(), s == null ? Set.of() : s.vendorIds(),
+                s == null ? Set.of() : s.excludedVendorIds());
     }
 
     /** Ngành → {ngành, mọi ngành cha} (CTE đệ quy một câu). */

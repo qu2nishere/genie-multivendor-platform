@@ -4,13 +4,13 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-SRS |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.1 (đồng bộ bộ tài liệu TLCN v1.4 và mã nguồn 2026-11-16) |
+| Phiên bản | 1.3 (đồng bộ mã nguồn, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
 | Mục đích | Đặc tả đầy đủ, kiểm chứng được các yêu cầu chức năng, phi chức năng, giao diện và dữ liệu của hệ thống Genie bản TLCN (cấu trúc theo ISO/IEC/IEEE 29148). |
 | Người đọc | Nhóm phát triển, kiểm thử, giảng viên hướng dẫn, hội đồng đánh giá |
-| Tài liệu liên quan | BRD.md, PRD.md, HLD.md, LLD.md; Usecase.md (đặc tả 87 use case); ENTITY.md (65 bảng); Quản Lý UseCase.xlsx |
+| Tài liệu liên quan | BRD.md, PRD.md, HLD.md, LLD.md; Usecase.md (đặc tả 87 use case); ENTITY.md (mọi bảng); Quản Lý UseCase.xlsx |
 
 > Các tham chiếu trong tài liệu ghi theo **tên tệp và mục** (ví dụ "Usecase.md, Phần III, UC-ORD-07"), không dùng liên kết, để tài liệu dùng được khi tách khỏi thư mục gốc.
 
@@ -20,6 +20,8 @@
 |---|---|---|
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
+| 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
+| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: thêm FR-PAY-07…09 (trả trùng, tất toán, đối soát), FR-LOG-07 (hàng thất lạc), đổi email, xóa tài khoản khi shop còn tiền, đánh giá đơn COD; triển khai RDS + S3; bỏ số bảng (xem README.md) |
 ## Mục lục
 
 1. Giới thiệu
@@ -38,13 +40,13 @@
 Tài liệu đặc tả các yêu cầu phần mềm của **Genie** — sàn thương mại điện tử đa người bán bản TLCN — làm căn cứ cho thiết kế (HLD.md, LLD.md), hiện thực, kiểm thử và nghiệm thu. Mỗi yêu cầu có mã duy nhất, mức ưu tiên và truy vết tới use case.
 
 ### 1.2 Phạm vi sản phẩm
-Hệ thống gồm Storefront (người mua), Seller Center (người bán), Admin Portal (nhân viên sàn) và các dịch vụ nền: thanh toán có ký quỹ, vận chuyển qua 3PL, KYC bằng AI, kiểm duyệt sản phẩm bằng Gemini, phân tích cảm xúc đánh giá bằng PhoBERT. Quy mô: **87 use case · 11 phân hệ · 16 tác nhân · 65 bảng**, ~50 người dùng đồng thời trên 1 máy chủ.
+Hệ thống gồm Storefront (người mua), Seller Center (người bán), Admin Portal (nhân viên sàn) và các dịch vụ nền: thanh toán có ký quỹ, vận chuyển qua 3PL, KYC bằng AI, kiểm duyệt sản phẩm bằng Gemini, phân tích cảm xúc đánh giá bằng PhoBERT. Quy mô: **87 use case · 11 phân hệ · 16 tác nhân**, ~50 người dùng đồng thời trên 1 máy chủ.
 
 #### 1.2.1 Trong phạm vi
 
 | Mảng | Trong TLCN |
 |---|---|
-| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Apple, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
+| Tài khoản | Đăng ký email + OTP, đăng nhập JWT (access 15 phút + refresh 7 ngày), đăng nhập Google / Zalo, quên / đổi mật khẩu, đăng xuất & thu hồi phiên, hồ sơ, sổ địa chỉ chuẩn GHN, xóa tài khoản (ẩn danh hóa); **một tài khoản hai chế độ Mua / Bán** |
 | Danh mục & sản phẩm | Cây danh mục 3 cấp + thuộc tính chuẩn theo ngành, thương hiệu, tìm kiếm full-text PostgreSQL + từ khóa gợi ý / xu hướng, lọc & sắp xếp, chi tiết SKU (lượt xem, nút ♥ yêu thích, nút Chia sẻ deeplink), sản phẩm tương tự, trang shop (điểm đánh giá, người theo dõi, số sản phẩm, tỉ lệ phản hồi chat); shop CRUD sản phẩm, hàng đặt trước, giấy tờ chứng thực, đề xuất danh mục mới; kiểm duyệt **Gemini** + Moderator |
 | Đơn hàng | Giỏ hàng (cả khách vãng lai, gộp khi đăng nhập), tách đơn theo shop, phí ship theo hãng, ghi chú cho shop, tự hủy đơn quá hạn 15 phút, hủy đơn, xác nhận đã nhận, tự hoàn tất sau 7 ngày |
 | Thanh toán | VNPay (Return URL + IPN idempotent, refund API), chuyển khoản VietQR qua SePay (webhook tiền vào / tiền ra), **COD kết hợp Escrow**; ký quỹ 7 ngày; hoa hồng theo ngành / theo shop; sổ cái kép bất biến |
@@ -90,7 +92,7 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 
 ### 1.5 Tài liệu tham khảo
 - Usecase.md — đặc tả chi tiết 87 use case (luồng chính, luồng thay thế, ràng buộc).
-- ENTITY.md, GIAI_NGHIA_ENTITY.md — mô hình dữ liệu 65 entity, 55 enum.
+- ENTITY.md, GIAI_NGHIA_ENTITY.md — mô hình dữ liệu.
 - Document_Vi.md — tài liệu gộp SRS / HLD / LLD gốc.
 - TECH_STACK_VA_QUY_UOC.md, LUU_TRU_DU_LIEU.md — quy ước hiện thực và lưu trữ.
 - ISO/IEC/IEEE 29148:2018 — cấu trúc tài liệu yêu cầu.
@@ -98,13 +100,13 @@ Mọi yêu cầu nghiệp vụ và kỹ thuật trong tài liệu đều đượ
 ## 2. Mô tả tổng thể
 
 ### 2.1 Bối cảnh sản phẩm
-Genie là hệ thống mới, xây từ đầu (0/87 use case có mã nguồn). Hệ thống tương tác với cổng thanh toán (VNPay, SePay), hãng vận chuyển (GHN, GHTK, ViettelPost, J&T), dịch vụ AI (Gemini API; AI Worker nội bộ cho KYC và PhoBERT), nhà cung cấp danh tính (Google, Apple), máy chủ email và lưu trữ tệp Silo. Sơ đồ ngữ cảnh: HLD.md, mục 3.
+Genie là hệ thống mới, xây từ đầu; tiến độ từng use case ở CHECKLIST_TIEN_DO_UC.md. Hệ thống tương tác với cổng thanh toán (VNPay, SePay), hãng vận chuyển (GHN, GHTK, ViettelPost, J&T), dịch vụ AI (Gemini API; AI Worker nội bộ cho KYC và PhoBERT), nhà cung cấp danh tính (Google, Zalo), máy chủ email và lưu trữ tệp Silo. Sơ đồ ngữ cảnh: HLD.md, mục 3.
 
 ### 2.2 Chức năng sản phẩm
 
 | Phân hệ | Mã | Số UC | Chức năng chính |
 |---|---|:---:|---|
-| 01. Xác thực & tài khoản | AUTH | 9 | Đăng ký OTP email, đăng nhập (mật khẩu / OTP / Google / Apple), mật khẩu, hồ sơ, sổ địa chỉ, xóa tài khoản |
+| 01. Xác thực & tài khoản | AUTH | 9 | Đăng ký OTP email, đăng nhập (mật khẩu / OTP / Google / Zalo), mật khẩu, hồ sơ, sổ địa chỉ, xóa tài khoản |
 | 02. Danh mục, sản phẩm & tìm kiếm | CAT | 17 | Cây danh mục, tìm kiếm full-text, chi tiết SKU, đăng bán, kiểm duyệt Gemini + Moderator, trang shop, chia sẻ |
 | 03. Giỏ hàng & đơn hàng | ORD | 9 | Giỏ đa shop, tách đơn, giữ chỗ tồn kho, theo dõi, hủy, xác nhận nhận hàng |
 | 04. Thanh toán, ký quỹ & sổ cái | PAY | 5 | VNPay, chuyển khoản VietQR (SePay), COD; ký quỹ 7 ngày; sổ cái kép; giải ngân |
@@ -121,7 +123,7 @@ Genie là hệ thống mới, xây từ đầu (0/87 use case có mã nguồn). 
 #### 2.3.1 Tác nhân con người
 | Mã | Tác nhân | Kế thừa | Mô tả |
 |---|---|---|---|
-| `ACT-GST` | Guest (khách vãng lai) | — | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Apple. |
+| `ACT-GST` | Guest (khách vãng lai) | — | Người chưa đăng nhập. Xem danh mục, tìm kiếm (từ khóa gợi ý), xem chi tiết sản phẩm, sản phẩm tương tự, trang shop, đánh giá; mở link chia sẻ sản phẩm; thêm vào giỏ tạm (lưu trình duyệt); đăng ký tài khoản hoặc đăng nhập Google / Zalo. |
 | `ACT-CUS` | Customer (khách hàng) | `ACT-GST` | Đã đăng ký và kích hoạt tài khoản. Quản lý hồ sơ, sổ địa chỉ, giỏ hàng; đặt hàng nhiều shop trong 1 lần, thanh toán VNPay / VietQR (SePay) / COD; lưu và xếp chồng voucher 3 tầng, dùng Điểm; mua Flash Sale; theo dõi đơn, xác nhận đã nhận, đánh giá, bấm Hữu ích, báo cáo đánh giá; chat, theo dõi shop; yêu cầu trả hàng / hoàn tiền; xóa tài khoản. |
 | `ACT-VND` | Vendor (người bán/shop) | `ACT-CUS` | Khách hàng đã mở shop và được duyệt KYC (cùng 1 tài khoản, có thêm chế độ Bán). Quản lý sản phẩm / SKU / giấy tờ chứng thực, đề xuất danh mục, xác nhận và xử lý đơn, voucher shop, đăng ký Flash Sale, phản hồi và báo cáo đánh giá, chat (trả lời tự động), cài đặt gian hàng / vận chuyển / tạm nghỉ, ví & sổ giao dịch, tài khoản nhận tiền và rút tiền. |
 | `ACT-STF` | Staff (Nhân viên sàn) | — | Nhân viên vận hành sàn (role STAFF). Tác nhân tổng quát của 3 chức danh MOD / CS / FIN — quyền thật do Admin cấp theo từng mã quyền (UC-ADM-02). Dùng chung các use case tài khoản (đăng nhập, đổi mật khẩu, thông báo). |
@@ -137,9 +139,9 @@ Genie là hệ thống mới, xây từ đầu (0/87 use case có mã nguồn). 
 |---|---|---|
 | `ACT-PGW` | Payment Gateway (VNPay, SePay) | VNPay (sandbox khi demo): chuyển hướng thanh toán thẻ / QR, IPN HMAC-SHA512, API hoàn tiền. SePay: theo dõi biến động tài khoản ngân hàng của sàn, gửi webhook khi có tiền vào (khách chuyển khoản VietQR, GHN chuyển tiền COD) và tiền ra (xác nhận lệnh rút tiền / hoàn tiền nhân viên chuyển tay); SePay không tự chi tiền. |
 | `ACT-3PL` | Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T) | GHN là hãng mặc định: API địa giới, tính phí, tạo vận đơn, in phiếu gửi, webhook hành trình, thu hộ COD và đối soát. GHTK / ViettelPost / J&T Express dùng cùng giao thức qua lớp adapter khi shop bật hãng đó (UC-LOG-15). |
-| `ACT-AIW` | AI Worker Service (KYC & PhoBERT) | Dịch vụ Python FastAPI chạy riêng: (1) KYC — giải mã QR CCCD, đọc MRZ, phát hiện quốc huy / vân tay, so khớp khuôn mặt (ONNX) và chấm điểm rủi ro; (2) phân tích cảm xúc đánh giá bằng mô hình PhoBERT nhóm đã fine-tune (UC-AI-07). |
+| `ACT-AIW` | AI Worker Service (KYC & PhoBERT) | Dịch vụ Python FastAPI chạy riêng: (1) KYC — giải mã QR CCCD, đọc MRZ, so khớp khuôn mặt (ONNX) và chấm điểm rủi ro; (2) phân tích cảm xúc đánh giá bằng mô hình PhoBERT nhóm đã fine-tune (UC-AI-07). |
 | `ACT-GEM` | Google Gemini API | Mô hình ngôn ngữ lớn của Google gọi qua REST API (structured output JSON). Dùng cho kiểm duyệt sản phẩm tự động (UC-CAT-12): nhận tên, mô tả, danh mục, ảnh sản phẩm; trả quyết định APPROVE / REJECT / NEED_REVIEW, điểm rủi ro và lý do. |
-| `ACT-IDP` | Identity Provider (Google, Apple) | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). |
+| `ACT-IDP` | Identity Provider (Google, Zalo) | Nhà cung cấp danh tính OAuth2 / OpenID Connect cho đăng nhập mạng xã hội (UC-AUTH-03). |
 | `ACT-MIN` | Silo S3 Storage | Lưu trữ đối tượng tương thích S3: ảnh sản phẩm / mô tả / đánh giá, ảnh đại diện, logo và ảnh bìa shop, banner, hồ sơ KYC và giấy tờ chứng thực sản phẩm (bucket riêng tư), bằng chứng trả hàng; cấp Presigned URL. Trong sơ đồ: nối với use case dùng chung «Tải tệp lên Silo (Presigned URL)». |
 | `ACT-EML` | Email Service | Dịch vụ SMTP (Gmail SMTP / Mailtrap khi demo) gửi OTP, lời mời kích hoạt nhân viên, cảnh báo đăng nhập và email giao dịch. Trong sơ đồ: nối với use case dùng chung «Gửi mã OTP xác thực» và trực tiếp với các use case gửi email. |
 | `ACT-CRN` | Platform Cron / Scheduler | Tác vụ định kỳ của Spring (@Scheduled): hủy đơn quá hạn thanh toán, tự hoàn tất đơn sau 7 ngày, giải ngân ký quỹ, mở / đóng Flash Sale, hết hạn Điểm, ẩn danh hóa tài khoản sau 30 ngày, tổng hợp lượt xem / từ khóa, tính chỉ số shop. |
@@ -148,7 +150,7 @@ Chi tiết: Usecase.md Phần I.
 
 ### 2.4 Môi trường vận hành
 - Máy khách: trình duyệt hiện đại trên điện thoại và máy tính (360–1440 px); chưa có ứng dụng native.
-- Máy chủ: 1 VPS 4 vCPU / 8 GB RAM, Docker Compose (Nginx, backend Spring Boot, AI Worker, frontend Astro, PostgreSQL 16, Redis 7, Silo).
+- Máy chủ: 1 VPS 4 vCPU / 8 GB RAM chạy Docker Compose (Nginx, backend Spring Boot, AI Worker, frontend Astro, Redis 7); CSDL ở AWS RDS PostgreSQL 16, tệp ở AWS S3.
 - Môi trường: local (mỗi thành viên), staging / demo (VPS). Chi tiết: HLD.md, mục 11.
 
 ### 2.5 Ràng buộc thiết kế & hiện thực
@@ -160,21 +162,21 @@ Chi tiết: Usecase.md Phần I.
 
 - **Tiền tệ:** VND, `DECIMAL(19,2)`.
 - **Thanh toán:** sàn **không giữ ví tiền của người mua** (tránh yêu cầu giấy phép trung gian thanh toán của NHNN); tiền khách đi qua VNPay / chuyển khoản trực tiếp / GHN rồi về tài khoản doanh nghiệp của sàn (SePay chỉ **theo dõi** biến động số dư, không giữ tiền), được ghi nhận ở `escrow_ledgers` và chỉ chi cho shop theo quy tắc ký quỹ.
-- **Dữ liệu cá nhân:** tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025 (kế thừa NĐ 13/2023) ở mức MVP: thông báo & đồng ý khi đăng ký và khi nộp KYC, mã hóa ảnh CCCD (AES-256-GCM), che dữ liệu khi hiển thị, nhật ký truy cập hồ sơ KYC.
+- **Dữ liệu cá nhân:** tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025 và NĐ 356/2025 (thay NĐ 13/2023) ở mức MVP: thông báo & đồng ý khi đăng ký và khi nộp KYC, mã hóa ảnh CCCD (AES-256-GCM), che dữ liệu khi hiển thị, nhật ký truy cập hồ sơ KYC.
 - **TMĐT:** sàn hiển thị thông tin người bán, quy chế hoạt động, chính sách đổi trả 7 ngày (tham khảo `BAO_CAO_HE_THONG_CHINH_SACH_HOP_DONG_PHAP_LY_v1.0.md`).
 
 ### 2.6 Giả định & phụ thuộc
 | Phụ thuộc | Vai trò | Phương án khi lỗi |
 |---|---|---|
 | VNPay sandbox / production | Thanh toán online, hoàn tiền | Khách chọn COD; IPN lỡ → đối chiếu thủ công qua cổng merchant VNPay |
-| GHN API | Phí ship, vận đơn, webhook | Phí cố định dự phòng 15.000 / 30.000đ; tạo vận đơn thử lại; webhook lỡ → job đồng bộ trạng thái mỗi 30 phút gọi API tra cứu |
+| GHN API | Phí ship, vận đơn, webhook | Phí cố định dự phòng 15.000 / 30.000đ; tạo vận đơn lỗi thì shop bấm lại; webhook lỡ → job đồng bộ trạng thái mỗi 30 phút gọi API tra cứu |
 | SePay | Webhook biến động tài khoản ngân hàng (VietQR, tiền GHN về, xác nhận lệnh chi) | SePay tự thử lại tối đa 7 lần; quá 24 giờ chưa khớp → Staff xác nhận tay theo sao kê |
-| SMTP (Gmail / Mailtrap) | OTP (kênh OTP duy nhất), email giao dịch | Thử lại 3 lần; OTP vẫn hiển thị lỗi để người dùng gửi lại |
+| SMTP (Gmail / Mailtrap) | OTP (kênh OTP duy nhất), email giao dịch | OTP: thử 3 lần liền, người dùng gửi lại được. Email giao dịch: gửi lại sau 1, 5, 25 phút |
 | AI Worker (nội bộ) | KYC tự động; phân tích cảm xúc đánh giá (PhoBERT) | KYC: hết thời gian / lỗi → hồ sơ chuyển `MANUAL_REVIEW` cho Staff. Cảm xúc: để `NULL`, Cron chạy lại; Phân tích bán hàng chỉ dùng số sao |
 | Google Gemini API | Kiểm duyệt sản phẩm tự động (UC-CAT-12) | Hết thời gian / vượt hạn mức / JSON sai → sản phẩm vào hàng đợi Moderator (`decision = MANUAL_REVIEW`) |
-| Google / Apple (OAuth2 / OIDC) | Đăng nhập mạng xã hội (UC-AUTH-03) | Ẩn nút đăng nhập mạng xã hội, người dùng đăng nhập email + mật khẩu / OTP |
+| Google / Zalo (OAuth2 / OIDC) | Đăng nhập mạng xã hội (UC-AUTH-03) | Ẩn nút đăng nhập mạng xã hội, người dùng đăng nhập email + mật khẩu / OTP |
 | GHTK / ViettelPost / J&T Express | Hãng vận chuyển phụ khi shop bật (UC-LOG-15) | Bỏ qua hãng lỗi khi điều phối, dùng GHN |
-| Silo | Ảnh, hồ sơ KYC | Chạy cùng Docker Compose, sao lưu ổ đĩa hằng ngày |
+| Kho tệp (Silo ở máy dev, AWS S3 ở production) | Ảnh, hồ sơ KYC | Mất kết nối thì không tải tệp được, nghiệp vụ khác vẫn chạy |
 
 **Giả định:** một môi trường production duy nhất (VPS), một môi trường staging trên máy nhóm; người dùng truy cập qua trình duyệt (desktop & mobile web), chưa có ứng dụng native.
 
@@ -183,7 +185,7 @@ Chi tiết: Usecase.md Phần I.
 ### 3.1 Giao diện người dùng
 | Khu vực | Công nghệ | Màn hình chính |
 |---|---|---|
-| **Storefront** (`/`) | Astro SSR + React islands | Trang chủ (banner do Admin quản lý ở 6 vị trí kể cả popup, khối "Genie giữ tiền đến khi bạn nhận hàng", voucher, Flash Sale, danh mục, "Gợi ý cho bạn" → trang "Gợi ý hôm nay"), trang chiến dịch (đích của banner), tìm kiếm & lọc (từ khóa gợi ý / xu hướng), chi tiết sản phẩm (♥ yêu thích, Chia sẻ, Hữu ích ở đánh giá, sản phẩm tương tự), trang shop, giỏ hàng & mini-cart, checkout (voucher 3 tầng + Điểm), đơn của tôi, chat, thông báo, Điểm Genie & điểm danh, kho voucher, sản phẩm yêu thích, shop đang theo dõi, hồ sơ, liên kết đăng nhập Google / Apple, thiết bị đăng nhập |
+| **Storefront** (`/`) | Astro SSR + React islands | Trang chủ (banner do Admin quản lý ở 6 vị trí kể cả popup, khối "Genie giữ tiền đến khi bạn nhận hàng", voucher, Flash Sale, danh mục, "Gợi ý cho bạn" → trang "Gợi ý hôm nay"), trang chiến dịch (đích của banner), tìm kiếm & lọc (từ khóa gợi ý / xu hướng), chi tiết sản phẩm (♥ yêu thích, Chia sẻ, Hữu ích ở đánh giá, sản phẩm tương tự), trang shop, giỏ hàng & mini-cart, checkout (voucher 3 tầng + Điểm), đơn của tôi, chat, thông báo, Điểm Genie & điểm danh, kho voucher, sản phẩm yêu thích, shop đang theo dõi, hồ sơ, liên kết đăng nhập Google / Zalo, thiết bị đăng nhập |
 | **Kênh Người bán** (`/seller`) | React SPA | Đăng ký shop & KYC, sản phẩm (giấy tờ chứng thực, đề xuất danh mục), đơn hàng (xác nhận / từ chối, in phiếu), vận chuyển (hãng, freeship), voucher shop, Flash Sale của shop, đánh giá, trả hàng, chat & tự trả lời, phân tích bán hàng (kể cả tỉ lệ cảm xúc đánh giá do PhoBERT chấm), ví & sổ giao dịch, rút tiền, thông tin & cài đặt gian hàng, tạm nghỉ |
 | **Admin Portal** (`/admin`) | React SPA | Dashboard, duyệt KYC, duyệt sản phẩm (kết quả Gemini), danh mục, thuộc tính & hoa hồng, đề xuất danh mục, kiểm duyệt đánh giá (ưu tiên đánh giá PhoBERT gắn tiêu cực), voucher sàn, Flash Sale, khiếu nại & hoàn tiền, đối soát COD, rút tiền, sổ cái tài chính, người dùng, nhân viên & phân quyền, nhật ký hệ thống, banner, thông báo toàn sàn — mục nav hiện theo mã quyền |
 
@@ -195,7 +197,7 @@ Chi tiết: Usecase.md Phần I.
 - **Chủ đề màu:** prototype có bộ chủ đề màu (Đèn thần, Phố Hội, Trống đồng…) chọn ở thanh demo để so sánh thiết kế — đây là công cụ trình diễn, không phải yêu cầu chức năng; bản hiện thực dùng một chủ đề mặc định.
 
 ### 3.2 Giao diện phần cứng
-Không có thiết bị chuyên dụng. Camera điện thoại / máy tính dùng để chụp selfie KYC (thử thách nháy mắt / quay đầu); máy in A6 (tùy chọn) để in phiếu gửi hàng.
+Không có thiết bị chuyên dụng. Camera điện thoại / máy tính dùng để chụp selfie KYC; máy in A6 (tùy chọn) để in phiếu gửi hàng.
 
 ### 3.3 Giao diện phần mềm & hệ thống ngoài
 
@@ -206,7 +208,8 @@ Không có thiết bị chuyên dụng. Camera điện thoại / máy tính dùn
 | GHN / GHTK / ViettelPost / J&T | REST + webhook | Phí ship, vận đơn, hành trình, đối soát COD | Token / khóa riêng từng hãng |
 | Google Gemini API | REST, structured output JSON | Tên, mô tả, danh mục, ≤ 4 ảnh sản phẩm → quyết định, điểm rủi ro | API key (chỉ ở backend) |
 | AI Worker (nội bộ) | HTTP nội bộ + callback | Ảnh KYC (khóa Silo); nội dung đánh giá → nhãn cảm xúc | Token nội bộ |
-| Google / Apple | OAuth2 / OIDC (Authorization Code + PKCE) | `id_token` (`sub`, `email`, `email_verified`) | JWKS |
+| Google | OAuth2 / OIDC (Authorization Code + PKCE) | `id_token` (`sub`, `email`, `email_verified`) | JWKS |
+| Zalo | OAuth v4 (Authorization Code + PKCE) | Mã người dùng, tên, ảnh; không có email | Đổi `code` ở máy chủ |
 | SMTP | SMTP + TLS | OTP, lời mời nhân viên, email giao dịch | Tài khoản SMTP |
 | Silo | S3 API, Presigned URL | Tệp ảnh, video, giấy tờ | Khóa truy cập (backend), URL ký (client) |
 
@@ -220,11 +223,11 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 ### 4.1 FR-AUTH: Xác thực & Tài khoản
 - **FR-AUTH-01** Đăng ký bằng email, xác thực OTP 6 số (TTL 5 phút, gửi lại sau 60 giây, tối đa 5 mã / giờ, sai quá 5 lần hủy phiên); dữ liệu đăng ký giữ tạm ở Redis 15 phút, chỉ tạo tài khoản khi OTP đúng; email không phân biệt hoa thường — UC-AUTH-01.
 - **FR-AUTH-02** Đăng nhập email + mật khẩu hoặc OTP email; JWT access 15 phút, refresh token 7 ngày lưu băm và xoay vòng khi làm mới; sai 5 lần (mật khẩu hoặc OTP) khóa tạm 15 phút bằng `lockedUntil`, mở khóa sớm qua OTP email; tài khoản chỉ có Google đăng nhập bằng mật khẩu → `GNE-AUTH-4012` (không tính lần sai); cảnh báo email khi đăng nhập từ thiết bị / mạng lạ — UC-AUTH-02.
-- **FR-AUTH-03** Đăng nhập Google / Apple (OAuth2 / OIDC): email đã có thì liên kết, chưa có thì tạo tài khoản khách hàng; tài khoản chỉ có đăng nhập mạng xã hội được đặt mật khẩu sau; mục **Liên kết đăng nhập** ở Tài khoản cho liên kết / gỡ liên kết Google (chỉ gỡ được khi tài khoản đã có mật khẩu); không liên kết khi IdP trả `email_verified = false` hoặc email trùng tài khoản đang bị khóa — UC-AUTH-03 (**SHOULD**). Liên kết thủ công yêu cầu email Google trùng email tài khoản (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; mỗi tài khoản tối đa một nhà cung cấp; Apple bật sau (cần Apple Developer Program).
+- **FR-AUTH-03** Đăng nhập Google / Zalo (OAuth2 / OIDC): email đã có thì liên kết, chưa có thì tạo tài khoản khách hàng; tài khoản chỉ có đăng nhập mạng xã hội được đặt mật khẩu sau; mục **Liên kết đăng nhập** ở Tài khoản cho liên kết / gỡ liên kết Google (chỉ gỡ được khi tài khoản đã có mật khẩu); không liên kết khi IdP trả `email_verified = false` hoặc email trùng tài khoản đang bị khóa — UC-AUTH-03 (**SHOULD**). Liên kết thủ công yêu cầu email Google trùng email tài khoản (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; mỗi tài khoản tối đa một nhà cung cấp; Zalo không trả email nên lần đầu phải nhập email và xác minh OTP.
 - **FR-AUTH-04** Quên mật khẩu qua OTP email (tài khoản chỉ có Google dùng để thiết lập mật khẩu; đặt lại xong thu hồi mọi phiên); đổi mật khẩu cần mật khẩu cũ + OTP bước 2, thiết lập lần đầu chỉ cần OTP; đổi xong thu hồi phiên ở thiết bị khác — UC-AUTH-04, UC-AUTH-06.
 - **FR-AUTH-05** Đăng xuất thu hồi phiên hiện tại (refresh token + chặn access token theo `jti`); màn **Thiết bị đăng nhập** liệt kê phiên (mã phiên `family_id` ổn định), đăng xuất từng thiết bị hoặc mọi thiết bị khác — UC-AUTH-11.
-- **FR-AUTH-06** Hồ sơ cá nhân (ảnh đại diện qua Silo) và sổ địa chỉ có mã tỉnh / huyện / xã GHN, một địa chỉ mặc định — UC-AUTH-08, UC-AUTH-09.
-- **FR-AUTH-07** Xóa tài khoản: xác nhận OTP, chặn khi còn đơn chưa hoàn tất / số dư ví shop; trong 30 ngày vẫn đăng nhập và hủy yêu cầu được (các thiết bị khác bị đăng xuất); sau 30 ngày cron 02:30 ẩn danh hóa dữ liệu cá nhân, giữ đơn hàng & sổ cái — UC-AUTH-10 (**SHOULD**).
+- **FR-AUTH-06** Hồ sơ cá nhân (ảnh đại diện qua Silo) và sổ địa chỉ có mã tỉnh / huyện / xã GHN, một địa chỉ mặc định — UC-AUTH-08, UC-AUTH-09. Đổi email đăng nhập: mã xác nhận gửi tới email mới, báo cho email cũ, đăng xuất các thiết bị khác — UC-AUTH-08.
+- **FR-AUTH-07** Xóa tài khoản: xác nhận OTP, chặn khi còn đơn chưa hoàn tất, ví shop còn tiền hoặc còn tiền ký quỹ (tới hạn mà vẫn còn thì hoãn ẩn danh); trong 30 ngày vẫn đăng nhập và hủy yêu cầu được (các thiết bị khác bị đăng xuất); sau 30 ngày cron 02:30 ẩn danh hóa dữ liệu cá nhân, giữ đơn hàng & sổ cái — UC-AUTH-10 (**SHOULD**).
 
 ### 4.2 FR-CAT: Danh mục, Sản phẩm & Tìm kiếm
 - **FR-CAT-01** Cây danh mục tối đa 3 cấp, mỗi danh mục có tỷ lệ hoa hồng và bộ thuộc tính chuẩn (bắt buộc / tùy chọn, kiểu dữ liệu, danh sách giá trị) — UC-CAT-01, UC-CAT-14, UC-CAT-15.
@@ -239,25 +242,29 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 
 ### 4.3 FR-ORD: Giỏ hàng & Đơn hàng
 - **FR-ORD-01** Giỏ hàng tài khoản; khách vãng lai lưu giỏ tạm ở trình duyệt và gộp khi đăng nhập; mini-cart ở header; cấm mua sản phẩm của chính shop mình (`GNE-ORD-4094`) — UC-ORD-01.
-- **FR-ORD-02** Xem trước & tách đơn theo shop, phí ship theo hãng đã chọn cho từng shop, áp voucher 3 tầng + Điểm, ghi chú cho shop — UC-ORD-04, UC-ORD-06.
+- **FR-ORD-02** Xem trước & tách đơn theo shop; mỗi shop một kiện, một phí ship theo hãng khách chọn (mặc định GHN); xét shop tự miễn ship trên tiền gốc trước voucher; áp voucher 3 tầng + Điểm; ghi chú cho shop — UC-ORD-04, UC-ORD-06.
 - **FR-ORD-03** Tạo phiên thanh toán: 1 `CheckoutSession` + N `Order`, snapshot giá / địa chỉ / voucher / Điểm, giữ chỗ tồn kho 15 phút — UC-ORD-07.
 - **FR-ORD-04** Scheduler 60 giây hủy phiên quá hạn, nhả tồn, hoàn lượt voucher và Điểm — UC-ORD-08.
 - **FR-ORD-05** Theo dõi đơn theo dòng thời gian trạng thái + hành trình hãng vận chuyển — UC-ORD-09.
-- **FR-ORD-06** Khách hủy đơn khi shop chưa giao cho hãng vận chuyển (hoàn tiền tự động nếu đã trả VNPay, hoàn Điểm) — UC-ORD-10.
+- **FR-ORD-06** Khách hủy đơn khi shop chưa giao cho hãng vận chuyển (hoàn tiền tự động nếu đã trả VNPay, hoàn Điểm) — UC-ORD-10. Tên phân loại, ảnh và giá trong đơn là bản chụp lúc đặt, shop sửa sau không làm đổi đơn cũ.
 - **FR-ORD-07** Xác nhận đã nhận hàng; tự hoàn tất sau 7 ngày từ khi `DELIVERED` nếu không có khiếu nại — UC-ORD-11, UC-ORD-12.
 
 ### 4.4 FR-PAY: Thanh toán, Ký quỹ & Sổ cái
 - **FR-PAY-01** Thanh toán VNPay (`vnp_Version 2.1.0`, chữ ký HMAC-SHA512) hoặc **chuyển khoản VietQR** (QR động, nội dung `TR{paymentTransactionId}`), hết hạn 15 phút; hoặc **COD** — UC-PAY-01.
 - **FR-PAY-02** IPN VNPay và webhook SePay idempotent: kiểm tra chữ ký / API Key, số tiền, trạng thái đã xử lý (SePay chống trùng theo `id`); Return URL chỉ hiển thị, không cập nhật trạng thái — UC-PAY-03.
-- **FR-PAY-03** Ghi ký quỹ cho từng đơn con: `grossAmount`, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount`; **COD kết hợp Escrow**: ký quỹ `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
+- **FR-PAY-03** Ghi Escrow (ký quỹ) cho từng đơn con: `grossAmount` = tiền gốc − voucher shop, `commissionFee` (theo từng dòng hàng: shop → ngành → 5%), `netAmount` = `grossAmount` − `commissionFee` − ship shop chịu, không âm; **COD kết hợp Escrow**: `PENDING_FUNDING` tới khi tiền thu hộ về tài khoản sàn và đối soát xong mới `HELD` — UC-PAY-05.
 - **FR-PAY-04** Mọi biến động tiền ghi **sổ cái kép bất biến** (`financial_ledger`: nợ / có cân bằng, chỉ ghi thêm, bút toán đảo khi điều chỉnh) — UC-PAY-06.
-- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`; ví có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-05** Giải ngân tự động vào ví shop khi đơn `COMPLETED` và ký quỹ `HELD`, trừ nợ cũ của shop (`vendor_debts`) nếu có; ví không âm, có `balanceHash` chống sửa trực tiếp CSDL — UC-PAY-07.
+- **FR-PAY-06** Mức tối thiểu theo phương thức: tổng khách trả dưới 5.000đ thì khóa VNPay, dưới 1.000đ thì khóa VietQR (cấu hình được), COD không giới hạn; kiểm ở xem trước, đặt hàng và thanh toán lại (`GNE-PAY-4221`); luật chi tiết ở Policy_Thanh_Toan_Toi_Thieu.md — UC-PAY-01, UC-ORD-07.
+- **FR-PAY-07** Khách trả trùng, trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi phiên đã hủy: hệ thống tự tạo lệnh hoàn riêng đúng số vừa nhận. Giao dịch ngân hàng lỗi lúc ghi nhận được tự khớp lại trong 24 giờ; sai mã, lệch tiền thì nhân viên khớp tay — UC-PAY-03.
+- **FR-PAY-08** Tất toán: nhân viên tài chính lập phiếu gắn với giao dịch ngân hàng thật để đưa tiền cổng thanh toán, cước hãng, tiền hãng đền và tiền hoàn trả trùng về 0; một giao dịch chỉ dùng một lần — UC-PAY-06.
+- **FR-PAY-09** Đối soát sổ cái mỗi đêm và khi nhân viên bấm; lệch thì cảnh báo, không tự sửa. Bút toán chỉ ghi thêm — UC-PAY-06.
 
 ### 4.5 FR-VND: Gian hàng & KYC
 - **FR-VND-01** Mở shop từ tài khoản khách (một tài khoản một shop) — UC-VND-01.
 - **FR-VND-02** Nộp CCCD 2 mặt + selfie (kiểm tra mờ / lóa phía client), ảnh mã hóa AES-256-GCM trên Silo — UC-VND-02.
-- **FR-VND-03** AI thẩm định theo tầng: QR mặt trước, MRZ mặt sau, đối chiếu QR ↔ MRZ, dấu hiệu quốc huy / vân tay ghi vào `riskSignalsJson`, so khớp khuôn mặt + liveness, chấm `riskScore` (< 30 tự duyệt, 30–69 duyệt tay, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm) — UC-VND-03, UC-VND-04.
-- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng freeship) — UC-VND-05, UC-VND-21.
+- **FR-VND-03** AI thẩm định theo tầng: QR mặt trước, MRZ mặt sau, đối chiếu QR ↔ MRZ, so khớp khuôn mặt + chấm chất lượng ảnh chân dung, chấm `riskScore` (< 30 tự duyệt, 30–69 duyệt tay, ≥ 70 từ chối; lấy mẫu 5% hồ sơ tự duyệt để hậu kiểm) — UC-VND-03, UC-VND-04.
+- **FR-VND-04** Kho lấy hàng (một kho), đăng ký cửa hàng GHN; cấu hình vận chuyển của shop (`vendor_shipping_config`: hãng bật, ngưỡng miễn ship do shop chịu phí) — UC-VND-05, UC-VND-21.
 - **FR-VND-05** Tài khoản nhận tiền phải **chính chủ** (tên chủ tài khoản khớp họ tên CCCD) — UC-VND-07.
 - **FR-VND-06** Báo cáo doanh thu & phân tích: doanh thu, số đơn, tỷ lệ hủy, tiền đang ký quỹ, lượt xem / tỉ lệ chuyển đổi theo nguồn truy cập, sản phẩm bán chạy; kết quả đơn (hoàn tất / khách hủy / shop từ chối / trả hàng), tiền thực về shop (sau hoa hồng và voucher shop), tỉ lệ shop tự hủy / từ chối, số khiếu nại shop thua và số đơn sàn tự xác nhận do quá 24 giờ trong 30 ngày; tỉ lệ đánh giá tích cực / trung tính / tiêu cực do PhoBERT chấm (UC-AI-07) — UC-VND-08 (**SHOULD**).
 - **FR-VND-07** Tin nhắn tự trả lời (chào mừng, ngoài giờ) — UC-VND-06; chế độ tạm nghỉ (ẩn nút mua, tự tắt khi hết hạn) — UC-VND-19 (**SHOULD**).
@@ -265,24 +272,26 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 - **FR-VND-09** Thông tin & cài đặt gian hàng: tên, logo, ảnh bìa, mô tả, giờ hỗ trợ, bật hàng đặt trước, hãng vận chuyển & freeship — UC-VND-21.
 
 ### 4.6 FR-LOG: Vận chuyển qua 3PL
-- **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop — UC-LOG-16.
+- **FR-LOG-01** Shop **xác nhận hoặc từ chối** đơn mới (từ chối kèm lý do → `CANCELLED_BY_VENDOR`, hoàn kho, hoàn tiền / Điểm / voucher); quá 24 giờ cron tự xác nhận và ghi điểm "chậm xác nhận" của shop; đơn đã xác nhận mà trễ hạn bàn giao 7 ngày thì tự hủy, khách nhận lại 100% (policy 10.7) — UC-LOG-16.
 - **FR-LOG-02** Shop đóng gói, tạo vận đơn và in phiếu A6 (hạn bàn giao 2 ngày làm việc) — UC-LOG-01, UC-LOG-02.
-- **FR-LOG-03** Điều phối đa hãng: gọi tính phí song song các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng), chọn phí thấp nhất trong các hãng có thời gian giao ≤ hãng nhanh nhất + 1 ngày; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
+- **FR-LOG-03** Đa hãng: gọi tính phí các hãng shop đã bật (GHN mặc định, GHTK, ViettelPost, J&T; timeout 3 giây mỗi hãng); **khách chọn hãng** cho từng shop ở checkout, không chọn thì lấy GHN, shop không bật GHN thì lấy hãng rẻ nhất; shop bàn giao đúng hãng khách chọn; webhook mọi hãng chuẩn hóa về `ShipmentTrackingStatus` qua adapter — UC-LOG-15.
 - **FR-LOG-04** Webhook hãng vận chuyển (xác thực token, idempotent theo `trackingCode + status + time`) cập nhật `ShipmentEvent` và trạng thái đơn — UC-LOG-03.
 - **FR-LOG-05** Đối soát COD: SePay báo tiền hãng chuyển về, Finance Officer tải bảng kê, hệ thống khớp tổng tiền và từng vận đơn, nạp ký quỹ — UC-LOG-03.
+- **FR-LOG-06** Giao thất bại, hàng về shop: trong 48 giờ shop giao lại (shop chịu phí lượt đó) hoặc kết thúc đơn, khách cũng được hủy; quá hạn hệ thống tự kết thúc, đơn trả trước hoàn đủ, sàn chịu ship — UC-LOG-03, UC-SUP-04.
+- **FR-LOG-07** Hàng thất lạc: hãng báo mất thì hệ thống mở khoản đòi hãng và báo hai bên "đang xác minh", **không** tự hoàn. Nhân viên xác nhận thì khách được hoàn đủ, shop vẫn nhận đủ, sàn đòi hãng; hãng tìm lại được hàng thì đơn chạy tiếp — UC-LOG-03, UC-SUP-04.
 
 ### 4.7 FR-PRO: Khuyến mãi, Voucher, Flash Sale & Điểm
-- **FR-PRO-01** Voucher shop (giảm % có trần / số tiền cố định, đơn tối thiểu, tổng lượt, lượt / người, ngân sách, phạm vi danh mục / sản phẩm) — UC-PRO-01.
-- **FR-PRO-02** Voucher sàn và voucher Freeship (sàn tài trợ, `platformSharePercent` khi đồng tài trợ) — UC-PRO-02.
+- **FR-PRO-01** Shop Voucher (voucher của shop): giảm % có trần / số tiền cố định, đơn tối thiểu tính trên món hợp lệ, tổng lượt, lượt / người, ngân sách, phạm vi và loại trừ danh mục / sản phẩm; **không có loại freeship** (shop muốn miễn ship thì cài ngưỡng miễn ship hoặc người bán trả ship) — UC-PRO-01.
+- **FR-PRO-02** Platform Voucher (voucher sàn) và Freeship Voucher (mã freeship của sàn), sàn chịu 100%, không đồng tài trợ; Freeship Voucher bắt buộc mức giảm tối đa, chọn được phạm vi shop (toàn sàn / chỉ một số / trừ một số) và danh mục — UC-PRO-02.
 - **FR-PRO-03** Khách lưu voucher vào kho cá nhân — UC-PRO-03.
-- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout: Tầng 1 — tối đa 1 voucher Shop cho **mỗi** shop; Tầng 2 — 1 voucher Sàn trên tổng sau tầng 1; Tầng 3 — 1 mã Freeship trừ vào phí ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫); hệ thống tự gợi ý bộ mã giảm nhiều nhất; phân bổ chiết khấu xuống từng dòng hàng — UC-PRO-04.
+- **FR-PRO-04** **Xếp chồng 3 tầng + Điểm** khi checkout, sau bước shop tự miễn ship: Tầng 1 — tối đa 1 Shop Voucher cho **mỗi** shop; Tầng 2 — 1 Platform Voucher trên tiền món hợp lệ sau tầng 1; Tầng 3 — 1 Freeship Voucher trừ vào phí ship, bỏ qua shop đã tự miễn ship; sau cùng Điểm tối đa 50% tiền hàng còn lại (1 Điểm = 1₫). Tầng 1 + 2 ≤ 85% tiền gốc từng dòng, tiền hàng còn lại của phiên ≥ 1.000đ; hệ thống tự chọn bộ mã giảm nhiều nhất tính cả ship; phân bổ xuống từng dòng, phần dư vào dòng có số tiền còn lại lớn nhất; luật chi tiết ở Policy_Voucher_Commission_Escrow_Refund.md — UC-PRO-04.
 - **FR-PRO-05** Flash Sale: nhân viên (Finance Officer / Admin) tạo chiến dịch & khung giờ, shop đăng ký sản phẩm (giảm ≥ 15% so với giá 30 ngày, suất ≤ tồn khả dụng), nhân viên duyệt; cron mở / đóng; mua chống bán vượt suất bằng UPDATE có điều kiện trên `flash_stock − sold_count − reserved_count` — UC-PRO-05, UC-PRO-06 (**SHOULD**).
 - **FR-PRO-06** Điểm: điểm danh hằng ngày (ngày 1–6: 100 Điểm, ngày 7 liên tiếp: 1.000 Điểm), tra cứu số dư, Điểm sắp hết hạn & lịch sử, đổi Điểm lấy voucher sàn (trừ lô sắp hết hạn trước — FEFO); Điểm hết hạn sau **12 tháng**; dùng Điểm giảm trừ khi thanh toán, sàn chịu phần giảm — UC-PRO-08, UC-PRO-09, UC-PRO-10 (**SHOULD**).
 
 ### 4.8 FR-SOC: Chat, Đánh giá & Theo dõi shop
 - **FR-SOC-01** Chat khách – shop thời gian thực (STOMP over WebSocket), văn bản + ảnh, trạng thái đã xem, lưu lịch sử — UC-SOC-01 (**SHOULD**).
 - **FR-SOC-02** Gửi thẻ sản phẩm (kèm biến thể), ảnh và thẻ trạng thái đơn trong chat — UC-SOC-02 (**SHOULD**).
-- **FR-SOC-03** Đánh giá 1–5 sao, chữ, tối đa 5 ảnh + 1 video, chỉ với dòng hàng của đơn `COMPLETED`, mỗi dòng 1 lần; nút **"Hữu ích"** (mỗi người 1 lần, `helpfulCount`), sắp xếp theo hữu ích — UC-SOC-03.
+- **FR-SOC-03** Đánh giá 1–5 sao, chữ, tối đa 5 ảnh + 1 video, chỉ với dòng hàng đã được khách xác nhận nhận (đơn COD không phải chờ sàn đối soát tiền), mỗi dòng 1 lần; nút **"Hữu ích"** (mỗi người 1 lần, `helpfulCount`), sắp xếp theo hữu ích — UC-SOC-03.
 - **FR-SOC-04** Shop phản hồi đánh giá một lần — UC-SOC-04.
 - **FR-SOC-05** Báo cáo đánh giá vi phạm / spam; Moderator / CS ẩn hoặc giữ đánh giá — UC-SOC-05 (**SHOULD**).
 - **FR-SOC-06** Theo dõi / bỏ theo dõi shop, danh sách shop đang theo dõi, đếm `followerCount` — UC-SOC-06 (**SHOULD**).
@@ -290,19 +299,20 @@ HTTPS (TLS, HSTS) cho mọi kết nối từ ngoài; REST JSON `/api/v1` theo ch
 
 ### 4.9 FR-SUP: Trả hàng & Hoàn tiền
 - **FR-SUP-01** Yêu cầu trả hàng / hoàn tiền trong 7 ngày từ khi giao, kèm bằng chứng; ký quỹ đóng băng (`DISPUTED`) — UC-SUP-01.
-- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối); im lặng quá hạn → tự chấp thuận — UC-SUP-02.
+- **FR-SUP-02** Shop phản hồi trong 48 giờ (đồng ý hoàn, đồng ý nhận lại hàng, yêu cầu thêm bằng chứng, từ chối), màn hình báo trước số ship shop phải chịu; im lặng quá hạn → tự chấp thuận; riêng lý do lỗi hãng vận chuyển mà shop đồng ý hoặc im lặng thì chuyển nhân viên sàn xác nhận — UC-SUP-02.
 - **FR-SUP-03** Khách khiếu nại lên sàn trong 48 giờ sau khi shop từ chối; CS Specialist phân xử — UC-SUP-03.
-- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ — UC-SUP-04.
+- **FR-SUP-04** Hoàn tiền VNPay qua API refund; VietQR / COD chuyển khoản tay với nội dung `TRRF{id}`, SePay xác nhận; hoàn một phần giữ đúng "khách + shop + sàn = tiền đơn"; Điểm đã dùng hoàn theo tỉ lệ; chỉ nhận yêu cầu trước khi giải ngân — UC-SUP-04.
+- **FR-SUP-05** Ship khi trả hàng do **bên có lỗi** chịu, khách không trả ship chiều về; trả hết đơn thì hoàn cả ship khách đã trả, trả một phần thì không. Shop có lỗi: trừ ký quỹ còn lại → ví → ghi nợ; hãng có lỗi: sàn ứng trước, shop vẫn nhận đủ — UC-SUP-04.
 
 ### 4.10 FR-NOT: Thông báo
 - **FR-NOT-01** Thông báo in-app lưu bảng `notifications` và đẩy qua WebSocket khi người dùng online; badge số chưa đọc; chuông Admin Console dùng bảng riêng `admin_notifications` (hộp thư chung của đội vận hành: đơn mới, KYC chờ duyệt, yêu cầu rút tiền, lệch số dư, cảnh báo hệ thống — có `referenceUrl` tới trang xử lý) — UC-NOT-01.
-- **FR-NOT-02** Email giao dịch: xác nhận đơn, giao thành công, hoàn tiền, kết quả KYC, kết quả rút tiền — UC-NOT-03.
+- **FR-NOT-02** Email giao dịch: xác nhận đơn, giao thành công, hoàn tiền, kết quả KYC, kết quả rút tiền, kiện hàng thất lạc — UC-NOT-03.
 - **FR-NOT-03** Admin phát thông báo toàn sàn (tiêu đề, nội dung, ảnh banner) theo đối tượng `ALL` / `CUSTOMER` / `VENDOR` / `SPECIFIC_USERS`; đẩy WebSocket cho người đang trực tuyến; thống kê đã đọc / tỉ lệ đọc — UC-NOT-05 (**SHOULD**).
 
 ### 4.11 FR-ADM: Quản trị sàn, Nhân viên & Rút tiền
 - **FR-ADM-01** Admin mời nhân viên qua email (link kích hoạt 48 giờ), chọn 1 trong 3 chức danh; khóa / mở nhân viên — UC-ADM-01.
 - **FR-ADM-02** RBAC 2 tầng: vai trò (`CUSTOMER`, `VENDOR`, `STAFF`, `ADMIN`) + 13 mã quyền cho STAFF; Admin cấp / thu hồi từng quyền; nav Admin hiện theo quyền; API kiểm tra `@PreAuthorize` — UC-ADM-02.
-- **FR-ADM-03** Khóa / mở khóa tài khoản có lý do và thời hạn, ghi nhật ký — UC-ADM-03.
+- **FR-ADM-03** Khóa / mở khóa tài khoản có lý do và thời hạn, ghi nhật ký; màn chi tiết cho thấy số đơn, số lần bị khóa và số cảnh báo của tài khoản — UC-ADM-03.
 - **FR-ADM-04** Shop yêu cầu rút tiền (tối thiểu 100.000đ, tối đa số dư khả dụng); Finance Officer duyệt / từ chối, chuyển khoản tay với nội dung `TRWD{id}`; webhook SePay (tiền ra) tự hoàn tất lệnh — UC-ADM-04, UC-ADM-05.
 - **FR-ADM-05** Dashboard GMV, hoa hồng, ký quỹ đang giữ, COD chờ đối soát, chi phí voucher sàn / Điểm, xuất CSV — UC-ADM-06 (**SHOULD**).
 - **FR-ADM-06** Tra cứu nhật ký hệ thống (lọc theo người thực hiện, hành động, thời gian) — UC-ADM-07 (**SHOULD**).
@@ -317,16 +327,16 @@ Luồng chính, luồng thay thế, tiền / hậu điều kiện của từng u
 | Mã | Nhóm | Yêu cầu | Cách kiểm chứng |
 |---|---|---|---|
 | NFR-01 | Hiệu năng | API đọc P95 < 300 ms, API ghi P95 < 500 ms với 50 CCU; trang sản phẩm SSR < 1,5 s (LCP) | k6 50 VU × 10 phút; Lighthouse |
-| NFR-02 | Sẵn sàng | ≥ 99% thời gian demo / thử nghiệm; khởi động lại tự động (`restart: unless-stopped`) | Uptime Kuma |
+| NFR-02 | Sẵn sàng | ≥ 99% thời gian demo / thử nghiệm; khởi động lại tự động (`restart: unless-stopped`) | Healthcheck của Compose; theo dõi từ ngoài |
 | NFR-03 | Toàn vẹn tồn kho | Không bán vượt tồn: giữ chỗ bằng `UPDATE … WHERE stock_count - reserved_count >= ?` + `@Version` | Test 100 luồng đặt cùng 1 SKU còn 10 |
 | NFR-04 | Toàn vẹn tiền | Tiền `DECIMAL(19,2)`; IPN / webhook idempotent; `balanceHash` HMAC-SHA256 ở ví shop; sổ `wallet_transactions` chỉ ghi thêm, `balanceBefore + amount = balanceAfter` | Test IPN gửi lặp 5 lần; job đối soát đêm |
 | NFR-05 | Bảo mật xác thực | Mật khẩu Argon2id; JWT HS256 15 phút; refresh token băm SHA-256, xoay vòng, phát hiện dùng lại → thu hồi cả họ token; khóa 15 phút sau 5 lần sai | Test tích hợp Spring Security |
 | NFR-06 | Bảo mật ứng dụng | HTTPS bắt buộc; CORS theo domain; chống OWASP Top 10 cơ bản (Bean Validation, JPA tham số hóa, escape đầu ra, CSRF cho form cookie); rate limit Redis cho đăng nhập / OTP / tìm kiếm | OWASP ZAP baseline scan |
 | NFR-07 | Dữ liệu cá nhân | Ảnh CCCD mã hóa AES-256-GCM, bucket riêng tư, xem qua Presigned URL 5 phút; che số CCCD / STK khi hiển thị; ghi `system_logs` khi Staff xem hồ sơ | Rà soát mã |
 | NFR-08 | Kiểm toán | Ghi `system_logs` cho đăng nhập, khóa tài khoản, duyệt KYC / sản phẩm, giải ngân, rút tiền, hoàn tiền, đổi hoa hồng | Kiểm tra bản ghi sau mỗi luồng E2E |
-| NFR-09 | Khả năng bảo trì | Modular monolith: mỗi phân hệ 1 package (`auth`, `catalog`, `order`, `payment`, `vendor`, `shipping`, `promotion`, `social`, `support`, `notification`, `admin`), chỉ giao tiếp qua service interface / sự kiện; tích hợp ngoài (VNPay, SePay, 3PL, Gemini, OAuth) sau interface adapter; Flyway migration; coverage service ≥ 60% | SonarCloud |
+| NFR-09 | Khả năng bảo trì | Modular monolith: mỗi phân hệ 1 package (`auth`, `catalog`, `order`, `payment`, `vendor`, `shipping`, `promotion`, `social`, `support`, `notification`, `admin`), chỉ giao tiếp qua `*Facade`, cổng và sự kiện; tích hợp ngoài (VNPay, SePay, 3PL, Gemini, OAuth) sau interface adapter; Flyway migration; coverage service ≥ 60% | SonarCloud |
 | NFR-10 | Quan sát | Log JSON có `traceId`; Spring Boot Actuator `/health`, `/metrics`; cảnh báo email khi health DOWN | Kiểm tra thủ công |
-| NFR-11 | Sao lưu | `pg_dump` hằng ngày giữ 7 bản; sao lưu volume Silo hằng tuần; thử khôi phục 1 lần trước demo | Biên bản thử khôi phục |
+| NFR-11 | Sao lưu | RDS tự sao lưu 7 ngày + `pg_dump` hằng ngày giữ 7 bản; S3 bật versioning cho hồ sơ KYC; thử khôi phục 1 lần trước demo | Biên bản thử khôi phục |
 | NFR-12 | Khả năng mở rộng mô hình | Tên bảng / cột / enum, mã & tên use case trùng DATN; chỉ thêm, không đổi tên | Đối chiếu ENTITY.md Phụ lục D, `Quản Lý UseCase.xlsx` của DATN |
 | NFR-13 | Phân quyền | Mọi API quản trị có `@PreAuthorize` theo mã quyền; giao diện chỉ ẩn mục, không thay kiểm tra phía máy chủ; truy cập trái quyền ghi `ACCESS_DENIED` | Test tích hợp theo ma trận quyền ở LLD.md, mục 11.1 |
 | NFR-14 | Đa ngôn ngữ | 100% chuỗi giao diện có khóa i18n vi / en; định dạng tiền / ngày theo ngôn ngữ | Script kiểm thiếu khóa trong CI |
@@ -339,15 +349,15 @@ Luồng chính, luồng thay thế, tiền / hậu điều kiện của từng u
 | 1. Người dùng & định danh | User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission | 1 tài khoản – nhiều hồ sơ theo vai trò; quyền nhân viên tách bảng |
 | 2. Danh mục & sản phẩm | Category, Product, ProductVariant, ProductImage, UserWishlist, CategoryAttribute, Brand, ProductDocument, CategoryProposal, ProductModerationResult, SearchKeywordStat, ProductViewStat | SPU / SKU tách biệt; kiểm duyệt & thống kê truy cập |
 | 3. Giỏ hàng | Cart, CartItem | Giỏ trỏ SKU |
-| 4. Khuyến mãi, voucher, flash sale & điểm | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin | 3 tầng + phạm vi; Flash Sale; Điểm 12 tháng |
+| 4. Khuyến mãi, voucher, flash sale & điểm | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor, FlashSaleCampaign, FlashSaleItem, FlashSalePurchase, UserCoin, CoinTransaction, DailyCheckin | 3 tầng + phạm vi; Flash Sale; Điểm 12 tháng |
 | 5. Đơn hàng | CheckoutSession, Order, OrderItem, OrderDiscount, StockReservation | Snapshot bất biến |
-| 6. Thanh toán & ký quỹ | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger | Tiền đi một chiều có kiểm soát; sổ cái kép |
-| 7. Vận chuyển | ShipmentTracking, ShipmentEvent, VendorShippingConfig | Đa hãng 3PL |
+| 6. Thanh toán & ký quỹ | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, VendorDebt, BankTransaction, CarrierClaim, LedgerSettlement, LedgerSettlementItem | Tiền đi một chiều có kiểm soát; sổ cái kép |
+| 7. Vận chuyển | ShipmentTracking, ShipmentEvent, VendorShippingConfig, CodRemittance | Đa hãng 3PL, đối soát COD |
 | 8. Hoàn tiền / khiếu nại | RefundRequest, RefundRequestItem, RefundEvidence | Hoàn toàn phần / một phần |
 | 9. Đánh giá & tương tác shop | ProductReview, ShopFollow, ReviewReport, ReviewHelpfulVote | Hữu ích, báo cáo, theo dõi |
 | 10. Thông báo & nội dung sàn | Notification, PlatformNotification, UserPlatformNotificationRead, HomeBanner, AdminNotification | Cá nhân + toàn sàn + chuông Admin + banner |
 | 11. Nhắn tin (chat) | Conversation, Message | Chat realtime |
-| 12. Nhật ký hệ thống | SystemLog | Chỉ ghi thêm |
+| 12. Nhật ký hệ thống | SystemLog, PlatformSetting | Nhật ký chỉ ghi thêm; tham số sàn |
 
 Đặc tả đầy đủ từng cột, ràng buộc, phương thức: ENTITY.md.
 
@@ -360,7 +370,7 @@ Luồng chính, luồng thay thế, tiền / hậu điều kiện của từng u
 | Tài khoản yêu cầu xóa | 30 ngày | Ẩn danh hóa, giữ đơn hàng & sổ cái |
 | Điểm Genie | 12 tháng | Hết hạn theo lô (trừ lô sắp hết hạn trước) |
 | Sổ cái, sổ ví, lịch sử Điểm, nhật ký hệ thống | Vĩnh viễn | Chỉ ghi thêm |
-| Ảnh CCCD | Theo hồ sơ KYC | Mã hóa AES-256-GCM; embedding khuôn mặt xóa khi hồ sơ bị từ chối quá 30 ngày |
+| Ảnh CCCD | Theo hồ sơ KYC | Mã hóa AES-256-GCM; vector khuôn mặt chỉ tính trong bộ nhớ lúc so khớp, không lưu |
 | Sao lưu CSDL | 7 bản hằng ngày | Thử khôi phục trước demo |
 
 Phân bổ dữ liệu giữa PostgreSQL / Redis / Silo / trình duyệt: LUU_TRU_DU_LIEU.md.
@@ -402,7 +412,7 @@ Ma trận chi tiết từng use case: Usecase.md Phần II.
 |:---:|---|---|---|---|:---:|:---:|
 | 1 | `UC-AUTH-01` | Đăng ký tài khoản Khách hàng | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai) | S1 | MUST |
 | 2 | `UC-AUTH-02` | Đăng nhập hệ thống | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn), Admin | S1 | MUST |
-| 3 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai), Customer (khách hàng) | S7 | SHOULD |
+| 3 | `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | 01. Xác thực & Tài khoản người dùng | Guest (khách vãng lai), Customer (khách hàng) | S7 | SHOULD |
 | 4 | `UC-AUTH-04` | Khôi phục mật khẩu qua Email OTP (Forgot Password) | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn) | S1 | MUST |
 | 5 | `UC-AUTH-06` | Đổi / Thiết lập mật khẩu | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn), Admin | S1 | MUST |
 | 6 | `UC-AUTH-08` | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | 01. Xác thực & Tài khoản người dùng | Customer (khách hàng), Staff (Nhân viên sàn) | S2 | MUST |

@@ -1,9 +1,11 @@
 package com.genie.promotion.stacking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.genie.catalog.search.application.ProductSearchSqlBuilder;
 import com.genie.order.reservation.application.ExpiredSessionSweeper;
 import com.genie.support.OrderTestData.Sku;
 import java.time.Duration;
@@ -26,6 +28,8 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
 
     @Autowired
     private ExpiredSessionSweeper sweeper;
+    @Autowired
+    private org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate named;
 
     private record Cart(long user, long address, long vendorA, long vendorB, long shopA, long shopB, long lineA,
                         long lineB) {
@@ -80,6 +84,73 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
                 .andExpect(jsonPath("$.data.warnings.length()").value(0));
     }
 
+    /** Giỏ trộn: freeship sàn chỉ cho shop A → phí ship shop B giữ nguyên, tiền hàng shop B không tính vào đơn tối thiểu. */
+    @Test
+    void freeshipVoucherLimitedToOneShop() throws Exception {
+        Cart c = cart();
+        long shipV = freeship(50_000L);
+        jdbc.update("INSERT INTO voucher_vendors (voucher_id, vendor_id, created_at) VALUES (?, ?, now())", shipV, c.vendorA());
+        previewBody(c.user(), body(c, vouchers(null, shipV, null, null), false, "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.summary.freeship_discount").value(15_000))
+                .andExpect(jsonPath("$.data.shops[?(@.shop.id == %d)].freeship_discount".formatted(c.shopB())).value(0));
+        jdbc.update("UPDATE voucher_vendors SET vendor_id = ? WHERE voucher_id = ?", data.shop(), shipV);
+        previewBody(c.user(), body(c, vouchers(null, shipV, null, null), false, ""))
+                .andExpect(jsonPath("$.data.warnings[0].reason").value("SHOP_NOT_IN_SCOPE"))
+                .andExpect(jsonPath("$.data.summary.freeship_discount").value(0));
+    }
+
+    /** Cây ngành 3 cấp thật: checkout và nhãn Freeship ở tìm kiếm (hai câu SQL khác nhau) phải cho cùng kết quả (policy 4.2). */
+    @Test
+    void childCategoryVoucherNeverCoversTheParentInCheckoutAndSearch() throws Exception {
+        long root = data.base().category("Điện tử", null);
+        long phone = data.base().category("Điện thoại", root);
+        long android = data.base().category("Android", phone);
+        long laptop = data.base().category("Laptop", root);
+        long[] at = {root, phone, android, laptop};
+        // Nhãn Freeship xét mọi mã sàn đang mở: tạm tắt mã "toàn sàn" các test khác để lại trong CSDL dùng chung
+        List<Long> others = jdbc.queryForList("SELECT id FROM vouchers WHERE is_active AND type = 'FREESHIP' "
+                + "AND vendor_id IS NULL", Long.class);
+        others.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = FALSE WHERE id = ?", id));
+        try {
+            assertScope(at, List.of(root), List.of(), true, true, true, true);
+            assertScope(at, List.of(phone), List.of(), false, true, true, false);
+            assertScope(at, List.of(android), List.of(), false, false, true, false);
+            assertScope(at, List.of(root), List.of(phone), true, false, false, true);
+            assertScope(at, List.of(phone), List.of(android), false, true, false, false);
+        } finally {
+            others.forEach(id -> jdbc.update("UPDATE vouchers SET is_active = TRUE WHERE id = ?", id));
+        }
+    }
+
+    private void assertScope(long[] at, List<Long> chosen, List<Long> excluded, boolean... applies) throws Exception {
+        long v = freeship(50_000L);
+        jdbc.update("UPDATE vouchers SET scope = 'CATEGORY' WHERE id = ?", v);
+        chosen.forEach(c -> jdbc.update("INSERT INTO voucher_categories (voucher_id, category_id, created_at) "
+                + "VALUES (?, ?, now())", v, c));
+        excluded.forEach(c -> jdbc.update("INSERT INTO voucher_excluded_categories (voucher_id, category_id, created_at) "
+                + "VALUES (?, ?, now())", v, c));
+        for (int i = 0; i < at.length; i++) {
+            long u = customer();
+            long addr = data.address(u, 79, "26740", true);
+            long shop = data.shop();
+            data.pickup(shop, 79, "26740");
+            Sku sku = data.sku(shop, 200_000, 20);
+            jdbc.update("UPDATE products SET category_id = ? WHERE id = ?", at[i], sku.productId());
+            boolean expected = applies[i];
+            String what = "chọn " + chosen + " loại " + excluded + " món ở ngành " + at[i];
+            previewBody(u, "{\"cart_item_ids\":" + ids(addLine(u, sku.variantId(), 1)) + ",\"address_id\":" + addr
+                    + ",\"vouchers\":" + vouchers(null, v, null, null) + "}").andExpect(status().isOk())
+                    .andExpect(r -> assertThat(com.jayway.jsonpath.JsonPath.<Integer>read(
+                            r.getResponse().getContentAsString(), "$.data.summary.freeship_discount") > 0)
+                            .as("checkout: " + what).isEqualTo(expected));
+            Boolean badge = named.queryForObject("SELECT " + ProductSearchSqlBuilder.PLATFORM_FREESHIP_EXISTS
+                    + " FROM products p WHERE p.id = :id", Map.of("id", sku.productId(), "now",
+                    java.sql.Timestamp.from(clock.instant())), Boolean.class);
+            assertThat(badge).as("tìm kiếm: " + what).isEqualTo(expected);
+        }
+        jdbc.update("UPDATE vouchers SET is_active = FALSE WHERE id = ?", v);
+    }
+
     @Test
     void autoModePicksTheBestShopVoucher() throws Exception {
         Cart c = cart();
@@ -104,6 +175,18 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
                 .andExpect(jsonPath("$.data.summary.shop_discount").value(0))
                 .andExpect(jsonPath("$.data.best_selection.is_current_best").value(false));
         assertThat(good).isPositive();
+    }
+
+    /** Mã freeship của shop phát hành trước V38 vẫn nằm trong Kho nhưng không còn giảm được gì (policy 5.2). */
+    @Test
+    void legacyShopFreeshipVoucherIsReportedAsDisabled() throws Exception {
+        Cart c = cart();
+        long legacy = voucher("SHOP", c.vendorA(), "FREESHIP", 25_000, 25_000L, 0, 100, 1, "VENDOR");
+        previewBody(c.user(), body(c, vouchers(null, null, c.shopA(), legacy), false, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.warnings[0].voucher_id").value((int) legacy))
+                .andExpect(jsonPath("$.data.warnings[0].reason").value("DISABLED"))
+                .andExpect(jsonPath("$.data.summary.shop_discount").value(0));
     }
 
     @Test
@@ -136,6 +219,12 @@ class CheckoutPromotionIT extends PromotionCheckoutTestSupport {
         assertThat(((Number) a.get("shipping_discount_amount")).longValue()).isEqualTo(10_000);
         assertThat(((Number) a.get("coin_used_count")).intValue()).isEqualTo(700);
         assertThat(((Number) a.get("grand_total")).longValue()).isEqualTo(400_000 + 15_000 - 50_000 - 21_000 - 10_000 - 700);
+        mvc.perform(get("/api/v1/me/orders/" + orderA).header("Authorization", auth(c.user()))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.money.shop_discount").value(50_000))
+                .andExpect(jsonPath("$.data.money.platform_discount").value(21_000))
+                .andExpect(jsonPath("$.data.money.freeship_discount").value(10_000))
+                .andExpect(jsonPath("$.data.money.coin_discount").value(700))
+                .andExpect(jsonPath("$.data.money.discount_total").value(81_700));
         assertThat(jdbc.queryForObject("SELECT sum(shop_discount) FROM order_items WHERE order_id = ?", Long.class, orderA))
                 .isEqualTo(50_000);
         assertThat(jdbc.queryForObject("SELECT sum(gross_amount) FROM order_items WHERE order_id = ?", Long.class, orderA))

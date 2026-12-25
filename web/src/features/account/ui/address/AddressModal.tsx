@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
-import { Button, Icon, Modal, Radio, Skeleton, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, Radio, Skeleton, toast } from '@/shared/ui';
 import { useAddresses, useSetDefaultAddress } from '../../application/useAddresses';
 import { formatPhone, fullAddress } from '../../domain/address.rules';
 import type { Address } from '../../domain/address.types';
@@ -51,13 +51,11 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
       onClose={onClose}
       title={title}
       width={560}
-      dismissible={mode === 'list'}
+      guard={mode === 'form'} // chọn trong danh sách mà đóng thì không mất gì
       footer={
         mode === 'list' ? (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button iconLeft="check" onClick={confirm} disabled={list.length === 0}>
               {t('common.action.confirm')}
             </Button>
@@ -89,9 +87,12 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
             return (
               <div
                 key={a.id}
+                onClick={() => setPick(a.id)}
                 className={cn(
-                  'flex gap-3 items-start rounded-md px-[15px] py-[13px] border-[1.5px] border-solid',
-                  on ? 'border-primary bg-primary-tint' : 'border-line bg-surface-card',
+                  'flex gap-3 items-start rounded-md px-[15px] py-[13px] border-[1.5px] border-solid cursor-pointer transition-colors',
+                  on
+                    ? 'border-primary bg-primary-tint'
+                    : 'border-line bg-surface-card hover:border-line-strong',
                 )}
               >
                 <Radio
@@ -125,7 +126,8 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
                     <button
                       type="button"
                       className="border-0 bg-transparent p-0 text-sm text-brand-600 font-semibold cursor-pointer hover:underline"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setEditing(a);
                         setMode('form');
                       }}
@@ -137,11 +139,12 @@ export function AddressModal({ open, onClose, selectedId, onSelect }: AddressMod
                         type="button"
                         className="border-0 bg-transparent p-0 text-sm text-brand-600 font-semibold cursor-pointer hover:underline"
                         disabled={setDefault.isPending}
-                        onClick={() =>
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setDefault.mutate(a.id, {
-                            onError: (e) => toast.error(errorMessage(e, t)),
-                          })
-                        }
+                            onError: (err) => toast.error(errorMessage(err, t)),
+                          });
+                        }}
                       >
                         {t('account.address.set_default')}
                       </button>

@@ -1,8 +1,9 @@
 // Kiểm duyệt đánh giá + duyệt sản phẩm (TanStack Query). Mỗi thao tác làm mới mọi truy vấn ['admin', …].
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { ProductRejectReason } from '../domain/moderation.rules';
 import type { AiCheck, ModerationTab, Moderator } from '../domain/moderation.types';
-import type { ReportState } from '../domain/review.types';
+import { REPORT_STATES } from '../domain/review.rules';
 import {
   approveProduct,
   assignModerator,
@@ -30,11 +31,11 @@ function useAdminMutation<A, R>(fn: (a: A) => Promise<R>) {
 }
 
 // ---------- Đánh giá ----------
-export const useReviewReports = (state: ReportState) =>
-  useQuery({
-    queryKey: [...ADMIN, 'review-reports', state],
-    queryFn: () => listReviewReports(state),
-    placeholderData: keepPreviousData,
+export const useReviewReports = () =>
+  usePagedQuery({
+    queryKey: [...ADMIN, 'review-reports'],
+    queryFn: ({ page, size, filters }) => listReviewReports(filters.tab, { page, size }),
+    filters: { tab: REPORT_STATES },
   });
 
 export const useReviewVisibility = () =>

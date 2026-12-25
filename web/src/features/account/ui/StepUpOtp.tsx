@@ -17,6 +17,8 @@ export interface StepUpOtpProps {
   disabled?: boolean;
   /** Đổi email: mã gửi tới email mới, không gửi lại qua 0.7. */
   resendable?: boolean;
+  /** API gửi mã còn chạy mock → hiện mã thử. */
+  demo?: boolean;
   onResent?: (c: StepUpChallenge) => void;
 }
 
@@ -27,6 +29,7 @@ export function StepUpOtp({
   error,
   disabled,
   resendable = true,
+  demo = isMocked('security'),
   onResent,
 }: StepUpOtpProps) {
   const { t } = useT();
@@ -39,8 +42,8 @@ export function StepUpOtp({
         <Icon name="mail" size={16} className="text-brand-500 flex-none" />
         <span>
           {t('account.otp.sent', { email: challenge.maskedTarget })}
-          {/* gợi ý mã thử chỉ khi API OTP bước 2 còn chạy mock (cờ `security`) — API thật thì mã ở email */}
-          {isMocked('security') && <span className="text-muted"> ({t('account.otp.demo')})</span>}
+          {/* gợi ý mã thử chỉ khi API gửi mã còn chạy mock — API thật thì mã ở email */}
+          {demo && <span className="text-muted"> ({t('account.otp.demo')})</span>}
         </span>
       </p>
       <OtpInput

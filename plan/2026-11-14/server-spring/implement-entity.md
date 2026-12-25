@@ -1,8 +1,8 @@
 # IMPLEMENT ENTITY — Checklist đưa 65 entity của ENTITY.md vào `genie/server-spring`
 
 > **Mục đích:** chia việc hiện thực toàn bộ tầng dữ liệu (enum, entity, khóa gộp, repository, migration Flyway) thành các lượt nhỏ, mỗi lượt một model (vd. Sonnet 5.5) làm trọn vẹn không sót.
-> **Nguồn sự thật:** [ENTITY.md](../../../../implementation-docs/HOÀN%20CHỈNH/diagrams/ClassDiagram/ENTITY.md) — đường dẫn tuyệt đối `TLCN/implementation-docs/HOÀN CHỈNH/diagrams/ClassDiagram/ENTITY.md` (nằm **ngoài** repo `genie`; TLCN v1.3 — 65 entity, 5 `@IdClass`, 55 enum, 202 phương thức nghiệp vụ). File này **không chứa code**, chỉ chỉ ra *làm gì, ở đâu, kiểm thế nào*.
-> **Quy ước kiến trúc:** [TECH_STACK_VA_QUY_UOC.md](../../../../implementation-docs/HOÀN%20CHỈNH/kien-thuc/TECH_STACK_VA_QUY_UOC.md) mục 4 (package, ArchUnit), mục 7 (kiểu dữ liệu, migration), mục 13 (nhánh, commit).
+> **Nguồn sự thật:** [ENTITY.md](../../../docs/Document/diagrams/ClassDiagram/ENTITY.md) — lúc lập plan file này nằm ngoài repo, nay đã có trong repo (bản khi đó: TLCN v1.3 — 65 entity, 5 `@IdClass`, 55 enum, 202 phương thức nghiệp vụ). File này **không chứa code**, chỉ chỉ ra *làm gì, ở đâu, kiểm thế nào*.
+> **Quy ước kiến trúc:** [TECH_STACK_VA_QUY_UOC.md](../../../docs/Document/kien-thuc/TECH_STACK_VA_QUY_UOC.md) mục 4 (package, ArchUnit), mục 7 (kiểu dữ liệu, migration), mục 13 (nhánh, commit).
 > Số dòng `Lxxxx` bên dưới là vị trí khối code của class trong ENTITY.md lúc lập checklist — nếu lệch, tìm theo tiêu đề mục (`## 5.2. \`Order\``).
 > Mọi đường dẫn code trong file tính từ gốc repo `genie/` (vd. `server-spring/src/...`). File này nằm trong repo: `plan/2026-11-14/server-spring/implement-entity.md`.
 

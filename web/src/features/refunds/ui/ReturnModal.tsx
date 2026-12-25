@@ -16,6 +16,7 @@ import {
   Input,
   MediaPicker,
   Modal,
+  ModalCancel,
   QuantityStepper,
   Radio,
   Select,
@@ -117,13 +118,11 @@ export function ReturnModal({ open, order, onClose, onDone }: ReturnModalProps) 
       open={open}
       onClose={onClose}
       width={620}
-      dismissible={!create.isPending}
+      busy={create.isPending}
       title={t('refunds.form.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             iconLeft="undo-2"
             loading={create.isPending}
@@ -276,6 +275,12 @@ export function ReturnModal({ open, order, onClose, onDone }: ReturnModalProps) 
             {formatVND(amount, { locale })}
           </span>
         </div>
+        {type === 'RETURN_AND_REFUND' && (
+          <p className="m-0 flex gap-[9px] text-xs text-muted leading-normal">
+            <Icon name="truck" size={16} className="text-green-600 flex-none mt-px" />
+            {t('refunds.form.free_return')}
+          </p>
+        )}
         <p className="m-0 flex gap-[9px] text-xs text-muted leading-normal">
           <Icon name="shield-check" size={16} className="text-blue-600 flex-none mt-px" />
           {t('refunds.form.note')}

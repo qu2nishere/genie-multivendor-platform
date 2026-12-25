@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { errorMessage } from '@/shared/api/errors';
 import { PERMISSIONS } from '@/shared/auth/permissions';
+import { useSearchText } from '@/shared/hooks/usePagedQuery';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime } from '@/shared/lib/format';
@@ -18,7 +19,9 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Skeleton,
+  TablePager,
   toast,
 } from '@/shared/ui';
 import {
@@ -68,9 +71,7 @@ function LockModal({ s, onClose }: { s: StaffMember | null; onClose: () => void 
       title={s ? t('admin-system.staff.lock_title', { name: s.fullName }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"
@@ -97,14 +98,8 @@ function LockModal({ s, onClose }: { s: StaffMember | null; onClose: () => void 
 
 export default function StaffPage() {
   const { t, locale } = useT();
-  const [q, setQ] = useState('');
-  const [term, setTerm] = useState('');
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(q.trim()), 250);
-    return () => clearTimeout(id);
-  }, [q]);
-  const list = useStaff(term);
-  const all = useStaff('');
+  const { query: list, filters, setFilters, pager } = useStaff();
+  const [q, setQ] = useSearchText(filters.q, (text) => setFilters({ q: text }));
   const resend = useResendInvitation();
   const unlock = useUnlockStaff();
   const del = useDeleteStaff();
@@ -120,7 +115,7 @@ export default function StaffPage() {
         text={errorMessage(list.error, t)}
       />
     );
-  const rows = list.data ?? [];
+  const rows = list.data?.items ?? [];
   const doUnlock = (s: StaffMember) =>
     unlock.mutate(s.id, {
       onSuccess: () => {
@@ -134,7 +129,7 @@ export default function StaffPage() {
       <div className="flex items-center gap-3 mb-3.5 flex-wrap">
         <span className="text-sm text-muted">
           {t('admin-system.staff.summary', {
-            count: all.data?.length ?? 0,
+            count: list.data?.total_items ?? 0,
             perms: PERMISSIONS.length,
           })}
         </span>
@@ -155,174 +150,181 @@ export default function StaffPage() {
         onChange={(e) => setQ(e.target.value)}
         placeholder={t('admin-system.staff.search_placeholder')}
       />
-      <div className="relative bg-surface-card rounded-lg shadow-sm overflow-x-auto">
-        {list.isPending ? (
-          <Skeleton lines={5} className="m-5" />
-        ) : (
-          <table className="w-full min-w-[760px] border-collapse">
-            <thead>
-              <tr>
-                <th className={th}>{t('admin-system.staff.col.staff')}</th>
-                <th className={th}>{t('admin-system.staff.col.title')}</th>
-                <th className={th}>{t('admin-system.staff.col.perms')}</th>
-                <th className={th}>{t('admin-system.staff.col.status')}</th>
-                <th className={cn(th, 'text-right')}>
-                  <span className="sr-only">{t('admin-system.staff.col.action')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 && (
+      <div className="bg-surface-card rounded-lg shadow-sm">
+        <div className="relative overflow-x-auto">
+          {list.isPending ? (
+            <Skeleton lines={5} className="m-5" />
+          ) : (
+            <table className="w-full min-w-[760px] border-collapse">
+              <thead>
                 <tr>
-                  <td colSpan={5} className="p-9 text-center text-base text-muted">
-                    {t('admin-system.staff.empty')}
-                  </td>
+                  <th className={th}>{t('admin-system.staff.col.staff')}</th>
+                  <th className={th}>{t('admin-system.staff.col.title')}</th>
+                  <th className={th}>{t('admin-system.staff.col.perms')}</th>
+                  <th className={th}>{t('admin-system.staff.col.status')}</th>
+                  <th className={cn(th, 'text-right')}>
+                    <span className="sr-only">{t('admin-system.staff.col.action')}</span>
+                  </th>
                 </tr>
-              )}
-              {rows.map((s) => {
-                const admin = s.role === 'ADMIN';
-                const acts = staffActions(s);
-                return (
-                  <tr
-                    key={s.id}
-                    className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
-                  >
-                    <td className={td}>
-                      <div className="flex items-center gap-2.5">
-                        <Avatar name={s.fullName} size={34} />
-                        <div>
-                          <div className="text-[13px] font-semibold text-strong">{s.fullName}</div>
-                          <div className="font-mono text-[11px] text-muted">{s.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className={td}>
-                      <Badge variant={admin ? 'primary' : 'outline'}>
-                        {t(`admin.perm.title.${admin ? 'ADMIN' : (s.staffTitle ?? 'CUSTOM')}`)}
-                      </Badge>
-                    </td>
-                    <td className={td}>
-                      <div className="flex gap-1 flex-wrap max-w-[300px] whitespace-normal">
-                        {admin ? (
-                          <span
-                            title={t('admin-system.staff.all_perms_desc')}
-                            className="font-mono text-[11px] bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
-                          >
-                            {t('admin-system.staff.all_perms')}
-                          </span>
-                        ) : (
-                          s.permissions.map((p) => (
-                            <span
-                              key={p}
-                              title={t(`admin.perm.${p}`)}
-                              className="font-mono text-[11px] bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
-                            >
-                              {p}
-                            </span>
-                          ))
-                        )}
-                      </div>
-                    </td>
-                    <td className={td}>
-                      {s.status === 'PENDING_ACTIVATION' || s.status === 'INVITATION_EXPIRED' ? (
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge
-                            variant={s.status === 'INVITATION_EXPIRED' ? 'danger' : 'warning'}
-                            icon="clock"
-                          >
-                            {t(`admin-system.staff.status.${s.status}`)}
-                          </Badge>
-                          {s.invitationExpiresAt && (
-                            <span className="text-xs text-muted">
-                              {t(
-                                s.status === 'INVITATION_EXPIRED'
-                                  ? 'admin-system.staff.invite_expired_at'
-                                  : 'admin-system.staff.invite_expires_at',
-                                { time: formatDateTime(s.invitationExpiresAt, { locale }) },
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <Badge variant={s.status === 'ACTIVE' ? 'success' : 'neutral'}>
-                          {t(`admin-system.staff.status.${s.status}`)}
-                        </Badge>
-                      )}
-                    </td>
-                    <td className={cn(td, 'text-right')}>
-                      {acts.length === 0 ? (
-                        <span className="text-xs text-subtle">{t('admin-system.staff.yours')}</span>
-                      ) : (
-                        <div className="flex gap-1 justify-end">
-                          {acts.includes('resend') && (
-                            <Button
-                              variant={s.status === 'INVITATION_EXPIRED' ? 'primary' : 'ghost'}
-                              size="sm"
-                              iconLeft="send"
-                              loading={resend.isPending && resend.variables === s.id}
-                              onClick={() =>
-                                resend.mutate(s.id, {
-                                  onSuccess: () =>
-                                    toast.success(
-                                      t('admin-system.staff.resent', { email: s.email }),
-                                    ),
-                                  onError: (e) => toast.error(errorMessage(e, t)),
-                                })
-                              }
-                            >
-                              {t('admin-system.staff.resend')}
-                            </Button>
-                          )}
-                          {acts.includes('edit') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconLeft="pencil"
-                              onClick={() => setEditing(s)}
-                            >
-                              {t('admin-system.staff.edit')}
-                            </Button>
-                          )}
-                          {acts.includes('lock') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconLeft="lock"
-                              onClick={() => setLocking(s)}
-                            >
-                              {t('admin-system.staff.lock')}
-                            </Button>
-                          )}
-                          {acts.includes('unlock') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconLeft="lock"
-                              onClick={() => doUnlock(s)}
-                            >
-                              {t('admin-system.staff.unlock')}
-                            </Button>
-                          )}
-                          {acts.includes('delete') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconLeft="trash-2"
-                              className="!text-red-600"
-                              onClick={() => setDeleting(s)}
-                            >
-                              {t('admin-system.staff.delete')}
-                            </Button>
-                          )}
-                        </div>
-                      )}
+              </thead>
+              <tbody>
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-9 text-center text-base text-muted">
+                      {t('admin-system.staff.empty')}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+                )}
+                {rows.map((s) => {
+                  const admin = s.role === 'ADMIN';
+                  const acts = staffActions(s);
+                  return (
+                    <tr
+                      key={s.id}
+                      className="border-0 border-t border-solid border-line-subtle text-[13px] text-body"
+                    >
+                      <td className={td}>
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={s.fullName} size={34} />
+                          <div>
+                            <div className="text-[13px] font-semibold text-strong">
+                              {s.fullName}
+                            </div>
+                            <div className="font-mono text-[11px] text-muted">{s.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={td}>
+                        <Badge variant={admin ? 'primary' : 'outline'}>
+                          {t(`admin.perm.title.${admin ? 'ADMIN' : (s.staffTitle ?? 'CUSTOM')}`)}
+                        </Badge>
+                      </td>
+                      <td className={td}>
+                        <div className="flex gap-1 flex-wrap max-w-[300px] whitespace-normal">
+                          {admin ? (
+                            <span
+                              title={t('admin-system.staff.all_perms_desc')}
+                              className="text-xs bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
+                            >
+                              {t('admin-system.staff.all_perms')}
+                            </span>
+                          ) : (
+                            s.permissions.map((p) => (
+                              <span
+                                key={p}
+                                title={p}
+                                className="text-xs bg-gray-100 text-body px-1.5 py-0.5 rounded-xs cursor-help"
+                              >
+                                {t(`admin.perm.${p}`)}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </td>
+                      <td className={td}>
+                        {s.status === 'PENDING_ACTIVATION' || s.status === 'INVITATION_EXPIRED' ? (
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge
+                              variant={s.status === 'INVITATION_EXPIRED' ? 'danger' : 'warning'}
+                              icon="clock"
+                            >
+                              {t(`admin-system.staff.status.${s.status}`)}
+                            </Badge>
+                            {s.invitationExpiresAt && (
+                              <span className="text-xs text-muted">
+                                {t(
+                                  s.status === 'INVITATION_EXPIRED'
+                                    ? 'admin-system.staff.invite_expired_at'
+                                    : 'admin-system.staff.invite_expires_at',
+                                  { time: formatDateTime(s.invitationExpiresAt, { locale }) },
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <Badge variant={s.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                            {t(`admin-system.staff.status.${s.status}`)}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className={cn(td, 'text-right')}>
+                        {acts.length === 0 ? (
+                          <span className="text-xs text-subtle">
+                            {t('admin-system.staff.yours')}
+                          </span>
+                        ) : (
+                          <div className="flex gap-1 justify-end">
+                            {acts.includes('resend') && (
+                              <Button
+                                variant={s.status === 'INVITATION_EXPIRED' ? 'primary' : 'ghost'}
+                                size="sm"
+                                iconLeft="send"
+                                loading={resend.isPending && resend.variables === s.id}
+                                onClick={() =>
+                                  resend.mutate(s.id, {
+                                    onSuccess: () =>
+                                      toast.success(
+                                        t('admin-system.staff.resent', { email: s.email }),
+                                      ),
+                                    onError: (e) => toast.error(errorMessage(e, t)),
+                                  })
+                                }
+                              >
+                                {t('admin-system.staff.resend')}
+                              </Button>
+                            )}
+                            {acts.includes('edit') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconLeft="pencil"
+                                onClick={() => setEditing(s)}
+                              >
+                                {t('admin-system.staff.edit')}
+                              </Button>
+                            )}
+                            {acts.includes('lock') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconLeft="lock"
+                                onClick={() => setLocking(s)}
+                              >
+                                {t('admin-system.staff.lock')}
+                              </Button>
+                            )}
+                            {acts.includes('unlock') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconLeft="lock"
+                                onClick={() => doUnlock(s)}
+                              >
+                                {t('admin-system.staff.unlock')}
+                              </Button>
+                            )}
+                            {acts.includes('delete') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconLeft="trash-2"
+                                className="!text-red-600"
+                                onClick={() => setDeleting(s)}
+                              >
+                                {t('admin-system.staff.delete')}
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.staff')} />}
       </div>
       <InviteStaffModal open={inviting} onClose={() => setInviting(false)} />
       <RbacEditor

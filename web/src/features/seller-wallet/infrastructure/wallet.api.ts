@@ -1,9 +1,10 @@
 // Ví & Escrow (API_SPEC 10.10): GET /seller/wallet, sổ giao dịch (+ xuất CSV), POST /seller/withdrawals 🔁 🔐
 // (OTP bước 2 `WITHDRAWAL`, header X-OTP-*). Mock: số liệu bản mẫu (vendor/data.jsx WALLET, LEDGER, BANK),
 // lệnh rút giữ trong phiên tab; mã OTP 123456. API thật khi `PUBLIC_REAL_API` có `seller-wallet` (plan C9 D14).
-import { api, request, requestBlob } from '@/shared/api/http';
+import { api, getPage, requestBlob } from '@/shared/api/http';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
-import { mockDelay, mockFail, mockState } from '@/shared/api/mock';
+import { mockDelay, mockFail, mockState, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { sellerMoneyStore } from '@/shared/api/mock/seller';
 import { isMocked } from '@/shared/config/env';
 import {
@@ -23,7 +24,13 @@ interface WalletDto {
   cod_pending: number;
   pending_withdrawal: number;
   revenue_30d: { value: number; previous: number };
-  commission_example: { gross: number; commission_rate: number; commission: number; net: number };
+  commission_example: {
+    gross: number;
+    commission_rate: number;
+    commission: number;
+    shipping?: number;
+    net: number;
+  };
   payout_account: {
     bank_name: string;
     account_holder: string;
@@ -31,6 +38,7 @@ interface WalletDto {
     is_verified: boolean;
   } | null;
   min_withdrawal: number;
+  outstanding_debt?: number;
 }
 
 interface TxDto {
@@ -55,6 +63,7 @@ const toWallet = (d: WalletDto): Wallet => ({
     gross: d.commission_example.gross,
     rate: d.commission_example.commission_rate,
     commission: d.commission_example.commission,
+    shipping: d.commission_example.shipping ?? 0,
     net: d.commission_example.net,
   },
   payoutAccount: d.payout_account && {
@@ -64,6 +73,7 @@ const toWallet = (d: WalletDto): Wallet => ({
     verified: d.payout_account.is_verified,
   },
   minWithdrawal: d.min_withdrawal,
+  debt: d.outstanding_debt ?? 0,
 });
 
 const toEntry = (d: TxDto): LedgerEntry => ({
@@ -109,7 +119,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-08T14:22:00',
       'TR-20260608-000141',
       'SALE',
-      'Bán hàng — vào escrow',
+      'Bán hàng, Genie đang giữ tiền',
       778000,
       38900,
       739100,
@@ -120,7 +130,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-08T09:10:00',
       'TR-20260608-000140',
       'SALE',
-      'Bán hàng — vào escrow',
+      'Bán hàng, Genie đang giữ tiền',
       690000,
       34500,
       655500,
@@ -142,7 +152,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-07T18:46:00',
       'TR-20260608-000139',
       'RELEASE',
-      'Giải ngân — đơn hoàn tất',
+      'Đơn hoàn tất, tiền về ví',
       1_245_000,
       0,
       1_245_000,
@@ -153,7 +163,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-07T11:03:00',
       'TR-20260608-000137',
       'RELEASE',
-      'Giải ngân — đơn hoàn tất',
+      'Đơn hoàn tất, tiền về ví',
       459000,
       0,
       459000,
@@ -164,7 +174,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-06T08:15:00',
       'TR-20260608-000135',
       'REFUND',
-      'Hoàn tiền — khách trả hàng',
+      'Hoàn tiền cho khách, trừ vào ví',
       -178000,
       -8900,
       -169100,
@@ -175,7 +185,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-05T20:01:00',
       'TR-20260608-000134',
       'SALE',
-      'Bán hàng — vào escrow',
+      'Bán hàng, Genie đang giữ tiền',
       540000,
       27000,
       513000,
@@ -186,7 +196,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-06-05T13:27:00',
       'TR-20260608-000131',
       'RELEASE',
-      'Giải ngân — đơn hoàn tất',
+      'Đơn hoàn tất, tiền về ví',
       320000,
       0,
       320000,
@@ -208,7 +218,7 @@ const db = mockState('seller.wallet', () => ({
       '2026-05-26T10:12:00',
       'TR-20260526-000118',
       'RELEASE',
-      'Giải ngân — đơn hoàn tất',
+      'Đơn hoàn tất, tiền về ví',
       890000,
       0,
       890000,
@@ -256,19 +266,20 @@ export async function getWallet(): Promise<Wallet> {
 
 export async function listTransactions(
   q: LedgerQuery,
-): Promise<{ items: LedgerEntry[]; months: string[] }> {
+  { page, size }: PageRequest,
+): Promise<Page<LedgerEntry> & { months: string[] }> {
   if (MOCK) {
     await mockDelay(180);
     const all = db.get().ledger.map(toEntry);
     const months = [...new Set(all.map((r) => r.createdAt.slice(0, 7)))].sort().reverse();
-    return { items: filterLedger(all, q), months };
+    return { ...paginatePage(filterLedger(all, q), { page, size }), months };
   }
-  const res = await request<TxDto[]>('/seller/wallet/transactions', {
-    query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined, size: 100 },
+  const res = await getPage<TxDto, LedgerEntry>('/seller/wallet/transactions', toEntry, {
+    query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined, page, size },
   });
   return {
-    items: res.data.map(toEntry),
-    months: (res.summary?.available_months as string[] | undefined) ?? [q.month],
+    ...res,
+    months: (res.summary.available_months as string[] | undefined) ?? [q.month],
   };
 }
 
@@ -279,12 +290,12 @@ export function initialLedgerMonth(now: Date = new Date()): string {
 
 /**
  * Xuất sổ giao dịch: API thật trả CSV do server sinh (UTF-8 có BOM, tối đa 10.000 dòng — cùng bộ lọc tháng / loại / mã);
- * mock trả `null` để màn tự dựng CSV từ các dòng đang hiện.
+ * mock trả mọi dòng khớp bộ lọc để màn tự dựng CSV.
  */
 export async function exportTransactions(
   q: LedgerQuery,
-): Promise<{ blob: Blob; fileName: string } | null> {
-  if (MOCK) return null;
+): Promise<{ blob: Blob; fileName: string } | { rows: LedgerEntry[] }> {
+  if (MOCK) return { rows: filterLedger(db.get().ledger.map(toEntry), q) };
   const file = await requestBlob('/seller/wallet/transactions/export', {
     query: { month: q.month, type: q.type ?? undefined, q: q.q.trim() || undefined },
     timeout: 60_000,

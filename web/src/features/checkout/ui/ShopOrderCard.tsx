@@ -8,20 +8,37 @@ import { cn } from '@/shared/lib/cn';
 import { formatVND } from '@/shared/lib/format';
 import { Badge, Icon, Seal, StatusBadge } from '@/shared/ui';
 import { NOTE_MAX } from '../domain/checkout.types';
+import type { CarrierOption } from '../domain/discount.types';
+
+const CARRIER_LABELS: Record<string, string> = {
+  GHN: 'Giao Hàng Nhanh (GHN)',
+  GHTK: 'Giao Hàng Tiết Kiệm (GHTK)',
+  VIETTEL_POST: 'Viettel Post',
+  JNT_EXPRESS: 'J&T Express',
+  GENIE_EXPRESS: 'Genie Express',
+};
 
 export interface ShopOrderCardProps {
   group: CartGroup;
   index: number;
   count: number;
-  /** Khóa dòng vừa hết hàng (GNE-INV-4090). */
+  /** Khóa dòng bị loại khi đặt: vừa hết hàng (GNE-INV-4090) hoặc không còn bán (GNE-CAT-4042). */
   dead: ReadonlySet<string>;
+  /** Id dòng giỏ không còn bán — đổi câu giải thích so với hết hàng. */
+  closed?: ReadonlySet<number>;
   perLine: Record<string, number>;
   shopCut: number;
   shipCut: number;
   shipFee: number;
   freeByShop: boolean;
+  /** Tiền hàng còn thiếu để shop miễn ship; 0 = không gợi ý. */
+  freeShipGap?: number;
   /** Phí ship tạm tính (bảng dự phòng — API 6.8 `is_estimated_fee`). */
   estimatedShip?: boolean;
+  /** Danh sách đơn vị vận chuyển khả dụng cho shop này để khách so sánh & chọn. */
+  carriers?: CarrierOption[];
+  selectedCarrier?: string | null;
+  onSelectCarrier?: (carrier: string) => void;
   /** Hiện nút "Chọn Voucher của Shop" (ẩn khi chưa có voucher thật — plan C2 D2). */
   vouchersOn?: boolean;
   /** Thành tiền dòng do server tính (đã gồm 1 đơn vị giá Flash Sale) — `null` khi bộ tính chạy ở client. */
@@ -39,12 +56,17 @@ export function ShopOrderCard({
   index,
   count,
   dead,
+  closed,
   perLine,
   shopCut,
   shipCut,
   shipFee,
   freeByShop,
+  freeShipGap = 0,
   estimatedShip = false,
+  carriers = [],
+  selectedCarrier = null,
+  onSelectCarrier,
   vouchersOn = true,
   lineTotals = null,
   flashPrices = {},
@@ -61,6 +83,14 @@ export function ShopOrderCard({
   const platformCut = live.reduce((n, l) => n + (perLine[l.key] ?? 0), 0);
   const fee = live.length ? shipFee : 0;
   const total = Math.max(0, sub + fee - shopCut - shipCut - platformCut);
+  const activeCarrier =
+    selectedCarrier ?? carriers.find((c) => c.selected)?.carrier ?? carriers[0]?.carrier ?? null;
+  const minFee = carriers.length > 1 ? Math.min(...carriers.map((c) => c.fee)) : null;
+  const maxFee = carriers.length > 1 ? Math.max(...carriers.map((c) => c.fee)) : null;
+  const hasFeeDiff = minFee !== null && maxFee !== null && minFee < maxFee;
+  const minDays = carriers.length > 1 ? Math.min(...carriers.map((c) => c.estimatedDays)) : null;
+  const maxDays = carriers.length > 1 ? Math.max(...carriers.map((c) => c.estimatedDays)) : null;
+  const hasDayDiff = minDays !== null && maxDays !== null && minDays < maxDays;
 
   return (
     <section
@@ -113,10 +143,16 @@ export function ShopOrderCard({
                   <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                     <StatusBadge
                       status="ERROR"
-                      label={t('common.state.out_of_stock')}
+                      label={t(
+                        closed?.has(l.id)
+                          ? 'cart.line.unavailable.PRODUCT_UNAVAILABLE'
+                          : 'common.state.out_of_stock',
+                      )}
                       dot={false}
                     />
-                    <span className="text-xs text-red-600">{t('checkout.order.oos')}</span>
+                    <span className="text-xs text-red-600">
+                      {t(closed?.has(l.id) ? 'checkout.order.not_sold' : 'checkout.order.oos')}
+                    </span>
                     <button
                       type="button"
                       onClick={() => onDrop(l)}
@@ -195,17 +231,101 @@ export function ShopOrderCard({
           <span className="text-blue-600 font-semibold tabular-nums">−{vnd(platformCut)}</span>
         </div>
       )}
+      {carriers.length > 0 && live.length > 0 && (
+        <div className="py-3 border-0 border-b border-solid border-line-subtle">
+          <div className="flex items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+            <Icon name="truck" size={14} className="text-mint-600" />
+            <span>{t('checkout.order.carrier_title')}</span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t('checkout.order.carrier_label', { shop: group.shop.name })}
+            className="grid grid-cols-1 gap-2"
+          >
+            {carriers.map((c) => {
+              const checked = c.carrier === activeCarrier;
+              const isCheapest = hasFeeDiff && c.fee === minFee;
+              const isFastest = hasDayDiff && c.estimatedDays === minDays && !isCheapest;
+              const label = CARRIER_LABELS[c.carrier] ?? c.carrier;
+              return (
+                <button
+                  key={c.carrier}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => onSelectCarrier?.(c.carrier)}
+                  className={cn(
+                    'flex items-center gap-3 px-3 py-2.5 rounded-md border-[1.5px] border-solid text-left cursor-pointer transition-colors',
+                    checked
+                      ? 'border-primary bg-primary-tint/60'
+                      : 'border-line-subtle bg-surface-card hover:border-line-strong',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'w-4 h-4 rounded-full border-2 border-solid grid place-items-center flex-none',
+                      checked ? 'border-primary' : 'border-line-strong',
+                    )}
+                  >
+                    {checked && <span className="w-2 h-2 rounded-full bg-primary" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-semibold text-strong">{label}</span>
+                      {isCheapest && (
+                        <Badge variant="mint">{t('checkout.order.carrier_cheapest')}</Badge>
+                      )}
+                      {isFastest && (
+                        <Badge variant="primary">{t('checkout.order.carrier_fastest')}</Badge>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted mt-0.5">
+                      {t('checkout.order.carrier_eta', { count: c.estimatedDays })}
+                      {c.estimated && !(c.fee === 0 && freeByShop) && (
+                        <span> · {t('checkout.order.ship_estimated')}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right flex-none tabular-nums">
+                    {c.fee === 0 && freeByShop ? (
+                      <div className="flex flex-col items-end">
+                        <span className="text-sm font-semibold text-mint-600">
+                          {t('cart.group.ship_free')}
+                        </span>
+                        {c.baseFee > 0 && (
+                          <span className="text-[11px] text-subtle line-through">
+                            {vnd(c.baseFee)}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-sm font-semibold text-strong">{vnd(c.fee)}</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-2.5 pt-3 flex-wrap">
         <Icon name="truck" size={16} className="text-mint-600" />
         <span className="text-sm text-body">
-          {t('checkout.order.ship')} ·{' '}
+          {(activeCarrier && CARRIER_LABELS[activeCarrier]) || t('checkout.order.ship')} ·{' '}
           {fee === 0 && freeByShop ? t('cart.group.ship_free') : vnd(fee)}
-          {estimatedShip && !(fee === 0 && freeByShop) && (
+          {estimatedShip && !(fee === 0 && freeByShop) && carriers.length === 0 && (
             <span className="text-muted ml-1.5">({t('checkout.order.ship_estimated')})</span>
           )}
           {shipCut > 0 && (
             <span className="text-mint-600 ml-1.5">
               ({t('checkout.order.freeship', { amount: vnd(shipCut) })})
+            </span>
+          )}
+          {freeShipGap > 0 && live.length > 0 && (
+            <span className="block text-xs text-muted mt-0.5">
+              {t('checkout.order.free_ship_gap', { amount: vnd(freeShipGap) })}
             </span>
           )}
         </span>

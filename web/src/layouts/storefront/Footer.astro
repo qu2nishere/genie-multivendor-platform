@@ -56,11 +56,10 @@ const sell = [
             </li>
           ))
         }
-        <li><span class="tr-foot__link opacity-70">{t('layout.footer.app_soon')}</span></li>
       </ul>
     </details>
   </div>
-  <div class="tr-foot__legal">{t('layout.footer.legal')}</div>
+  <div class="tr-foot__legal">{t('layout.footer.legal', { year: new Date().getFullYear() })}</div>
 </footer>
 
 <script>

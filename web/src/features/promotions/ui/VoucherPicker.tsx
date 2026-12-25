@@ -7,13 +7,13 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatVND } from '@/shared/lib/format';
-import { Button, Icon, Modal, toast } from '@/shared/ui';
+import { Button, Icon, Modal, ModalCancel, toast } from '@/shared/ui';
 import {
   useApplicableVouchers,
   useFindVoucher,
   useLookupVoucherCode,
 } from '../application/useVouchers';
-import { usableVouchers, voucherCheck, voucherDiscount } from '../domain/pricing.rules';
+import { priceCart, usableVouchers, voucherCheck } from '../domain/pricing.rules';
 import type {
   IneligibleReason,
   PricingContext,
@@ -198,14 +198,14 @@ export function VoucherPicker({
       server ? serverById.get(id ?? '')?.voucher : ctx.vouchers.find((v) => v.id === id),
     )
     .filter((v): v is Voucher => !!v && (mode === 'shop' ? v.kind === 'shop' : v.kind !== 'shop'));
-  const saving = chosen
-    .filter((v) => v.kind !== 'freeship')
-    .reduce(
-      (n, v) =>
-        n +
-        (server ? (serverById.get(v.id)?.estimated ?? 0) : voucherDiscount(v, lines, ctx, draft)),
-      0,
-    );
+  const local = server ? null : priceCart(lines, draft, ctx, { use: false, balance: 0 });
+  const saving = local
+    ? mode === 'shop'
+      ? local.shopDiscount
+      : local.platformDiscount
+    : chosen
+        .filter((v) => v.kind !== 'freeship')
+        .reduce((n, v) => n + (serverById.get(v.id)?.estimated ?? 0), 0);
   const hasFreeship = chosen.some((v) => v.kind === 'freeship');
 
   const section = (head: string, list: Voucher[]) =>
@@ -306,7 +306,14 @@ export function VoucherPicker({
     );
 
   return (
-    <Modal open={open} onClose={onClose} width={620} title={title} bodyClassName="!p-0">
+    <Modal
+      guard={false}
+      open={open}
+      onClose={onClose}
+      width={620}
+      title={title}
+      bodyClassName="!p-0"
+    >
       <div className="flex flex-col h-[68vh] max-h-[640px]">
         <form
           className="flex gap-2.5 px-5 py-3.5 bg-surface-sunken border-0 border-b border-solid border-line-subtle"
@@ -379,9 +386,7 @@ export function VoucherPicker({
               </>
             )}
           </div>
-          <Button variant="ghost" onClick={onClose}>
-            {t('cart.variant.back')}
-          </Button>
+          <ModalCancel>{t('cart.variant.back')}</ModalCancel>
           <Button
             onClick={() => {
               onConfirm(draft);

@@ -4,8 +4,10 @@ import {
   hasStaleCartItems,
   holdDeadline,
   isEscrowed,
+  keepMethod,
   orderCode,
-  outOfStockIds,
+  rejectedIds,
+  paymentOptions,
   placeLabelKey,
   resultView,
   secondsLeft,
@@ -29,10 +31,34 @@ describe('checkout.rules', () => {
     expect(isEscrowed('VIETQR')).toBe(true);
   });
 
-  it('đọc dòng hết hàng từ lỗi GNE-INV-4090', () => {
-    expect(outOfStockIds({ out_of_stock_cart_item_ids: [7001, 'x', 7002] })).toEqual([7001, 7002]);
-    expect(outOfStockIds(null)).toEqual([]);
-    expect(outOfStockIds({})).toEqual([]);
+  it('khóa phương thức dưới mức tối thiểu: VNPay từ 5.000, VietQR từ 1.000, COD không đặt mức', () => {
+    const open = (total: number) =>
+      paymentOptions(total, 0)
+        .filter((o) => o.available)
+        .map((o) => o.method);
+    expect(open(5_000)).toEqual(['VNPAY', 'VIETQR', 'COD']);
+    expect(open(4_999)).toEqual(['VIETQR', 'COD']);
+    expect(open(1_000)).toEqual(['VIETQR', 'COD']);
+    expect(open(999)).toEqual(['COD']);
+  });
+
+  it('gợi ý bớt đúng số Điểm còn thiếu, không đủ Điểm thì không gợi ý', () => {
+    expect(paymentOptions(3_000, 3_000)[0].coinReduction).toBe(2_000);
+    expect(paymentOptions(3_000, 1_999)[0].coinReduction).toBeNull();
+    expect(paymentOptions(9_000, 3_000)[0].coinReduction).toBeNull();
+  });
+
+  it('phương thức vừa bị khóa → bỏ chọn, không tự đổi sang phương thức khác', () => {
+    expect(keepMethod('VNPAY', paymentOptions(3_000, 0))).toBeNull();
+    expect(keepMethod('VIETQR', paymentOptions(3_000, 0))).toBe('VIETQR');
+    expect(keepMethod(null, paymentOptions(9_000, 0))).toBeNull();
+  });
+
+  it('đọc dòng bị loại từ lỗi GNE-INV-4090 và GNE-CAT-4042', () => {
+    expect(rejectedIds({ out_of_stock_cart_item_ids: [7001, 'x', 7002] })).toEqual([7001, 7002]);
+    expect(rejectedIds({ unavailable_cart_item_ids: [7003] })).toEqual([7003]);
+    expect(rejectedIds(null)).toEqual([]);
+    expect(rejectedIds({})).toEqual([]);
   });
 
   it('nhận ra lỗi dòng giỏ đã rời giỏ (422 cart_item_ids)', () => {

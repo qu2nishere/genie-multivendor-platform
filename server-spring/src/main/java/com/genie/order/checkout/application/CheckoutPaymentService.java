@@ -28,7 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * {@code POST /me/checkout-sessions/{id}/payments} 🔁. Phiên của người gọi ({@code 404 GNE-PAY-4041}), còn chờ thanh toán
- * ({@code 409 GNE-PAY-4094}), chưa quá giữ chỗ ({@code 409 GNE-INV-4093}). Online → giao dịch cũ đang chờ bị hủy, tạo giao dịch
+ * ({@code 409 GNE-PAY-4094}), chưa quá giữ chỗ ({@code 409 GNE-INV-4093}), đủ mức tối thiểu
+ * của phương thức ({@code 422 GNE-PAY-4221}). Online → giao dịch cũ đang chờ bị hủy, tạo giao dịch
  * mới (mã {@code TR} mới). COD → mọi đơn con đổi sang COD, chốt tồn kho, phiên {@code COMPLETED}, phát lại
  * {@link CheckoutCreatedEvent} (COD) để ký quỹ {@code PENDING_FUNDING} + thông báo shop như đơn COD mới.
  */
@@ -42,6 +43,7 @@ public class CheckoutPaymentService {
     private final StockReservationRepository reservations;
     private final ReservationService reservationService;
     private final PaymentInitiator payments;
+    private final PaymentMethodPolicy methodPolicy;
     private final IdempotencyStore idempotency;
     private final CheckoutService checkout;
     private final ApplicationEventPublisher events;
@@ -50,13 +52,14 @@ public class CheckoutPaymentService {
 
     public CheckoutPaymentService(CheckoutSessionRepository sessions, OrderRepository orders,
                                   StockReservationRepository reservations, ReservationService reservationService,
-                                  PaymentInitiator payments, IdempotencyStore idempotency, CheckoutService checkout,
+                                  PaymentInitiator payments, PaymentMethodPolicy methodPolicy, IdempotencyStore idempotency, CheckoutService checkout,
                                   ApplicationEventPublisher events, Clock clock, PlatformTransactionManager txManager) {
         this.sessions = sessions;
         this.orders = orders;
         this.reservations = reservations;
         this.reservationService = reservationService;
         this.payments = payments;
+        this.methodPolicy = methodPolicy;
         this.idempotency = idempotency;
         this.checkout = checkout;
         this.events = events;
@@ -93,11 +96,18 @@ public class CheckoutPaymentService {
         if (!now.isBefore(s.getExpiresAt())) {
             throw new BusinessException(ErrorCode.RESERVATION_EXPIRED);
         }
+        // Trước khi đụng tới đơn / giao dịch đang chờ: dưới mức thì phiên giữ nguyên như cũ
+        methodPolicy.require(method, s.getTotalAmount().setScale(0, RoundingMode.HALF_UP).longValueExact());
         List<Order> list = orders.findByCheckoutSessionIdOrderByIdAsc(sessionId);
         for (Order o : list) {
             o.setPaymentMethod(method);
             o.setPaymentStatus(PaymentStatus.PENDING);
             orders.save(o);
+        }
+        if (method == PaymentMethod.VNPAY) {
+            // VNPay không cho mở lại một mã đã dùng ("Giao dịch đang được xử lý") → mỗi lần trả lại là một mã TR mới.
+            // VietQR thì giữ mã cũ: khách có thể đã lưu ảnh QR.
+            payments.cancelPending(sessionId, "RETRIED");
         }
         if (method == PaymentMethod.COD) {
             payments.cancelPending(sessionId, "SWITCHED_TO_COD");

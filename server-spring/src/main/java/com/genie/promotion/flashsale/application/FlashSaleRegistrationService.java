@@ -103,11 +103,11 @@ public class FlashSaleRegistrationService {
             variantId = readModel.onlyVariantOf(vendorUserId, cmd.productId());
             if (variantId == null) {
                 throw InvalidRequestException.of("variant_id", "REQUIRED", null,
-                        "Sản phẩm có nhiều phân loại — chọn một phân loại (SKU).");
+                        "Sản phẩm có nhiều phân loại — chọn một phân loại.");
             }
         }
         if (variantId == null) {
-            throw InvalidRequestException.of("variant_id", "REQUIRED", null, "Chọn sản phẩm / SKU.");
+            throw InvalidRequestException.of("variant_id", "REQUIRED", null, "Chọn sản phẩm và phân loại.");
         }
         VariantLine v = readModel.variants(List.of(variantId)).get(variantId);
         if (v == null || v.vendorUserId() != vendorUserId || !v.purchasable()) {

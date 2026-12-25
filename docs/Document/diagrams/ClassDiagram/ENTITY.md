@@ -4,7 +4,7 @@
 > Tài liệu này là **Nguồn Sự Thật Duy Nhất (SSOT)** cho Cơ sở dữ liệu và Mô hình Thực thể của **bản MVP** (thư mục `TLCN/`).
 > Bản hoàn chỉnh cho đồ án tốt nghiệp (DATN — 162 + 7 entity) ở `DATN/diagrams/ClassDiagram/ENTITY.md`; mọi tên entity / bảng / cột / enum của TLCN có mặt ở DATN.
 > - **Khung Ứng dụng & ORM:** Java 21 LTS & Spring Boot 3.3.x, Jakarta Persistence (Hibernate 6), Spring Data JPA.
-> - **CSDL Quan hệ:** PostgreSQL 16 (**65 bảng vật lý ↔ 65 class `@Entity`** + bảng cấu hình `platform_settings` thêm khi hiện thực — mục 12.2, 5 bảng nối dùng khóa gộp `@IdClass`), migration bằng Flyway.
+> - **CSDL Quan hệ:** PostgreSQL 16 (**74 bảng vật lý ↔ 74 class `@Entity`**: 65 bảng gốc + 9 bảng thêm khi hiện thực — `platform_settings`, `bank_transactions`, `flash_sale_purchases`, `voucher_vendors`, `voucher_excluded_vendors`, `vendor_debts`, `carrier_claims`, `ledger_settlements`, `ledger_settlement_items`; 5 bảng nối dùng khóa gộp `@IdClass`), migration bằng Flyway.
 > - **Lưu trữ phụ trợ (chỉ 2 thành phần):**
 >   - **Redis 7:** OTP, giới hạn tần suất đơn giản, cache số liệu sản phẩm (`sold`, `rating`), khóa ngắn hạn khi giữ chỗ tồn kho.
 >   - **Silo (S3-compatible):** ảnh sản phẩm, ảnh đại diện, hồ sơ KYC (bucket riêng tư), ảnh/video bằng chứng trả hàng — qua Presigned URL.
@@ -13,6 +13,8 @@
 
 > 🔁 **Quy tắc tương thích để mở rộng:** tên entity, tên bảng, tên cột và tên enum của bản MVP **trùng 100%** với bản đầy đủ. Các cột / bảng / giá trị enum bị cắt
 > được liệt kê trong `TLCN/BAO_CAO_PHAM_VI_MVP.md`. Khi mở rộng chỉ cần **thêm** bảng / cột / giá trị enum bằng migration Flyway mới — không phải đổi tên hay chuyển dữ liệu.
+
+> 📝 **TLCN v1.5 (2026-12-22) — theo policy tiền 2.2** (`kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md`): bỏ đồng tài trợ và voucher freeship của shop (`V38`). Enum `CO_SPONSOR` và cột `platform_share_percent` giữ tên để đọc dữ liệu cũ.
 
 > 📝 **TLCN v1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform`:** 65 entity + `V1…V12` đã sinh 1-1 từ tài liệu này; AUTH bổ sung bằng `V14__auth_additions.sql` (không đổi tên bảng / cột / enum cũ): `User.deletionRequestedAt`, `RefreshToken.familyId` + `lastUsedAt`, 8 giá trị `AuditAction`, 5 index (mục 13.1), `User.anonymize()` xóa cả `oauthProvider`, thêm phương thức nghiệp vụ AUTH (mục 1.1, 1.7). Kho tệp **MinIO → Silo** (fork cộng đồng của MinIO, cùng API S3 — ADR 0009 trong repo).
 
@@ -24,15 +26,15 @@
 
 > 📌 **12 nhóm ≠ 10 sơ đồ:** 12 nhóm dưới đây là cách chia **chương** của tài liệu; khi vẽ Class Diagram, các nhóm được gom thành **10 sơ đồ** — bảng ánh xạ ở Phụ lục C.0.1.
 
-### 📌 PHẦN I: CÁC THỰC THỂ NGHIỆP VỤ TLCN (NHÓM 01 ĐẾN 12 — 65 ENTITY)
+### 📌 PHẦN I: CÁC THỰC THỂ NGHIỆP VỤ TLCN (NHÓM 01 ĐẾN 12 — 74 ENTITY)
 | # | Nhóm | Các Entity |
 |---|------|-----------|
 | 1 | [Người dùng & định danh](#1-nhóm-người-dùng--định-danh) | User, CustomerProfile, Address, VendorProfile, AdminProfile, KycResult, RefreshToken, StaffPermission |
 | 2 | [Danh mục & sản phẩm](#2-nhóm-danh-mục--sản-phẩm) | Category, Product, ProductVariant, ProductImage, UserWishlist, CategoryAttribute, Brand, ProductDocument, CategoryProposal, ProductModerationResult, SearchKeywordStat, ProductViewStat |
 | 3 | [Giỏ hàng](#3-nhóm-giỏ-hàng) | Cart, CartItem |
-| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, FlashSaleCampaign, FlashSaleItem, UserCoin, CoinTransaction, DailyCheckin |
+| 4 | [Khuyến mãi, voucher, flash sale & điểm](#4-nhóm-khuyến-mãi-voucher-flash-sale--điểm) | Voucher, VoucherUsage, UserVoucher, VoucherCategory, VoucherProduct, VoucherExcludedCategory, VoucherExcludedProduct, VoucherVendor, VoucherExcludedVendor, FlashSaleCampaign, FlashSaleItem, FlashSalePurchase, UserCoin, CoinTransaction, DailyCheckin |
 | 5 | [Đơn hàng](#5-nhóm-đơn-hàng) | CheckoutSession, Order, OrderItem, OrderDiscount, StockReservation |
-| 6 | [Thanh toán & ký quỹ](#6-nhóm-thanh-toán--ký-quỹ) | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance |
+| 6 | [Thanh toán & ký quỹ](#6-nhóm-thanh-toán--ký-quỹ) | PaymentTransaction, PaymentRefund, EscrowLedger, VendorWallet, WalletTransaction, WithdrawalRequest, FinancialLedger, CodRemittance, BankTransaction, VendorDebt, CarrierClaim, LedgerSettlement, LedgerSettlementItem |
 | 7 | [Vận chuyển](#7-nhóm-vận-chuyển) | ShipmentTracking, ShipmentEvent, VendorShippingConfig |
 | 8 | [Hoàn tiền / khiếu nại](#8-nhóm-hoàn-tiền--khiếu-nại) | RefundRequest, RefundRequestItem, RefundEvidence |
 | 9 | [Đánh giá & tương tác shop](#9-nhóm-đánh-giá--tương-tác-shop) | ProductReview, ShopFollow, ReviewReport, ReviewHelpfulVote |
@@ -44,13 +46,13 @@
 | # | Mục | Nội dung |
 |---|-----|----------|
 | 13 | [Tiêu chuẩn Vật lý PostgreSQL 16 (mức MVP)](#13-tiêu-chuẩn-vật-lý-postgresql-16-mức-mvp) | Index cho đường dẫn nóng, quy ước migration, cấu hình tối thiểu |
-| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 56 enum dùng trong TLCN |
-| — | [Phụ lục B: Bảng quan hệ Khóa ngoại](#phụ-lục-b--bảng-quan-hệ-để-vẽ-class-diagram) | 101 quan hệ, phân loại Composition / Aggregation / Association |
+| — | [Phụ lục A: Danh mục Enum](#phụ-lục-a--tổng-hợp-enum-bản-tlcn) | 72 enum dùng trong TLCN |
+| — | [Phụ lục B: Bảng quan hệ Khóa ngoại](#phụ-lục-b--bảng-quan-hệ-để-vẽ-class-diagram) | 101 quan hệ gốc (B.1) + 28 quan hệ thêm khi hiện thực (B.1a), phân loại Composition / Aggregation / Association |
 | — | [Phụ lục C: Đặc tả 10 Sơ đồ Class Diagram](#phụ-lục-c--đặc-tả-10-sơ-đồ-class-diagram-bản-tlcn) | Entity, enum, phương thức, quan hệ của từng sơ đồ |
 | — | [Phụ lục D: Đối chiếu TLCN ↔ DATN](#phụ-lục-d--đối-chiếu-tlcn--datn-bản-hoàn-chỉnh--lộ-trình-mở-rộng-mô-hình) | Ánh xạ mục TLCN ↔ DATN và thứ tự mở rộng |
 | — | [Phụ lục E: Phương thức nghiệp vụ (Operations)](#phụ-lục-e--danh-mục-phương-thức-nghiệp-vụ-ngăn-operations-của-class-diagram) | 202 phương thức nghiệp vụ của 64 class |
 
-> **TỔNG CỘNG:** **65 Entity / Bảng vật lý** ↔ **65 Class Java `@Entity`** (+ 5 class khóa gộp `@IdClass`), **55 Enum**, **101 quan hệ**, **10 sơ đồ lớp**.
+> **TỔNG CỘNG (2026-12-25, `V49`):** **74 Entity / Bảng vật lý** ↔ **74 Class Java `@Entity`** (+ 7 class khóa gộp `@IdClass`), **72 Enum**, **129 quan hệ**, **10 sơ đồ lớp**. Số mới nhất: khối sinh tự động ở [README bộ tài liệu](../../README.md).
 
 ---
 
@@ -103,7 +105,7 @@ Toàn bộ các trường hậu tố `*Json` (như `specsJson`, `attributesJson`
 - Mọi class `@Entity` dùng `@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor` (Lombok). **Không** dùng `@Data`/`@EqualsAndHashCode` mặc định trên entity (gây vòng lặp lazy-loading và sai `hashCode` khi `id` chưa sinh) — so sánh bằng `id`.
 - Getter/Setter là phương thức kỹ thuật, **không vẽ** trên Class Diagram. Ngăn *Operations* chỉ vẽ **phương thức nghiệp vụ** (chuyển trạng thái, tính toán, kiểm tra bất biến, factory) được khai báo cuối mỗi class, liệt kê đầy đủ ở **Phụ lục F**.
 - Nguyên tắc: phương thức nghiệp vụ chỉ thay đổi **chính entity đó** và ném `IllegalStateException` khi vi phạm máy trạng thái; việc đọc/ghi entity khác, khóa bi quan (`SELECT … FOR UPDATE`), sổ cái, cache, sự kiện Outbox do **Service** điều phối trong cùng transaction (ví dụ `implement.md` Phần 2.8, 5.18, 10.11).
-- Tiện ích dùng chung trong thân phương thức: `Haversine.km(...)`, `MurmurHash3.hash32(...)` (gói `com.genie.common`), `AntPathMatcher` (Spring); mã lỗi theo danh mục `GNE-*` (Document_Vi.md mục 3.7.1).
+- Tiện ích dùng chung trong thân phương thức: `NameNormalizer` (gói `com.genie.common`), `AntPathMatcher` (Spring); mã lỗi theo danh mục `GNE-*` (Document_Vi.md mục 3.7.1).
 
 ### 12. Giá trị mặc định (`@Builder.Default`) & Mốc thời gian kiểm toán (`@CreationTimestamp` / `@UpdateTimestamp`)
 - **Vấn đề:** `@Builder` của Lombok **bỏ qua** giá trị khởi tạo của field nếu không có `@Builder.Default` → `X.builder()...build()` để `Boolean`/`Integer`/`BigDecimal` là `null` → vi phạm `NOT NULL` khi INSERT hoặc `NullPointerException` trong phương thức nghiệp vụ (vd: `FlashSaleItem.recordSale()`, `FlashSaleCampaign.schedule()`).
@@ -133,7 +135,7 @@ public class User {
     private String email;                     // Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username
 
     @Column(length = 255)
-    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
+    private String password;                  // NULLABLE — Mật khẩu đã băm (Argon2id chuẩn OWASP 2024); NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" (UC-AUTH-03, UC-AUTH-06)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -170,10 +172,10 @@ public class User {
 
     // ---- Đăng nhập mạng xã hội (UC-AUTH-03) ----
     @Column(length = 30)
-    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "apple"
+    private String oauthProvider;             // NULLABLE — Nhà cung cấp OAuth: "google", "zalo"
 
     @Column(length = 255)
-    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Apple chỉ gắn với một user
+    private String oauthProviderId;           // NULLABLE — ID của user bên phía nhà cung cấp OAuth (claim `sub`, cố định kể cả khi đổi email bên Google); UNIQUE cùng oauthProvider — một tài khoản Google / Zalo chỉ gắn với một user
 
     // ---- Xóa tài khoản (UC-AUTH-10) — bổ sung bằng V14__auth_additions.sql (plan AUTH D7) ----
     private OffsetDateTime deletionRequestedAt; // NULLABLE — Thời điểm khách yêu cầu xóa tài khoản; NULL = không có yêu cầu. Cron ẩn danh khi quá 30 ngày; index một phần idx_users_deletion_requested_at
@@ -256,7 +258,7 @@ public class User {
 
     // ---- Phương thức bổ sung khi hiện thực AUTH (plan A03.01, 2026-11-14) ----
 
-    /** Tài khoản đã có mật khẩu chưa (false = chỉ đăng nhập Google / Apple) — UC-AUTH-02/03/06 */
+    /** Tài khoản đã có mật khẩu chưa (false = chỉ đăng nhập Google / Zalo) — UC-AUTH-02/03/06 */
     public boolean hasPassword() { return this.password != null; }
 
     /** Đặt / đổi mật khẩu (bản băm Argon2id) — UC-AUTH-04/06 */
@@ -268,7 +270,7 @@ public class User {
     /** Đổi email đăng nhập (luôn chuẩn hóa chữ thường) — UC-AUTH-08 */
     public void changeEmail(String newEmail, OffsetDateTime now) { this.email = newEmail.trim().toLowerCase(Locale.ROOT); this.emailVerifiedAt = now; }
 
-    /** Gắn Google / Apple (mỗi user tối đa 1 nhà cung cấp) — UC-AUTH-03 */
+    /** Gắn Google / Zalo (mỗi user tối đa 1 nhà cung cấp) — UC-AUTH-03 */
     public void linkIdentity(String provider, String sub) {
         if (this.oauthProvider != null) throw new IllegalStateException("Tài khoản đã gắn nhà cung cấp khác");
         this.oauthProvider = provider; this.oauthProviderId = sub;
@@ -1151,9 +1153,9 @@ public class KycResult {
     private BigDecimal faceMatchScore;        // NULLABLE — Điểm tương đồng cosine 0.0000 → 1.0000 (YuNet + SFace)
 
     @Column(precision = 5, scale = 4)
-    private BigDecimal livenessScore;         // NULLABLE — Điểm người thật 0.0000 → 1.0000 (thử thách nháy mắt/quay đầu phía client + anti-spoof thụ động)
+    private BigDecimal livenessScore;         // NULLABLE — Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật
 
-    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB)
+    private Boolean faceDuplicateFound;       // NULLABLE — Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn NULL vì hệ thống không lưu vector khuôn mặt (để DATN)
 
     // ===== Điểm rủi ro tổng hợp =====
     private Integer riskScore;                // NULLABLE — Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng
@@ -1233,7 +1235,7 @@ Dù lấy dữ liệu chính từ QR (không có lỗi OCR), MRZ vẫn là OCR v
 | Tầng | Kiểm tra | Chi phí |
 |:---:|---|---|
 | 0 | Giải mã QR mặt trước; đọc MRZ mặt sau + check digit; QR khớp MRZ; số CCCD khớp ngày sinh & giới tính; hạn thẻ khớp quy tắc tuổi; trùng CCCD | vài chục ms |
-| 1 | Khớp khuôn mặt (selfie ↔ ảnh chân dung trên thẻ) + liveness + trùng khuôn mặt | ~1 giây |
+| 1 | Khớp khuôn mặt (selfie ↔ ảnh chân dung trên thẻ) + chất lượng ảnh chân dung (trùng khuôn mặt: DATN) | ~1 giây |
 | 2 | Tên chủ tài khoản ngân hàng khớp họ tên KYC (`VendorProfile.verifyPayoutAccount()`); MST với hộ KD/doanh nghiệp | gọi API ngoài, **trước lần rút tiền đầu tiên** |
 | 3 | Người duyệt: chỉ hồ sơ điểm trung bình hoặc bị lấy mẫu ngẫu nhiên | tốn người |
 
@@ -1245,10 +1247,10 @@ Mỗi tín hiệu **cộng điểm** vào `riskScore` thay vì chặn cứng (b�
 | `ID_STRUCTURE_MISMATCH` — số CCCD không khớp ngày sinh / giới tính | +40 |
 | `EXPIRY_RULE_MISMATCH` — hạn thẻ sai quy tắc tuổi | +30 |
 | `DUPLICATE_ID` — CCCD đã gắn shop khác đang hoạt động | +50 |
-| `FACE_DUPLICATE` — khuôn mặt trùng hồ sơ CCCD khác | +70 |
-| `FACE_SCORE_BORDERLINE` — điểm khớp mặt 0,60–0,85 | +25 |
-| `FACE_SCORE_LOW` — điểm khớp mặt < 0,60 | +60 |
-| `LIVENESS_SUSPECT` — nghi ảnh in / chụp màn hình | +40 |
+| `FACE_DUPLICATE` — khuôn mặt trùng hồ sơ CCCD khác (chưa dùng, để DATN) | +70 |
+| `FACE_SCORE_BORDERLINE` — điểm khớp mặt 0,25–0,363 | +25 |
+| `FACE_SCORE_LOW` — điểm khớp mặt < 0,25 | +60 |
+| `LIVENESS_SUSPECT` — ảnh chân dung mờ, mặt quá nhỏ, nhiều mặt hoặc có vân màn hình | +40 |
 | `LEGACY_CARD` — thẻ không có QR/MRZ (CMND, CCCD mã vạch) | +30 |
 | `DECLARED_DATA_MISMATCH` — thông tin shop tự khai lệch QR | +20 |
 | `UNREADABLE_IMAGE` — không đọc được QR/MRZ sau khi đã chụp lại (chuyển người duyệt) | +30 |
@@ -1754,7 +1756,7 @@ public class Product {
 }
 ```
 
-> **Hiện thực (2026-11-26, `V25__listing_and_checkout_schema.sql` — plan C1 D1):** thêm `submittedAt`, `isRequeued`, `isLocked`, `videoUrl`. Sàn khóa = `status = HIDDEN` + `isLocked = true` (shop tự ẩn thì `isLocked = false`) — không thêm giá trị `ProductStatus`. Ngưỡng freeship **không** lưu theo sản phẩm (chỉ `vendor_shipping_config.freeship_threshold` của shop); `weight` là **gram**. Index hàng chờ duyệt ở mục 13.1. Phương thức thêm (plan C1 P02): `isUnderReview()` (PENDING_APPROVAL / FLAGGED — shop chỉ xem), `isLive()` (PUBLISHED / HIDDEN), `submit(now)` (DRAFT / REJECTED / đang bán → PENDING_APPROVAL; đang bán thì `isRequeued = true`; xóa người duyệt / lý do cũ); `approve()` xóa `isRequeued`, `isLocked`; `reject()` xóa `isRequeued`. Luật "sửa trường nào thì duyệt lại": `ProductEditPolicy` (domain, thuần).
+> **Hiện thực (2026-11-26, `V25__listing_and_checkout_schema.sql` — plan C1 D1):** thêm `submittedAt`, `isRequeued`, `isLocked`, `videoUrl`. Cột `search_vector TSVECTOR` (V2, V21) do PostgreSQL tự sinh từ tên, thương hiệu, mô tả nên không có trong class Java. Sàn khóa = `status = HIDDEN` + `isLocked = true` (shop tự ẩn thì `isLocked = false`) — không thêm giá trị `ProductStatus`. Ngưỡng freeship **không** lưu theo sản phẩm (chỉ `vendor_shipping_config.freeship_threshold` của shop); `weight` là **gram**. Index hàng chờ duyệt ở mục 13.1. Phương thức thêm (plan C1 P02): `isUnderReview()` (PENDING_APPROVAL / FLAGGED — shop chỉ xem), `isLive()` (PUBLISHED / HIDDEN), `submit(now)` (DRAFT / REJECTED / đang bán → PENDING_APPROVAL; đang bán thì `isRequeued = true`; xóa người duyệt / lý do cũ); `approve()` xóa `isRequeued`, `isLocked`; `reject()` xóa `isRequeued`. Luật "sửa trường nào thì duyệt lại": `ProductEditPolicy` (domain, thuần).
 
 ### 💡 Kiến thức chuyên sâu
 
@@ -2742,7 +2744,7 @@ public class Voucher {
     private FundingParty sponsorType;         // Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop)
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal platformSharePercent;  // NULLABLE — Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu
+    private BigDecimal platformSharePercent;  // KHÔNG DÙNG NỮA (policy mục 3: sàn chịu 100%) — chỉ còn ở dữ liệu cũ, cột giữ theo NFR-12
 
     // ===== Phạm vi áp dụng (scope = CATEGORY / PRODUCT) và danh sách loại trừ =====
     @OneToMany
@@ -2760,6 +2762,14 @@ public class Voucher {
     @OneToMany
     @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
     private List<VoucherExcludedProduct> excludedProducts;    // Sản phẩm BỊ LOẠI TRỪ
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherVendor> vendors;                      // Shop ĐƯỢC áp dụng (chỉ voucher freeship sàn; rỗng = mọi shop)
+
+    @OneToMany
+    @JoinColumn(name = "voucher_id", insertable = false, updatable = false)
+    private List<VoucherExcludedVendor> excludedVendors;      // Shop BỊ LOẠI TRỪ (chỉ voucher freeship sàn)
 
     // ===== QUAN HỆ =====
 
@@ -2819,18 +2829,17 @@ public class Voucher {
         return v;
     }
 
-    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn hoặc đồng tài trợ (D7) — UC-PRO-02 */
-    public static Voucher createPlatform(VoucherTerms t, FundingParty sponsor, BigDecimal platformSharePercent) {
+    /** Voucher sàn: FREESHIP khi giảm phí ship (ưu tiên 3), còn lại PLATFORM (ưu tiên 2); sàn chịu 100% — UC-PRO-02 */
+    public static Voucher createPlatform(VoucherTerms t) {
         boolean freeship = t.discountType() == DiscountType.FREESHIP;
         Voucher v = fromTerms(t, freeship ? VoucherType.FREESHIP : VoucherType.PLATFORM, freeship ? 3 : 2);
-        v.sponsorType = sponsor;
-        v.platformSharePercent = sponsor == FundingParty.CO_SPONSOR ? platformSharePercent : null;
+        v.sponsorType = FundingParty.PLATFORM;
         v.validateConfig();
         return v;
     }
 
     private static Voucher fromTerms(VoucherTerms t, VoucherType type, int priority) {
-        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = hỗ trợ toàn bộ phí ship) — D8
+        // FREESHIP: discount_value NOT NULL → lưu trần hỗ trợ (0 = dữ liệu cũ không có trần) — D8
         BigDecimal value = t.discountType() == DiscountType.FREESHIP
                 ? (t.maxDiscountCap() == null ? BigDecimal.ZERO : t.maxDiscountCap()) : t.discountValue();
         return Voucher.builder().code(t.code()).title(t.title()).scope(t.scope()).type(type)
@@ -2916,20 +2925,18 @@ public class Voucher {
 
     /**
      * Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn tài trợ
-     * hoặc đồng tài trợ ({@code platformSharePercent} 1–99) — UC-PRO-01, UC-PRO-02 (plan 2026-11-26 voucher D7)
+     * 100%. Shop không có voucher freeship; voucher freeship của sàn phải có trần — UC-PRO-01, UC-PRO-02 (policy 3, 5.2, 5.3)
      */
     public void validateConfig() {
         if (this.type == VoucherType.SHOP && (this.vendorId == null || this.sponsorType != FundingParty.VENDOR))
             throw new IllegalArgumentException("Voucher SHOP phải có vendorId và sponsorType = VENDOR");
-        if (this.type != VoucherType.SHOP) {
-            if (this.vendorId != null || this.sponsorType == FundingParty.VENDOR)
-                throw new IllegalArgumentException("Voucher sàn không gắn shop và sponsorType ∈ PLATFORM, CO_SPONSOR");
-            boolean co = this.sponsorType == FundingParty.CO_SPONSOR;
-            boolean shareOk = this.platformSharePercent != null && this.platformSharePercent.compareTo(BigDecimal.ONE) >= 0
-                    && this.platformSharePercent.compareTo(BigDecimal.valueOf(99)) <= 0;
-            if (co != shareOk || (!co && this.platformSharePercent != null))
-                throw new IllegalArgumentException("platformSharePercent 1–99 chỉ dùng khi CO_SPONSOR");
-        }
+        if (this.type == VoucherType.SHOP && this.discountType == DiscountType.FREESHIP)
+            throw new IllegalArgumentException("Shop không tạo voucher freeship");
+        if (this.type == VoucherType.FREESHIP && (this.maxDiscountCap == null || this.maxDiscountCap.signum() <= 0))
+            throw new IllegalArgumentException("Voucher freeship phải có mức giảm tối đa");
+        if (this.type != VoucherType.SHOP && (this.vendorId != null || this.sponsorType != FundingParty.PLATFORM
+                || this.platformSharePercent != null))
+            throw new IllegalArgumentException("Voucher sàn không gắn shop và do sàn chịu 100%");
         if (!this.validTo.isAfter(this.validFrom)) throw new IllegalArgumentException("validTo phải sau validFrom");
     }
 }
@@ -3110,10 +3117,12 @@ Trạng thái "đã dùng hết" không phải thuộc tính cố định của 
 
 ---
 
-## 4.4. `VoucherCategory` / `VoucherProduct` / `VoucherExcludedCategory` / `VoucherExcludedProduct`
+## 4.4. `VoucherCategory` / `VoucherProduct` / `VoucherExcludedCategory` / `VoucherExcludedProduct` / `VoucherVendor` / `VoucherExcludedVendor`
 Bảng: `voucher_categories`, `voucher_products`, `voucher_excluded_categories`, `voucher_excluded_products`
 
-> 💡 **Mục này đặc tả 4 entity bảng nối dưới một tiêu đề** (khóa chính gộp `@IdClass`) phục vụ phạm vi voucher theo danh mục / sản phẩm và danh sách loại trừ (UC-PRO-01, UC-PRO-02, UC-PRO-04):
+> **Bổ sung (V39 — policy 5.3, 2026-12-22):** hai bảng `voucher_vendors` (shop được áp dụng) và `voucher_excluded_vendors` (shop bị loại trừ) cho **voucher freeship của sàn**. Không có dòng nào = toàn sàn. Shop nằm ở cả hai bảng thì bị loại. `vendor_id` là `users.id` của chủ shop; API nhận và trả `shop_id`. Index `idx_voucher_vendors_vendor_id`, `idx_voucher_excluded_vendors_vendor_id`.
+
+> 💡 **Mục này đặc tả 6 entity bảng nối dưới một tiêu đề** (khóa chính gộp `@IdClass`) phục vụ phạm vi voucher theo danh mục / sản phẩm và danh sách loại trừ (UC-PRO-01, UC-PRO-02, UC-PRO-04):
 > 1. `VoucherCategory` (`voucher_categories` — danh mục áp dụng)
 > 2. `VoucherProduct` (`voucher_products` — sản phẩm áp dụng)
 > 3. `VoucherExcludedCategory` (`voucher_excluded_categories` — danh mục loại trừ)
@@ -3237,6 +3246,54 @@ public class VoucherExcludedProduct {
         return this.productId.equals(productId);
     }
 }
+
+@Entity
+@Table(name = "voucher_vendors")
+@IdClass(VoucherVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop ĐƯỢC áp dụng voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
+
+@Entity
+@Table(name = "voucher_excluded_vendors")
+@IdClass(VoucherExcludedVendorId.class)      // Khoá chính GỘP (composite key) 2 cột
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VoucherExcludedVendor {
+
+    @Id
+    private Long voucherId;                   // FK → vouchers.id — phần 1 của khoá chính
+
+    @Id
+    private Long vendorId;                    // FK → users.id (chủ shop) — phần 2 của khoá chính
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;          // Thời điểm gắn shop BỊ LOẠI TRỪ khỏi voucher freeship sàn (@CreationTimestamp)
+
+    // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
+
+    /** Phạm vi shop của voucher freeship sàn — UC-PRO-02 */
+    public boolean matches(Long vendorId) {
+        return this.vendorId.equals(vendorId);
+    }
+}
 ```
 
 ### 💡 Kiến thức chuyên sâu
@@ -3252,7 +3309,7 @@ Trong JPA: Sử dụng `@IdClass` hoặc `@EmbeddedId` cho khoá chính phức h
 **c) Vì sao 4 bảng riêng mà không gộp 1 bảng có cột `type`?**
 Cách gộp: 1 bảng `voucher_rules(voucher_id, target_type, target_id, is_excluded)`. Ưu điểm: ít bảng hơn.
 Nhược điểm nghiêm trọng: **không đặt được Foreign Key**, vì `target_id` khi thì trỏ `categories`, khi thì trỏ `products`. Đây là anti-pattern **Polymorphic Association** — mất toàn vẹn tham chiếu ở tầng DB.
-Dự án chọn 4 bảng tường minh: mỗi bảng có FK đúng đắn, DB tự bảo vệ dữ liệu.
+Dự án chọn 6 bảng tường minh (danh mục, sản phẩm, shop × áp dụng / loại trừ): mỗi bảng có FK đúng đắn, DB tự bảo vệ dữ liệu.
 
 ---
 
@@ -3297,6 +3354,13 @@ public class FlashSaleCampaign {
     @OneToMany
     @JoinColumn(name = "campaign_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua FlashSaleItem.campaignId
     private List<FlashSaleItem> items;        // Danh sách sản phẩm trong chiến dịch
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    private LocalDate registrationDeadline;   // NULLABLE (bản ghi cũ) — hạn shop đăng ký, hết ngày đó (giờ VN) là đóng — V30, plan C6 D12
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer maxItemsPerShop = 20;     // Số sản phẩm tối đa MỖI SHOP được đăng ký (API 11.15) — V30, plan C6 D12
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -3368,6 +3432,14 @@ public class FlashSaleItem {
     @Version
     @Column(nullable = false)
     private Long version;                     // Optimistic Lock — chống race condition khi trừ tồn kho Flash Sale đồng thời
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    private Long productVariantId;            // NULLABLE (bản ghi cũ trước V30) — FK → product_variants.id — biến thể được giá Flash (plan C6 D14)
+
+    private Long vendorId;                    // NULLABLE (bản ghi cũ) — FK → users.id — chủ shop đăng ký (plan C6 D13)
+
+    @Column(length = 500)
+    private String reviewNote;                // NULLABLE — ghi chú của sàn khi duyệt / từ chối (plan C6 D12)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -3866,12 +3938,16 @@ public class Order {
     private OrderStatus status;               // Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới)
                                               // - Online Flow: PENDING_PAYMENT → PAID → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → COMPLETED
                                               // - COD Flow:    PENDING_PAYMENT → CONFIRMED → PREPARING → READY_FOR_PICKUP → DELIVERING → DELIVERED → PAID → COMPLETED
-                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
+                                              // - Ngoại lệ:     DELIVERY_FAILED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED
 
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn chiều đi để tra cứu hành trình (tên cột giữ từ bản GHN; từ C4 chứa mã của mọi hãng — hãng thật ở shipment_trackings.carrier_type)
 
-    private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
+    private OffsetDateTime shippingExpectedAt; // NULLABLE — Hạn shop bàn giao kiện cho ĐVVC (policy 10.7)
+
+    private OffsetDateTime handoverRemindedAt; // NULLABLE — Lúc đã nhắc shop trễ bàn giao (V49)
+
+    private OffsetDateTime handoverFinalNoticeAt; // NULLABLE — Lúc đã cảnh báo sắp tự hủy; hủy sau mốc này ít nhất 24 giờ (V49)
 
     @Version
     @Column(nullable = false)
@@ -3907,6 +3983,8 @@ public class Order {
 
     private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
 
+    private OffsetDateTime returnDecisionDueAt; // NULLABLE — hạn shop / khách xử lý hàng hoàn về (chỉ có khi RETURNED_AWAITING_ACTION) — V36
+
     @Builder.Default
     @Column(nullable = false)
     private Integer coinUsedCount = 0;          // Số Điểm khách đã dùng cho đơn này (UC-PRO-10)
@@ -3924,6 +4002,14 @@ public class Order {
     @JoinColumn(name = "order_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua OrderDiscount.orderId
     private List<OrderDiscount> discounts;    // Các khoản giảm giá đã áp
 
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(name = "shipping_carrier", length = 30)
+    private String shippingCarrier;           // NULLABLE — Hãng vận chuyển khách đã chọn ở bước thanh toán (GHN / GHTK / VIETTEL_POST / JNT_EXPRESS)
+
+    private boolean autoConfirmed;             // sàn tự xác nhận sau 24 giờ (UC-VND-08 đếm)
+
+    private OffsetDateTime shipmentClaimUntil; // NULLABLE — đang gọi hãng tạo vận đơn tới lúc này (chặn từ chối / bấm trùng)
+
     // Bảng chuyển trạng thái hợp lệ — đồng bộ Document_Vi.md mục 3.4.2 (online & COD)
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED = Map.ofEntries(   // = Document_Vi.md 3.4.2
         Map.entry(OrderStatus.PENDING_PAYMENT, EnumSet.of(OrderStatus.PAID, OrderStatus.CONFIRMED, OrderStatus.CANCELLED, OrderStatus.CANCELLED_BY_VENDOR, OrderStatus.AUTO_CANCELLED)),   // CANCELLED_BY_VENDOR: shop từ chối đơn COD chờ xác nhận / đơn online chưa trả tiền
@@ -3933,7 +4019,8 @@ public class Order {
         Map.entry(OrderStatus.READY_FOR_PICKUP, EnumSet.of(OrderStatus.DELIVERING)),
         Map.entry(OrderStatus.DELIVERING, EnumSet.of(OrderStatus.DELIVERED, OrderStatus.DELIVERY_FAILED)),
         Map.entry(OrderStatus.DELIVERY_FAILED, EnumSet.of(OrderStatus.DELIVERING, OrderStatus.RETURNING)),
-        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_TO_VENDOR)),
+        Map.entry(OrderStatus.RETURNING, EnumSet.of(OrderStatus.RETURNED_AWAITING_ACTION)),
+        Map.entry(OrderStatus.RETURNED_AWAITING_ACTION, EnumSet.of(OrderStatus.PREPARING, OrderStatus.RETURNED_TO_VENDOR)),   // PREPARING: shop giao lại (vận đơn mới, phí shop chịu); RETURNED_TO_VENDOR: shop xác nhận / khách hủy / quá 48 giờ — V36
         Map.entry(OrderStatus.RETURNED_TO_VENDOR, EnumSet.of(OrderStatus.REFUNDED)),   // đơn đã trả online (VNPay / VietQR) bị GHN hoàn về shop → tự tạo RefundRequest REFUND_ONLY, hoàn theo UC-SUP-04
         Map.entry(OrderStatus.DELIVERED, EnumSet.of(OrderStatus.PAID, OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED)),
         Map.entry(OrderStatus.RETURN_REQUESTED, EnumSet.of(OrderStatus.RETURN_APPROVED, OrderStatus.RETURN_REJECTED)),
@@ -4026,9 +4113,29 @@ public class Order {
         transitionTo(OrderStatus.RETURNING);
     }
 
-    /** Shop đã nhận lại hàng hoàn — UC-LOG-03 */
+    /** Hãng đã hoàn hàng về shop: chờ shop / khách xử lý tới dueAt (hết hạn → hệ thống hoàn tiền) — UC-LOG-03 */
+    public void markReturnedAwaitingAction(OffsetDateTime dueAt) {
+        transitionTo(OrderStatus.RETURNED_AWAITING_ACTION);
+        this.returnDecisionDueAt = dueAt;
+    }
+
+    /** Shop giao lại hàng đã hoàn về: quay lại PREPARING để tạo vận đơn chiều đi mới — UC-LOG-03 */
+    public void redeliver() {
+        transitionTo(OrderStatus.PREPARING);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Kết thúc đơn hàng hoàn về (shop xác nhận / khách hủy / hết hạn) — người gọi trả kho, hoàn tiền — UC-LOG-03 */
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
+        this.returnDecisionDueAt = null;
+    }
+
+    /** Đặt hạn bàn giao mới; dời hạn thì các lượt nhắc tính lại từ đầu — UC-LOG-01 (policy 10.7) */
+    public void scheduleHandover(OffsetDateTime dueAt) {
+        this.shippingExpectedAt = dueAt;
+        this.handoverRemindedAt = null;
+        this.handoverFinalNoticeAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */
@@ -4125,7 +4232,7 @@ Nếu chỉ lưu `addressId`, khi khách đổi địa chỉ nhà 6 tháng sau, 
 Trạng thái thanh toán "thật" nằm ở `PaymentTransaction.status`. Nhưng màn hình "Danh sách đơn hàng" cần hiển thị 50 đơn cùng lúc — nếu mỗi đơn phải JOIN sang bảng giao dịch thì rất chậm. Sao chép một bản tóm tắt sang `orders` giúp đọc bằng 1 query duy nhất.
 > **Cái giá phải trả:** hai nơi có thể lệch nhau. Bắt buộc phải cập nhật cả hai trong **cùng một transaction**.
 
-**d) Vòng đời `OrderStatus` (19 trạng thái Canonical) và mối liên hệ với dòng tiền**
+**d) Vòng đời `OrderStatus` (20 trạng thái Canonical) và mối liên hệ với dòng tiền**
 
 ```
 [Online Payment Flow]:
@@ -4139,7 +4246,8 @@ PENDING_PAYMENT ──(shop xác nhận)──► CONFIRMED ──► PREPARING 
   ──(khách nhận hàng & trả tiền)──► DELIVERED ──(đối soát COD)──► PAID ──► COMPLETED
 
 [Ngoại lệ & Trả hàng]:
-DELIVERY_FAILED ──► RETURNING ──► RETURNED_TO_VENDOR ──(đơn đã trả tiền online/ví: Cron AutoRefundReturnedOrdersJob)──► REFUNDED
+DELIVERY_FAILED ──► RETURNING ──► RETURNED_AWAITING_ACTION ──(shop giao lại: vận đơn mới, phí shop chịu)──► PREPARING …
+  RETURNED_AWAITING_ACTION ──(shop xác nhận / khách hủy / quá 48 giờ: ReturnDecisionTimeoutJob)──► RETURNED_TO_VENDOR ──(đơn đã trả online: hoàn tiền hệ thống)──► REFUNDED
 DELIVERED ──► RETURN_REQUESTED ──► RETURN_APPROVED ──► REFUNDED (hoàn đủ) / PARTIALLY_REFUNDED (hoàn một phần) (hoặc RETURN_REJECTED)
 PARTIALLY_REFUNDED ──(trả tiếp món khác trong 7 ngày)──► RETURN_REQUESTED … / ──(hết hạn)──► COMPLETED (giải ngân phần còn lại)
 RETURN_APPROVED ──(khách không gửi hàng hoàn đúng hạn: RefundRequest RETURN_FAILED)──► COMPLETED
@@ -4190,6 +4298,9 @@ public class OrderItem {
 
     @Column(length = 100)
     private String skuSnapshot;               // NULLABLE — Mã SKU chụp lại lúc mua
+
+    @Column(length = 255)
+    private String variantNameSnapshot;       // NULLABLE — Tên biến thể chụp lại lúc mua, VD "Đen / 42" (V48)
 
     @Column(nullable = false)
     private Integer quantity;                 // Số lượng mua
@@ -4244,7 +4355,7 @@ public class OrderItem {
         this.vendorReceivable = this.grossAmount.subtract(this.commissionAmount);
     }
 
-    /** Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) — UC-PRO-03 */
+    /** Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) — UC-PRO-03 */
     public void allocateDiscount(BigDecimal prorated) {
         this.proratedDiscount = prorated;
     }
@@ -4265,7 +4376,7 @@ Voucher giảm 100.000đ  →  phân bổ theo tỷ trọng:
 ```
 
 Khách trả lại SP B → hoàn đúng **270.000đ**, không phải 300.000đ (hoàn dư 30.000đ) cũng không phải 200.000đ (hoàn thiếu).
-> **Bẫy làm tròn:** chia theo tỷ lệ luôn sinh số lẻ. Kỹ thuật chuẩn là tính từng dòng rồi **dồn phần dư vào dòng cuối cùng**, đảm bảo tổng phân bổ **khớp tuyệt đối** với số giảm ban đầu. Sai 1 đồng ở đây, nhân với hàng triệu đơn, là lệch sổ.
+> **Bẫy làm tròn:** chia theo tỷ lệ luôn sinh số lẻ. Cách làm: tính từng dòng, làm tròn xuống, rồi **cộng phần dư vào dòng có số tiền còn lại lớn nhất** (policy tiền 2.2, mục 8), đảm bảo tổng phân bổ **khớp tuyệt đối** với số giảm ban đầu. Sai 1 đồng ở đây, nhân với hàng triệu đơn, là lệch sổ.
 
 **b) Vì sao tách 4 loại giảm giá riêng cho từng dòng?**
 Vì khi hoàn tiền phải biết **trả lại cho ai**:
@@ -4294,7 +4405,7 @@ Lưu ý tinh tế: hoa hồng **không** tính trên `platformDiscount`. Nghĩa 
 ## 5.4. `OrderDiscount` — Chi tiết các mã đã áp cho đơn
 Bảng: `order_discounts`
 
-> **Ghi ở C6 (plan C6 D8; 2026-12-03):** mỗi đơn con một dòng / mã có phần giảm > 0 (`discountAmount` = phần đã phân bổ cho đơn đó) + một dòng Điểm (`voucherType = NULL`, `voucherId = NULL`, `fundedBy = PLATFORM`). Voucher đồng tài trợ ghi **một** dòng `fundedBy = CO_SPONSOR` — chuỗi C3 tách theo `platform_share_percent` khi ghi sổ. Hoàn lượt khi hủy đọc tổng `discountAmount` theo mã của các đơn con.
+> **Ghi ở C6 (plan C6 D8; 2026-12-03):** mỗi đơn con một dòng / mã có phần giảm > 0 (`discountAmount` = phần đã phân bổ cho đơn đó) + một dòng Điểm (`voucherType = NULL`, `voucherId = NULL`, `fundedBy = PLATFORM`). `fundedBy = CO_SPONSOR` không còn được ghi mới (policy tiền 2.2: sàn chịu 100% voucher sàn), chỉ gặp ở đơn cũ. Hoàn lượt khi hủy đọc tổng `discountAmount` theo mã của các đơn con.
 
 ```java
 @Entity
@@ -4496,6 +4607,10 @@ public class PaymentTransaction {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm khởi tạo giao dịch
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 500)
+    private String returnUrl;                 // NULLABLE — trang kết quả của web mà Return URL VNPay chuyển về (plan C3 D3; V28), giữ nguyên để đối soát
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -4602,8 +4717,17 @@ public class PaymentRefund {
 
     private Long paymentTransactionId;        // NULLABLE (V32) — FK → payment_transactions.id — giao dịch gốc (VNPay / VietQR); COD = NULL
 
-    @Column(nullable = false, unique = true)
-    private Long refundRequestId;             // FK → refund_requests.id, UNIQUE (V32) — mỗi yêu cầu một lệnh, thử lại dùng chính dòng này
+    @Column(unique = true)
+    private Long refundRequestId;             // NULLABLE (V44) — FK → refund_requests.id, UNIQUE (V32) — mỗi yêu cầu một lệnh, thử lại dùng chính dòng này; NULL khi purpose ≠ REFUND_REQUEST
+
+    // ---- V44 — plan sửa sổ cái L05 (lệnh hoàn khoản trả trùng / trả trễ) ----
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 30)
+    private PaymentRefundPurpose purpose;     // REFUND_REQUEST (mặc định) | DUPLICATE_PAYMENT | LATE_PAYMENT — CHECK: chỉ REFUND_REQUEST có refund_request_id
+    private Long sourcePaymentTransactionId;  // NULLABLE, UNIQUE — giao dịch (VNPay / VietQR) trả trùng / trả trễ cần hoàn; CHECK: bắt buộc khi purpose ≠ REFUND_REQUEST
+    private Long customerId;                  // NULLABLE — FK → users.id: chủ khoản tiền (người nhập tài khoản nhận tiền)
+    @Column(columnDefinition = "TEXT") private String payoutAccountEncrypted; // NULLABLE — tài khoản nhận tiền VietQR, mã hóa AES-GCM
+    @Column(length = 64) private String payoutAccountMasked;  // NULLABLE — bản che số để hiển thị
+    @Column(nullable = false) private Boolean autoExecute;    // false với lệnh tạo bởi migration (có thể đã hoàn tay ngoài hệ thống)
 
     @Column(length = 255)
     private String gatewayRefundId;           // NULLABLE (V32) — Mã hoàn tiền bên cổng; chuyển khoản tay = NULL
@@ -4691,6 +4815,10 @@ public class EscrowLedger {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal shopShippingSubsidy;   // Phần phí ship shop tự hỗ trợ khách
 
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal returnShippingCharge = BigDecimal.ZERO; // Phí ship trả hàng do lỗi của shop (V40), cộng dồn; thu khi ký quỹ đóng: ký quỹ → ví → vendor_debts
+
     @Column(name = "net_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal netAmount;             // SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ
 
@@ -4724,9 +4852,16 @@ public class EscrowLedger {
 
     private OffsetDateTime releasedAt;         // NULLABLE — Thời điểm THỰC SỰ giải ngân
 
+    private OffsetDateTime vendorEntitledAt;   // NULLABLE (V42) — shop được quyền nhận phần còn lại dù đơn không COMPLETED (hoàn do lỗi hãng, đơn thất lạc); job giải ngân nhận ký quỹ HELD có cột này
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;          // Thời điểm tạo bút toán ký quỹ
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private EscrowStatus statusBeforeFreeze;  // NULLABLE — trạng thái trước khi Admin phong tỏa, gỡ phong tỏa thì trả về (V32 — plan C8 D13)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -5011,7 +5146,7 @@ public class WalletTransaction {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private WalletTransactionType type;       // CREDIT_ESCROW_RELEASE / DEBIT_REFUND / DEBIT_WITHDRAWAL / CREDIT_ADJUSTMENT / DEBIT_ADJUSTMENT / CREDIT_TOPUP / DEBIT_PURCHASE (7 giá trị)
+    private WalletTransactionType type;       // CREDIT_ESCROW_RELEASE / DEBIT_REFUND / DEBIT_WITHDRAWAL / CREDIT_ADJUSTMENT / DEBIT_ADJUSTMENT / DEBIT_RETURN_SHIPPING / DEBIT_DEBT_REPAYMENT (V40) / CREDIT_TOPUP / DEBIT_PURCHASE
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;                // Số tiền biến động CÓ DẤU: DƯƠNG = CREDIT (cộng vào ví), ÂM = DEBIT (trừ khỏi ví) — quy ước chung của mọi sổ ví
@@ -5361,6 +5496,8 @@ Sổ cái là nơi duy nhất trả lời được: *"Tháng này sàn thu bao n
 | `GATEWAY_FEE_EXPENSE` | Phí cổng thanh toán sàn chịu |
 | `CUSTOMER_REFUND_PAYABLE` | Tiền phải hoàn cho khách (C8) |
 | `CARRIER_CLAIM_RECEIVABLE` | Sàn ứng tiền hoàn khách khi lỗi do hãng vận chuyển — khoản phải đòi hãng (C8 D14 `CARRIER_FAULT`) |
+| `VENDOR_RECEIVABLE` | Shop còn nợ sàn phí ship trả hàng (`vendor_debts`, V40) |
+| `CARRIER_LOSS_EXPENSE` | Phần sàn chịu khi hãng đền thiếu (Nợ); hãng đền dư thì ghi Có (V45, policy 9.4) |
 
 Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với thay đổi nghiệp vụ; `balanceAfter` = số dư lũy kế của **tài khoản đó** tính theo Nợ − Có):
 
@@ -5369,6 +5506,17 @@ Bút toán theo sự kiện (mỗi nhóm Nợ = Có, cùng transaction với tha
 | Thanh toán online thành công (mỗi đơn con) | `GATEWAY_CLEARING` (VNPay) / `BANK` (VietQR) = `grandTotal` · `MARKETING_EXPENSE` = voucher sàn (`PLATFORM_VOUCHER`), freeship (`FREESHIP_COST`), Điểm (`COIN_COST`) | `ESCROW_LIABILITY` = `grossAmount` · `SHIPPING_PAYABLE` = `shippingFee` |
 | Phí cổng (khi cấu hình `> 0`) | `GATEWAY_FEE_EXPENSE` | `GATEWAY_CLEARING` |
 | Giải ngân (UC-PAY-07) | `ESCROW_LIABILITY` = hoa hồng (`COMMISSION`) + `shopShippingSubsidy` + `netAmount` (`ESCROW_RELEASE`) | `COMMISSION_REVENUE` · `SHIPPING_PAYABLE` · `VENDOR_PAYABLE` (`PAYOUT_ACCRUE`) |
+| Hoàn tiền `REFUND` khi giao thất bại hoặc khách trả hàng | `ESCROW_LIABILITY` = tiền hàng phần trả · `MARKETING_EXPENSE` = ship hoàn khách | `MARKETING_EXPENSE` = voucher sàn + Điểm của phần trả · kênh tiền ra |
+| Hoàn tiền `REFUND` khi hủy trước khi giao | `ESCROW_LIABILITY` = tiền hàng · `SHIPPING_PAYABLE` = `shippingFee` (chưa phát sinh ship) | `MARKETING_EXPENSE` = voucher sàn + Điểm + freeship · kênh tiền ra |
+| Đóng ký quỹ: đối chiếu phí hãng (`FREESHIP_COST`, `ShippingCostLedger`) | `MARKETING_EXPENSE` = tổng phí mọi lượt vận chuyển − phần đã ghi | `SHIPPING_PAYABLE` (phí thật thấp hơn đã ghi thì đảo hai vế) |
+| Thất lạc đơn COD, nhân viên xác nhận (`ESCROW_IN`, V43) | `CARRIER_CLAIM_RECEIVABLE` = tiền hàng + ship · `MARKETING_EXPENSE` = phần sàn tài trợ | `ESCROW_LIABILITY` · `SHIPPING_PAYABLE` |
+| Thất lạc đơn trả trước: hoàn khách (`REFUND`) | `CARRIER_CLAIM_RECEIVABLE` = tiền khách nhận | kênh tiền ra |
+| Hoàn khoản trả trùng / trả trễ (`REFUND`, V44) | `CUSTOMER_REFUND_PAYABLE` | `GATEWAY_CLEARING` (VNPay) / `BANK` |
+| Tất toán (`SETTLEMENT`, V45 — `order_id = NULL`) | xem policy 9.4 | xem policy 9.4 |
+
+**Bẫy tất toán:** `ShippingCostLedger` cộng mọi dòng `SHIPPING_PAYABLE` theo `order_id` để biết đã ghi nợ hãng bao nhiêu. Bút toán trả hãng vì vậy để `order_id = NULL`; chi tiết theo đơn lưu ở `ledger_settlement_items`.
+
+**Đối chiếu phí hãng (2026-12-22):** khi giải ngân, hoàn hết đơn, hoặc đóng đơn COD không thu được tiền, `SHIPPING_PAYABLE` của đơn được đưa về đúng tổng phí các vận đơn. Vận đơn chiều đi bị hoàn về tính hai lượt; vận đơn trả hàng chưa lấy hàng thì chưa tính. Phần chưa ai chịu là của sàn: ship vượt mức shop chịu, lượt hoàn về, chênh lệch phí thật.
 
 Đẳng thức của mỗi đơn: `grandTotal + voucher sàn + freeship + Điểm = grossAmount + shippingFee` (C2 tính `grandTotal`), nên `ESCROW_LIABILITY` của một đơn về **0** sau khi giải ngân. Chi phí sàn tài trợ ghi **lúc tiền vào** (không đợi giải ngân) để nhóm bút toán thanh toán luôn cân.
 
@@ -5467,7 +5615,7 @@ public class BankTransaction {
     private String accountNumber;         // NULLABLE — số tài khoản của sàn nhận / chi
     private String gateway;               // NULLABLE — tên ngân hàng (SePay)
     private OffsetDateTime transactionDate;
-    private BankTransferMatchType matchedType; // NULLABLE — PAYMENT | COD_REMITTANCE | REFUND | WITHDRAWAL
+    private BankTransferMatchType matchedType; // NULLABLE — PAYMENT | COD_REMITTANCE | REFUND | WITHDRAWAL | CUSTOMER_REFUND (V44) | SETTLEMENT (V45)
     private Long matchedId;               // NULLABLE — id đối tượng đã khớp
     private BankTransactionStatus status; // MATCHED | UNMATCHED | IGNORED
     private String note;                  // NULLABLE — lý do không khớp (AMOUNT_MISMATCH, NO_CODE, LATE_PAYMENT_REFUND…)
@@ -5480,7 +5628,126 @@ public class BankTransaction {
 }
 ```
 
-Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TR\d+`. Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Lệch tiền / không có mã / phiên đã tự hủy → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+Khớp nội dung: chuẩn hóa chữ hoa, bỏ ký tự không phải chữ / số, thử lần lượt `TRRF\d+` → `TRWD\d+` → `TRDP\d+` (hoàn trả trùng, V44) → `TRST\d+` (trả hãng, V45) → `TR\d+`. Mã đơn `TR-yyyyMMdd-NNNNNN` được bỏ trước khi dò, nên tiền COD có ghi mã đơn vẫn vào phiên đối soát của hãng. Giao dịch `UNMATCHED` do lỗi tạm (`note` bắt đầu `ERROR:`) được job khớp lại mỗi 5 phút, tối đa 5 lần trong 24 giờ (plan sửa sổ cái L02). Khớp `TR{id}` + đúng số tiền + giao dịch còn `PENDING` → thanh toán VietQR thành công (cùng đường xử lý với IPN VNPay). Giao dịch không còn `PENDING` (đã trả, đã đổi cách trả, đã hủy) → tạo thêm một `payment_transactions` `SUCCESS` bằng đúng số vừa nhận và mở lệnh hoàn `TRDP`; dòng ngân hàng `MATCHED`, `note` = `DUPLICATE_PAYMENT_REFUND` hoặc `LATE_PAYMENT_REFUND`. Lệch tiền khi còn chờ / không có mã → `UNMATCHED` + thông báo Admin (Staff xử lý tay).
+
+---
+
+## 6.10. `VendorDebt` — Khoản shop nợ sàn *(bổ sung policy 11.4, `V40`)*
+Bảng: `vendor_debts`
+
+Phí ship trả hàng do lỗi của shop được thu khi ký quỹ của đơn đóng, theo thứ tự: tiền còn lại trong ký quỹ → số dư khả dụng của ví (không đụng phần đang chờ rút) → ghi một dòng ở bảng này. Mỗi lần giải ngân sau đó, hệ thống cộng tiền vào ví rồi trừ các khoản nợ cũ nhất trước (`DEBIT_DEBT_REPAYMENT`). Ví không bao giờ âm.
+
+```java
+@Entity
+@Table(name = "vendor_debts")
+@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+public class VendorDebt {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;                          // Khoá chính
+
+    @Column(nullable = false)
+    private Long vendorId;                    // FK → users.id — shop nợ
+
+    @Column(nullable = false, unique = true)
+    private Long orderId;                     // FK → orders.id, UNIQUE — ký quỹ của đơn chỉ đóng một lần
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;                // Số nợ ban đầu
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal remaining;             // Còn phải trả (0 ≤ remaining ≤ amount)
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private VendorDebtStatus status;          // OPEN / SETTLED
+
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;         // Thời điểm phát sinh
+
+    private OffsetDateTime settledAt;         // NULLABLE — thời điểm trả hết
+
+    @Version
+    @Column(nullable = false)
+    private Long version;                     // Optimistic Lock
+
+    /** Trả tối đa available; trả về số thực trả — UC-PAY-07 */
+    public BigDecimal repay(BigDecimal available, OffsetDateTime now) { … }
+}
+```
+
+---
+
+## 6.11. `CarrierClaim` — Khoản đòi hãng vận chuyển *(bổ sung plan sửa sổ cái L03, `V43`)*
+Bảng: `carrier_claims`
+
+Mỗi đồng `CARRIER_CLAIM_RECEIVABLE` trên sổ cái phải có một khoản đòi làm chứng từ. Khoản đòi mở ra khi hãng báo mất kiện (chờ nhân viên xác minh) hoặc khi sàn ứng tiền cho lỗi hãng sau khi giao. Tổng `advancedAmount − compensatedAmount` của các khoản `OPEN` bằng số dư `CARRIER_CLAIM_RECEIVABLE` (đối soát hằng đêm kiểm).
+
+```java
+@Entity @Table(name = "carrier_claims")
+public class CarrierClaim {
+    private Long id;
+    private Long orderId;                  // FK → orders.id
+    private Long shipmentId;               // NULLABLE — FK → shipment_trackings.id; UNIQUE khi kind ∈ (LOST_OUTBOUND, LOST_RETURN) (chỉ mục một phần)
+    private Long refundRequestId;          // NULLABLE — FK → refund_requests.id (lỗi hãng sau khi giao, mất chiều về)
+    private CarrierType carrierType;       // hãng phải đền
+    private CarrierClaimKind kind;         // LOST_OUTBOUND | LOST_RETURN | DELIVERED_DAMAGED
+    private CarrierClaimStatus status;     // PENDING_REVIEW → OPEN → SETTLED | WRITTEN_OFF; PENDING_REVIEW → DISMISSED
+    private BigDecimal advancedAmount;     // sàn đã ứng (= số ghi Nợ CARRIER_CLAIM_RECEIVABLE), cộng dồn nếu ứng nhiều lần
+    private BigDecimal suggestedAmount;    // mức nên đòi = tiền hàng + phí ship (chỉ gợi ý, không ghi sổ — policy 10.6)
+    private BigDecimal compensatedAmount;  // hãng đã đền (tất toán CARRIER_COMPENSATION)
+    private Long reviewedBy;               // NULLABLE — nhân viên xác nhận / bỏ qua
+    private OffsetDateTime reviewedAt;     // NULLABLE
+    private String note;                   // NULLABLE — lý do bỏ qua / chấp nhận mất
+    private Integer remindersSent;         // 0, 1, 2 — đã nhắc mốc 24 / 48 giờ
+    private String shipmentStatusBefore;   // NULLABLE — trạng thái vận đơn trước khi LOST (bỏ qua thì trả lại)
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
+    private Long version;                  // @Version
+
+    public void confirm(long staffId, OffsetDateTime now) { … }      // PENDING_REVIEW → OPEN
+    public void dismiss(long staffId, String note, OffsetDateTime now) { … }   // PENDING_REVIEW → DISMISSED
+    public void addAdvance(BigDecimal amount) { … }
+    public void compensate(BigDecimal amount, boolean acceptShortfall, OffsetDateTime now) { … }  // → SETTLED khi đủ hoặc chấp nhận
+    public void writeOff(long staffId, String note, OffsetDateTime now) { … }  // OPEN → WRITTEN_OFF
+}
+```
+
+---
+
+## 6.12. `LedgerSettlement` / `LedgerSettlementItem` — Phiếu tất toán *(bổ sung plan sửa sổ cái L06, `V45`)*
+Bảng: `ledger_settlements`, `ledger_settlement_items`
+
+Một phiếu gắn với **một** giao dịch ngân hàng thật (UNIQUE `bank_transaction_id`) và ghi một nhóm bút toán `SETTLEMENT` có `order_id = NULL` (xem bẫy ở 6.7). Phiếu trả hãng lập trước ở `PENDING`, chuyển khoản nội dung `TRST{id}`, SePay báo tiền ra thì `POSTED`; phiếu chưa chuyển hủy được.
+
+```java
+@Entity @Table(name = "ledger_settlements")
+public class LedgerSettlement {
+    private Long id;
+    private String code;                   // UNIQUE — STL-yyyyMMdd-{id}
+    private SettlementKind kind;           // GATEWAY_PAYOUT | CARRIER_PAYMENT | CARRIER_COMPENSATION
+    private String counterparty;           // VNPAY | GHN | GHTK | …
+    private BigDecimal settledAmount;      // số trừ khỏi tài khoản trung gian
+    private BigDecimal bankAmount;         // số tiền ngân hàng thực nhận / thực chi
+    private BigDecimal differenceAmount;   // bankAmount − settledAmount (phí cổng, chênh hóa đơn, đền thiếu / dư)
+    private String differenceReason;       // NULLABLE
+    private Long bankTransactionId;        // NULLABLE tới khi POSTED — UNIQUE
+    private SettlementStatus status;       // PENDING | POSTED | CANCELLED
+    private Long createdBy;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime postedAt;       // NULLABLE
+    private Long version;
+}
+
+@Entity @Table(name = "ledger_settlement_items")
+public class LedgerSettlementItem {
+    private Long id;
+    private Long settlementId;             // FK → ledger_settlements.id
+    private Long orderId;                  // NULLABLE — đơn được trả phí ship (CARRIER_PAYMENT)
+    private Long carrierClaimId;           // NULLABLE — khoản đòi được đền (CARRIER_COMPENSATION)
+    private BigDecimal amount;
+}
+```
 
 ---
 
@@ -5489,7 +5756,7 @@ Bảng: `shipment_trackings`
 
 ```java
 @Entity
-@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND';
+@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND' AND status <> 'RETURNED'; (V36 — giao lại hàng hoàn về)
                                       //      CREATE UNIQUE INDEX uq_shipment_return   ON shipment_trackings(refund_request_id) WHERE direction = 'RETURN';
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentTracking {
@@ -5528,6 +5795,13 @@ public class ShipmentTracking {
     @OneToMany
     @JoinColumn(name = "shipment_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua ShipmentEvent.shipmentId
     private List<ShipmentEvent> events;       // Nhật ký hành trình chi tiết
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 500)
+    private String labelObjectKey;            // NULLABLE — phiếu PDF lưu Silo (DATN; TLCN sinh mỗi lần in — plan C4 D9)
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal shippingFeeActual;     // NULLABLE — phí thật hãng tính khi tạo vận đơn (plan C4 D7 — C3 đọc khi giải ngân)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -5585,6 +5859,10 @@ public class ShipmentEvent {
 
     @Column(nullable = false)
     private OffsetDateTime receivedAt;         // Thời điểm hệ thống NHẬN ĐƯỢC webhook này
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 255)
+    private String carrierEventId;            // NULLABLE — khóa chống trùng sự kiện hãng = mã vận đơn|trạng thái|thời điểm (UNIQUE cùng shipment_id — plan C4 D11)
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -5761,7 +6039,7 @@ public class RefundRequest {
     @Column(length = 500) private String customerNote;       // NULLABLE — ghi chú của khách
     @Column(nullable = false) private boolean systemGenerated; // yêu cầu hệ thống do hủy đơn / hãng hoàn hàng (CancellationRefunds)
     private OffsetDateTime disputedAt;                       // NULLABLE — lần chuyển DISPUTED gần nhất
-    @Column(length = 20) private String escalatedBy;         // NULLABLE — CUSTOMER | VENDOR
+    @Column(length = 20) private String escalatedBy;         // NULLABLE — CUSTOMER | VENDOR | SYSTEM (lỗi hãng, shop im lặng 48 giờ — V40)
     @Enumerated(EnumType.STRING) @Column(length = 30) private DisputeOutcome disputeOutcome; // NULLABLE — phán quyết gần nhất
     // Số liệu đã chốt lúc tạo (RefundAmounts — ⌊X·(c+q)/n⌋ − ⌊X·c/n⌋, cộng dồn nhiều lần hoàn không lệch):
     private BigDecimal refundGrossAmount;       // phần tiền hàng (gross) rút khỏi ký quỹ
@@ -5770,6 +6048,10 @@ public class RefundRequest {
     private BigDecimal coinRefundAmount;        // Điểm phân bổ cho phần trả (khách nhận lại Điểm)
     private BigDecimal shippingRefundAmount;    // phí ship khách đã trả — chỉ khi lần này trả nốt toàn bộ đơn
     // refundAmount = refundGross − platformDiscountRefund − coinRefundAmount + shippingRefundAmount
+    // ---- V40 — policy 11.4: bên có lỗi chịu phí ship ----
+    @Enumerated(EnumType.STRING) @Column(length = 20) private AtFaultParty atFaultParty; // NULLABLE — VENDOR | CARRIER, chụp lúc duyệt; yêu cầu hệ thống = NULL
+    private BigDecimal returnShippingFee;       // phí chiều về thu của shop (0 khi lỗi hãng / không gửi lại hàng)
+    private BigDecimal outboundShippingCharge;  // phí chiều đi thu của shop — chỉ khi trả hết đơn
 
     @UpdateTimestamp
     @Column(nullable = false)
@@ -6201,7 +6483,7 @@ Shop chỉ được phản hồi **1 lần cho 1 review** (không phải cuộc 
 > Nếu nghiệp vụ mai sau cho phép trao đổi qua lại nhiều lượt, đây sẽ là lúc phải tách thành bảng `review_replies` riêng.
 
 **e) Luật nghiệp vụ đã hiện thực (plan 2026-11-28 C7 — UC-SOC-03/04/05, UC-AI-07)**
-- **Không sửa / xóa** đánh giá sau khi gửi, **không giới hạn thời gian** đánh giá sau khi đơn `COMPLETED` (UC không có luồng sửa / hạn — D3).
+- **Không sửa / xóa** đánh giá sau khi gửi, **không giới hạn thời gian** đánh giá (UC không có luồng sửa / hạn — D3). Đánh giá được khi đơn `COMPLETED`, hoặc đơn đã giao, có `customerConfirmedAt` và không có yêu cầu trả hàng đang mở (đơn COD chờ đối soát — plan 2026-12-23 N06).
 - **Ẩn tên** (`isAnonymous = true`): mọi đầu ra (trang sản phẩm, Seller, hàng chờ kiểm duyệt) chỉ hiện ký tự đầu + `***` + ký tự cuối của tên, ảnh đại diện để trống (D5).
 - `imageUrlsJson` lưu **khóa** tệp trong bucket công khai `review-media` (`review/{reviewId}/{uuid}.jpg`), `videoUrl` lưu khóa video; API ghép URL công khai lúc đọc (D4).
 - Đánh giá có ≥ 1 ảnh hoặc video được **+50 Điểm** (`CoinTransaction.type = REVIEW_BONUS`, `referenceId = review:{id}`) trong cùng transaction; bị ẩn sau đó **không thu hồi** Điểm (D7).
@@ -7026,12 +7308,12 @@ Tuỳ `type` mà trường nào được dùng:
 # 12. NHÓM NHẬT KÝ HỆ THỐNG
 
 ## 12.1. `SystemLog` — Nhật ký kiểm toán
-Bảng: `system_logs`
+Bảng: `system_logs` — **chỉ ghi thêm**: trigger `tg_system_logs_append_only` (V46) từ chối `UPDATE` / `DELETE`, entity không có setter.
 
 ```java
 @Entity
 @Table(name = "system_logs")
-@Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
+@Getter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class SystemLog {
 
     @Id
@@ -7149,7 +7431,7 @@ Lưu các tham số toàn sàn mà Admin đổi được lúc chạy (không ph�
 public class PlatformSetting {
     @Id
     @Column(name = "setting_key", length = 100)
-    private String key;                       // NOT NULL — "commission.default_rate"
+    private String settingKey;                // NOT NULL — "commission.default_rate"
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "value_json", columnDefinition = "jsonb", nullable = false)
@@ -7176,32 +7458,52 @@ Mọi lần đổi ghi `SystemLog COMMISSION_UPDATED` (`reference_id = "DEFAULT"
 
 | Bảng | Index | Phục vụ |
 |---|---|---|
-| `products` | `GIN (search_vector)` — cột `tsvector` sinh từ `name` (trọng số A), `brand` (B), `description` (D) qua `immutable_unaccent(lower(…))` (`V21`) | UC-CAT-02 tìm kiếm theo từ khóa, xếp hạng `ts_rank_cd` |
-| `products` | `GIN (name gin_trgm_ops)` | Gợi ý khi gõ sai nhẹ (`similarity()`) |
-| `products` | `GIN (immutable_unaccent(lower(name)) gin_trgm_ops)` (`V21`) | Gợi ý khi gõ / bù gõ sai không dấu (`word_similarity`), độ giống tên của sản phẩm tương tự (UC-CAT-04, 07) |
-| `products` | `(status, sold DESC NULLS LAST)` (`V21`) | Lưới công khai sắp theo bán chạy (UC-CAT-05, 07) |
-| `product_variants` | `(product_id, price) WHERE deleted_at IS NULL` (`V21`) | Giá thấp nhất của sản phẩm — lọc / sắp theo giá, khoảng giá ±50% (UC-CAT-05, 07) |
-| `products` | `(category_id, status, created_at DESC)` | UC-CAT-01 / UC-CAT-05 duyệt & lọc |
-| `products` | `(vendor_id, status)` | UC-CAT-16 trang shop, kênh người bán |
+| `products` | `idx_products_search_vector` GIN `(search_vector)` — cột `tsvector` sinh từ `name` (trọng số A), `brand` (B), `description` (D) qua `immutable_unaccent(lower(…))` (`V21`) | UC-CAT-02 tìm kiếm theo từ khóa, xếp hạng `ts_rank_cd` |
+| `products` | `idx_products_name_trgm` GIN `(name gin_trgm_ops)` | Gợi ý khi gõ sai nhẹ (`similarity()`) |
+| `products` | `idx_products_name_unaccent_trgm` GIN `(immutable_unaccent(lower(name)) gin_trgm_ops)` *(V21)* | Gợi ý khi gõ / bù gõ sai không dấu (`word_similarity`), độ giống tên của sản phẩm tương tự (UC-CAT-04, 07) |
+| `products` | `idx_products_status_sold (status, sold DESC NULLS LAST)` *(V21)* | Lưới công khai sắp theo bán chạy (UC-CAT-05, 07) |
+| `product_variants` | `idx_product_variants_product_price (product_id, price)` partial `WHERE deleted_at IS NULL` *(V21)* | Giá thấp nhất của sản phẩm — lọc / sắp theo giá, khoảng giá ±50% (UC-CAT-05, 07) |
+| `products` | `idx_products_category_status_created (category_id, status, created_at DESC)` | UC-CAT-01 / UC-CAT-05 duyệt & lọc |
+| `products` | `idx_products_vendor_status (vendor_id, status)` | UC-CAT-16 trang shop, kênh người bán |
+| `products` | `idx_products_specs_json` GIN `(specs_json jsonb_path_ops)` | UC-CAT-05 lọc theo thuộc tính |
 | `product_variants` | `UNIQUE (sku)` | Chống trùng SKU |
-| `orders` | `(customer_id, created_at DESC)`, `(vendor_id, status, created_at DESC)` | UC-ORD-09 lịch sử đơn, kênh người bán |
-| `orders` | `(status, delivered_at)` partial `WHERE status = 'DELIVERED'` | UC-ORD-12 cron tự hoàn tất |
-| `stock_reservations` | `(status, expires_at)` partial `WHERE status = 'ACTIVE'` | UC-ORD-08 sweeper hủy đơn quá hạn |
-| `products` | `(status, moderator_id, submitted_at)` partial `WHERE status IN ('PENDING_APPROVAL', 'FLAGGED')` (`V25`) | UC-CAT-13 hàng chờ kiểm duyệt (lọc theo người được giao, sắp theo lúc gửi duyệt) |
-| `cart_items` | `UNIQUE (cart_id, product_variant_id)` (`V25`) | UC-ORD-01 một dòng / biến thể — thêm lại cùng SKU cộng dồn bằng `INSERT … ON CONFLICT` |
-| `checkout_sessions` | `(status, expires_at)` partial `WHERE status IN ('INITIATED', 'PAYMENT_PENDING')` (`V25`) | UC-ORD-08 cron hủy phiên quá hạn thanh toán |
-| `escrow_ledgers` | `(status, release_eligible_at)` partial `WHERE status = 'HELD'` | UC-PAY-07 cron giải ngân |
-| `payment_transactions` | `UNIQUE (idempotency_key)`, `UNIQUE (gateway_transaction_id)` | UC-PAY-03 IPN VNPay / webhook SePay idempotent |
-| `notifications` | `(user_id, is_read, created_at DESC)` | UC-NOT-01 hộp thông báo |
+| `orders` | `idx_orders_customer_created (customer_id, created_at DESC)`, `idx_orders_vendor_status_created (vendor_id, status, created_at DESC)` | UC-ORD-09 lịch sử đơn, kênh người bán |
+| `orders` | `idx_orders_delivered (status, delivered_at)` partial `WHERE status = 'DELIVERED'`, `idx_orders_cod_paid_delivered (delivered_at)` partial `WHERE status = 'PAID' AND delivered_at IS NOT NULL` *(V29)* | UC-ORD-12 cron tự hoàn tất (đơn COD đã đối soát ở `PAID`) |
+| `orders` | `idx_orders_customer_status (customer_id, status)` *(V29)* | UC-ORD-09 đếm đơn theo tab |
+| `orders` | `ix_orders_return_decision_due (return_decision_due_at)` partial `WHERE status = 'RETURNED_AWAITING_ACTION'` *(V36)* | UC-ORD-10 cron hủy đơn hoàn về mà shop chưa quyết |
+| `stock_reservations` | `idx_stock_reservations_active_expires (status, expires_at)` partial `WHERE status = 'ACTIVE'` | UC-ORD-08 sweeper hủy đơn quá hạn |
+| `products` | `idx_products_moderation_queue (status, moderator_id, submitted_at)` partial `WHERE status IN ('PENDING_APPROVAL', 'FLAGGED')` *(V25)* | UC-CAT-13 hàng chờ kiểm duyệt (lọc theo người được giao, sắp theo lúc gửi duyệt) |
+| `cart_items` | `uk_cart_items_cart_variant` UNIQUE `(cart_id, product_variant_id)` *(V25)* | UC-ORD-01 một dòng / biến thể — thêm lại cùng SKU cộng dồn bằng `INSERT … ON CONFLICT` |
+| `checkout_sessions` | `idx_checkout_sessions_open_expires (status, expires_at)` partial `WHERE status IN ('INITIATED', 'PAYMENT_PENDING')` *(V25)* | UC-ORD-08 cron hủy phiên quá hạn thanh toán |
+| `escrow_ledgers` | `idx_escrow_ledgers_held_release (status, release_eligible_at)` partial `WHERE status = 'HELD'`, `idx_escrow_ledgers_entitled_release (release_eligible_at)` partial `WHERE status = 'HELD' AND vendor_entitled_at IS NOT NULL` *(V42)* | UC-PAY-07 cron giải ngân, kể cả ký quỹ shop được quyền nhận sớm |
+| `escrow_ledgers` | `idx_escrow_ledgers_vendor_created (vendor_id, created_at DESC)` *(V35)* | UC-VND-20 tiền đang giữ và giao dịch của shop |
+| `payment_transactions` | `UNIQUE (idempotency_key)`, `uk_payment_transactions_gateway_tx` UNIQUE `(gateway_transaction_id)` | UC-PAY-03 IPN VNPay / webhook SePay idempotent |
+| `payment_transactions` | `idx_payment_transactions_session (checkout_session_id, id DESC)` partial `WHERE checkout_session_id IS NOT NULL` *(V28)* | UC-PAY-01 lần thanh toán mới nhất của phiên |
+| `bank_transactions` | `idx_bank_transactions_status_created (status, created_at DESC)` *(V28)* | UC-PAY-06 màn "Giao dịch chưa khớp", job khớp lại |
+| `financial_ledger` | `idx_financial_ledger_account_seq (account, seq DESC)`, `idx_financial_ledger_reference (reference_id)` *(V28)* | UC-PAY-06 xem sổ theo tài khoản, tra theo mã tham chiếu |
+| `payment_refunds` | `idx_payment_refunds_status (status, method, created_at)` *(V32)* | UC-SUP-04 lệnh hoàn chờ xử lý, job hỏi lại VNPay |
+| `payment_refunds` | `uk_payment_refunds_source_tx` UNIQUE `(source_payment_transaction_id)` partial `WHERE source_payment_transaction_id IS NOT NULL`, `idx_payment_refunds_purpose (purpose, status)` partial `WHERE purpose <> 'REFUND_REQUEST'` *(V44)* | UC-SUP-04 mỗi khoản trả trùng / trả trễ một lệnh hoàn; danh sách của nhân viên |
+| `withdrawal_requests` | `uk_withdrawal_requests_open_wallet` UNIQUE `(wallet_id)` partial `WHERE status IN ('PENDING', 'APPROVED', 'PROCESSING')`, `idx_withdrawal_requests_wallet (wallet_id, requested_at DESC)` *(V35)* | UC-ADM-04 một lệnh mở mỗi ví, lịch sử rút của shop |
+| `withdrawal_requests` | `idx_withdrawal_requests_status_requested (status, requested_at DESC)`, `idx_withdrawal_requests_approved (approved_at)` partial `WHERE status = 'APPROVED'` *(V35)* | UC-ADM-05 hàng chờ duyệt chi, job nhắc lệnh quá 24 giờ |
+| `wallet_transactions` | `idx_wallet_transactions_wallet_created (wallet_id, created_at DESC)` *(V35)* | UC-VND-20 sổ giao dịch ví |
+| `vendor_debts` | `idx_vendor_debts_open (vendor_id, id)` partial `WHERE status = 'OPEN'` *(V40)* | UC-PAY-07 trừ nợ cũ nhất khi giải ngân |
+| `carrier_claims` | `uk_carrier_claims_lost_shipment` UNIQUE `(shipment_id)` partial `WHERE kind IN ('LOST_OUTBOUND', 'LOST_RETURN')`, `uk_carrier_claims_damaged_request` UNIQUE `(refund_request_id)` partial `WHERE kind = 'DELIVERED_DAMAGED'` *(V43)* | UC-LOG-03 mỗi kiện mất / mỗi yêu cầu vỡ hàng một khoản đòi |
+| `carrier_claims` | `idx_carrier_claims_status (status, created_at)`, `idx_carrier_claims_order (order_id)` *(V43)* | UC-LOG-03 hàng chờ xác minh, `lost_parcel` của đơn |
+| `ledger_settlements` | `idx_ledger_settlements_kind_status (kind, status, created_at DESC)` *(V45)* | UC-PAY-06 lịch sử phiếu tất toán |
+| `ledger_settlement_items` | `idx_ledger_settlement_items_settlement (settlement_id)`, `idx_ledger_settlement_items_order (order_id)` partial `WHERE order_id IS NOT NULL` *(V45)* | UC-PAY-06 dòng của phiếu, phí ship của đơn đã trả hãng chưa |
+| `notifications` | `idx_notifications_user_read_created (user_id, is_read, created_at DESC)` | UC-NOT-01 hộp thông báo |
+| `notifications` | `idx_notifications_email_due (next_attempt_at)` partial `WHERE channel = 'EMAIL' AND delivery_status IN ('PENDING', 'FAILED') AND next_attempt_at IS NOT NULL`, `uk_notifications_email_dedupe` UNIQUE `(user_id, dedupe_key)` partial `WHERE channel = 'EMAIL' AND dedupe_key IS NOT NULL` *(V34)* | UC-NOT-02 job gửi lại thư, mỗi thư chỉ gửi một lần |
 | `notifications` | `uk_notifications_chat_unread` UNIQUE `(user_id, reference_id)` partial `WHERE type = 'CHAT_MESSAGE' AND is_read = FALSE` *(V27)* | UC-SOC-01 một thông báo chat chưa đọc / hội thoại (`INSERT … ON CONFLICT`) |
 | `platform_notifications` | `idx_platform_notifications_dispatched (dispatched_at DESC)` partial `WHERE dispatched_at IS NOT NULL`, `idx_platform_notifications_pending (send_at)` partial `WHERE dispatched_at IS NULL` *(V27)* | UC-NOT-05 hộp thư (fan-out on read), cron phát hẹn giờ |
 | `user_platform_notification_reads` | `idx_user_platform_notification_reads_notification (platform_notification_id)` *(V27)* | UC-NOT-05 đếm lượt đọc (`readCount`) |
 | `admin_notifications` | `idx_admin_notifications_read_created (is_read, created_at DESC)` *(V27)* | UC-NOT-01 chuông Admin Console |
-| `messages` | `(conversation_id, created_at DESC)` | UC-SOC-01 tải lịch sử chat |
+| `messages` | `idx_messages_conversation_created (conversation_id, created_at DESC)` | UC-SOC-01 tải lịch sử chat |
 | `conversations` | `idx_conversations_customer_last (customer_id, last_message_at DESC)`, `idx_conversations_vendor_last (vendor_id, last_message_at DESC)` *(V27)* | UC-SOC-01 hộp thư chat hai phía |
 | `vouchers` | `idx_vouchers_vendor_valid_to (vendor_id, valid_to DESC)` partial `WHERE vendor_id IS NOT NULL`, `idx_vouchers_type_valid_to (type, valid_to DESC)` *(V27)* | UC-PRO-01 / UC-PRO-02 danh sách quản lý, UC-PRO-03 voucher công khai |
-| `product_reviews` | `(vendor_id, created_at DESC)` + biểu thức `((aspect_sentiment_json ->> 'overall'))` | UC-AI-07 / UC-VND-08 tỉ lệ cảm xúc theo shop, UC-SOC-05 ưu tiên đánh giá tiêu cực |
-| `system_logs` | `(created_at, action_type)` | UC-ADM-03 tra cứu kiểm toán |
+| `product_reviews` | `idx_product_reviews_product_visible (product_id, is_visible)`, `idx_product_reviews_product_visible_helpful (product_id, is_visible, helpful_count DESC, created_at DESC)` *(V33)* | UC-SOC-03 đánh giá của sản phẩm, sắp theo hữu ích |
+| `product_reviews` | `idx_product_reviews_sentiment_pending (created_at)` partial `WHERE aspect_sentiment_json IS NULL AND comment IS NOT NULL` *(V33)* | UC-AI-07 job chấm lại đánh giá chưa có cảm xúc |
+| `product_reviews` | `idx_product_reviews_vendor_created (vendor_id, created_at DESC)`, `idx_product_reviews_sentiment_overall ((aspect_sentiment_json ->> 'overall'))` | UC-AI-07 / UC-VND-08 tỉ lệ cảm xúc theo shop, UC-SOC-05 ưu tiên đánh giá tiêu cực |
+| `system_logs` | `idx_system_logs_created_action (created_at, action_type)` | UC-ADM-03 tra cứu kiểm toán |
 | `users` | `uk_users_email_lower` UNIQUE `(lower(email))` *(V14)* | UC-AUTH-01/02 email không phân biệt hoa thường |
 | `users` | `idx_users_deletion_requested_at (deletion_requested_at)` partial `WHERE deletion_requested_at IS NOT NULL` *(V14)* | UC-AUTH-10 cron ẩn danh |
 | `refresh_tokens` | `idx_refresh_tokens_user_active (user_id)` partial `WHERE revoked_at IS NULL`, `idx_refresh_tokens_family (family_id)`, `idx_refresh_tokens_user_created (user_id, created_at DESC)` *(V14)* | UC-AUTH-02 làm mới / phát hiện thiết bị lạ, UC-AUTH-11 danh sách thiết bị |
@@ -7210,8 +7512,47 @@ Mọi lần đổi ghi `SystemLog COMMISSION_UPDATED` (`reference_id = "DEFAULT"
 | `vendor_profiles` | `uk_vendor_profiles_shop_name_lower` UNIQUE `(lower(shop_name))` *(V20)* | UC-VND-01 / UC-VND-21 tên shop không trùng (không phân biệt hoa thường) |
 | `vendor_profiles` | `idx_vendor_profiles_kyc_status (kyc_status, kyc_submitted_at)` *(V20)* | UC-VND-04 hàng chờ KYC theo trạng thái |
 | `vendor_profiles` | `idx_vendor_profiles_supplement_deadline (kyc_supplement_deadline_at)` partial `WHERE kyc_status = 'SUPPLEMENT_REQUESTED'` *(V20)* | UC-VND-04 job hết hạn bổ sung hồ sơ |
+| `order_items` | `idx_order_items_order (order_id)`, `idx_order_items_product_variant (product_variant_id)` *(V47)* | Dòng hàng của đơn, đơn còn mở của biến thể (UC-ORD-09, UC-CAT-11) |
+| `orders` | `idx_orders_checkout_session (checkout_session_id)` partial `WHERE checkout_session_id IS NOT NULL` *(V47)* | Các đơn cùng phiên đặt hàng (UC-ORD-06) |
+| `checkout_sessions` | `idx_checkout_sessions_user (user_id)` *(V47)* | Phiên đặt hàng của khách (UC-ORD-08) |
+| `stock_reservations` | `idx_stock_reservations_order (order_id)`, `idx_stock_reservations_product_variant (product_variant_id)` *(V47)* | Giữ hàng theo đơn, theo biến thể (UC-ORD-07) |
+| `cart_items` | `idx_cart_items_product_variant (product_variant_id)` *(V47)* | Giỏ đang chứa biến thể vừa đổi giá / xóa (UC-ORD-02) |
+| `order_discounts` | `idx_order_discounts_order (order_id)` *(V30)* | UC-ORD-09 các mã đã áp cho đơn |
+| `order_discounts` | `idx_order_discounts_voucher (voucher_id)` partial `WHERE voucher_id IS NOT NULL` *(V47)* | Đơn đã dùng một voucher (UC-PRO-01) |
+| `financial_ledger` | `idx_financial_ledger_order (order_id)` partial `WHERE order_id IS NOT NULL`, `idx_financial_ledger_vendor (vendor_id)` partial `WHERE vendor_id IS NOT NULL` *(V47)* | Bút toán của đơn, của shop (UC-PAY-14) |
+| `payment_transactions` | `idx_payment_transactions_order (order_id)` partial `WHERE order_id IS NOT NULL` *(V47)* | Lượt thanh toán của đơn (UC-PAY-03) |
+| `payment_refunds` | `idx_payment_refunds_payment_transaction (payment_transaction_id)` partial `WHERE payment_transaction_id IS NOT NULL`, `idx_payment_refunds_customer (customer_id)` partial `WHERE customer_id IS NOT NULL` *(V47)* | Lệnh hoàn theo giao dịch gốc, theo khách (UC-PAY-05) |
+| `coin_transactions` | `idx_coin_transactions_user (user_id)` *(V47)* | Lịch sử Điểm của khách (UC-PRO-08) |
+| `withdrawal_requests` | `idx_withdrawal_requests_wallet_transaction (wallet_transaction_id)` partial `WHERE wallet_transaction_id IS NOT NULL` *(V47)* | Lệnh rút của một dòng ví (UC-ADM-05) |
+| `product_images` | `idx_product_images_product (product_id)`, `idx_product_images_variant (variant_id)` partial `WHERE variant_id IS NOT NULL` *(V47)* | Ảnh của sản phẩm, của biến thể (UC-CAT-08) |
+| `products` | `idx_products_brand (brand_id)` partial `WHERE brand_id IS NOT NULL` *(V47)* | Sản phẩm theo thương hiệu |
+| `categories` | `idx_categories_parent (parent_id)` partial `WHERE parent_id IS NOT NULL` *(V47)* | Ngành con (UC-CAT-01) |
+| `user_wishlists` | `idx_user_wishlists_product (product_id)` *(V47)* | Người đã thích sản phẩm (UC-SOC-03) |
+| `product_view_stats` | `idx_product_view_stats_vendor_stat_date (vendor_id, stat_date)` *(V47)* | Lượt xem của shop theo khoảng ngày (UC-VND-08) |
+| `voucher_usages` | `idx_voucher_usages_session (checkout_session_id)` *(V30)* | UC-ORD-08 hoàn lượt voucher khi phiên bị hủy |
+| `voucher_usages` | `idx_voucher_usages_order (order_id)` partial `WHERE order_id IS NOT NULL`, `idx_voucher_usages_user (user_id)` *(V47)* | Voucher đã dùng của đơn, của khách (UC-PRO-04) |
+| `user_vouchers` | `idx_user_vouchers_voucher (voucher_id)` *(V47)* | Khách đã lưu voucher (UC-PRO-03) |
+| `voucher_products` | `idx_voucher_products_product (product_id)` *(V47)* | Voucher áp cho sản phẩm |
+| `voucher_categories` | `idx_voucher_categories_category (category_id)` *(V47)* | Voucher áp cho ngành |
+| `voucher_excluded_products` | `idx_voucher_excluded_products_product (product_id)` *(V47)* | Voucher loại trừ sản phẩm |
+| `voucher_excluded_categories` | `idx_voucher_excluded_categories_category (category_id)` *(V47)* | Voucher loại trừ ngành |
+| `flash_sale_items` | `idx_flash_sale_items_variant (product_variant_id)`, `idx_flash_sale_items_vendor (vendor_id, campaign_id)` *(V30)* | UC-PRO-05 biến thể đang được giá Flash, món shop đã đăng ký |
+| `flash_sale_items` | `idx_flash_sale_items_product (product_id)` *(V47)* | Sản phẩm đang có Flash Sale (UC-PRO-06) |
+| `flash_sale_purchases` | `idx_flash_sale_purchases_session (checkout_session_id)`, `idx_flash_sale_purchases_order (order_id)` *(V30)* | UC-PRO-06 chốt / nhả suất theo phiên, theo đơn |
+| `flash_sale_purchases` | `idx_flash_sale_purchases_campaign (campaign_id)`, `idx_flash_sale_purchases_product_variant (product_variant_id)`, `idx_flash_sale_purchases_user (user_id)` *(V47)* | Đếm lượt mua Flash Sale theo chiến dịch, biến thể, khách (UC-PRO-06) |
+| `shop_follows` | `idx_shop_follows_vendor (vendor_id)` *(V47)* | Người theo dõi shop (UC-SOC-04) |
+| `messages` | `idx_messages_sender (sender_id)` *(V47)* | Tin nhắn của một người |
+| `product_reviews` | `idx_product_reviews_customer (customer_id)` *(V47)* | Đánh giá của khách (UC-SOC-02) |
+| `review_reports` | `idx_review_reports_status_review (status, review_id)` *(V33)* | UC-SOC-05 hàng chờ kiểm duyệt đánh giá |
+| `review_reports` | `idx_review_reports_reporter (reporter_id)` *(V47)* | Báo cáo của một người (UC-SOC-05) |
+| `refund_request_items` | `idx_refund_request_items_request (refund_request_id)` *(V32)* | UC-SUP-01 dòng hàng của yêu cầu |
+| `refund_evidences` | `idx_refund_evidences_request (refund_request_id, submission_round, display_order)` *(V32)* | UC-SUP-01 / 03 bằng chứng theo lần nộp |
+| `refund_request_items` | `idx_refund_request_items_order_item (order_item_id)` *(V47)* | Dòng hàng đã yêu cầu trả (UC-ORD-10) |
+| `refund_requests` | `idx_refund_requests_order (order_id, id DESC)`, `idx_refund_requests_status (status, updated_at DESC)` *(V32)* | UC-SUP-02 / 03 yêu cầu của đơn, hàng chờ theo trạng thái |
+| `refund_requests` | `idx_refund_requests_requested_by_user (requested_by_user_id)` *(V47)* | Yêu cầu trả hàng của khách (UC-ORD-10) |
+| `staff_permissions` | `idx_staff_permissions_staff_user (staff_user_id)` *(V47)* | Quyền của nhân viên (UC-ADM-02) |
 
-> PostgreSQL **không** tự tạo index cho cột khóa ngoại — 5 index *(V14)* ở trên được thêm khi hiện thực AUTH (plan AUTH D21, D22; ADR 0007 trong repo).
+> PostgreSQL **không** tự tạo index cho cột khóa ngoại. `V14` thêm cho AUTH, `V47` thêm cho mọi khóa ngoại có câu truy vấn cần tới; 16 khóa cố ý bỏ qua được ghi kèm lý do trong `ForeignKeyIndexIT`, test này báo đỏ khi thêm khóa ngoại mới mà quên index.
 
 ## 13.2. Quy ước migration & dữ liệu
 
@@ -7237,12 +7578,12 @@ random_page_cost = 1.1            # SSD
 
 # PHỤ LỤC A — TỔNG HỢP ENUM (BẢN TLCN)
 
-> Tổng hợp **56 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
+> Tổng hợp **72 enum** dùng trong TLCN — danh mục gốc duy nhất: mọi giá trị enum nhắc tới ở thân tài liệu, Usecase.md và Document_Vi.md phải có ở đây.
 > Lưu dạng `VARCHAR` (`@Enumerated(EnumType.STRING)`) kèm ràng buộc `CHECK`. **Giá trị bị cắt so với bản đầy đủ** được ghi ở comment `// mở rộng:` — khi mở rộng chỉ **thêm** giá trị (không đổi tên, không đổi thứ tự lưu), dữ liệu cũ vẫn hợp lệ.
 
 ```java
 // ==========================================
-// NHÓM 01. NGƯỜI DÙNG & ĐỊNH DANH (9 enum)
+// NHÓM 01. NGƯỜI DÙNG & ĐỊNH DANH (10 enum)
 // ==========================================
 enum UserRole { CUSTOMER, VENDOR, STAFF, ADMIN }                                      // ← User.role (mở rộng: VENDOR_STAFF, SHIPPER, B2B_BUYER)
 enum AccountStatus { UNVERIFIED, ACTIVE, LOCKED, SUSPENDED, ANONYMIZED, DELETED }      // ← User.status (ANONYMIZED: xóa tài khoản — UC-AUTH-10; LOCKED để dành — khóa tạm dùng lockedUntil; UNVERIFIED chỉ cho nhân viên được mời)
@@ -7280,14 +7621,15 @@ enum ModerationDecision { APPROVE, REJECT, NEED_REVIEW }                        
 enum TrafficSource { SEARCH, HOME_FEED, PROMOTION, SHOP_PAGE, EXTERNAL_LINK }       // ← ProductViewStat.source
 
 // ==========================================
-// NHÓM 04. VOUCHER 3 TẦNG, FLASH SALE & ĐIỂM (6 enum)
+// NHÓM 04. VOUCHER 3 TẦNG, FLASH SALE & ĐIỂM (8 enum)
 // ==========================================
 enum VoucherScope { ALL, CATEGORY, PRODUCT }                                            // ← Voucher.scope (CATEGORY / PRODUCT dùng 4 bảng nối mục 4.4)
 enum VoucherType { SHOP, PLATFORM, FREESHIP }                                           // ← Voucher.type, OrderDiscount.voucherType (3 tầng; mở rộng: PAYMENT — tầng 4)
 enum DiscountType { PERCENTAGE, FIXED_AMOUNT, FREESHIP }                                // ← Voucher.discountType
-enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }                                      // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+enum FundingParty { PLATFORM, VENDOR, CO_SPONSOR }                                      // ← Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa, chỉ để đọc dữ liệu cũ — V38)
 enum FlashSaleStatus { DRAFT, SCHEDULED, ACTIVE, ENDED }                                // ← FlashSaleCampaign.status
 enum FlashSaleItemStatus { PENDING, APPROVED, REJECTED }                                 // ← FlashSaleItem.status (TLCN v1.3)
+enum FlashSalePurchaseStatus { RESERVED, SOLD, RELEASED }                               // ← FlashSalePurchase.status (V30)
 enum CoinTransactionType { CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECKOUT, ORDER_REFUND, VOUCHER_REDEEM, EXPIRED } // ← CoinTransaction.type (EXPIRED: dòng âm trừ phần còn lại của lô hết hạn sau 12 tháng, reference_id = id lô — V19, plan 2026-11-16 Điểm Genie D5; mở rộng: COSMETIC_REDEEM, VENDOR_REWARD)
 
 // ==========================================
@@ -7295,11 +7637,13 @@ enum CoinTransactionType { CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECK
 // ==========================================
 enum SessionStatus { INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED, CANCELLED } // ← CheckoutSession.status (CANCELLED: khách hủy nhóm đơn — API 6.13, plan C5 2026-11-30)
 enum CancelledBy { CUSTOMER, VENDOR, SYSTEM }                                           // ← Order.cancelledBy (plan C5 2026-11-30 — V29)
-enum OrderStatus {                                                                      // ← Order.status (19 trạng thái — giữ đủ vì GHN cũng có giao thất bại / hoàn hàng)
+enum OrderStatus {                                                                      // ← Order.status (20 trạng thái — giữ đủ vì GHN cũng có giao thất bại / hoàn hàng)
     PENDING_PAYMENT,   // Online: chờ thanh toán | COD: chờ shop xác nhận (đã có đơn)
     PAID,              // Online: đã TT | COD: sàn đã nhận tiền thu hộ từ GHN (fund escrow HELD)
     CONFIRMED, PREPARING, READY_FOR_PICKUP,
-    DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR,
+    DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING,
+    RETURNED_AWAITING_ACTION, // hãng đã hoàn hàng về shop — chờ shop giao lại / xác nhận hoàn tiền, khách hủy, hoặc hết 48 giờ (V36)
+    RETURNED_TO_VENDOR,
     COMPLETED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED,
     PARTIALLY_REFUNDED, // đã hoàn một phần, phần còn lại vẫn giao dịch bình thường
     REFUNDED, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED
@@ -7308,7 +7652,7 @@ enum FundingStatus { UNFUNDED, PENDING, FUNDED, FAILED }                        
 enum StockReservationStatus { ACTIVE, CONFIRMED, EXPIRED, RELEASED }                    // ← StockReservation.status
 
 // ==========================================
-// NHÓM 06. THANH TOÁN, KÝ QUỸ ESCROW, VÍ SHOP & SỔ CÁI (9 enum)
+// NHÓM 06. THANH TOÁN, KÝ QUỸ ESCROW, VÍ SHOP & SỔ CÁI (15 enum)
 // ==========================================
 enum PaymentMethod { VNPAY, VIETQR, COD }                                               // ← PaymentTransaction.paymentMethod, Order.paymentMethod (VIETQR = chuyển khoản, xác nhận bằng webhook SePay; mở rộng: MOMO, ZALOPAY, INTERNAL_WALLET, BNPL)
 enum PaymentStatus {                                                                    // ← PaymentTransaction.status, Order.paymentStatus
@@ -7325,18 +7669,25 @@ enum EscrowStatus {                                                             
     DISPUTED          // Tự động khóa do phát sinh yêu cầu đổi trả / khiếu nại (RefundRequest)
 }
 enum WalletTransactionType {                                                            // ← WalletTransaction.type (mở rộng: CREDIT_TOPUP, DEBIT_PURCHASE, DEBIT_AD_SPEND, DEBIT_SUBSCRIPTION_FEE, DEBIT_TAX_WITHHOLDING, DEBIT_COSMETIC_PURCHASE)
-    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT
+    CREDIT_ESCROW_RELEASE, DEBIT_REFUND, DEBIT_WITHDRAWAL, CREDIT_ADJUSTMENT, DEBIT_ADJUSTMENT,
+    DEBIT_RETURN_SHIPPING, DEBIT_DEBT_REPAYMENT   // V40 — phí ship trả hàng thu từ ví; trừ nợ khi giải ngân
 }
+enum TransferType { IN, OUT }                                                           // ← BankTransaction.transferType (V28)
+enum BankTransactionStatus { MATCHED, UNMATCHED, IGNORED }                              // ← BankTransaction.status (V28)
+enum BankTransferMatchType { PAYMENT, COD_REMITTANCE, REFUND, WITHDRAWAL, CUSTOMER_REFUND, SETTLEMENT } // ← BankTransaction.matchedType (V28; + CUSTOMER_REFUND V44, SETTLEMENT V45)
+enum VendorDebtStatus { OPEN, SETTLED }                                                 // ← VendorDebt.status (V40)
+enum AtFaultParty { VENDOR, CARRIER }                                                   // ← RefundRequest.atFaultParty (V40)
 enum WalletReferenceType { ORDER, WITHDRAWAL, REFUND, ADJUSTMENT }                      // ← WalletTransaction.referenceType (mở rộng: SUBSCRIPTION, AD_CAMPAIGN, COSMETIC, TAX)
 enum WithdrawalStatus { PENDING, APPROVED, PROCESSING, COMPLETED, REJECTED }            // ← WithdrawalRequest.status
 enum CodRemittanceStatus { WAITING, DONE }                                               // ← CodRemittance.status (TLCN v1.3)
-enum FinancialEventType {                                                               // ← FinancialLedger.eventType (10 giá trị TLCN; mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
+enum FinancialEventType {                                                               // ← FinancialLedger.eventType (11 giá trị TLCN; mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
     ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE,
-    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE
+    PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE,
+    SETTLEMENT                                                                          // V45 — tất toán Gateway Clearing / Shipping Payable / Carrier Claim (policy 9.4)
 }
 
 // ==========================================
-// NHÓM 07–08. VẬN CHUYỂN GHN & HOÀN TIỀN / KHIẾU NẠI (7 enum)
+// NHÓM 07–08. VẬN CHUYỂN GHN & HOÀN TIỀN / KHIẾU NẠI (16 enum)
 // ==========================================
 enum CarrierType { GHN, GHTK, VIETTEL_POST, JNT_EXPRESS, GENIE_EXPRESS }              // ← ShipmentTracking.carrierType (GENIE_EXPRESS chỉ là lựa chọn giao nội thành — không có app tài xế ở TLCN)
 enum ShipmentDirection { OUTBOUND, RETURN }                                             // ← ShipmentTracking.direction
@@ -7351,14 +7702,19 @@ enum RefundStatus {                                                             
 enum MediaType { IMAGE, VIDEO }                                                         // ← RefundEvidence.mediaType
 enum EvidenceRole { CUSTOMER, VENDOR }                                                  // ← RefundEvidence.uploadedByRole (V32)
 enum DisputeOutcome { REFUND_NOW, RETURN_THEN_REFUND, DENY, CARRIER_FAULT }             // ← RefundRequest.disputeOutcome (V32, API 11.4)
-enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 2 mã cuối chỉ cho yêu cầu hệ thống)
+enum RefundReasonCode {                                                                 // ← RefundRequest.reason (API 16 "Trả hàng"; 3 mã cuối chỉ cho yêu cầu hệ thống)
     DAMAGED_IN_TRANSIT, WRONG_SIZE_COLOR, COUNTERFEIT, MISSING_ACCESSORIES, NOT_RECEIVED, NOT_AS_DESCRIBED, DEFECTIVE,
-    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED
+    ORDER_CANCELLED, DELIVERY_FAILED_RETURNED, CARRIER_LOST
 }
 enum PaymentRefundMethod { VNPAY_API, MANUAL_TRANSFER }                                 // ← PaymentRefund.method (V32)
+enum PaymentRefundPurpose { REFUND_REQUEST, DUPLICATE_PAYMENT, LATE_PAYMENT }           // ← PaymentRefund.purpose (V44)
+enum CarrierClaimKind { LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED }                 // ← CarrierClaim.kind (V43)
+enum CarrierClaimStatus { PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED }       // ← CarrierClaim.status (V43)
+enum SettlementKind { GATEWAY_PAYOUT, CARRIER_PAYMENT, CARRIER_COMPENSATION }           // ← LedgerSettlement.kind (V45)
+enum SettlementStatus { PENDING, POSTED, CANCELLED }                                    // ← LedgerSettlement.status (V45)
 
 // ==========================================
-// NHÓM 09–10. ĐÁNH GIÁ, THÔNG BÁO & NỘI DUNG SÀN (7 enum)
+// NHÓM 09–10. ĐÁNH GIÁ, THÔNG BÁO & NỘI DUNG SÀN (8 enum)
 // ==========================================
 enum NotificationType {                                                                 // ← Notification.type (mở rộng: PRICE_DROP_ALERT, B2B_RFQ_QUOTED)
     ORDER_STATUS_CHANGED, KYC_APPROVED, KYC_REJECTED, PAYMENT_SUCCESS, PAYMENT_FAILED, ESCROW_RELEASED,
@@ -7400,17 +7756,24 @@ enum AuditAction {                                                              
     FLASH_SALE_CREATED, FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED,  // Flash Sale (V30)
     COD_RECONCILED,                                                                        // Đối soát COD (V31)
     ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,                                      // Phong tỏa / gỡ ký quỹ, phán quyết tranh chấp (V32, plan C8 D13, D14) — nhóm FINANCE
+    REFUND_SWITCHED_TO_TRANSFER,                                                           // lệnh hoàn VNPay bị từ chối → chuyển khoản tay (V41, UC-SUP-04)
+    ESCROW_REFUNDED_WHILE_FROZEN,                                                          // tiền hoàn ra lúc ký quỹ đang phong tỏa, vẫn ghi sổ (V42, policy 9.3) — nhóm FINANCE
+    PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,                                          // nhân viên xác nhận / bỏ qua hàng thất lạc (V43, policy 10.6) — nhóm FINANCE
+    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF,                    // tất toán sổ cái, chấp nhận mất khoản đòi (V45, policy 9.4) — nhóm FINANCE
+    CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, // Cây danh mục (V46, UC-CAT-14) — details.changes khi sửa
+    CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED,                                // thuộc tính ngành, duyệt / từ chối đề xuất của shop (V46)
+    WITHDRAWAL_REQUESTED,                                                                  // shop gửi lệnh rút tiền (V46, UC-ADM-04) — nhóm FINANCE
     REVIEW_RESTORED                                                                        // "Hiện lại" đánh giá đã ẩn (V33, UC-SOC-05 — plan C7 D14)
 }
 ```
 
-> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED` · **MODERATION** = `REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
+> **Nhóm hiển thị của `AuditAction`** (`AuditAction.category()` → enum chỉ có ở API `AuditCategory`, màn Nhật ký hệ thống UC-ADM-07 — API_SPEC 16.2): **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED, WITHDRAWAL_REQUESTED` · **MODERATION** = `REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED, CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED`. Thêm giá trị `AuditAction` mới phải gán nhóm (switch không `default` — thiếu là lỗi biên dịch).
 
 ---
 
 # PHỤ LỤC B — BẢNG QUAN HỆ ĐỂ VẼ CLASS DIAGRAM
 
-> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **65 class `@Entity`**, **56 enum**, **101 quan hệ** phân loại Composition (◆), Aggregation (◇), Association (→).
+> Phụ lục này là **kim chỉ nam để vẽ Class Diagram / ERD** của bản TLCN: **74 class `@Entity`**, **72 enum**, **101 quan hệ** của 65 entity gốc (B.1) và **28 quan hệ** của các bảng, cột thêm khi hiện thực (B.1a), phân loại Composition (◆), Aggregation (◇), Association (→). `Genie_ClassDiagram_UML25.xmi` dừng ở `V45`, chi tiết phần chưa vẽ ở C.4.
 
 ---
 
@@ -7550,20 +7913,55 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 100 | `Message` 0..* → 1 `User` (sender) | → Association | `Message.senderId` | Sơ đồ 7 |
 | 101 | `Message` 0..* → 0..1 `Order` | → Association | `Message.orderId` · nullable (thẻ đơn hàng — TLCN v1.3) | Sơ đồ 7 |
 
+## B.1a. Quan hệ thêm khi hiện thực (`V22` … `V45`)
+
+Đọc từ khóa ngoại trong migration ngày 2026-12-24.
+
+| # | Quan hệ UML | Loại | Tên trường Khóa ngoại | Nằm ở |
+|:---:|---|:---:|---|:---:|
+| 102 | `CarrierClaim` 0..* → 1 `Order` | → Association | `CarrierClaim.orderId` | Sơ đồ 5 |
+| 103 | `CarrierClaim` 0..1 → 0..1 `ShipmentTracking` | → Association | `CarrierClaim.shipmentId` · nullable, một khoản mỗi kiện mất | Sơ đồ 5 |
+| 104 | `CarrierClaim` 0..1 → 0..1 `RefundRequest` | → Association | `CarrierClaim.refundRequestId` · nullable | Sơ đồ 5 |
+| 105 | `LedgerSettlement` 0..1 → 0..1 `BankTransaction` | → Association | `LedgerSettlement.bankTransactionId` · nullable · UNIQUE | Sơ đồ 5 |
+| 106 | `LedgerSettlement` 0..* → 1 `User` | → Association | `LedgerSettlement.createdBy` · người lập | Sơ đồ 5 |
+| 107 | `LedgerSettlement` ◆ 1 — 0..* `LedgerSettlementItem` | ◆ Composition | `LedgerSettlementItem.settlementId` | Sơ đồ 5 |
+| 108 | `LedgerSettlementItem` 0..* → 0..1 `Order` | → Association | `LedgerSettlementItem.orderId` · nullable | Sơ đồ 5 |
+| 109 | `LedgerSettlementItem` 0..* → 0..1 `CarrierClaim` | → Association | `LedgerSettlementItem.carrierClaimId` · nullable | Sơ đồ 5 |
+| 110 | `VendorDebt` 0..* → 1 `User` | → Association | `VendorDebt.vendorId` · chủ shop | Sơ đồ 5 |
+| 111 | `VendorDebt` 0..1 → 1 `Order` | → Association | `VendorDebt.orderId` · UNIQUE | Sơ đồ 5 |
+| 112 | `PaymentRefund` 0..* → 0..1 `User` | → Association | `PaymentRefund.customerId` · nullable, chủ khoản trả thừa | Sơ đồ 5 |
+| 113 | `PaymentRefund` 0..1 → 0..1 `PaymentTransaction` | → Association | `PaymentRefund.sourcePaymentTransactionId` · nullable · UNIQUE | Sơ đồ 5 |
+| 114 | `WithdrawalRequest` 0..* → 0..1 `User` | → Association | `WithdrawalRequest.approvedByAdminId` · nullable, người duyệt chi | Sơ đồ 5 |
+| 115 | `WithdrawalRequest` 0..* → 0..1 `User` | → Association | `WithdrawalRequest.processedByAdminId` · nullable, người xác nhận đã chuyển | Sơ đồ 5 |
+| 116 | `VoucherVendor` 0..* → 1 `Voucher` | → Association | `VoucherVendor.voucherId` · PK gộp | Sơ đồ 3 |
+| 117 | `VoucherVendor` 0..* → 1 `User` | → Association | `VoucherVendor.vendorId` · PK gộp | Sơ đồ 3 |
+| 118 | `VoucherExcludedVendor` 0..* → 1 `Voucher` | → Association | `VoucherExcludedVendor.voucherId` · PK gộp | Sơ đồ 3 |
+| 119 | `VoucherExcludedVendor` 0..* → 1 `User` | → Association | `VoucherExcludedVendor.vendorId` · PK gộp | Sơ đồ 3 |
+| 120 | `FlashSaleItem` 0..* → 0..1 `ProductVariant` | → Association | `FlashSaleItem.productVariantId` · nullable | Sơ đồ 9 |
+| 121 | `FlashSaleItem` 0..* → 0..1 `User` | → Association | `FlashSaleItem.vendorId` · nullable, chủ shop | Sơ đồ 9 |
+| 122 | `FlashSalePurchase` 0..* → 1 `FlashSaleCampaign` | → Association | `FlashSalePurchase.campaignId` | Sơ đồ 9 |
+| 123 | `FlashSalePurchase` 0..* → 1 `FlashSaleItem` | → Association | `FlashSalePurchase.flashSaleItemId` | Sơ đồ 9 |
+| 124 | `FlashSalePurchase` 0..* → 1 `ProductVariant` | → Association | `FlashSalePurchase.productVariantId` | Sơ đồ 9 |
+| 125 | `FlashSalePurchase` 0..* → 1 `User` | → Association | `FlashSalePurchase.userId` · người mua | Sơ đồ 9 |
+| 126 | `FlashSalePurchase` 0..* → 1 `CheckoutSession` | → Association | `FlashSalePurchase.checkoutSessionId` | Sơ đồ 9 |
+| 127 | `FlashSalePurchase` 0..* → 1 `Order` | → Association | `FlashSalePurchase.orderId` | Sơ đồ 9 |
+| 128 | `ReviewReport` 0..* → 0..1 `User` | → Association | `ReviewReport.resolvedByStaffId` · nullable, nhân viên xử lý | Sơ đồ 7 |
+| 129 | `PlatformSetting` 0..* → 0..1 `User` | → Association | `PlatformSetting.updatedByAdminId` · nullable | Sơ đồ 10 |
+
 ---
 
 ## B.2. Sơ đồ Cây phân rã Domain (TLCN)
 
 ```
                                   ┌──────────────────────────┐
-                                  │           User           │ ◄── TRUNG TÂM MỌI THỰC THỂ (đăng nhập email / Google / Apple)
+                                  │           User           │ ◄── TRUNG TÂM MỌI THỰC THỂ (đăng nhập email / Google / Zalo)
                                   └────────────┬─────────────┘
           ┌─────────────────┬──────────────────┼─────────────────┬─────────────────┐
           ▼                 ▼                  ▼                 ▼                 ▼
    CustomerProfile    VendorProfile       AdminProfile        Address         RefreshToken
    (Hồ sơ mua, Điểm)    (Shop, KYC, kho,    (3 chức danh) ──► StaffPermission
                        chỉ số, tạm nghỉ)
-                            ├──► KycResult (AI Worker: QR + MRZ + quốc huy + vân tay + Face Match)
+                            ├──► KycResult (AI Worker: QR + MRZ + Face Match)
                             ├──► Product ──► ProductVariant · ProductImage · ProductDocument · ProductModerationResult (Gemini)
                             │       └──► Brand · Category ◄── CategoryAttribute · CategoryProposal
                             └──► VendorWallet ──► WalletTransaction · WithdrawalRequest
@@ -7599,7 +7997,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ---
 
-## B.4. Quan hệ Entity → Enum (62 cặp — sinh từ Phụ lục A)
+## B.4. Quan hệ Entity → Enum (77 cặp)
 
 | # | Entity sở hữu | Tên trường | Tên Enum | Số giá trị | Nằm ở |
 |:---:|---|---|---|:---:|:---:|
@@ -7642,7 +8040,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 36 | `PaymentRefund` | `status` | `PaymentRefundStatus` | 3 | Sơ đồ 5 |
 | 37 | `EscrowLedger` | `fundingSource` | `FundingSource` | 2 | Sơ đồ 5 |
 | 38 | `EscrowLedger` | `status` | `EscrowStatus` | 6 | Sơ đồ 5 |
-| 39 | `WalletTransaction` | `type` | `WalletTransactionType` | 5 | Sơ đồ 5 |
+| 39 | `WalletTransaction` | `type` | `WalletTransactionType` | 7 | Sơ đồ 5 |
 | 40 | `WalletTransaction` | `referenceType` | `WalletReferenceType` | 4 | Sơ đồ 5 |
 | 41 | `WithdrawalRequest` | `status` | `WithdrawalStatus` | 5 | Sơ đồ 5 |
 | 42 | `FinancialLedger` | `eventType` | `FinancialEventType` | 10 | Sơ đồ 5 |
@@ -7662,11 +8060,26 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | 55 | `HomeBanner` | `position` | `BannerPosition` | 6 | Sơ đồ 10 |
 | 56 | `AdminNotification` | `type` | `AdminNotificationType` | 5 | Sơ đồ 10 |
 | 57 | `Message` | `type` | `MessageType` | 4 | Sơ đồ 7 |
-| 58 | `SystemLog` | `actionType` | `AuditAction` | 47 (22 + 8 AUTH V14 + 1 V18 + 4 V20 + 5 V24 + 7 V27) | Sơ đồ 10 |
-| 59 | `Address` | `label` | `AddressLabel` | 2 | Sơ đồ 1 |
+| 58 | `SystemLog` | `actionType` | `AuditAction` | Xem Phụ lục A | Sơ đồ 10 |
+| 59 | `Address` | `label` | `AddressLabel` | 5 | Sơ đồ 1 |
 | 60 | `FlashSaleItem` | `status` | `FlashSaleItemStatus` | 3 | Sơ đồ 9 |
 | 61 | `CodRemittance` | `carrierType` | `CarrierType` | 5 | Sơ đồ 5 |
 | 62 | `CodRemittance` | `status` | `CodRemittanceStatus` | 2 | Sơ đồ 5 |
+| 63 | `EscrowLedger` | `statusBeforeFreeze` | `EscrowStatus` | 6 | Sơ đồ 5 |
+| 64 | `PaymentRefund` | `method` | `PaymentRefundMethod` | 2 | Sơ đồ 5 |
+| 65 | `PaymentRefund` | `purpose` | `PaymentRefundPurpose` | 3 | Sơ đồ 5 |
+| 66 | `BankTransaction` | `transferType` | `TransferType` | 2 | Sơ đồ 5 |
+| 67 | `BankTransaction` | `matchedType` | `BankTransferMatchType` | 6 | Sơ đồ 5 |
+| 68 | `BankTransaction` | `status` | `BankTransactionStatus` | 3 | Sơ đồ 5 |
+| 69 | `VendorDebt` | `status` | `VendorDebtStatus` | 2 | Sơ đồ 5 |
+| 70 | `CarrierClaim` | `kind` | `CarrierClaimKind` | 3 | Sơ đồ 5 |
+| 71 | `CarrierClaim` | `status` | `CarrierClaimStatus` | 5 | Sơ đồ 5 |
+| 72 | `LedgerSettlement` | `kind` | `SettlementKind` | 3 | Sơ đồ 5 |
+| 73 | `LedgerSettlement` | `status` | `SettlementStatus` | 3 | Sơ đồ 5 |
+| 74 | `FlashSalePurchase` | `status` | `FlashSalePurchaseStatus` | 3 | Sơ đồ 9 |
+| 75 | `RefundEvidence` | `uploadedByRole` | `EvidenceRole` | 2 | Sơ đồ 6 |
+| 76 | `RefundRequest` | `disputeOutcome` | `DisputeOutcome` | 4 | Sơ đồ 6 |
+| 77 | `RefundRequest` | `atFaultParty` | `AtFaultParty` | 2 | Sơ đồ 6 |
 
 ---
 
@@ -7683,24 +8096,24 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 | Sơ đồ | Tên sơ đồ | Nhóm thực thể | Entity | Enum | File Java (package `com.genie.platform.…`) |
 |:---:|---|---|:---:|:---:|---|
-| 1 | Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1) | 1. Người dùng & định danh | 8 | 9 | `Diagram01_IdentityAndRbac.java` (`d01_identity`) |
+| 1 | Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1) | 1. Người dùng & định danh | 8 | 10 | `Diagram01_IdentityAndRbac.java` (`d01_identity`) |
 | 2 | Danh mục, Thương hiệu, Sản phẩm, Biến thể SKU, Yêu thích & Giỏ hàng (Nhóm 2–3) | 2. Danh mục & sản phẩm, 3. Giỏ hàng | 9 | 4 | `Diagram02_CatalogAndCart.java` (`d02_catalog_cart`) |
-| 3 | Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4) | 4. Khuyến mãi, voucher, flash sale & điểm | 7 | 4 | `Diagram03_VoucherPromotion.java` (`d03_voucher`) |
-| 4 | Phiên thanh toán, Đơn hàng con theo shop & Giữ chỗ tồn kho (Nhóm 5) | 5. Đơn hàng | 5 | 6 | `Diagram04_OrderAndInventory.java` (`d04_order_inventory`) |
-| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | 6. Thanh toán & ký quỹ | 7 | 7 | `Diagram05_PaymentAndEscrow.java` (`d05_payment_escrow`) |
-| 6 | Vận đơn 3PL, Cấu hình vận chuyển của shop, Trả hàng & Hoàn tiền (Nhóm 7–8) | 7. Vận chuyển, 8. Hoàn tiền / khiếu nại | 6 | 7 | `Diagram06_ShippingAndRefund.java` (`d06_shipping_refund`) |
-| 7 | Đánh giá, Hữu ích, Báo cáo vi phạm, Theo dõi shop & Chat (Nhóm 9, 11) | 9. Đánh giá & tương tác shop, 11. Nhắn tin (chat) | 6 | 2 | `Diagram07_ReviewFollowAndChat.java` (`d07_review_follow_chat`) |
+| 3 | Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4) | 4. Khuyến mãi, voucher, flash sale & điểm | 9 | 4 | `Diagram03_VoucherPromotion.java` (`d03_voucher`) |
+| 4 | Phiên thanh toán, Đơn hàng con theo shop & Giữ chỗ tồn kho (Nhóm 5) | 5. Đơn hàng | 5 | 7 | `Diagram04_OrderAndInventory.java` (`d04_order_inventory`) |
+| 5 | Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6) | 6. Thanh toán & ký quỹ | 13 | 18 | `Diagram05_PaymentAndEscrow.java` (`d05_payment_escrow`) |
+| 6 | Vận đơn 3PL, Cấu hình vận chuyển của shop, Trả hàng & Hoàn tiền (Nhóm 7–8) | 7. Vận chuyển, 8. Hoàn tiền / khiếu nại | 6 | 11 | `Diagram06_ShippingAndRefund.java` (`d06_shipping_refund`) |
+| 7 | Đánh giá, Hữu ích, Báo cáo vi phạm, Theo dõi shop & Chat (Nhóm 9, 11) | 9. Đánh giá & tương tác shop, 11. Nhắn tin (chat) | 6 | 3 | `Diagram07_ReviewFollowAndChat.java` (`d07_review_follow_chat`) |
 | 8 | Kiểm duyệt sản phẩm, Giấy tờ chứng thực, Đề xuất danh mục & Thống kê truy cập (Nhóm 2) | 2. Danh mục & sản phẩm | 5 | 4 | `Diagram08_ProductModerationAndInsights.java` (`d08_moderation_insights`) |
-| 9 | Flash Sale, Điểm Genie & Điểm danh (Nhóm 4) | 4. Khuyến mãi, voucher, flash sale & điểm | 5 | 2 | `Diagram09_FlashSaleAndCoin.java` (`d09_flashsale_coin`) |
-| 10 | Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12) | 10. Thông báo & nội dung sàn, 12. Nhật ký hệ thống | 6 | 7 | `Diagram10_NotificationBannerAndAudit.java` (`d10_notification_banner_audit`) |
-| **Σ** | | **12 nhóm** | **64** | **52** | 10 file |
+| 9 | Flash Sale, Điểm Genie & Điểm danh (Nhóm 4) | 4. Khuyến mãi, voucher, flash sale & điểm | 6 | 4 | `Diagram09_FlashSaleAndCoin.java` (`d09_flashsale_coin`) |
+| 10 | Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12) | 10. Thông báo & nội dung sàn, 12. Nhật ký hệ thống | 7 | 8 | `Diagram10_NotificationBannerAndAudit.java` (`d10_notification_banner_audit`) |
+| **Σ** | | **12 nhóm** | **74** | **73** (72 enum lưu CSDL + `BannerState` tính lúc đọc) | 10 file |
 
 ---
 
 ## C.2. CHI TIẾT 10 SƠ ĐỒ CLASS DIAGRAM THEO TỪNG DOMAIN
 
 ### C.2.1. Sơ đồ 1 — Định danh, Hồ sơ người dùng, KYC & Phân quyền nhân viên (Nhóm 1)
-* **Phạm vi nghiệp vụ:** Tài khoản 4 vai trò (CUSTOMER, VENDOR, STAFF, ADMIN — không có Super Admin) kèm đăng nhập Google / Apple, hồ sơ khách hàng (ẩn danh hóa khi xóa tài khoản), hồ sơ shop (kho GHN, tài khoản nhận tiền, chỉ số trang shop, chat tự động, tạm nghỉ), hồ sơ nhân viên 3 chức danh, quyền chi tiết, kết quả KYC và phiên đăng nhập.
+* **Phạm vi nghiệp vụ:** Tài khoản 4 vai trò (CUSTOMER, VENDOR, STAFF, ADMIN — không có Super Admin) kèm đăng nhập Google / Zalo, hồ sơ khách hàng (ẩn danh hóa khi xóa tài khoản), hồ sơ shop (kho GHN, tài khoản nhận tiền, chỉ số trang shop, chat tự động, tạm nghỉ), hồ sơ nhân viên 3 chức danh, quyền chi tiết, kết quả KYC và phiên đăng nhập.
 * **Các Entity tham gia (8 entity):**
   1. `User` («PK» id, «UQ» email, «version», «FK» oauthProviderId)
   2. `CustomerProfile` («PK» id, «UQ» userId, «FK» defaultAddressId)
@@ -7763,8 +8176,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ---
 
 ### C.2.3. Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
-* **Phạm vi nghiệp vụ:** Voucher 3 tầng (Shop / Sàn / Freeship) có phạm vi danh mục – sản phẩm, danh sách loại trừ, nhà tài trợ đồng tài trợ, ngân sách tự tắt; kho voucher của khách và lịch sử dùng.
-* **Các Entity tham gia (7 entity):**
+* **Phạm vi nghiệp vụ:** Voucher 3 tầng (Shop / Sàn / Freeship) có phạm vi danh mục – sản phẩm, phạm vi shop của mã freeship, danh sách loại trừ, ngân sách tự tắt; kho voucher của khách và lịch sử dùng.
+* **Các Entity tham gia (9 entity):**
   1. `Voucher` («PK» id, «UQ» code, «FK» vendorId, «version»)
   2. `VoucherCategory` («PK» voucherId+categoryId)
   3. `VoucherProduct` («PK» voucherId+productId)
@@ -7772,6 +8185,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   5. `VoucherExcludedProduct` («PK» voucherId+productId)
   6. `VoucherUsage` («PK» id, «FK» voucherId, «FK» userId, «FK» checkoutSessionId, «FK» orderId)
   7. `UserVoucher` («PK» id, «FK» userId, «FK» voucherId)
+  8. `VoucherVendor` («PK» voucherId+vendorId)
+  9. `VoucherExcludedVendor` («PK» voucherId+vendorId)
 * **Các Enum liên kết (4 enum):** `DiscountType`, `FundingParty`, `VoucherScope`, `VoucherType`.
 * **Ngăn Operations (phương thức nghiệp vụ — chi tiết Phụ lục E):** `Voucher`: isApplicable(), calculateDiscount(), consume(), restore(), status(), budgetExhausted(), createShop(), createPlatform(), fullyEditable(), lockedChanges(), applyEdit(), disable(), isDeletable(), validateConfig() · `VoucherCategory`: matches() · `VoucherProduct`: matches() · `VoucherExcludedCategory`: matches() · `VoucherExcludedProduct`: matches() · `VoucherUsage`: of() · `UserVoucher`: markUsed()
 * **Ma trận quan hệ:**
@@ -7790,8 +8205,12 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
   - `Voucher` ◆ 1 — 0..* `VoucherExcludedCategory`
   - `VoucherExcludedProduct` 0..* → 1 `Product`
   - `Voucher` ◆ 1 — 0..* `VoucherExcludedProduct`
+  - `VoucherVendor` 0..* → 1 `User` (vendor)
+  - `Voucher` ◆ 1 — 0..* `VoucherVendor`
+  - `VoucherExcludedVendor` 0..* → 1 `User` (vendor)
+  - `Voucher` ◆ 1 — 0..* `VoucherExcludedVendor`
 * **💡 Ghi chú kỹ thuật khi vẽ diagram:**
-  - `Voucher` ở giữa; 4 bảng phạm vi (`VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`) xếp dọc bên phải.
+  - `Voucher` ở giữa; 6 bảng phạm vi (`VoucherCategory`, `VoucherProduct`, `VoucherExcludedCategory`, `VoucherExcludedProduct`, `VoucherVendor`, `VoucherExcludedVendor`) xếp dọc bên phải.
   - `UserVoucher` (kho voucher) bên trái, `VoucherUsage` (lượt dùng theo phiên) phía dưới; ô tham chiếu `Category`, `Product` «→ Sơ đồ 2».
 
 ---
@@ -8002,6 +8421,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 ## C.4. Hướng dẫn vẽ lại
 
 - **Enterprise Architect:** *Import Package from XMI* → chọn `Genie_ClassDiagram_UML25.xmi` (đã có sẵn 10 sơ đồ và vị trí phần tử); hoặc *Code Import* thư mục `java-code/`.
+- **Phiên bản hai nguồn:** `java-code/` đồng bộ với code tới `V49` (2026-12-25, đủ 74 entity). Tệp XMI dừng ở `V45`: thiếu 4 lớp `PlatformSetting`, `FlashSalePurchase`, `VoucherVendor`, `VoucherExcludedVendor` và các trường nằm dưới dòng *Thêm khi hiện thực* của `java-code/`. Cần bản vẽ mới thì import `java-code/` vào EA rồi xuất lại XMI, không sửa tay tệp XMI.
 - **Draw.io / StarUML:** vẽ theo C.2; class ở sơ đồ khác vẽ ô xám `«→ Sơ đồ N»`, không kéo dây xuyên sơ đồ.
 - **Enum:** ô vàng nhạt `«enum»`, nối nét đứt từ entity, ghi tên trường.
 
@@ -8014,10 +8434,10 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | | DATN (`DATN/`, đồ án tốt nghiệp) | TLCN (`TLCN/`) |
 |---|:---:|:---:|
 | Nhóm thực thể | 32 | 12 |
-| Entity / bảng vật lý | 162 (+7 mới v1.1 = 169) | 64 |
-| Class `@IdClass` (khóa gộp) | 11 | 5 |
-| Enum | 124 (+5 mới v1.1) | 52 |
-| Quan hệ khóa ngoại | 195 (+10 mới v1.1) | 100 |
+| Entity / bảng vật lý | 162 (+7 mới v1.1 = 169) | 74 |
+| Class `@IdClass` (khóa gộp) | 11 | 7 |
+| Enum | 124 (+5 mới v1.1) | 72 |
+| Quan hệ khóa ngoại | 195 (+10 mới v1.1) | 129 |
 | Sơ đồ lớp | 19 | 10 |
 
 ## D.2. Ánh xạ mục TLCN → mục DATN
@@ -8053,6 +8473,8 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 | `VoucherProduct` | 4.4 | 4.2 |
 | `VoucherExcludedCategory` | 4.4 | 4.2 |
 | `VoucherExcludedProduct` | 4.4 | 4.2 |
+| `VoucherVendor` | 4.4 | 4.2 |
+| `VoucherExcludedVendor` | 4.4 | 4.2 |
 | `FlashSaleCampaign` | 4.5 | 13.1 |
 | `FlashSaleItem` | 4.6 | 13.2 |
 | `UserCoin` | 4.7 | 10.1 |
@@ -8104,7 +8526,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 # PHỤ LỤC E — DANH MỤC PHƯƠNG THỨC NGHIỆP VỤ (NGĂN OPERATIONS CỦA CLASS DIAGRAM)
 
-> Tổng hợp **202 phương thức nghiệp vụ** của **65 class `@Entity`** + **19 phương thức bổ sung khi hiện thực AUTH** (đánh dấu *(AUTH)*, 2026-11-14 — tổng 221) (sinh từ thân các class). Ký hiệu UML: `+` public, `-` private, `{static}` phương thức tĩnh (factory). Getter/Setter Lombok không liệt kê.
+> Tổng hợp **202 phương thức nghiệp vụ** của **65 class `@Entity` gốc** + **19 phương thức bổ sung khi hiện thực AUTH** (đánh dấu *(AUTH)*, 2026-11-14 — tổng 221) (sinh từ thân các class). Ký hiệu UML: `+` public, `-` private, `{static}` phương thức tĩnh (factory). Getter/Setter Lombok không liệt kê.
 
 ## E.1. Nhóm 1 — Người dùng & định danh
 
@@ -8137,11 +8559,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ reactivateIfSuspensionExpired(now: OffsetDateTime): boolean` | Cron mở lại tài khoản khi hết thời hạn đình chỉ | UC-ADM-03 |
 |  | `+ reactivate(): void` | Admin mở khóa thủ công | UC-ADM-03 |
 |  | `+ anonymize(): void` | Ẩn danh hóa theo yêu cầu xóa dữ liệu (sau Grace Period 30 ngày); xóa cả `oauthProvider` | UC-AUTH-10 |
-|  | `+ hasPassword(): boolean` *(AUTH)* | Đã có mật khẩu chưa (false = chỉ Google / Apple) | UC-AUTH-02, 03, 06 |
+|  | `+ hasPassword(): boolean` *(AUTH)* | Đã có mật khẩu chưa (false = chỉ Google / Zalo) | UC-AUTH-02, 03, 06 |
 |  | `+ changePassword(hash: String): void` *(AUTH)* | Đặt / đổi mật khẩu | UC-AUTH-04, 06 |
 |  | `+ verifyEmail(now: OffsetDateTime): void` *(AUTH)* | Đánh dấu email đã xác minh | UC-AUTH-01, 03, 08 |
 |  | `+ changeEmail(newEmail: String, now: OffsetDateTime): void` *(AUTH)* | Đổi email đăng nhập (chuẩn hóa chữ thường) | UC-AUTH-08 |
-|  | `+ linkIdentity(provider: String, sub: String): void` *(AUTH)* | Gắn Google / Apple (tối đa 1 nhà cung cấp) | UC-AUTH-03 |
+|  | `+ linkIdentity(provider: String, sub: String): void` *(AUTH)* | Gắn Google / Zalo (tối đa 1 nhà cung cấp) | UC-AUTH-03 |
 |  | `+ unlinkIdentity(): void` *(AUTH)* | Gỡ liên kết (chỉ khi đã có mật khẩu) | UC-AUTH-03 |
 |  | `+ lockFor(duration: Duration, now: OffsetDateTime): void` *(AUTH)* | Khóa tạm do sai OTP đăng nhập | UC-AUTH-02 |
 |  | `+ clearLock(): void` *(AUTH)* | Gỡ khóa tạm (mở khóa qua email / đặt lại mật khẩu) | UC-AUTH-02, 04 |
@@ -8250,17 +8672,19 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ status(now): VoucherStatus` | Trạng thái quản lý `ACTIVE / SCHEDULED / ENDED / DISABLED` suy từ cột (hết ngân sách → `ENDED`) | UC-PRO-01, UC-PRO-02 |
 |  | `+ budgetExhausted(): boolean` | `totalDiscountUsed ≥ budget` | UC-PRO-02 |
 |  | `+ createShop(vendorUserId, terms): Voucher` | Voucher shop: `type = SHOP`, shop tài trợ, ưu tiên 1 | UC-PRO-01 |
-|  | `+ createPlatform(terms, sponsor, share): Voucher` | Voucher sàn `PLATFORM` (ưu tiên 2) hoặc `FREESHIP` (ưu tiên 3); sàn / đồng tài trợ | UC-PRO-02 |
+|  | `+ createPlatform(terms): Voucher` | Voucher sàn `PLATFORM` (ưu tiên 2) hoặc `FREESHIP` (ưu tiên 3); sàn chịu 100% | UC-PRO-02 |
 |  | `+ fullyEditable(hasSavers, now): boolean` | Sửa mọi trường khi `SCHEDULED` và chưa ai lưu vào Kho | UC-PRO-01, UC-PRO-02 |
 |  | `+ lockedChanges(draft, hasSavers, now): List<String>` | Trường bị khóa khi sửa voucher đang chạy (chỉ được đổi tiêu đề, kéo dài hạn, tăng lượt / ngân sách) | UC-PRO-01, UC-PRO-02 |
 |  | `+ applyEdit(draft, full): void` | Chép bản nháp đã kiểm (đủ trường hoặc chỉ trường được phép) | UC-PRO-01, UC-PRO-02 |
 |  | `+ disable(): void` | Tắt một chiều (tắt bản sắp diễn ra = huỷ lịch) | UC-PRO-01, UC-PRO-02 |
 |  | `+ isDeletable(hasUsages, now): boolean` | Xóa vĩnh viễn khi đã kết thúc / đã tắt và chưa có lượt dùng | UC-PRO-02 |
-|  | `+ validateConfig(): void` | Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn tài trợ hoặc đồng tài trợ (`platformSharePercent` 1–99) | UC-PRO-01, UC-PRO-02 |
+|  | `+ validateConfig(): void` | Kiểm tra cấu hình khi tạo/sửa: SHOP bắt buộc vendorId & shop tài trợ; PLATFORM / FREESHIP không gắn shop, sàn chịu 100%; shop không có voucher freeship, voucher freeship phải có trần | UC-PRO-01, UC-PRO-02 |
 | `VoucherCategory` | `+ matches(categoryId: Long): boolean` | Phạm vi áp dụng của voucher | UC-PRO-01 |
 | `VoucherExcludedCategory` | `+ matches(categoryId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |
 | `VoucherExcludedProduct` | `+ matches(productId: Long): boolean` | Phạm vi loại trừ của voucher | UC-PRO-01 |
 | `VoucherProduct` | `+ matches(productId: Long): boolean` | Phạm vi áp dụng của voucher | UC-PRO-01 |
+| `VoucherVendor` | `+ matches(vendorId: Long): boolean` | Shop được áp dụng voucher freeship sàn | UC-PRO-02 |
+| `VoucherExcludedVendor` | `+ matches(vendorId: Long): boolean` | Shop bị loại khỏi voucher freeship sàn | UC-PRO-02 |
 | `VoucherUsage` | `+ {static} of(voucherId: Long, userId: Long, checkoutSessionId: Long, shopOrderId: Long, now: OffsetDateTime): VoucherUsage` | Tạo bản ghi lượt dùng | UC-PRO-03 |
 
 ## E.5. Nhóm 5 — Đơn hàng
@@ -8285,7 +8709,9 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ markDeliveryFailed(): void` | GHN báo một lần giao thất bại | UC-LOG-03 |
 |  | `+ retryDelivery(): void` | GHN giao lại (tổng tối đa 3 lần giao theo chính sách GHN) | UC-LOG-03 |
 |  | `+ startReturning(): void` | GHN hoàn hàng về shop sau khi giao thất bại | UC-LOG-03 |
-|  | `+ markReturnedToVendor(): void` | Shop đã nhận lại hàng hoàn | UC-LOG-03 |
+|  | `+ markReturnedAwaitingAction(dueAt: OffsetDateTime): void` | Hãng hoàn hàng về shop — chờ xử lý tới hạn | UC-LOG-03 |
+|  | `+ redeliver(): void` | Shop giao lại hàng đã hoàn về (vận đơn mới) | UC-LOG-03 |
+|  | `+ markReturnedToVendor(): void` | Kết thúc đơn hàng hoàn về (shop / khách / hết hạn) | UC-LOG-03, UC-ORD-10 |
 |  | `+ cancel(cancelType: OrderStatus): void` | Hủy đơn | UC-ORD-10 |
 |  | `+ cancel(cancelType: OrderStatus, by: CancelledBy, reasonCode: String, note: String, now: OffsetDateTime): void` | Hủy đơn kèm người hủy, lý do, thời điểm | UC-ORD-10, UC-ORD-08 |
 |  | `+ requestReturn(): void` | Khách mở yêu cầu trả hàng (đồng bộ RefundRequest.REQUESTED) | UC-SUP-01 |
@@ -8297,7 +8723,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 |  | `+ recalculateGrandTotal(): BigDecimal` | Tính lại tổng thanh toán (không âm) | UC-PRO-03 |
 | `OrderDiscount` | `+ isPlatformFunded(): boolean` | Voucher do sàn tài trợ (không trừ tiền shop) | UC-PRO-03 |
 | `OrderItem` | `+ applyCommission(rate: BigDecimal): void` | Chụp tỷ lệ & tính hoa hồng dòng hàng | UC-PAY-05 |
-|  | `+ allocateDiscount(prorated: BigDecimal): void` | Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) | UC-PRO-03 |
+|  | `+ allocateDiscount(prorated: BigDecimal): void` | Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) | UC-PRO-03 |
 | `StockReservation` | `+ isExpired(now: OffsetDateTime): boolean` | Đã quá hạn giữ chỗ | UC-ORD-08 |
 |  | `+ confirm(): void` | Chốt khi thanh toán thành công | UC-PAY-03 |
 |  | `+ release(now: OffsetDateTime, expired: boolean): boolean` | Nhả giữ chỗ (idempotent) | UC-ORD-08 |
@@ -8427,6 +8853,11 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 
 ## CHANGELOG
 
+### TLCN v1.9 — 2026-12-18 (hàng hoàn về shop chờ xử lý — `V36`, plan `plan/2026-12-18/hoan-hang-cho-xu-ly.md`)
+- Nhóm 5: `OrderStatus` thêm `RETURNED_AWAITING_ACTION` (19 → 20); `Order` thêm `returnDecisionDueAt` + `markReturnedAwaitingAction(dueAt)`, `redeliver()`; `ALLOWED`: `RETURNING → RETURNED_AWAITING_ACTION → PREPARING | RETURNED_TO_VENDOR` (hết hoàn tiền ngay khi hãng báo `returned`).
+- Nhóm 6: `EscrowLedger.addShopShippingCharge(fee)` — phí vận đơn giao lại shop chịu, cộng vào `shopShippingSubsidy` (không vượt `gross − commission`).
+- Nhóm 7: `uq_shipment_outbound` chỉ ràng buộc vận đơn chiều đi chưa `RETURNED` — giao lại tạo vận đơn chiều đi mới, vận đơn cũ giữ làm lịch sử.
+
 ### TLCN v1.8 — 2026-11-30 (chuỗi C5 Sau giao hàng — `V29`)
 - Nhóm 5: `Order` thêm `cancelReason`, `cancelNote`, `cancelledBy` (enum mới `CancelledBy`), `cancelledAt`, `confirmedAt`, `readyForPickupAt` + `cancel(type, by, reasonCode, note, now)`; `SessionStatus` thêm `CANCELLED` (khách hủy nhóm đơn — API 6.13) + `CheckoutSession.cancel()`. Nhóm 6: `EscrowLedger.closeUnfunded()`. Tổng enum 55 → 56. Plan `plan/2026-11-30/c5.md`.
 
@@ -8452,7 +8883,7 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - Đổi thương hiệu Lazadee → Genie: package `com.genie.platform`, `CarrierType.GENIE_EXPRESS`, `VendorShippingConfig.genieExpressEnabled` (`genie_express_enabled`), `FinancialEventType.COIN_COST`, cột `coinDiscount` / `coinDiscountAmount` / `coinUsedCount` (`coin_discount`, `coin_discount_amount`, `coin_used_count`); Xu → Điểm Genie.
 - `ProductReview` thêm `aspectSentimentJson` (jsonb, NULLABLE) và `attachSentiment()` — lấy đúng tên của DATN, TLCN chỉ dùng khóa `overall` (cảm xúc tổng thể PhoBERT, UC-AI-07); `product_reviews` 15 cột.
 - `BannerPosition` thêm `HOME_TOP_SIDE` (hai ô cạnh băng chuyền); `HomeBanner.targetUrl` ghi rõ 6 loại đích.
-- Rà bội số `[0..1]` với chú thích NULLABLE: cột `version` (10 entity) và các cờ / FK có mặc định thêm `nullable = false`; tham chiếu `@ManyToOne` / `@OneToOne` theo FK bắt buộc thêm `optional = false`; bổ sung chú thích NULLABLE cho thuộc tính được phép rỗng (`User.password` — tài khoản Google / Apple, `EscrowLedger.fundedAt`, `SystemLog.ipAddress`…); `PlatformNotification.readCount` đánh dấu dẫn xuất. Java (`java-code/`) và `Genie_ClassDiagram_UML25.xmi` cập nhật theo.
+- Rà bội số `[0..1]` với chú thích NULLABLE: cột `version` (10 entity) và các cờ / FK có mặc định thêm `nullable = false`; tham chiếu `@ManyToOne` / `@OneToOne` theo FK bắt buộc thêm `optional = false`; bổ sung chú thích NULLABLE cho thuộc tính được phép rỗng (`User.password` — tài khoản Google / Zalo, `EscrowLedger.fundedAt`, `SystemLog.ipAddress`…); `PlatformNotification.readCount` đánh dấu dẫn xuất. Java (`java-code/`) và `Genie_ClassDiagram_UML25.xmi` cập nhật theo.
 
 ### TLCN v1.1 — 2026-10-29 (đối chiếu giao diện client + prototype)
 - Thêm **26 entity** (38 → 64): 16 entity đưa lại từ DATN (`StaffPermission`, `CategoryAttribute`, 4 bảng phạm vi voucher, `FlashSaleCampaign`, `FlashSaleItem`, `UserCoin`, `CoinTransaction`, `FinancialLedger`, `ShopFollow`, `ReviewReport`, `PlatformNotification`, `UserPlatformNotificationRead`, `HomeBanner`), 3 entity lấy từ DATN theo nhu cầu nghiệp vụ / mã nguồn cũ (`VendorShippingConfig` — hãng vận chuyển & ngưỡng freeship của shop, `DailyCheckin` — chuỗi điểm danh, `AdminNotification` — chuông thông báo Admin đang dùng ở `server/`) và 7 entity mới (`Brand`, `ProductDocument`, `CategoryProposal`, `ProductModerationResult`, `SearchKeywordStat`, `ProductViewStat`, `ReviewHelpfulVote` — thêm cả DATN).
@@ -8477,3 +8908,30 @@ Mỗi quan hệ giữa 2 entity trong hệ thống được phân định rõ r�
 - **5.2 Order** thêm phương thức `recordCodCollected(now)` (tiền COD về khi đơn đang trả hàng — không đổi trạng thái) và `recordRefundAfterCancel(amount)` (hoàn đơn đã hủy — trạng thái cuối giữ nguyên).
 - **6.7** thêm tài khoản `CARRIER_CLAIM_RECEIVABLE`; bút toán `REFUND`: Nợ `ESCROW_LIABILITY` (tiền hàng) + Nợ `MARKETING_EXPENSE` (ship hoàn) / Có `MARKETING_EXPENSE` (đảo voucher sàn + Điểm) + Có `GATEWAY_CLEARING` (VNPay) hoặc `BANK` (chuyển khoản); hoa hồng chỉ ghi nhận khi giải ngân nên không đảo `COMMISSION_REVENUE`.
 - Phụ lục A: `EvidenceRole`, `DisputeOutcome`, `RefundReasonCode`, `PaymentRefundMethod`; `AuditAction` + `ESCROW_FROZEN`, `ESCROW_UNFROZEN`, `DISPUTE_RESOLVED` (sửa `ck_system_logs_action_type`).
+
+### Bổ sung policy 11.4 — Flyway V40 (2026-12-22 — plan `plan/2026-12-22/code/plan_sua_code_policy.md` P07)
+- **8.1 refund_requests** thêm `at_fault_party`, `return_shipping_fee`, `outbound_shipping_charge`; `escalated_by` nhận thêm `SYSTEM`.
+- **6.3 escrow_ledgers** thêm `return_shipping_charge`; `netAmount = max(0, gross − commission − shopShippingSubsidy − returnShippingCharge)`.
+- **6.10 vendor_debts** — bảng mới, một khoản nợ cho mỗi đơn.
+- **6.5 wallet_transactions.type** thêm `DEBIT_RETURN_SHIPPING`, `DEBIT_DEBT_REPAYMENT`.
+- **6.7** thêm tài khoản `VENDOR_RECEIVABLE`. Thu ship trả hàng: Nợ `ESCROW_LIABILITY` / `VENDOR_PAYABLE` / `VENDOR_RECEIVABLE`, Có `SHIPPING_PAYABLE` (phần nợ hãng chưa ghi) và `MARKETING_EXPENSE` (phần sàn đã chịu). Trừ nợ khi giải ngân: Nợ `VENDOR_PAYABLE` / Có `VENDOR_RECEIVABLE`.
+
+### Bổ sung plan sửa sổ cái — Flyway V42–V45 (2026-12-23 — plan `plan/2026-12-22/so-cai/plan_sua_so_cai.md`)
+- **V42 — 6.3 escrow_ledgers** thêm `vendor_entitled_at`: shop được quyền nhận phần còn lại dù đơn không `COMPLETED`. Job giải ngân nhận ký quỹ `HELD` có đơn `COMPLETED` **hoặc** cột này khác `NULL`. Ký quỹ `FROZEN` vẫn ghi được bút toán hoàn khi tiền đã ra (policy 9.3). `AuditAction` + `ESCROW_REFUNDED_WHILE_FROZEN`.
+- **V43 — 6.11 carrier_claims** (bảng mới). Máy trạng thái đơn (5.2): `READY_FOR_PICKUP`, `DELIVERING`, `DELIVERY_FAILED`, `RETURNING` → `CANCELLED` chỉ qua `cancelLost()` (`cancelled_by = SYSTEM`, `cancel_reason = CARRIER_LOST`). Yêu cầu hoàn hệ thống ghi `reason = CARRIER_LOST` (lưu chữ, không nằm trong enum `RefundReasonCode`). `AuditAction` + `PARCEL_LOST_CONFIRMED`, `PARCEL_LOST_DISMISSED`.
+- **V44 — 6.2 payment_refunds**: `refund_request_id` cho phép `NULL`; thêm `purpose`, `source_payment_transaction_id`, `customer_id`, `payout_account_encrypted`, `payout_account_masked`, `auto_execute`. Mã chuyển khoản hoàn `TRDP{id}`. `BankTransferMatchType` + `CUSTOMER_REFUND`.
+- **V45 — 6.12 ledger_settlements, ledger_settlement_items** (bảng mới); 6.7 thêm tài khoản `CARRIER_LOSS_EXPENSE`, `FinancialEventType.SETTLEMENT`; `BankTransferMatchType` + `SETTLEMENT`; mã chuyển khoản trả hãng `TRST{id}`. `AuditAction` + `SETTLEMENT_POSTED`, `SETTLEMENT_CANCELLED`, `CARRIER_CLAIM_WRITTEN_OFF`.
+
+### Bổ sung plan sửa lỗi rà soát — Flyway V46 (2026-12-23 — plan `plan/2026-12-23/ra-soat/plan_sua_loi_ra_soat.md`)
+- **V46 — 12.1 system_logs**: trigger `tg_system_logs_append_only` chặn `UPDATE` / `DELETE` (như `financial_ledger` ở V28). `AuditAction` + `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_ACTIVATED`, `CATEGORY_DEACTIVATED`, `CATEGORY_DELETED`, `CATEGORY_ATTRIBUTE_CHANGED`, `CATEGORY_PROPOSAL_REVIEWED`, `WITHDRAWAL_REQUESTED`.
+- **1.4 VendorProfile.commissionRate**: thỏa thuận riêng trong khoảng 0–0.0800 (policy mục 7); không đổi cột.
+
+### Bổ sung plan sau quét toàn diện — Flyway V47, V48 (2026-12-24 — plan `plan/2026-12-23/quet-toan-dien/plan_backend.md` N03)
+- **V47** — 39 chỉ mục cho khóa ngoại (mục 13.1). Không đổi bảng, cột.
+- **V48 — 5.3 order_items** thêm `variant_name_snapshot VARCHAR(255)` (tên phân loại chụp lúc mua), đơn cũ điền từ biến thể hiện tại.
+- Đồng bộ tài liệu (T03): 14 trường, 4 enum, 62 chỉ mục, 28 quan hệ thêm khi hiện thực mà trước đó chưa ghi; `java-code/` đủ 74 entity.
+
+### Bổ sung plan đồng bộ toàn diện — Flyway V49 (2026-12-25 — plan `plan/2026-12-24/dong-bo-toan-dien/plan_logic.md` SL07)
+- **V49 — 5.2 orders** thêm `handover_reminded_at`, `handover_final_notice_at` (đã nhắc / đã cảnh báo shop trễ bàn giao). `shipping_expected_at` giữ tên cũ, nghĩa là **hạn shop bàn giao kiện** (policy 10.7).
+- `cancel_reason` thêm giá trị `HANDOVER_TIMEOUT` (hệ thống tự hủy đơn shop trễ bàn giao 7 ngày; `status = CANCELLED_BY_VENDOR`, `cancelled_by = SYSTEM`).
+- `RefundReasonCode` thêm `CARRIER_LOST` cho khớp giá trị đã lưu từ V43; cột `reason` không có ràng buộc nên không cần migration.

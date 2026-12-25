@@ -66,7 +66,7 @@ public class VoucherManagementService {
     public VoucherAdminViews.Detail createShop(long me, VoucherInput in) {
         return write(() -> {
             OffsetDateTime now = now();
-            VoucherDraft d = validated(in, Kind.SHOP, now, true, me);
+            VoucherDraft d = validated(in, Kind.SHOP, now, true, me, VoucherScopes.Sets.EMPTY);
             Voucher v = save(Voucher.createShop(me, d.terms()), null);
             scopes.replace(v.getId(), VoucherScopes.Sets.of(d));
             events.publishEvent(new VoucherChangedEvent(v.getId(), true));
@@ -78,7 +78,7 @@ public class VoucherManagementService {
         return write(() -> {
             OffsetDateTime now = now();
             Voucher v = ownShopVoucher(me, id);
-            VoucherDraft d = validated(in, Kind.SHOP, now, false, me);
+            VoucherDraft d = validated(in, Kind.SHOP, now, false, me, scopes.of(v.getId()));
             edit(v, Voucher.createShop(me, d.terms()), d, now, false);
             events.publishEvent(new VoucherChangedEvent(v.getId(), true));
             return detail(v, now);
@@ -105,8 +105,8 @@ public class VoucherManagementService {
     public VoucherAdminViews.Detail createPlatform(long staffId, VoucherInput in, ClientInfo client) {
         return write(() -> {
             OffsetDateTime now = now();
-            VoucherDraft d = validated(in, Kind.PLATFORM, now, true, null);
-            Voucher v = save(Voucher.createPlatform(d.terms(), d.sponsor(), d.platformSharePercent()), null);
+            VoucherDraft d = validated(in, Kind.PLATFORM, now, true, null, VoucherScopes.Sets.EMPTY);
+            Voucher v = save(Voucher.createPlatform(d.terms()), null);
             scopes.replace(v.getId(), VoucherScopes.Sets.of(d));
             Map<String, Object> details = target(v);
             details.put("type", v.getType().name());
@@ -122,8 +122,8 @@ public class VoucherManagementService {
         return write(() -> {
             OffsetDateTime now = now();
             Voucher v = platformVoucher(id);
-            VoucherDraft d = validated(in, Kind.PLATFORM, now, false, null);
-            Voucher draft = Voucher.createPlatform(d.terms(), d.sponsor(), d.platformSharePercent());
+            VoucherDraft d = validated(in, Kind.PLATFORM, now, false, null, scopes.of(v.getId()));
+            Voucher draft = Voucher.createPlatform(d.terms());
             if (isCoinReward(v) && !v.getCode().equals(draft.getCode())) {
                 throw locked(List.of("code"));   // cấu hình genie.coin.rewards trỏ theo mã (D12)
             }
@@ -199,18 +199,27 @@ public class VoucherManagementService {
     }
 
     private VoucherAdminViews.Detail detail(Voucher v, OffsetDateTime now) {
-        return VoucherAdminViews.detail(v, scopes.of(v.getId()), now, readModel.hasSavers(v.getId()), isCoinReward(v));
+        VoucherScopes.Sets sets = scopes.of(v.getId());
+        Set<Long> vendors = new LinkedHashSet<>(sets.vendorIds());
+        vendors.addAll(sets.excludedVendorIds());
+        return VoucherAdminViews.detail(v, sets, readModel.shopRefs(vendors), now, readModel.hasSavers(v.getId()),
+                isCoinReward(v));
     }
 
-    /** Kiểm input + các kiểm phụ thuộc CSDL (ngành đang bật, sản phẩm của chính shop, trùng mã) — gom lỗi một lần. */
-    private VoucherDraft validated(VoucherInput in, Kind kind, OffsetDateTime now, boolean creating, Long vendorUserId) {
+    /**
+     * Kiểm input + các kiểm phụ thuộc CSDL (ngành đang bật, sản phẩm của chính shop, shop đang hoạt động) — gom lỗi một lần.
+     *
+     * @param current phạm vi đang lưu: shop / ngành đã có trong voucher được giữ dù vừa bị khóa / ẩn, để vẫn sửa được voucher
+     */
+    private VoucherDraft validated(VoucherInput in, Kind kind, OffsetDateTime now, boolean creating, Long vendorUserId,
+                                   VoucherScopes.Sets current) {
         VoucherInputValidator.Result r = VoucherInputValidator.validate(in, kind, now, creating);
         List<Violation> errors = new ArrayList<>(r.violations());
         VoucherDraft d = r.draft();
         if (d != null) {
-            missing(errors, "category_ids", d.categoryIds(), readModel.activeCategories(d.categoryIds()), "Ngành hàng không tồn tại.");
-            missing(errors, "excluded_category_ids", d.excludedCategoryIds(),
-                    readModel.activeCategories(d.excludedCategoryIds()), "Ngành hàng không tồn tại.");
+            categories(errors, "category_ids", d.categoryIds(), current.categoryIds());
+            categories(errors, "excluded_category_ids", d.excludedCategoryIds(), current.excludedCategoryIds());
+            deadCategories(errors, d, current);
             if (vendorUserId != null) {
                 missing(errors, "product_ids", d.productIds(), readModel.productsOwnedBy(vendorUserId, d.productIds()),
                         "Chỉ chọn được sản phẩm của shop.");
@@ -219,10 +228,50 @@ public class VoucherManagementService {
             } else {
                 missing(errors, "excluded_product_ids", d.excludedProductIds(),
                         readModel.existingProducts(d.excludedProductIds()), "Sản phẩm không tồn tại.");
+                d = d.withVendors(owners(errors, "vendor_ids", d.vendorIds(), current.vendorIds()),
+                        owners(errors, "excluded_vendor_ids", d.excludedVendorIds(), current.excludedVendorIds()));
             }
         }
         VoucherInputValidator.throwIfAny(errors);
         return d;
+    }
+
+    /** {@code shop_id → users.id} chủ shop, giữ thứ tự; shop không có / ngừng hoạt động và chưa có trong voucher → lỗi. */
+    private Set<Long> owners(List<Violation> errors, String field, Set<Long> shopIds, Set<Long> kept) {
+        Map<Long, VoucherReadModel.ShopOwner> found = readModel.shopOwners(shopIds);
+        Set<Long> ok = new LinkedHashSet<>();
+        Set<Long> out = new LinkedHashSet<>();
+        for (Long shopId : shopIds) {
+            VoucherReadModel.ShopOwner o = found.get(shopId);
+            if (o != null && (o.visible() || kept.contains(o.vendorUserId()))) {
+                ok.add(shopId);
+                out.add(o.vendorUserId());
+            }
+        }
+        missing(errors, field, shopIds, ok, "Shop không tồn tại hoặc không còn hoạt động.");
+        return out;
+    }
+
+    private void categories(List<Violation> errors, String field, Set<Long> wanted, Set<Long> kept) {
+        Set<Long> ok = new LinkedHashSet<>(readModel.visibleCategories(wanted));
+        ok.addAll(kept);
+        missing(errors, field, wanted, ok, "Ngành hàng không tồn tại hoặc đang ẩn.");
+    }
+
+    /**
+     * Loại trừ ngành cha của ngành đang áp dụng → phần được chọn không còn món nào (policy 4.2). Voucher cũ đã sai sẵn thì chỉ
+     * báo khi hai tập ngành thay đổi, để vẫn sửa được trường khác.
+     */
+    private void deadCategories(List<Violation> errors, VoucherDraft d, VoucherScopes.Sets current) {
+        if (d.categoryIds().equals(current.categoryIds()) && d.excludedCategoryIds().equals(current.excludedCategoryIds())) {
+            return;
+        }
+        Set<Long> dead = new LinkedHashSet<>(d.excludedCategoryIds());
+        dead.retainAll(readModel.categoryAncestors(d.categoryIds()));
+        if (!dead.isEmpty()) {
+            errors.add(VoucherInputValidator.err("excluded_category_ids", "OVERLAP", List.copyOf(dead),
+                    "Không loại trừ được ngành cha của ngành đang áp dụng."));
+        }
     }
 
     private static void missing(List<Violation> errors, String field, Set<Long> wanted, Set<Long> found, String message) {
@@ -233,7 +282,7 @@ public class VoucherManagementService {
         }
     }
 
-    /** Luật sửa D3: trường khóa (kể cả 4 tập phạm vi) → 409 4094 + {@code locked_fields}. */
+    /** Luật sửa D3: trường khóa (kể cả các tập phạm vi) → 409 4094 + {@code locked_fields}. */
     private void edit(Voucher v, Voucher draft, VoucherDraft d, OffsetDateTime now, boolean platform) {
         boolean hasSavers = readModel.hasSavers(v.getId());
         boolean full = v.fullyEditable(hasSavers, now);
@@ -334,6 +383,9 @@ public class VoucherManagementService {
         m.put("category_ids", sets.categoryIds());
         m.put("excluded_category_ids", sets.excludedCategoryIds());
         m.put("excluded_product_ids", sets.excludedProductIds());
+        m.put("vendor_scope", VendorScope.of(sets).name());
+        m.put("vendor_user_ids", sets.vendorIds());
+        m.put("excluded_vendor_user_ids", sets.excludedVendorIds());
         m.put("funded_by", v.getSponsorType().name());
         m.put("platform_share_percent", VoucherAdminViews.plain(v.getPlatformSharePercent()));
         return m;

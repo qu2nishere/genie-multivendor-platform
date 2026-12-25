@@ -95,9 +95,27 @@ class CategoryProposalIT extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT status FROM category_proposals WHERE id = ?", String.class, id))
                 .isEqualTo("APPROVED");
 
+        assertThat(reviewLogs(id)).singleElement().asString().contains("APPROVED", name);
+        assertThat(notices(id)).singleElement().satisfies(n -> {
+            assertThat(n.get("title")).isEqualTo("Đề xuất danh mục được duyệt");
+            assertThat(n.get("body").toString()).contains(name);
+            assertThat(n.get("reference_type")).isEqualTo("SELLER_CATALOG");
+        });
+
         // đề xuất đã xử lý → 4097
         send(ADMIN + "/" + id + "/approve", adminToken, Map.of()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("GNE-CAT-4097"));
+        assertThat(reviewLogs(id)).hasSize(1);
+    }
+
+    private java.util.List<Map<String, Object>> notices(long proposalId) {
+        return jdbc.queryForList("SELECT title, body, reference_type FROM notifications WHERE channel = 'IN_APP' "
+                + "AND CAST(metadata_json AS jsonb) ->> 'proposal_id' = ?", String.valueOf(proposalId));
+    }
+
+    private java.util.List<String> reviewLogs(long proposalId) {
+        return jdbc.queryForList("SELECT details FROM system_logs WHERE action_type = 'CATEGORY_PROPOSAL_REVIEWED' "
+                + "AND reference_id = ?", String.class, String.valueOf(proposalId));
     }
 
     @Test
@@ -153,6 +171,11 @@ class CategoryProposalIT extends IntegrationTestBase {
         send(ADMIN + "/" + id + "/approve", staff, Map.of("commission_rate", 6.0)).andExpect(status().isForbidden());
 
         send(ADMIN + "/" + id + "/reject", staff, Map.of("reason", "Đã có danh mục tương tự")).andExpect(status().isOk());
+        assertThat(reviewLogs(id)).singleElement().asString().contains("REJECTED", "Đã có danh mục tương tự");
+        assertThat(notices(id)).singleElement().satisfies(n -> {
+            assertThat(n.get("title")).isEqualTo("Đề xuất danh mục bị từ chối");
+            assertThat(n.get("body").toString()).contains("Đã có danh mục tương tự");
+        });
         mvc.perform(get(SELLER).header(HttpHeaders.AUTHORIZATION, vendorToken))
                 .andExpect(jsonPath("$.data[0].status").value("REJECTED"))
                 .andExpect(jsonPath("$.data[0].reject_reason").value("Đã có danh mục tương tự"));

@@ -2,7 +2,7 @@
 ## Đọc hiểu từng bảng, từng trường của `ENTITY.md` bằng tiếng Việt
 
 > **Dành cho:** thành viên nhóm mới đọc mô hình dữ liệu Genie bản TLCN — không cần biết trước Java / JPA.
-> **Nguồn:** sinh tự động từ [ENTITY.md](./ENTITY.md) (65 entity, 744 trường, 55 enum — TLCN v1.3). Khi ENTITY.md đổi, chạy lại script để file này khớp theo.
+> **Nguồn:** sinh tự động từ [ENTITY.md](./ENTITY.md) (bản đầu sinh ở TLCN v1.3, phần thêm sau được viết tay; đủ 74 entity tới `V48`). Đổi `ENTITY.md` thì sửa file này trong cùng PR.
 > **Cách đọc mỗi bảng:** cột *Tên trường* là tên trong code (tiếng Anh, viết kiểu camelCase); *Đọc là* là nghĩa tiếng Việt của tên đó; *Kiểu* là loại dữ liệu; *Bắt buộc* cho biết có được bỏ trống không; *Ý nghĩa & cách dùng* giải thích trường dùng để làm gì.
 
 ---
@@ -62,15 +62,15 @@
 - **Nhóm 1 — Người dùng & định danh:** [User](#user), [CustomerProfile](#customerprofile), [Address](#address), [VendorProfile](#vendorprofile), [AdminProfile](#adminprofile), [KycResult](#kycresult), [RefreshToken](#refreshtoken), [StaffPermission](#staffpermission)
 - **Nhóm 2 — Danh mục & sản phẩm:** [Category](#category), [Product](#product), [ProductVariant](#productvariant), [ProductImage](#productimage), [UserWishlist](#userwishlist), [CategoryAttribute](#categoryattribute), [Brand](#brand), [ProductDocument](#productdocument), [CategoryProposal](#categoryproposal), [ProductModerationResult](#productmoderationresult), [SearchKeywordStat](#searchkeywordstat), [ProductViewStat](#productviewstat)
 - **Nhóm 3 — Giỏ hàng:** [Cart](#cart), [CartItem](#cartitem)
-- **Nhóm 4 — Khuyến mãi, voucher, flash sale & điểm:** [Voucher](#voucher), [VoucherUsage](#voucherusage), [UserVoucher](#uservoucher), [VoucherCategory](#vouchercategory), [VoucherProduct](#voucherproduct), [VoucherExcludedCategory](#voucherexcludedcategory), [VoucherExcludedProduct](#voucherexcludedproduct), [FlashSaleCampaign](#flashsalecampaign), [FlashSaleItem](#flashsaleitem), [UserCoin](#usercoin), [CoinTransaction](#cointransaction), [DailyCheckin](#dailycheckin)
+- **Nhóm 4 — Khuyến mãi, voucher, flash sale & điểm:** [Voucher](#voucher), [VoucherUsage](#voucherusage), [UserVoucher](#uservoucher), [VoucherCategory](#vouchercategory), [VoucherProduct](#voucherproduct), [VoucherExcludedCategory](#voucherexcludedcategory), [VoucherExcludedProduct](#voucherexcludedproduct), [VoucherVendor](#vouchervendor), [VoucherExcludedVendor](#voucherexcludedvendor), [FlashSaleCampaign](#flashsalecampaign), [FlashSaleItem](#flashsaleitem), [UserCoin](#usercoin), [CoinTransaction](#cointransaction), [DailyCheckin](#dailycheckin), [FlashSalePurchase](#flashsalepurchase)
 - **Nhóm 5 — Đơn hàng:** [CheckoutSession](#checkoutsession), [Order](#order), [OrderItem](#orderitem), [OrderDiscount](#orderdiscount), [StockReservation](#stockreservation)
-- **Nhóm 6 — Thanh toán & ký quỹ:** [PaymentTransaction](#paymenttransaction), [PaymentRefund](#paymentrefund), [EscrowLedger](#escrowledger), [VendorWallet](#vendorwallet), [WalletTransaction](#wallettransaction), [WithdrawalRequest](#withdrawalrequest), [FinancialLedger](#financialledger)
+- **Nhóm 6 — Thanh toán & ký quỹ:** [PaymentTransaction](#paymenttransaction), [PaymentRefund](#paymentrefund), [EscrowLedger](#escrowledger), [VendorWallet](#vendorwallet), [WalletTransaction](#wallettransaction), [WithdrawalRequest](#withdrawalrequest), [FinancialLedger](#financialledger), [BankTransaction](#banktransaction), [VendorDebt](#vendordebt), [CarrierClaim](#carrierclaim), [LedgerSettlement](#ledgersettlement)
 - **Nhóm 7 — Vận chuyển:** [ShipmentTracking](#shipmenttracking), [ShipmentEvent](#shipmentevent), [VendorShippingConfig](#vendorshippingconfig)
 - **Nhóm 8 — Hoàn tiền / khiếu nại:** [RefundRequest](#refundrequest), [RefundRequestItem](#refundrequestitem), [RefundEvidence](#refundevidence)
 - **Nhóm 9 — Đánh giá & tương tác shop:** [ProductReview](#productreview), [ShopFollow](#shopfollow), [ReviewReport](#reviewreport), [ReviewHelpfulVote](#reviewhelpfulvote)
 - **Nhóm 10 — Thông báo & nội dung sàn:** [Notification](#notification), [PlatformNotification](#platformnotification), [UserPlatformNotificationRead](#userplatformnotificationread), [HomeBanner](#homebanner), [AdminNotification](#adminnotification)
 - **Nhóm 11 — Nhắn tin (chat):** [Conversation](#conversation), [Message](#message)
-- **Nhóm 12 — Nhật ký hệ thống:** [SystemLog](#systemlog)
+- **Nhóm 12 — Nhật ký hệ thống:** [SystemLog](#systemlog), [PlatformSetting](#platformsetting)
 - [Phụ lục — Giải nghĩa các danh sách cố định (enum)](#phu-luc-enum)
 
 ---
@@ -119,7 +119,7 @@
 |---|---|---|:---:|---|
 | `id` | mã định danh (khóa chính) | số nguyên lớn | Có | Khoá chính, ID định danh duy nhất của tài khoản. Khóa chính, CSDL tự tăng khi thêm dòng mới — không tự nhập. |
 | `email` | email | chuỗi ≤ 255 ký tự | Có | Email đăng nhập — DUY NHẤT toàn hệ thống, dùng làm username. Giá trị **không được trùng** giữa các dòng, **không phân biệt hoa thường** (luôn lưu chữ thường; index `uk_users_email_lower` — V14). |
-| `password` | mật khẩu | chuỗi ≤ 255 ký tự | Không | Mật khẩu đã băm (Argon2id chuẩn OWASP 2024, `m = 19456 KiB, t = 2, p = 1`). NULL khi tài khoản tạo bằng Google / Apple và chưa "Thiết lập mật khẩu" — đăng nhập bằng mật khẩu khi đó trả `GNE-AUTH-4012`. |
+| `password` | mật khẩu | chuỗi ≤ 255 ký tự | Không | Mật khẩu đã băm (Argon2id chuẩn OWASP 2024, `m = 19456 KiB, t = 2, p = 1`). NULL khi tài khoản tạo bằng Google / Zalo và chưa "Thiết lập mật khẩu" — đăng nhập bằng mật khẩu khi đó trả `GNE-AUTH-4012`. |
 | `role` | vai trò | danh sách cố định `UserRole` | Có | 4 vai trò MVP: CUSTOMER, VENDOR, STAFF, ADMIN (Phụ lục A — nhóm 1). Spring Security cấp authority dạng ROLE_<giá trị>; RoleHierarchy: ROLE_VENDOR > ROLE_CUSTOMER, ROLE_ADMIN > ROLE_STAFF — chủ shop dùng cùng tài khoản để mua hàng ở shop khác. Giá trị: `CUSTOMER` (khách hàng), `VENDOR` (người bán (shop)), `STAFF` (nhân viên), `ADMIN` (quản trị viên). |
 | `status` | trạng thái | danh sách cố định `AccountStatus` | Có | Trạng thái tài khoản: UNVERIFIED, ACTIVE, LOCKED, SUSPENDED, ANONYMIZED, DELETED. Thực tế TLCN: đăng ký thường tạo thẳng `ACTIVE`; `UNVERIFIED` chỉ cho nhân viên được mời chưa kích hoạt; khóa tạm do sai mật khẩu / OTP **không** đổi trạng thái (dùng `lockedUntil`) nên `LOCKED` để dành. Giá trị: `UNVERIFIED` (chưa xác thực email), `ACTIVE` (đang hoạt động), `LOCKED` (bị khóa), `SUSPENDED` (bị đình chỉ), `ANONYMIZED` (đã ẩn danh hóa), `DELETED` (đã xóa). |
 | `emailVerifiedAt` | thời điểm xác thực email | ngày + giờ (có múi giờ) | Không | Thời điểm user bấm link xác thực email. NULL = chưa xác thực. |
@@ -130,8 +130,8 @@
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống 2 request cùng sửa 1 tài khoản. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo tài khoản. Hệ thống tự ghi khi tạo dòng. |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm cập nhật gần nhất. Hệ thống tự ghi mỗi lần sửa. |
-| `oauthProvider` | nhà cung cấp đăng nhập (Google / Apple) | chuỗi ≤ 30 ký tự | Không | Nhà cung cấp OAuth: "google", "apple". |
-| `oauthProviderId` | mã người dùng bên Google / Apple | chuỗi ≤ 255 ký tự | Không | ID của user bên phía nhà cung cấp OAuth (claim `sub`, không đổi kể cả khi người dùng đổi email bên Google). Cặp (`oauthProvider`, `oauthProviderId`) **không được trùng** giữa các dòng (`uk_users_oauth`) — một tài khoản Google / Apple chỉ gắn với một user. |
+| `oauthProvider` | nhà cung cấp đăng nhập (Google / Zalo) | chuỗi ≤ 30 ký tự | Không | Nhà cung cấp OAuth: "google", "zalo". |
+| `oauthProviderId` | mã người dùng bên Google / Zalo | chuỗi ≤ 255 ký tự | Không | ID của user bên phía nhà cung cấp OAuth (claim `sub`, không đổi kể cả khi người dùng đổi email bên Google). Cặp (`oauthProvider`, `oauthProviderId`) **không được trùng** giữa các dòng (`uk_users_oauth`) — một tài khoản Google / Zalo chỉ gắn với một user. |
 | `deletionRequestedAt` | thời điểm yêu cầu xóa tài khoản | ngày + giờ (có múi giờ) | Không | *(Bổ sung V14)* Lúc khách yêu cầu xóa tài khoản (UC-AUTH-10). NULL = không có yêu cầu. Quá 30 ngày thì cron 02:30 ẩn danh tài khoản; trong 30 ngày khách hủy được. |
 | `customerProfile` | hồ sơ khách hàng | đối tượng `CustomerProfile` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `CustomerProfile` liên quan (JPA nạp khi cần). Hồ sơ khách hàng (chỉ có khi role = CUSTOMER). |
 | `vendorProfile` | hồ sơ người bán (shop) | đối tượng `VendorProfile` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `VendorProfile` liên quan (JPA nạp khi cần). Hồ sơ người bán (chỉ có khi role = VENDOR). |
@@ -192,6 +192,7 @@
 | `isDeleted` | đã xóa mềm chưa | đúng / sai | Có | Xoá mềm — true = user đã xoá, nhưng bản ghi vẫn giữ lại. Mặc định: `false`. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo địa chỉ. Hệ thống tự ghi khi tạo dòng. |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm cập nhật gần nhất. Hệ thống tự ghi mỗi lần sửa. |
+| `deliveryNote` | lời dặn người giao hàng | chuỗi ≤ 255 ký tự | Không | Ví dụ "Gần cổng trường, gửi phòng bảo vệ" (V17). |
 
 <a id="vendorprofile"></a>
 ## 1.4 `VendorProfile` — Hồ sơ người bán (Shop)
@@ -326,8 +327,8 @@
 | `duplicateIdFound` | phát hiện trùng CCCD | đúng / sai | Không | Số CCCD đã gắn với một shop khác đang hoạt động. |
 | `faceMatchResult` | kết quả khớp khuôn mặt | đúng / sai | Không | Khuôn mặt selfie khớp ảnh chân dung cắt từ mặt trước thẻ. |
 | `faceMatchScore` | điểm khớp khuôn mặt | tỷ lệ (vd 0.0500 = 5%) | Không | Điểm tương đồng cosine 0.0000 → 1.0000 (YuNet + SFace). |
-| `livenessScore` | điểm người thật | tỷ lệ (vd 0.0500 = 5%) | Không | Điểm người thật 0.0000 → 1.0000 (thử thách nháy mắt/quay đầu phía client + anti-spoof thụ động). |
-| `faceDuplicateFound` | phát hiện trùng khuôn mặt | đúng / sai | Không | Khuôn mặt trùng hồ sơ KYC của CCCD khác (MVP: so cosine với embedding đã lưu trong AI Worker — không dùng Vector DB). |
+| `livenessScore` | điểm chất lượng ảnh chân dung | tỷ lệ (vd 0.0500 = 5%) | Không | Điểm chất lượng ảnh chân dung 0.0000 → 1.0000 (độ nét, cỡ mặt, một mặt, vân màn hình); chưa phải phép kiểm người thật. |
+| `faceDuplicateFound` | phát hiện trùng khuôn mặt | đúng / sai | Không | Khuôn mặt trùng hồ sơ KYC của CCCD khác; chưa dùng, luôn trống vì hệ thống không lưu vector khuôn mặt (để DATN). |
 | `riskScore` | điểm rủi ro | số nguyên | Không | Tổng điểm rủi ro 0..∞; mỗi tín hiệu cộng điểm thay vì chặn cứng. |
 | `riskSignalsJson` | danh sách tín hiệu rủi ro (JSON) | JSON (JSONB) | Không | Mảng JSON các tín hiệu đã cộng điểm, vd [{"code":"FACE_SCORE_BORDERLINE","points":25}]. |
 | `sampledForReview` | bị lấy mẫu để hậu kiểm | đúng / sai | Có | True = hồ sơ điểm thấp bị lấy mẫu ngẫu nhiên (~5%) để người duyệt hậu kiểm. Mặc định: `false`. |
@@ -472,6 +473,11 @@
 | `variants` | các biến thể | danh sách `ProductVariant` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `ProductVariant` liên quan (JPA nạp khi cần). Các biến thể (SKU) — nơi chứa giá và tồn kho thật. |
 | `images` | các ảnh | danh sách `ProductImage` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `ProductImage` liên quan (JPA nạp khi cần). Bộ ảnh của sản phẩm. |
 | `vendorProfile` | hồ sơ người bán (shop) | đối tượng `VendorProfile` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `VendorProfile` liên quan (JPA nạp khi cần). Hồ sơ shop bán sản phẩm này. |
+| `optionImagesJson` | ảnh theo từng giá trị phân loại | JSON (JSONB) | Không | Ảnh của mọi nhóm phân loại, ví dụ `{"Màu sắc": {"Đỏ": "<khóa ảnh>"}}` (V26). |
+| `submittedAt` | thời điểm gửi duyệt | ngày + giờ (có múi giờ) | Không | Lần gửi duyệt gần nhất. Dùng để sắp hàng chờ và loại kết quả AI của lần gửi cũ. |
+| `isRequeued` | có phải duyệt lại không | đúng / sai | Có | `true` khi sản phẩm từng bán nay phải duyệt lại: shop sửa trường quan trọng hoặc nhân viên đưa lại hàng chờ. Mặc định: `false`. |
+| `isLocked` | sàn có đang khóa không | đúng / sai | Có | `true` thì shop không tự mở bán lại được, phải sửa rồi gửi duyệt. Shop tự ẩn thì vẫn là `false`. Mặc định: `false`. |
+| `videoUrl` | video sản phẩm | chuỗi | Không | Khóa tệp video trên Silo, mp4 tối đa 30 MB. |
 
 <a id="productvariant"></a>
 ## 2.3 `ProductVariant` — Biến thể sản phẩm (SKU)
@@ -784,12 +790,14 @@
 | `budget` | ngân sách | số tiền (DECIMAL, không làm tròn sai) | Không | Trần NGÂN SÁCH tính bằng tiền cho cả chiến dịch. |
 | `totalDiscountUsed` | tổng tiền đã giảm | số tiền (DECIMAL, không làm tròn sai) | Có | Tổng số tiền đã giảm tích luỹ — đối chiếu với budget. Mặc định: `BigDecimal.ZERO`. |
 | `notificationBody` | nội dung thông báo kèm voucher | văn bản dài | Không | Nội dung thông báo đẩy khi tung mã mới. |
-| `sponsorType` | bên tài trợ | danh sách cố định `FundingParty` | Có | Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (sàn và shop cùng chịu). |
-| `platformSharePercent` | phần trăm sàn chịu | số tiền (DECIMAL, không làm tròn sai) | Không | Chỉ khi sponsorType = CO_SPONSOR: % sàn chịu, phần còn lại shop chịu. |
+| `sponsorType` | bên tài trợ | danh sách cố định `FundingParty` | Có | Ai chi trả khoản giảm: PLATFORM (sàn) hay VENDOR (shop). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (không dùng nữa). |
+| `platformSharePercent` | phần trăm sàn chịu | số tiền (DECIMAL, không làm tròn sai) | Không | Không dùng nữa (sàn chịu 100% voucher sàn); giữ cột để đọc dữ liệu cũ. |
 | `categories` | các danh mục | danh sách `VoucherCategory` (quan hệ) | Không | Danh mục ĐƯỢC áp dụng. |
 | `products` | các sản phẩm | danh sách `VoucherProduct` (quan hệ) | Không | Sản phẩm ĐƯỢC áp dụng. |
 | `excludedCategories` | các danh mục bị loại trừ | danh sách `VoucherExcludedCategory` (quan hệ) | Không | Danh mục BỊ LOẠI TRỪ. |
 | `excludedProducts` | các sản phẩm bị loại trừ | danh sách `VoucherExcludedProduct` (quan hệ) | Không | Sản phẩm BỊ LOẠI TRỪ. |
+| `vendors` | các shop áp dụng | danh sách `VoucherVendor` (quan hệ) | Không | Shop ĐƯỢC áp dụng voucher freeship sàn; rỗng = mọi shop. |
+| `excludedVendors` | các shop bị loại trừ | danh sách `VoucherExcludedVendor` (quan hệ) | Không | Shop BỊ LOẠI TRỪ khỏi voucher freeship sàn. |
 
 <a id="voucherusage"></a>
 ## 4.2 `VoucherUsage` — Lịch sử sử dụng voucher
@@ -901,6 +909,38 @@
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn sản phẩm BỊ LOẠI TRỪ khỏi voucher (@CreationTimestamp). Hệ thống tự ghi khi tạo dòng. |
 | `product` | sản phẩm | đối tượng `Product` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `Product` liên quan (JPA nạp khi cần). Sản phẩm BỊ LOẠI TRỪ khỏi voucher. |
 
+<a id="vouchervendor"></a>
+## 4.4 `VoucherVendor` — Phạm vi shop của voucher freeship sàn
+
+- **Đọc là:** shop được áp dụng voucher
+- **Bảng trong CSDL:** `voucher_vendors`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
+- **Liên kết với bảng khác:**
+  - Mỗi `VoucherVendor` **trỏ tới** đúng 1 `User` là chủ shop (qua cột `VoucherVendor.vendorId`).
+  - Mỗi `Voucher` **sở hữu** nhiều (0..n) `VoucherVendor`; `VoucherVendor` không tồn tại nếu thiếu `Voucher` (xóa cha thì xóa con) (qua cột `VoucherVendor.voucherId`).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `voucherId` | mã voucher | số nguyên lớn | Có | FK → vouchers.id — phần 1 của khoá chính. **Khóa ngoại** → bảng của `Voucher`. |
+| `vendorId` | mã chủ shop | số nguyên lớn | Có | FK → users.id — phần 2 của khoá chính. **Khóa ngoại** → bảng của `User`. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn shop được áp dụng voucher. Hệ thống tự ghi khi tạo dòng. |
+
+<a id="voucherexcludedvendor"></a>
+## 4.4 `VoucherExcludedVendor` — Phạm vi shop của voucher freeship sàn
+
+- **Đọc là:** shop bị loại trừ voucher
+- **Bảng trong CSDL:** `voucher_excluded_vendors`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 3 — Voucher 3 tầng Shop / Sàn / Freeship & Phạm vi áp dụng (Nhóm 4)
+- **Liên kết với bảng khác:**
+  - Mỗi `VoucherExcludedVendor` **trỏ tới** đúng 1 `User` là chủ shop (qua cột `VoucherExcludedVendor.vendorId`).
+  - Mỗi `Voucher` **sở hữu** nhiều (0..n) `VoucherExcludedVendor`; `VoucherExcludedVendor` không tồn tại nếu thiếu `Voucher` (xóa cha thì xóa con) (qua cột `VoucherExcludedVendor.voucherId`).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `voucherId` | mã voucher | số nguyên lớn | Có | FK → vouchers.id — phần 1 của khoá chính. **Khóa ngoại** → bảng của `Voucher`. |
+| `vendorId` | mã chủ shop | số nguyên lớn | Có | FK → users.id — phần 2 của khoá chính. **Khóa ngoại** → bảng của `User`. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm gắn shop bị loại trừ khỏi voucher. Hệ thống tự ghi khi tạo dòng. |
+
 <a id="flashsalecampaign"></a>
 ## 4.5 `FlashSaleCampaign` — Chiến dịch Flash Sale
 
@@ -922,6 +962,8 @@
 | `status` | trạng thái | danh sách cố định `FlashSaleStatus` | Có | DRAFT / SCHEDULED / ACTIVE / ENDED. Giá trị: `DRAFT` (bản nháp), `SCHEDULED` (đã lên lịch), `ACTIVE` (đang hoạt động), `ENDED` (đã kết thúc). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo chiến dịch. Hệ thống tự ghi khi tạo dòng. |
 | `items` | các dòng hàng | danh sách `FlashSaleItem` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `FlashSaleItem` liên quan (JPA nạp khi cần). Danh sách sản phẩm trong chiến dịch. |
+| `registrationDeadline` | hạn đăng ký | ngày | Không | Shop đăng ký được tới hết ngày này theo giờ Việt Nam (V30). |
+| `maxItemsPerShop` | số sản phẩm tối đa mỗi shop | số nguyên | Có | Mặc định: `20`. |
 
 <a id="flashsaleitem"></a>
 ## 4.6 `FlashSaleItem` — Sản phẩm trong Flash Sale
@@ -944,6 +986,9 @@
 | `soldCount` | số đã bán | số nguyên | Có | Số đã bán trong flash sale — dùng vẽ thanh tiến trình. Mặc định: `0`. |
 | `status` | trạng thái duyệt | danh sách cố định `FlashSaleItemStatus` | Có | PENDING / APPROVED / REJECTED — sàn duyệt từng sản phẩm shop đăng ký (UC-PRO-05, TLCN v1.3). Mặc định: `PENDING`. |
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống race condition khi trừ tồn kho Flash Sale đồng thời. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
+| `productVariantId` | mã biến thể | số nguyên lớn | Không | FK → product_variants.id. Biến thể được giá Flash; bản ghi trước V30 để trống. |
+| `vendorId` | chủ shop | số nguyên lớn | Không | FK → users.id. Shop đã đăng ký món này. |
+| `reviewNote` | ghi chú khi duyệt | chuỗi ≤ 500 ký tự | Không | Lý do sàn duyệt hoặc từ chối. |
 
 <a id="usercoin"></a>
 ## 4.7 `UserCoin` — Số dư Điểm
@@ -999,6 +1044,28 @@
 | `customerId` | mã khách hàng | số nguyên lớn | Có | FK → users.id, UNIQUE — mỗi khách 1 dòng theo dõi. **Khóa ngoại** → bảng của `User`. Giá trị **không được trùng** giữa các dòng. |
 | `lastCheckinAt` | lần điểm danh gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm điểm danh gần nhất. |
 | `streakCount` | số ngày điểm danh liên tiếp | số nguyên | Có | Số ngày điểm danh LIÊN TIẾP — đứt 1 ngày là reset về 1. |
+
+<a id="flashsalepurchase"></a>
+## 4.10 `FlashSalePurchase` — Suất Flash Sale của người mua
+
+- **Bảng trong CSDL:** `flash_sale_purchases`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 9 — Flash Sale, Điểm Genie & Điểm danh (Nhóm 4)
+- Mỗi người chỉ giữ hoặc mua được **một suất** của một món trong một chiến dịch. Bảng này là chỗ kiểm điều đó (V30).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `id` | mã định danh (khóa chính) | số nguyên lớn | Có | CSDL tự tăng khi thêm dòng mới. |
+| `campaignId` | mã chiến dịch | số nguyên lớn | Có | FK → flash_sale_campaigns.id. |
+| `flashSaleItemId` | mã món Flash Sale | số nguyên lớn | Có | FK → flash_sale_items.id. |
+| `productVariantId` | mã biến thể | số nguyên lớn | Có | FK → product_variants.id. |
+| `userId` | người mua | số nguyên lớn | Có | FK → users.id. |
+| `checkoutSessionId` | phiên đặt hàng giữ suất | số nguyên lớn | Có | FK → checkout_sessions.id. Phiên hết hạn thì suất được nhả. |
+| `orderId` | đơn chứa món này | số nguyên lớn | Có | FK → orders.id. |
+| `status` | trạng thái | danh sách cố định `FlashSalePurchaseStatus` | Có | Đang giữ, đã mua hoặc đã nhả. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi khi tạo dòng. |
+| `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi mỗi lần sửa. |
+
+---
 
 # Nhóm 5 — Đơn hàng
 
@@ -1072,7 +1139,9 @@
 | `completedAt` | thời điểm hoàn tất | ngày + giờ (có múi giờ) | Không | Thời điểm đơn chuyển COMPLETED (giải ngân Escrow). |
 | `status` | trạng thái | danh sách cố định `OrderStatus` | Có | Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới). Giá trị: `PENDING_PAYMENT` (chờ thanh toán), `PAID` (đã thanh toán), `CONFIRMED` (đã xác nhận), `PREPARING` (đang chuẩn bị), `READY_FOR_PICKUP` (chờ hãng lấy hàng), `DELIVERING` (đang giao), `DELIVERED` (đã giao), `DELIVERY_FAILED` (giao thất bại), `RETURNING` (đang hoàn về), `RETURNED_TO_VENDOR` (đã hoàn về shop), `COMPLETED` (đã hoàn tất), `RETURN_REQUESTED` (khách yêu cầu trả hàng), …. |
 | `ghnOrderCode` | mã vận đơn bên GHN | chuỗi ≤ 100 ký tự | Không | Mã vận đơn bên GHN, để tra cứu hành trình. |
-| `shippingExpectedAt` | ngày giao dự kiến | ngày + giờ (có múi giờ) | Không | Ngày dự kiến giao hàng. |
+| `shippingExpectedAt` | hạn shop bàn giao | ngày + giờ (có múi giờ) | Không | Shop phải giao kiện cho hãng vận chuyển trước mốc này. Trễ 7 ngày thì đơn tự hủy và khách được hoàn tiền. |
+| `handoverRemindedAt` | lúc đã nhắc shop trễ | ngày + giờ (có múi giờ) | Không | Để không nhắc trùng. Shop dời hạn (bấm chuẩn bị, giao lại) thì xóa trống. |
+| `handoverFinalNoticeAt` | lúc đã cảnh báo sắp tự hủy | ngày + giờ (có múi giờ) | Không | Đơn chỉ tự hủy khi cảnh báo này đã gửi đủ 24 giờ. |
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống 2 luồng cùng đổi trạng thái đơn. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo đơn. Hệ thống tự ghi khi tạo dòng. |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm cập nhật gần nhất. Hệ thống tự ghi mỗi lần sửa. |
@@ -1082,6 +1151,16 @@
 | `coinDiscountAmount` | số tiền giảm từ Điểm | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền quy đổi tương ứng từ Điểm (1 Điểm = 1₫). Mặc định: `BigDecimal.ZERO`. |
 | `items` | các dòng hàng | danh sách `OrderItem` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `OrderItem` liên quan (JPA nạp khi cần). Các dòng sản phẩm trong đơn. |
 | `discounts` | các khoản giảm giá | danh sách `OrderDiscount` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `OrderDiscount` liên quan (JPA nạp khi cần). Các khoản giảm giá đã áp. |
+| `shippingCarrier` | hãng khách chọn | chuỗi ≤ 30 ký tự | Không | Hãng vận chuyển khách chọn lúc thanh toán: GHN, GHTK, VIETTEL_POST, JNT_EXPRESS (V37). Shop bàn giao mặc định theo hãng này. |
+| `cancelReason` | mã lý do hủy | chuỗi ≤ 50 ký tự | Không | Khách chọn trong danh sách, hoặc mã của hệ thống như `PAYMENT_TIMEOUT`, `CARRIER_LOST`. |
+| `cancelNote` | ghi chú khi hủy | chuỗi ≤ 500 ký tự | Không | Bắt buộc khi khách chọn lý do "Khác". |
+| `cancelledBy` | ai hủy đơn | danh sách cố định `CancelledBy` | Không | Khách, shop hoặc hệ thống. Chỉ hủy do shop mới tính vào tỷ lệ hủy của shop. |
+| `cancelledAt` | thời điểm hủy | ngày + giờ (có múi giờ) | Không | Mốc trên dòng thời gian đơn. |
+| `confirmedAt` | thời điểm shop xác nhận | ngày + giờ (có múi giờ) | Không | Mốc trên dòng thời gian đơn. |
+| `readyForPickupAt` | thời điểm chờ hãng lấy | ngày + giờ (có múi giờ) | Không | Lúc shop tạo xong vận đơn. |
+| `returnDecisionDueAt` | hạn xử lý hàng hoàn về | ngày + giờ (có múi giờ) | Không | Chỉ có khi hãng đã trả hàng về shop. Quá hạn thì hệ thống tự hủy đơn và hoàn tiền (V36). |
+| `autoConfirmed` | sàn tự xác nhận hộ | đúng / sai | Có | `true` khi shop để quá 24 giờ và hệ thống xác nhận thay. Dùng để tính sức khỏe shop. |
+| `shipmentClaimUntil` | đang tạo vận đơn tới lúc | ngày + giờ (có múi giờ) | Không | Trong lúc gọi hãng, chặn bấm trùng và chặn từ chối đơn. |
 
 <a id="orderitem"></a>
 ## 5.3 `OrderItem` — Dòng sản phẩm trong đơn
@@ -1114,6 +1193,7 @@
 | `vendorReceivable` | số tiền shop nhận cho dòng | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền shop thực nhận cho dòng này. |
 | `coinDiscount` | phần giảm từ Điểm của dòng | số tiền (DECIMAL, không làm tròn sai) | Có | Phần giảm từ Điểm, phân bổ cho dòng này (sàn chịu — shop vẫn nhận đủ). Mặc định: `BigDecimal.ZERO`. |
 | `productVariant` | biến thể sản phẩm | đối tượng `ProductVariant` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `ProductVariant` liên quan (JPA nạp khi cần). Biến thể sản phẩm. |
+| `variantNameSnapshot` | tên phân loại lúc mua | chuỗi ≤ 255 ký tự | Không | Ví dụ "Đen / 42". Shop đổi tên phân loại sau này thì đơn cũ vẫn giữ tên cũ (V48). Đơn trước V48 có thể trống. |
 
 <a id="orderdiscount"></a>
 ## 5.4 `OrderDiscount` — Chi tiết các mã đã áp cho đơn
@@ -1133,7 +1213,7 @@
 | `voucherCodeSnapshot` | mã voucher chụp lại | chuỗi ≤ 50 ký tự | Không | Mã voucher CHỤP LẠI, phòng khi voucher bị xoá. |
 | `discountAmount` | số tiền giảm | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền mã này đã giảm. |
 | `voucherType` | loại voucher | danh sách cố định `VoucherType` | Không | PLATFORM / SHOP / FREESHIP / PAYMENT. NULL = dòng giảm giá từ Điểm (xem Order.coinDiscountAmount). Giá trị: `SHOP` (shop), `PLATFORM` (sàn), `FREESHIP` (miễn phí vận chuyển). |
-| `fundedBy` | bên chịu tiền giảm | danh sách cố định `FundingParty` | Không | AI TRẢ TIỀN: PLATFORM hay VENDOR (enum, cùng enum với Voucher.sponsorType). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (sàn và shop cùng chịu). |
+| `fundedBy` | bên chịu tiền giảm | danh sách cố định `FundingParty` | Không | AI TRẢ TIỀN: PLATFORM hay VENDOR (enum, cùng enum với Voucher.sponsorType). Giá trị: `PLATFORM` (sàn), `VENDOR` (người bán (shop)), `CO_SPONSOR` (không dùng nữa). |
 
 <a id="stockreservation"></a>
 ## 5.5 `StockReservation` — Giữ chỗ tồn kho
@@ -1184,6 +1264,7 @@
 | `webhookPayload` | dữ liệu gốc webhook gửi về | văn bản dài | Không | JSON THÔ cổng thanh toán gửi về, giữ nguyên để đối soát. |
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống xử lý song song 1 giao dịch. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm khởi tạo giao dịch. Hệ thống tự ghi khi tạo dòng. |
+| `returnUrl` | trang kết quả của web | chuỗi ≤ 500 ký tự | Không | VNPay trả khách về đây sau khi thanh toán (V28). |
 
 <a id="paymentrefund"></a>
 ## 6.2 `PaymentRefund` — Giao dịch hoàn tiền qua cổng
@@ -1199,10 +1280,22 @@
 |---|---|---|:---:|---|
 | `id` | mã định danh (khóa chính) | số nguyên lớn | Có | Khoá chính. Khóa chính, CSDL tự tăng khi thêm dòng mới — không tự nhập. |
 | `paymentTransactionId` | mã giao dịch thanh toán | số nguyên lớn | Có | FK → payment_transactions.id — hoàn cho giao dịch gốc nào. **Khóa ngoại** → bảng của `PaymentTransaction`. |
-| `refundRequestId` | mã yêu cầu hoàn tiền | số nguyên lớn | Có | FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào. **Khóa ngoại** → bảng của `RefundRequest`. |
+| `refundRequestId` | mã yêu cầu hoàn tiền | số nguyên lớn | Không | FK → refund_requests.id — xuất phát từ yêu cầu hoàn nào. **Khóa ngoại** → bảng của `RefundRequest`. Từ V44 để trống khi lệnh hoàn khoản trả trùng / trả trễ. |
+| `purpose` | mục đích lệnh hoàn | danh sách cố định `PaymentRefundPurpose` | Có | V44. `REFUND_REQUEST` (theo yêu cầu trả hàng, mặc định), `DUPLICATE_PAYMENT` (khách trả trùng), `LATE_PAYMENT` (khách trả sau khi phiên đã hủy). Chỉ `REFUND_REQUEST` có `refundRequestId`. |
+| `sourcePaymentTransactionId` | giao dịch cần hoàn | số nguyên lớn | Không | V44. Giao dịch VNPay / VietQR khách trả trùng hoặc trả trễ. Mỗi giao dịch tối đa một lệnh. |
+| `customerId` | chủ khoản tiền | số nguyên lớn | Không | V44. Chỉ người này được nhập tài khoản nhận tiền. |
+| `payoutAccountEncrypted`, `payoutAccountMasked` | tài khoản nhận tiền | chuỗi | Không | V44. Bản mã hóa AES-GCM và bản che số để hiển thị. |
+| `autoExecute` | tự chạy | đúng / sai | Có | V44. Lệnh do migration tạo cho dữ liệu cũ là `false`: nhân viên phải bấm, vì có thể đã hoàn tay ngoài hệ thống. |
 | `gatewayRefundId` | mã hoàn tiền bên cổng | chuỗi ≤ 255 ký tự | Có | Mã hoàn tiền bên cổng thanh toán cấp. |
 | `amount` | số tiền / số lượng | số tiền (DECIMAL, không làm tròn sai) | Có | Số tiền hoàn của lần này. |
 | `status` | trạng thái | danh sách cố định `PaymentRefundStatus` | Có || Có | UNFUNDED | PENDING | FUNDED | FAILED — gán UNFUNDED khi tạo đơn./ SUCCESS / FAILED. Giá trị: `PENDING` (đang chờ), `SUCCESS` (thành công), `FAILED` (thất bại). |
+| `method` | cách hoàn | danh sách cố định `PaymentRefundMethod` | Có | Gọi API của VNPay, hoặc nhân viên chuyển khoản tay (V32). |
+| `bankReference` | mã giao dịch ngân hàng | chuỗi ≤ 100 ký tự | Không | Của lần chuyển tay: SePay báo về hoặc nhân viên nhập. |
+| `requestId` | mã lần gọi cổng | chuỗi ≤ 64 ký tự | Không | Mã yêu cầu của lần gọi VNPay gần nhất. |
+| `attempts` | số lần đã gọi cổng | số nguyên | Có | Mặc định: `0`. |
+| `failureReason` | lý do lỗi | chuỗi ≤ 500 ký tự | Không | Lời nhắn lỗi gần nhất của cổng. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi khi tạo dòng. |
+| `completedAt` | thời điểm hoàn xong | ngày + giờ (có múi giờ) | Không | Chỉ có khi `SUCCESS`. |
 
 <a id="escrowledger"></a>
 ## 6.3 `EscrowLedger` — Sổ ký quỹ (tiền tạm giữ)
@@ -1223,6 +1316,7 @@
 | `commissionFee` | tiền hoa hồng | số tiền (DECIMAL, không làm tròn sai) | Có | Tiền hoa hồng sàn thu = Σ OrderItem.commissionAmount của đơn (khớp tuyệt đối từng dòng). |
 | `platformShippingFee` | phí ship sàn trả hộ | số tiền (DECIMAL, không làm tròn sai) | Có | Phần phí ship sàn trả hộ. |
 | `shopShippingSubsidy` | phí ship shop hỗ trợ | số tiền (DECIMAL, không làm tròn sai) | Có | Phần phí ship shop tự hỗ trợ khách. |
+| `returnShippingCharge` | phí ship trả hàng shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Cộng dồn qua các lần trả do lỗi shop; thu khi ký quỹ đóng: ký quỹ → ví → nợ (V40). |
 | `netAmount` | số tiền thực nhận | số tiền (DECIMAL, không làm tròn sai) | Có | SỐ TIỀN THỰC shop được nhận sau tất cả khoản trừ. |
 | `refundedAmount` | số tiền đã hoàn | số tiền (DECIMAL, không làm tròn sai) | Có | Tổng tiền hàng đã hoàn một phần cho khách (mặc định 0) — grossAmount gốc = grossAmount + refundedAmount. Mặc định: `BigDecimal.ZERO`. |
 | `fundingSource` | nguồn tiền nạp ký quỹ | danh sách cố định `FundingSource` | Không | NULLABLE (NULL tới lần nạp đầu) — WALLET \| ONLINE_GATEWAY \| COD_CASH \| SPLIT (SPLIT = có từ 2 nguồn khác nhau trở lên). Giá trị: `ONLINE_GATEWAY` (cổng thanh toán online), `COD_CASH` (tiền COD đã đối soát). |
@@ -1233,7 +1327,9 @@
 | `codRemittedAt` | thời điểm nhận tiền COD từ hãng | ngày + giờ (có múi giờ) | Không | ← THÊM: Thời điểm kế toán xác nhận đã nhận COD. |
 | `releaseEligibleAt` | thời điểm đủ điều kiện giải ngân | ngày + giờ (có múi giờ) | Không | Thời điểm ĐỦ ĐIỀU KIỆN giải ngân (hết hạn khiếu nại). |
 | `releasedAt` | thời điểm giải ngân | ngày + giờ (có múi giờ) | Không | Thời điểm THỰC SỰ giải ngân. |
+| `vendorEntitledAt` | thời điểm shop được quyền nhận tiền | ngày + giờ (có múi giờ) | Không | V42. Đơn không bao giờ `COMPLETED` (hoàn do lỗi hãng, thất lạc) nhưng shop vẫn được nhận phần còn lại. Job giải ngân nhận ký quỹ `HELD` có cột này, kể cả khi vừa gỡ phong tỏa. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo bút toán ký quỹ. Hệ thống tự ghi khi tạo dòng. |
+| `statusBeforeFreeze` | trạng thái trước khi phong tỏa | danh sách cố định `EscrowStatus` | Không | Gỡ phong tỏa thì ký quỹ trở lại đúng trạng thái này (V32). |
 
 <a id="vendorwallet"></a>
 ## 6.4 `VendorWallet` — Ví tiền của người bán
@@ -1304,6 +1400,10 @@
 | `walletTransactionId` | mã giao dịch ví tương ứng | số nguyên lớn | Không | FK → wallet_transactions.id, bút toán tương ứng. **Khóa ngoại** → bảng của `WalletTransaction`. |
 | `requestedAt` | thời điểm gửi yêu cầu | ngày + giờ (có múi giờ) | Có | Thời điểm shop gửi yêu cầu. |
 | `processedAt` | thời điểm xử lý xong | ngày + giờ (có múi giờ) | Không | Thời điểm admin xử lý xong. |
+| `approvedAt` | thời điểm duyệt chi | ngày + giờ (có múi giờ) | Không | Nhân viên bấm "Duyệt chi" (V35). Quá 24 giờ chưa thấy tiền ra thì hệ thống nhắc. |
+| `approvedByAdminId` | người duyệt chi | số nguyên lớn | Không | FK → users.id. **Khóa ngoại** → bảng của `User`. |
+| `bankReference` | mã giao dịch ngân hàng | chuỗi ≤ 100 ký tự | Không | SePay báo về hoặc nhân viên nhập tay. |
+| `rejectionCode` | mã lý do từ chối | chuỗi ≤ 50 ký tự | Không | `ACCOUNT_MISMATCH` sai tài khoản, `OPEN_DISPUTE` đang có tranh chấp, `SUSPICIOUS` nghi ngờ, `OTHER` khác. |
 
 <a id="financialledger"></a>
 ## 6.7 `FinancialLedger` — Sổ cái tài chính (chỉ ghi thêm)
@@ -1351,6 +1451,99 @@
 | `reconciledAt` | thời điểm xác nhận | ngày + giờ (có múi giờ) | Không | Lúc bấm "Xác nhận đối soát". |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi khi tạo dòng. |
 
+<a id="banktransaction"></a>
+## 6.9 `BankTransaction` — Sổ giao dịch ngân hàng
+
+- **Bảng trong CSDL:** `bank_transactions`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 5 — Thanh toán VNPay / VietQR, Ký quỹ Escrow, Ví shop, Rút tiền & Sổ cái (Nhóm 6)
+- Mỗi lần tài khoản ngân hàng của sàn có tiền vào hoặc ra, SePay báo về và hệ thống ghi **một dòng** ở đây trước khi tìm xem tiền đó thuộc việc gì (V28).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `id` | mã định danh (khóa chính) | số nguyên lớn | Có | CSDL tự tăng khi thêm dòng mới. |
+| `sepayId` | mã giao dịch bên SePay | số nguyên lớn | Có | Không trùng. SePay gửi lại cùng mã thì bỏ qua. |
+| `transferType` | chiều tiền | danh sách cố định `TransferType` | Có | Vào hoặc ra. |
+| `amount` | số tiền | số tiền (DECIMAL, không làm tròn sai) | Có |  |
+| `content` | nội dung chuyển khoản | chuỗi | Không | Tìm mã `TR…`, `TRRF…`, `TRWD…`, `TRDP…`, `TRST…` trong nội dung này. |
+| `code` | mã SePay tự nhận ra | chuỗi ≤ 100 ký tự | Không |  |
+| `referenceCode` | mã giao dịch của ngân hàng | chuỗi ≤ 100 ký tự | Không | Dùng khi tra soát với ngân hàng. |
+| `accountNumber` | số tài khoản của sàn | chuỗi ≤ 50 ký tự | Không |  |
+| `gateway` | tên ngân hàng | chuỗi ≤ 100 ký tự | Không |  |
+| `transactionDate` | thời điểm giao dịch | ngày + giờ (có múi giờ) | Có | Theo ngân hàng. |
+| `matchedType` | đã khớp với loại việc nào | danh sách cố định `BankTransferMatchType` | Không | Trống khi chưa khớp. |
+| `matchedId` | mã đối tượng đã khớp | số nguyên lớn | Không | Ví dụ mã giao dịch thanh toán, mã lệnh rút. |
+| `status` | trạng thái | danh sách cố định `BankTransactionStatus` | Có | Chưa khớp thì hiện ở màn "Giao dịch chưa khớp". |
+| `note` | lý do chưa khớp | chuỗi ≤ 500 ký tự | Không | Ví dụ lệch số tiền, không có mã. Bắt đầu bằng `ERROR:` thì hệ thống tự thử lại. |
+| `rawJson` | bản gốc SePay gửi | JSON (JSONB) | Có | Giữ nguyên văn để đối chiếu. |
+| `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi khi tạo dòng. |
+| `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Hệ thống tự ghi mỗi lần sửa. |
+
+<a id="vendordebt"></a>
+## 6.10 `VendorDebt` — Khoản shop nợ sàn
+
+- **Bảng trong CSDL:** `vendor_debts` (V40)
+- Phần phí ship trả hàng mà ký quỹ và ví của shop không đủ trả. Mỗi lần giải ngân sau, hệ thống trừ khoản cũ nhất trước.
+
+| Trường | Nghĩa | Kiểu | Bắt buộc | Ghi chú |
+|---|---|---|---|---|
+| `id` | mã | số nguyên lớn | Có | Khoá chính. |
+| `vendorId` | shop nợ | số nguyên lớn | Có | FK → users.id. |
+| `orderId` | đơn phát sinh nợ | số nguyên lớn | Có | FK → orders.id, mỗi đơn tối đa một khoản. |
+| `amount` | số nợ ban đầu | số tiền (DECIMAL, không làm tròn sai) | Có | Lớn hơn 0. |
+| `remaining` | còn phải trả | số tiền (DECIMAL, không làm tròn sai) | Có | Từ 0 tới `amount`. |
+| `status` | trạng thái | danh sách cố định `VendorDebtStatus` | Có | OPEN còn nợ / SETTLED đã trả hết. |
+| `createdAt` | lúc phát sinh | ngày giờ | Có | |
+| `settledAt` | lúc trả hết | ngày giờ | Không | |
+| `version` | khóa lạc quan | số nguyên lớn | Có | |
+
+<a id="carrierclaim"></a>
+## 6.11 `CarrierClaim` — Khoản đòi hãng vận chuyển
+
+- **Bảng trong CSDL:** `carrier_claims` (V43)
+- Chứng từ cho tài khoản `CARRIER_CLAIM_RECEIVABLE`: sàn đã ứng tiền thay hãng (hàng thất lạc, vỡ khi giao) và chờ hãng đền.
+
+| Trường | Nghĩa | Kiểu | Bắt buộc | Ghi chú |
+|---|---|---|---|---|
+| `id` | mã | số nguyên lớn | Có | Khoá chính. |
+| `orderId` | đơn liên quan | số nguyên lớn | Có | FK → orders.id. |
+| `shipmentId` | vận đơn bị mất | số nguyên lớn | Không | FK → shipment_trackings.id. Mỗi vận đơn mất chỉ có một khoản đòi. |
+| `refundRequestId` | yêu cầu trả hàng | số nguyên lớn | Không | FK → refund_requests.id (vỡ khi giao, mất chiều về). |
+| `carrierType` | hãng phải đền | danh sách cố định `CarrierType` | Có | |
+| `kind` | loại | danh sách cố định `CarrierClaimKind` | Có | `LOST_OUTBOUND` mất khi đi giao, `LOST_RETURN` mất trên đường trả về shop, `DELIVERED_DAMAGED` vỡ khi khách nhận. |
+| `status` | trạng thái | danh sách cố định `CarrierClaimStatus` | Có | `PENDING_REVIEW` chờ nhân viên xác minh → `OPEN` đang đòi → `SETTLED` đã đền / `WRITTEN_OFF` chấp nhận mất; hoặc `DISMISSED` khi hãng tìm lại được hàng. |
+| `advancedAmount` | sàn đã ứng | số tiền | Có | Đúng số ghi Nợ `CARRIER_CLAIM_RECEIVABLE`. |
+| `suggestedAmount` | mức nên đòi | số tiền | Có | Tiền hàng + phí ship, chỉ để gợi ý, không ghi sổ. |
+| `compensatedAmount` | hãng đã đền | số tiền | Có | Cộng dồn qua các phiếu tất toán. |
+| `reviewedBy`, `reviewedAt` | ai xác nhận, khi nào | số nguyên lớn, ngày giờ | Không | |
+| `note` | ghi chú | chuỗi | Không | Lý do bỏ qua hoặc chấp nhận mất. |
+| `remindersSent` | số lần đã nhắc | số nguyên | Có | 0, 1, 2 cho các mốc 24 và 48 giờ. |
+| `shipmentStatusBefore` | trạng thái vận đơn trước khi mất | chuỗi | Không | Bỏ qua khoản đòi thì vận đơn trở lại trạng thái này. |
+| `createdAt`, `updatedAt` | lúc tạo, lúc sửa gần nhất | ngày giờ | Có | |
+| `version` | khóa lạc quan | số nguyên lớn | Có | |
+
+<a id="ledgersettlement"></a>
+## 6.12 `LedgerSettlement` / `LedgerSettlementItem` — Phiếu tất toán
+
+- **Bảng trong CSDL:** `ledger_settlements`, `ledger_settlement_items` (V45)
+- Mỗi phiếu gắn với một giao dịch ngân hàng thật và đưa một tài khoản trung gian về gần 0: VNPay chuyển tiền về (`GATEWAY_PAYOUT`), sàn trả hãng (`CARRIER_PAYMENT`), hãng đền (`CARRIER_COMPENSATION`). Bút toán tất toán không gắn đơn (`order_id` để trống); chi tiết từng đơn hoặc từng khoản đòi nằm ở `ledger_settlement_items`.
+
+| Trường | Nghĩa | Ghi chú |
+|---|---|---|
+| `id` | mã | Khoá chính, có ở cả phiếu và dòng chi tiết. |
+| `code` | mã phiếu | `STL-yyyyMMdd-{id}`, không trùng. |
+| `kind` | loại | `SettlementKind`. |
+| `counterparty` | đối tác | VNPAY, GHN, GHTK… |
+| `settledAmount` | số trừ khỏi tài khoản trung gian | |
+| `bankAmount` | số tiền ngân hàng | Thực nhận hoặc thực chi. |
+| `differenceAmount`, `differenceReason` | chênh lệch và lý do | Phí cổng, chênh hóa đơn, đền thiếu / dư. |
+| `bankTransactionId` | giao dịch ngân hàng | Không trùng giữa các phiếu. |
+| `status` | trạng thái | `PENDING` chờ chuyển khoản (phiếu trả hãng), `POSTED` đã ghi sổ, `CANCELLED` đã hủy. |
+| `createdBy`, `createdAt`, `postedAt` | người lập, thời điểm | |
+| Item: `settlementId`, `orderId`, `carrierClaimId`, `amount` | dòng chi tiết | Một dòng cho mỗi đơn được trả phí ship hoặc mỗi khoản đòi được đền. |
+| `version` | khóa lạc quan | Chống hai người cùng xử lý một phiếu. |
+
+---
+
 # Nhóm 7 — Vận chuyển
 
 <a id="shipmenttracking"></a>
@@ -1377,6 +1570,8 @@
 | `estimatedDeliveryAt` | ngày giao dự kiến | ngày + giờ (có múi giờ) | Không | Ngày giao DỰ KIẾN hãng vận chuyển cam kết. |
 | `actualDeliveredAt` | ngày giao thực tế | ngày + giờ (có múi giờ) | Không | Ngày giao THỰC TẾ. |
 | `events` | các sự kiện | danh sách `ShipmentEvent` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `ShipmentEvent` liên quan (JPA nạp khi cần). Nhật ký hành trình chi tiết. |
+| `labelObjectKey` | tệp phiếu giao hàng | chuỗi ≤ 500 ký tự | Không | Để dành cho bản DATN. TLCN dựng phiếu mỗi lần in. |
+| `shippingFeeActual` | phí ship thật | số tiền (DECIMAL, không làm tròn sai) | Không | Phí hãng tính khi tạo vận đơn (V31), dùng khi quyết toán đơn. |
 
 <a id="shipmentevent"></a>
 ## 7.2 `ShipmentEvent` — Sự kiện hành trình
@@ -1396,6 +1591,7 @@
 | `occurredAt` | thời điểm sự kiện xảy ra | ngày + giờ (có múi giờ) | Có | Thời điểm sự kiện XẢY RA (theo hãng vận chuyển). |
 | `description` | mô tả | chuỗi ≤ 500 ký tự | Không | Mô tả dễ đọc: "Đơn hàng đã rời kho phân loại". |
 | `receivedAt` | thời điểm hệ thống nhận | ngày + giờ (có múi giờ) | Có | Thời điểm hệ thống NHẬN ĐƯỢC webhook này. |
+| `carrierEventId` | khóa chống trùng | chuỗi ≤ 255 ký tự | Không | Ghép từ mã vận đơn, trạng thái và thời điểm. Hãng gửi lại cùng sự kiện thì bỏ qua (V31). |
 
 <a id="vendorshippingconfig"></a>
 ## 7.3 `VendorShippingConfig` — Cấu hình vận chuyển của shop
@@ -1454,6 +1650,22 @@
 | `returnDueAt` | hạn gửi hàng hoàn | ngày + giờ (có múi giờ) | Không | Hạn khách bàn giao hàng hoàn cho ĐVVC = thời điểm duyệt + 7 ngày (chỉ khi APPROVE_WITH_RETURN). |
 | `returnShippedAt` | thời điểm hãng lấy hàng hoàn | ngày + giờ (có múi giờ) | Không | ĐVVC đã lấy hàng hoàn (vận đơn RETURN → PICKED_UP); từ mốc này Cron không còn đóng yêu cầu vì quá hạn. |
 | `returnReceivedAt` | thời điểm shop nhận lại hàng | ngày + giờ (có múi giờ) | Không | Hàng hoàn đã về kho shop (vận đơn RETURN → DELIVERED) → chuyển APPROVED để hoàn tiền. |
+| `refundCode` | mã hoàn tiền | chữ (tối đa 30) | Không | Nội dung chuyển khoản hoàn tay `TRRF{id}`; có sau khi yêu cầu có id. |
+| `refundBankSnapshotJson` | tài khoản nhận hoàn | chữ dài (đã mã hóa) | Không | Số tài khoản khách nhập, mã hóa AES-GCM; chỉ nhân viên sàn xem được bản rõ. |
+| `refundBankMasked` | tài khoản đã che số | chữ (tối đa 120) | Không | Ví dụ "Vietcombank ••4471", hiện cho khách và shop. |
+| `customerNote` | ghi chú của khách | chữ (tối đa 500) | Không | Khách ghi thêm khi gửi yêu cầu. |
+| `systemGenerated` | do hệ thống tạo | đúng / sai | Có | Đúng khi yêu cầu sinh ra từ hủy đơn hoặc hãng hoàn hàng về shop. |
+| `disputedAt` | thời điểm chuyển sàn phân xử | ngày + giờ (có múi giờ) | Không | Lần chuyển sang tranh chấp gần nhất. |
+| `escalatedBy` | ai chuyển lên sàn | chữ (tối đa 20) | Không | `CUSTOMER`, `VENDOR` hoặc `SYSTEM` (lỗi hãng, hoặc shop im lặng 48 giờ). |
+| `disputeOutcome` | phán quyết của sàn | danh sách cố định `DisputeOutcome` | Không | Phán quyết gần nhất: hoàn ngay, trả hàng rồi hoàn, từ chối, lỗi hãng. |
+| `refundGrossAmount` | tiền hàng rút khỏi ký quỹ | số tiền (DECIMAL, không làm tròn sai) | Có | Subtotal trừ voucher shop của phần bị trả. |
+| `refundCommissionAmount` | hoa hồng của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Sàn không còn được thu phần này. |
+| `platformDiscountRefund` | voucher sàn của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Phần sàn không còn phải tài trợ. |
+| `coinRefundAmount` | Điểm của phần trả | số tiền (DECIMAL, không làm tròn sai) | Có | Khách nhận lại bằng Điểm, không bằng tiền. |
+| `shippingRefundAmount` | ship hoàn cho khách | số tiền (DECIMAL, không làm tròn sai) | Có | Chỉ khác 0 khi trả hết đơn. |
+| `atFaultParty` | bên có lỗi | danh sách cố định `AtFaultParty` | Không | `VENDOR` (shop) hoặc `CARRIER` (hãng vận chuyển); quyết định ai chịu ship trả hàng (V40). |
+| `returnShippingFee` | ship chiều về shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Theo vận đơn thật; bằng 0 khi lỗi hãng (V40). |
+| `outboundShippingCharge` | ship chiều đi shop chịu | số tiền (DECIMAL, không làm tròn sai) | Có | Chỉ khi shop có lỗi và khách trả hết đơn (V40). |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Lần thay đổi gần nhất (@UpdateTimestamp) — truy vấn "yêu cầu không cập nhật quá 24 giờ" cho BI/SLA. Hệ thống tự ghi mỗi lần sửa. |
 | `items` | các dòng hàng | danh sách `RefundRequestItem` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `RefundRequestItem` liên quan (JPA nạp khi cần). Các sản phẩm cụ thể muốn trả. |
 | `evidences` | các bằng chứng | danh sách `RefundEvidence` (quan hệ) | — | Không phải cột trong bảng: là **đường liên kết** để code Java lấy nhanh `RefundEvidence` liên quan (JPA nạp khi cần). Ảnh/video bằng chứng. |
@@ -1494,6 +1706,7 @@
 | `displayOrder` | thứ tự hiển thị | số nguyên | Có | Thứ tự hiển thị. |
 | `submissionRound` | lần nộp bằng chứng | số nguyên | Có | 1 = nộp khi tạo yêu cầu; 2 = nộp bổ sung theo yêu cầu của shop. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm upload. Hệ thống tự ghi khi tạo dòng. |
+| `uploadedByRole` | bên nộp bằng chứng | danh sách cố định `EvidenceRole` | Có | Khách hoặc shop (V32). |
 
 # Nhóm 9 — Đánh giá & tương tác shop
 
@@ -1565,6 +1778,9 @@
 | `reason` | lý do | danh sách cố định `ReviewReportReason` | Có | SPAM / OFFENSIVE (xúc phạm) / FAKE_PURCHASE (mua giả). Giá trị: `SPAM` (spam), `OFFENSIVE` (xúc phạm), `FAKE_PURCHASE` (mua giả). |
 | `note` | ghi chú | văn bản dài | Không | Giải thích thêm của người báo cáo. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm báo cáo. Hệ thống tự ghi khi tạo dòng. |
+| `status` | trạng thái xử lý | danh sách cố định `ReviewReportStatus` | Có | Báo cáo đang chờ hay đã xử lý (V33). |
+| `resolvedByStaffId` | nhân viên xử lý | số nguyên lớn | Không | FK → users.id. |
+| `resolvedAt` | thời điểm xử lý | ngày + giờ (có múi giờ) | Không |  |
 
 <a id="reviewhelpfulvote"></a>
 ## 9.4 `ReviewHelpfulVote` — Lượt bấm "Hữu ích" cho đánh giá
@@ -1613,6 +1829,12 @@
 | `sentAt` | thời điểm gửi | ngày + giờ (có múi giờ) | Không | Thời điểm gửi đi thành công. |
 | `readAt` | thời điểm đọc | ngày + giờ (có múi giờ) | Không | Thời điểm user mở đọc. |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo thông báo. Hệ thống tự ghi khi tạo dòng. |
+| `templateKey` | mẫu thư | chuỗi ≤ 100 ký tự | Không | Chỉ dòng kênh `EMAIL`: tên mẫu thư (V34). |
+| `recipientEmail` | email người nhận | chuỗi ≤ 255 ký tự | Không | Chụp lại lúc xếp hàng gửi, sau đó khách đổi email thì thư này vẫn đi địa chỉ cũ. |
+| `locale` | ngôn ngữ thư | chuỗi ≤ 10 ký tự | Không | `vi` hoặc `en`. |
+| `nextAttemptAt` | lần gửi kế tiếp | ngày + giờ (có múi giờ) | Không | Trống = không gửi nữa. Job 5 phút lấy các thư đã tới giờ. |
+| `lastError` | lỗi gửi gần nhất | chuỗi ≤ 500 ký tự | Không | Lời nhắn của máy chủ thư. |
+| `dedupeKey` | khóa chống gửi trùng | chuỗi ≤ 150 ký tự | Không | Mỗi người chỉ có một thư với cùng khóa, ví dụ thư "đã giao" của một đơn. |
 
 <a id="platformnotification"></a>
 ## 10.2 `PlatformNotification` — Thông báo phát toàn sàn
@@ -1764,7 +1986,7 @@
 ## 12.1 `SystemLog` — Nhật ký kiểm toán
 
 - **Đọc là:** nhật ký hệ thống
-- **Bảng trong CSDL:** `system_logs`
+- **Bảng trong CSDL:** `system_logs` (chỉ ghi thêm: CSDL từ chối sửa và xóa)
 - **Nằm ở sơ đồ lớp:** Sơ đồ 10 — Thông báo cá nhân, Thông báo sàn, Thông báo quản trị, Banner & Nhật ký hệ thống (Nhóm 10, 12)
 
 | Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
@@ -1780,6 +2002,22 @@
 | `ipAddress` | địa chỉ IP | chuỗi ≤ 45 ký tự | Không | Địa chỉ IP thực hiện hành động. |
 | `status` | trạng thái | chuỗi ≤ 20 ký tự | Có | Kết quả: "SUCCESS" / "FAILED". |
 | `userAgent` | trình duyệt / thiết bị (User-Agent) | chuỗi ≤ 500 ký tự | Không | Trình duyệt/thiết bị thực hiện. |
+
+<a id="platformsetting"></a>
+## 12.2 `PlatformSetting` — Cấu hình sàn dạng khóa và giá trị
+
+- **Bảng trong CSDL:** `platform_settings`
+- **Nằm ở sơ đồ lớp:** Sơ đồ 10 — Thông báo, Banner & Nhật ký hệ thống (Nhóm 10, 12)
+- Mỗi dòng là một cài đặt chung của sàn, ví dụ tỷ lệ hoa hồng mặc định (V22).
+
+| Tên trường | Đọc là | Kiểu | Bắt buộc | Ý nghĩa & cách dùng |
+|---|---|---|:---:|---|
+| `settingKey` | tên cài đặt (khóa chính) | chuỗi ≤ 100 ký tự | Có | Ví dụ `commission.default_rate`. |
+| `valueJson` | giá trị | JSON (JSONB) | Có | Tỷ lệ lưu dạng phân số: `0.0500` là 5%. |
+| `updatedByAdminId` | người đổi gần nhất | số nguyên lớn | Không | FK → users.id. Trống = giá trị ban đầu. |
+| `updatedAt` | thời điểm đổi gần nhất | ngày + giờ (có múi giờ) | Có |  |
+
+---
 
 <a id="phu-luc-enum"></a>
 # Phụ lục — Giải nghĩa các danh sách cố định (enum)
@@ -2017,7 +2255,7 @@ Dùng ở: Voucher.discountType
 
 ### `FundingParty` — bên nguồn tiền
 
-Dùng ở: Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: sàn + shop cùng chịu theo Voucher.platformSharePercent)
+Dùng ở: Voucher.sponsorType, OrderDiscount.fundedBy (CO_SPONSOR: không dùng nữa)
 
 | Giá trị | Nghĩa |
 |---|---|
@@ -2048,6 +2286,7 @@ Dùng ở: CoinTransaction.type (mở rộng: COSMETIC_REDEEM, VENDOR_REWARD)
 | `USED_AT_CHECKOUT` | dùng khi thanh toán |
 | `ORDER_REFUND` | hoàn Điểm khi hủy / hoàn đơn |
 | `VOUCHER_REDEEM` | đổi Điểm lấy voucher |
+| `EXPIRED` | Điểm hết hạn |
 
 ### `SessionStatus` — trạng thái phiên
 
@@ -2060,6 +2299,7 @@ Dùng ở: CheckoutSession.status
 | `COMPLETED` | đã hoàn tất |
 | `FAILED` | thất bại |
 | `EXPIRED` | đã hết hạn |
+| `CANCELLED` | khách hủy nhóm đơn |
 
 ### `OrderStatus` — trạng thái đơn hàng
 
@@ -2086,6 +2326,7 @@ Dùng ở: Order.status (19 trạng thái — giữ đủ vì GHN cũng có giao
 | `CANCELLED` | đã hủy |
 | `CANCELLED_BY_VENDOR` | shop hủy |
 | `AUTO_CANCELLED` | hệ thống tự hủy |
+| `RETURNED_AWAITING_ACTION` | hãng đã trả hàng về shop, chờ shop giao lại hoặc hủy (V36) |
 
 ### `FundingStatus` — trạng thái nguồn tiền
 
@@ -2177,6 +2418,8 @@ Dùng ở: WalletTransaction.type (mở rộng: CREDIT_TOPUP, DEBIT_PURCHASE, DE
 | `DEBIT_WITHDRAWAL` | trừ tiền rút |
 | `CREDIT_ADJUSTMENT` | cộng tiền điều chỉnh tay |
 | `DEBIT_ADJUSTMENT` | trừ tiền điều chỉnh tay |
+| `DEBIT_RETURN_SHIPPING` | trừ phí ship trả hàng do lỗi shop (V40) |
+| `DEBIT_DEBT_REPAYMENT` | trừ nợ cũ khi vừa giải ngân (V40) |
 
 ### `WalletReferenceType` — loại tham chiếu ví
 
@@ -2203,7 +2446,7 @@ Dùng ở: WithdrawalRequest.status
 
 ### `FinancialEventType` — loại sự kiện tài chính
 
-Dùng ở: FinancialLedger.eventType (10 giá trị TLCN; mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
+Dùng ở: FinancialLedger.eventType ( mở rộng: B2B_WHOLESALE_DISBURSEMENT, TAX_WITHHOLDING, LOGISTICS_FEE, SUBSCRIPTION_FEE, AD_REVENUE, COSMETIC_REVENUE, BNPL_MERCHANT_FEE, COSMETIC_DEFERRED, SHIPPER_COD_REMIT, SHIPPER_DEPOSIT_DEDUCTION, AFFILIATE_COMMISSION)
 
 | Giá trị | Nghĩa |
 |---|---|
@@ -2217,6 +2460,7 @@ Dùng ở: FinancialLedger.eventType (10 giá trị TLCN; mở rộng: B2B_WHOLE
 | `PAYOUT_SETTLE` | đã chi trả cho shop |
 | `REFUND` | hoàn tiền |
 | `GATEWAY_FEE` | phí cổng thanh toán |
+| `SETTLEMENT` | tất toán tài khoản trung gian (V45) |
 
 ### `CarrierType` — loại hãng vận chuyển
 
@@ -2320,6 +2564,8 @@ Dùng ở: Notification.type (mở rộng: PRICE_DROP_ALERT, B2B_RFQ_QUOTED)
 | `NEW_DEVICE_LOGIN` | đăng nhập thiết bị lạ |
 | `PRODUCT_APPROVED` | sản phẩm đã duyệt |
 | `PRODUCT_REJECTED` | sản phẩm bị từ chối |
+| `CHAT_MESSAGE` | tin nhắn mới (V27) |
+| `REVIEW_REPLIED` | shop phản hồi đánh giá (V33) |
 
 ### `NotificationChannel` — kênh thông báo
 
@@ -2429,12 +2675,262 @@ Dùng ở: SystemLog.actionType (mở rộng: MFA_ENABLED, MFA_DISABLED, MFA_CHA
 | `PASSWORD_CHANGED` | đổi / thiết lập mật khẩu khi đang đăng nhập *(V14)* |
 | `PASSWORD_RESET` | đặt lại mật khẩu qua quên mật khẩu *(V14)* |
 | `EMAIL_CHANGED` | đổi email đăng nhập *(V14)* |
-| `OAUTH_LINKED` | liên kết Google / Apple *(V14)* |
-| `OAUTH_UNLINKED` | gỡ liên kết Google / Apple *(V14)* |
+| `OAUTH_LINKED` | liên kết Google / Zalo *(V14)* |
+| `OAUTH_UNLINKED` | gỡ liên kết Google / Zalo *(V14)* |
 | `SESSION_REVOKED` | đăng xuất một thiết bị từ xa *(V14)* |
 | `ACCOUNT_DELETION_REQUESTED` | khách yêu cầu xóa tài khoản *(V14)* |
 | `ACCOUNT_DELETION_CANCELLED` | khách hủy yêu cầu xóa *(V14)* |
+| `CATEGORY_CREATED` | tạo danh mục *(V46)* |
+| `CATEGORY_UPDATED` | sửa hoặc chuyển danh mục *(V46)* |
+| `CATEGORY_ACTIVATED` | hiện danh mục *(V46)* |
+| `CATEGORY_DEACTIVATED` | ẩn danh mục *(V46)* |
+| `CATEGORY_DELETED` | xóa danh mục *(V46)* |
+| `CATEGORY_ATTRIBUTE_CHANGED` | đổi thuộc tính của danh mục *(V46)* |
+| `CATEGORY_PROPOSAL_REVIEWED` | duyệt / từ chối đề xuất danh mục *(V46)* |
+| `WITHDRAWAL_REQUESTED` | shop gửi lệnh rút tiền *(V46)* |
+| `BANNER_CHANGED` | đổi banner, chỉ còn ở bản ghi cũ *(V18)* |
+| `BANNER_CREATED` | tạo banner *(V24)* |
+| `BANNER_UPDATED` | sửa banner *(V24)* |
+| `BANNER_ACTIVATED` | bật banner *(V24)* |
+| `BANNER_DEACTIVATED` | tắt banner *(V24)* |
+| `BANNER_DELETED` | xóa banner *(V24)* |
+| `KYC_SUPPLEMENT_REQUESTED` | yêu cầu shop bổ sung hồ sơ *(V20)* |
+| `KYC_REQUEUED` | đưa hồ sơ lại hàng chờ *(V20)* |
+| `KYC_DOCUMENT_VIEWED` | nhân viên mở giấy tờ của shop *(V20)* |
+| `PAYOUT_ACCOUNT_CHANGED` | đổi hoặc xóa tài khoản nhận tiền *(V20)* |
+| `PLATFORM_NOTIFICATION_PUBLISHED` | phát thông báo sàn *(V27)* |
+| `PLATFORM_NOTIFICATION_UPDATED` | sửa thông báo sàn *(V27)* |
+| `PLATFORM_NOTIFICATION_DELETED` | xóa thông báo sàn *(V27)* |
+| `VOUCHER_CREATED` | tạo voucher sàn *(V27)* |
+| `VOUCHER_UPDATED` | sửa voucher sàn *(V27)* |
+| `VOUCHER_DISABLED` | tắt voucher sàn *(V27)* |
+| `VOUCHER_DELETED` | xóa voucher sàn *(V27)* |
+| `FLASH_SALE_CREATED` | tạo Flash Sale *(V30)* |
+| `FLASH_SALE_SCHEDULED` | lên lịch Flash Sale *(V30)* |
+| `FLASH_SALE_ENDED` | kết thúc Flash Sale *(V30)* |
+| `FLASH_SALE_ITEM_REVIEWED` | duyệt / từ chối món Flash Sale *(V30)* |
+| `COD_RECONCILED` | xác nhận đối soát COD *(V31)* |
+| `ESCROW_FROZEN` | phong tỏa ký quỹ *(V32)* |
+| `ESCROW_UNFROZEN` | gỡ phong tỏa ký quỹ *(V32)* |
+| `DISPUTE_RESOLVED` | phán quyết tranh chấp *(V32)* |
+| `REVIEW_RESTORED` | hiện lại đánh giá đã ẩn *(V33)* |
+| `REFUND_SWITCHED_TO_TRANSFER` | đổi hoàn qua VNPay sang chuyển khoản tay *(V41)* |
+| `ESCROW_REFUNDED_WHILE_FROZEN` | tiền hoàn ra lúc ký quỹ đang phong tỏa *(V42)* |
+| `PARCEL_LOST_CONFIRMED` | xác nhận hàng thất lạc *(V43)* |
+| `PARCEL_LOST_DISMISSED` | hãng đã tìm thấy hàng *(V43)* |
+| `SETTLEMENT_POSTED` | ghi sổ phiếu tất toán *(V45)* |
+| `SETTLEMENT_CANCELLED` | hủy phiếu tất toán *(V45)* |
+| `CARRIER_CLAIM_WRITTEN_OFF` | chấp nhận mất khoản đòi hãng *(V45)* |
+
+### `AddressLabel` — loại địa chỉ
+
+Dùng ở: Address.label
+
+| Giá trị | Nghĩa |
+|---|---|
+| `HOME` | nhà riêng |
+| `OFFICE` | văn phòng |
+| `SCHOOL` | trường học |
+| `APARTMENT` | chung cư |
+| `OTHER` | khác |
+
+### `FlashSaleItemStatus` — trạng thái món Flash Sale
+
+Dùng ở: FlashSaleItem.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `PENDING` | chờ sàn duyệt |
+| `APPROVED` | được duyệt |
+| `REJECTED` | bị từ chối |
+
+### `FlashSalePurchaseStatus` — trạng thái suất Flash Sale
+
+Dùng ở: FlashSalePurchase.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `RESERVED` | đang giữ, chờ thanh toán |
+| `SOLD` | đã trả tiền hoặc đặt COD |
+| `RELEASED` | đã nhả vì hết hạn hoặc hủy |
+
+### `CancelledBy` — bên hủy đơn
+
+Dùng ở: Order.cancelledBy
+
+| Giá trị | Nghĩa |
+|---|---|
+| `CUSTOMER` | khách |
+| `VENDOR` | shop |
+| `SYSTEM` | hệ thống |
+
+### `CodRemittanceStatus` — trạng thái phiên đối soát COD
+
+Dùng ở: CodRemittance.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `WAITING` | chờ bảng kê của hãng |
+| `DONE` | đã đối soát |
+
+### `TransferType` — chiều tiền ngân hàng
+
+Dùng ở: BankTransaction.transferType
+
+| Giá trị | Nghĩa |
+|---|---|
+| `IN` | tiền vào |
+| `OUT` | tiền ra |
+
+### `BankTransactionStatus` — trạng thái khớp giao dịch ngân hàng
+
+Dùng ở: BankTransaction.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `MATCHED` | đã khớp |
+| `UNMATCHED` | chưa khớp, chờ nhân viên hoặc hệ thống thử lại |
+| `IGNORED` | bỏ qua, không liên quan |
+
+### `BankTransferMatchType` — giao dịch ngân hàng thuộc việc gì
+
+Dùng ở: BankTransaction.matchedType
+
+| Giá trị | Nghĩa |
+|---|---|
+| `PAYMENT` | khách trả tiền đơn hàng (`TR…`) |
+| `COD_REMITTANCE` | hãng nộp tiền thu hộ |
+| `REFUND` | hoàn tiền theo yêu cầu trả hàng (`TRRF…`) |
+| `WITHDRAWAL` | chi tiền rút cho shop (`TRWD…`) |
+| `CUSTOMER_REFUND` | hoàn khoản trả trùng, trả trễ (`TRDP…`) |
+| `SETTLEMENT` | trả tiền hãng theo phiếu tất toán (`TRST…`) |
+
+### `VendorDebtStatus` — trạng thái khoản nợ của shop
+
+Dùng ở: VendorDebt.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `OPEN` | còn nợ |
+| `SETTLED` | đã trả hết |
+
+### `PaymentRefundMethod` — cách hoàn tiền
+
+Dùng ở: PaymentRefund.method
+
+| Giá trị | Nghĩa |
+|---|---|
+| `VNPAY_API` | gọi API hoàn của VNPay |
+| `MANUAL_TRANSFER` | nhân viên chuyển khoản tay |
+
+### `PaymentRefundPurpose` — mục đích lệnh hoàn
+
+Dùng ở: PaymentRefund.purpose
+
+| Giá trị | Nghĩa |
+|---|---|
+| `REFUND_REQUEST` | theo yêu cầu trả hàng / hủy đơn |
+| `DUPLICATE_PAYMENT` | khách trả trùng |
+| `LATE_PAYMENT` | khách trả sau khi đơn đã hủy |
+
+### `CarrierClaimKind` — loại khoản đòi hãng
+
+Dùng ở: CarrierClaim.kind
+
+| Giá trị | Nghĩa |
+|---|---|
+| `LOST_OUTBOUND` | mất khi giao cho khách |
+| `LOST_RETURN` | mất trên đường trả về shop |
+| `DELIVERED_DAMAGED` | vỡ, hỏng khi khách nhận |
+
+### `CarrierClaimStatus` — trạng thái khoản đòi hãng
+
+Dùng ở: CarrierClaim.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `PENDING_REVIEW` | chờ nhân viên xác minh |
+| `OPEN` | đang đòi hãng |
+| `SETTLED` | hãng đã đền |
+| `WRITTEN_OFF` | chấp nhận mất |
+| `DISMISSED` | bỏ qua, hãng đã tìm thấy hàng |
+
+### `SettlementKind` — loại phiếu tất toán
+
+Dùng ở: LedgerSettlement.kind
+
+| Giá trị | Nghĩa |
+|---|---|
+| `GATEWAY_PAYOUT` | VNPay chuyển tiền về |
+| `CARRIER_PAYMENT` | sàn trả phí ship cho hãng |
+| `CARRIER_COMPENSATION` | hãng đền tiền |
+
+### `SettlementStatus` — trạng thái phiếu tất toán
+
+Dùng ở: LedgerSettlement.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `PENDING` | chờ chuyển khoản |
+| `POSTED` | đã ghi sổ |
+| `CANCELLED` | đã hủy |
+
+### `EvidenceRole` — bên nộp bằng chứng
+
+Dùng ở: RefundEvidence.uploadedByRole
+
+| Giá trị | Nghĩa |
+|---|---|
+| `CUSTOMER` | khách |
+| `VENDOR` | shop |
+
+### `AtFaultParty` — bên có lỗi
+
+Dùng ở: RefundRequest.atFaultParty
+
+| Giá trị | Nghĩa |
+|---|---|
+| `VENDOR` | shop |
+| `CARRIER` | hãng vận chuyển |
+
+### `DisputeOutcome` — phán quyết tranh chấp
+
+Dùng ở: RefundRequest.disputeOutcome
+
+| Giá trị | Nghĩa |
+|---|---|
+| `REFUND_NOW` | hoàn tiền ngay cho khách |
+| `RETURN_THEN_REFUND` | khách gửi hàng về rồi hoàn |
+| `DENY` | bác yêu cầu của khách |
+| `CARRIER_FAULT` | lỗi vận chuyển, sàn ứng tiền hoàn |
+
+### `RefundReasonCode` — lý do trả hàng
+
+Dùng ở: RefundRequest.reason
+
+| Giá trị | Nghĩa |
+|---|---|
+| `DAMAGED_IN_TRANSIT` | hỏng khi vận chuyển |
+| `WRONG_SIZE_COLOR` | sai cỡ hoặc màu |
+| `COUNTERFEIT` | hàng giả |
+| `MISSING_ACCESSORIES` | thiếu phụ kiện |
+| `NOT_RECEIVED` | chưa nhận được hàng |
+| `NOT_AS_DESCRIBED` | không như mô tả |
+| `DEFECTIVE` | lỗi kỹ thuật |
+| `ORDER_CANCELLED` | hệ thống: đơn đã trả tiền bị hủy |
+| `DELIVERY_FAILED_RETURNED` | hệ thống: giao không được, hàng về shop |
+| `CARRIER_LOST` | hệ thống: đơn vị vận chuyển làm mất kiện hàng |
+
+### `ReviewReportStatus` — trạng thái báo cáo đánh giá
+
+Dùng ở: ReviewReport.status
+
+| Giá trị | Nghĩa |
+|---|---|
+| `PENDING` | chờ xử lý |
+| `RESOLVED_HIDDEN` | đã ẩn đánh giá |
+| `RESOLVED_KEPT` | giữ lại đánh giá |
 
 ---
 
-*Sinh lại:* `python tk/gen_giai_nghia.py` (công cụ ở `fix-doc-backup-2026-10-29/tools/`) sau khi cập nhật `ENTITY.md` và chạy `cd/parse_entity.py`.
+*Bản đầu sinh tự động từ `ENTITY.md` v1.3; từ 2026-12-24 sửa tay cùng PR đổi entity (công cụ sinh cũ không còn trong repo).*

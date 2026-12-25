@@ -1,4 +1,4 @@
--- Dữ liệu mẫu 40 — 20 sản phẩm PUBLISHED + biến thể SKU + ảnh (plan seed 2026-11-16 S04.02–S04.06; mock web SEED_PRODUCTS).
+-- Dữ liệu mẫu 40 — 22 sản phẩm PUBLISHED + biến thể SKU + ảnh (plan seed 2026-11-16 S04.02–S04.06; mock web SEED_PRODUCTS).
 -- SQL thuần, chạy lại được, không ghi cứng id.
 -- - Bảng products KHÔNG có cột slug (slug URL /p/{slug}-{id} do backend sinh từ tên) → chống trùng theo (vendor_id, name).
 -- - Không có cột giá gốc: base_price = giá bán của mock (price); giá gạch ngang thuộc Flash Sale / khuyến mãi — ngoài phạm vi.
@@ -30,7 +30,10 @@ SELECT * FROM (VALUES
     (17, 'mai.tran@gmail.com',            'thiet-bi-am-thanh',    'Loa bluetooth mini chống nước IPX7 bass mạnh',        'speaker',    320000,   2600,  4.7, 'JBL',            'warranty',  '12 tháng',    TRUE,  NULL, 540),
     (18, 'mai.tran@gmail.com',            'may-tinh-laptop',      'Bàn phím cơ RGB switch blue gaming chống ồn',         'keyboard',   459000,   1900,  4.8, 'Logitech',       'warranty',  '24 tháng',    FALSE, NULL, 1100),
     (19, 'owner.beauty@genie.example',    'my-pham-cham-soc',     'Nước hoa nữ Eau de Parfum hương hoa cỏ 50ml',         'perfume',    420000,   4100,  4.9, 'Chanel',         'skin_type', 'Mọi loại da', TRUE,  NULL, 300),
-    (20, 'owner.boutique@genie.example',  'dong-ho-trang-suc',    'Đồng hồ cổ điển dây da nâu mặt tròn tối giản',        'watch2',     199000,   2300,  4.6, 'No Brand',       'material',  'Vải',         FALSE, NULL, 180)
+    (20, 'owner.boutique@genie.example',  'dong-ho-trang-suc',    'Đồng hồ cổ điển dây da nâu mặt tròn tối giản',        'watch2',     199000,   2300,  4.6, 'No Brand',       'material',  'Vải',         FALSE, NULL, 180),
+    -- hàng giá nhỏ, shop trả ship: tổng dưới 5.000₫ → VNPay bị khóa; 6.000₫ → chỉ khóa khi dùng nhiều Điểm (plan 2026-12-22 P09.04)
+    (21, 'owner.home@genie.example',      'nha-bep',              'Lót ly giấy thấm nước in hình (1 cái)',               'mug',        4000,     310,   4.5, 'No Brand',       'material',  'Vải',         TRUE,  NULL, 20),
+    (22, 'owner.home@genie.example',      'nha-bep',              'Que khuấy cà phê bằng gỗ (bó 10 que)',                'mug',        6000,     540,   4.6, 'No Brand',       'material',  'Gỗ',          TRUE,  NULL, 30)
 ) AS v(code, owner_email, category_slug, name, image, price, sold, rating, brand, attr_code, attr_value, free_ship,
        pre_order_days, weight_gram);
 
@@ -67,7 +70,9 @@ SELECT * FROM (VALUES
     (17, 'STD',  'Mặc định',        NULL,                               320000,   90),
     (18, 'STD',  'Mặc định',        NULL,                               459000,   70),
     (19, 'STD',  'Mặc định',        NULL,                               420000,   45),
-    (20, 'STD',  'Mặc định',        NULL,                               199000,   140)
+    (20, 'STD',  'Mặc định',        NULL,                               199000,   140),
+    (21, 'STD',  'Mặc định',        NULL,                               4000,     500),
+    (22, 'STD',  'Mặc định',        NULL,                               6000,     500)
 ) AS v(product_code, variant_code, variant_name, attributes, price, stock);
 
 -- ===== S04.02 products =====

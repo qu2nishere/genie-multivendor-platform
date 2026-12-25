@@ -83,7 +83,7 @@ export function Pipeline({ steps, outcomes }: { steps: PipeRow[]; outcomes: Pipe
   const ended = outcomes.reduce((n, s) => n + s[1], 0);
   const top = Math.max(...steps.map((s) => s[1]), 1);
   return (
-    <div className="dash-pipe">
+    <div>
       <ol
         className="dash-pipe__steps"
         aria-label={t('ui.dash.moving', { count: moving })}

@@ -1,8 +1,9 @@
 // Sản phẩm yêu thích (API_SPEC 3.10 — UC-CAT-08): GET /me/wishlist/product-ids, PUT / DELETE /me/wishlist/{id}
 // (idempotent). Nối API thật khi PUBLIC_REAL_API có `wishlist`. Mock: lưu id trong localStorage genie.wishlist
 // như prototype (lz_wishlist, mặc định p2, p13).
-import { api, request } from '@/shared/api/http';
-import { mockDelay } from '@/shared/api/mock';
+import { api, getCursorPage } from '@/shared/api/http';
+import { mockDelay, paginateCursor } from '@/shared/api/mock';
+import type { CursorPage } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { store } from '@/shared/lib/storage';
 import type { WishlistEntry } from '../domain/product.types';
@@ -40,13 +41,12 @@ export async function setWishlisted(productId: number, on: boolean): Promise<voi
 }
 
 /** Trang "Sản phẩm yêu thích": dòng (mới thích trước) + tổng số cho tiêu đề (`summary.total`). */
-export interface WishlistPage {
-  items: WishlistEntry[];
+export interface WishlistPage extends CursorPage<WishlistEntry> {
   total: number;
 }
 
-/** GET /me/wishlist — lấy tối đa 50 dòng mới nhất (đủ cho màn Tài khoản; "xem thêm" làm khi cần). */
-export async function listWishlist(): Promise<WishlistPage> {
+/** GET /me/wishlist — mới thích trước, mỗi lần 20 dòng (nút "Xem thêm"). */
+export async function listWishlist(cursor: string | null): Promise<WishlistPage> {
   if (WISHLIST_MOCK) {
     const ids = readMock();
     const products = await listProductsByIds(ids);
@@ -56,11 +56,10 @@ export async function listWishlist(): Promise<WishlistPage> {
       .map((id) => byId.get(id))
       .filter((p): p is NonNullable<typeof p> => !!p)
       .map(entryFromSummary);
-    return { items, total: ids.length };
+    return { ...paginateCursor(items, { cursor }), total: ids.length };
   }
-  const res = await request<WishlistItemDto[]>('/me/wishlist', { query: { limit: 50 } });
-  return {
-    items: res.data.map(toWishlistEntry),
-    total: Number((res.summary ?? {}).total ?? res.data.length),
-  };
+  const res = await getCursorPage<WishlistItemDto, WishlistEntry>('/me/wishlist', toWishlistEntry, {
+    query: { limit: 20, cursor },
+  });
+  return { ...res, total: Number(res.summary.total ?? res.items.length) };
 }

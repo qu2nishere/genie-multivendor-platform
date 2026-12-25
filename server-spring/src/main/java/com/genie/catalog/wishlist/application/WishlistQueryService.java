@@ -107,8 +107,9 @@ public class WishlistQueryService {
         for (ImageRow i : images.findGalleryRows(ids)) {
             image.putIfAbsent(i.getProductId(), i.getImageUrl());   // phần tử đầu = ảnh chính
         }
-        Set<Long> onVacation = shops.vendorIdsOnVacation(byId.values().stream().map(ProductRow::getVendorId)
-                .collect(Collectors.toSet()));
+        Set<Long> vendorIds = byId.values().stream().map(ProductRow::getVendorId).collect(Collectors.toSet());
+        Set<Long> onVacation = shops.vendorIdsOnVacation(vendorIds);
+        Set<Long> closed = shops.vendorIdsClosed(vendorIds);
 
         List<WishlistItemView> out = new ArrayList<>();
         for (Long id : ids) {
@@ -124,7 +125,7 @@ public class WishlistQueryService {
                     .orElse(list.isEmpty() ? null : list.get(0).getId());
             boolean inStock = list.stream().anyMatch(v -> available(v) > 0);
             boolean purchasable = p.getStatus() == ProductStatus.PUBLISHED && inStock
-                    && !onVacation.contains(p.getVendorId());
+                    && !onVacation.contains(p.getVendorId()) && !closed.contains(p.getVendorId());
             out.add(new WishlistItemView(id, SlugUtil.slugify(p.getName()), p.getName(), url(image.get(id)), price,
                     defaultVariant, purchasable));
         }

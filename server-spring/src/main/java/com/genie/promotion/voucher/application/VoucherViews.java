@@ -5,6 +5,7 @@ import com.genie.common.domain.VoucherType;
 import com.genie.promotion.voucher.domain.Voucher;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * Một lời gọi mỗi loại cho cả trang: shop ({@code vendor_profiles}), tên ngành (4 bảng phạm vi), bản lưu trong Kho và lượt
+ * Một lời gọi mỗi loại cho cả trang: shop ({@code vendor_profiles}), tên ngành (các bảng phạm vi), bản lưu trong Kho và lượt
  * đã dùng của người xem. {@code viewerId = null} (khách vãng lai) → không có {@code is_saved}.
  */
 @Component
@@ -30,15 +31,20 @@ public class VoucherViews {
     public List<VoucherView> of(List<Voucher> vouchers, OffsetDateTime now, Long viewerId) {
         if (vouchers.isEmpty()) return List.of();
         List<Long> ids = vouchers.stream().map(Voucher::getId).toList();
-        Map<Long, VoucherReadModel.ShopRef> shops = readModel.shopRefs(vouchers.stream()
-                .filter(v -> v.getType() == VoucherType.SHOP).map(Voucher::getVendorId).filter(Objects::nonNull)
-                .distinct().toList());
         Map<Long, VoucherScopes.Sets> sets = scopes.ofMany(ids);
+        Set<Long> vendorIds = new LinkedHashSet<>();
+        vouchers.stream().filter(v -> v.getType() == VoucherType.SHOP).map(Voucher::getVendorId).filter(Objects::nonNull)
+                .forEach(vendorIds::add);
         Set<Long> catIds = new LinkedHashSet<>();
         sets.values().forEach(s -> {
+            vendorIds.addAll(s.vendorIds());
+            vendorIds.addAll(s.excludedVendorIds());
             catIds.addAll(s.categoryIds());
             catIds.addAll(s.excludedCategoryIds());
         });
+        Map<Long, VoucherReadModel.ShopRef> shops = readModel.shopRefs(vendorIds);
+        Map<Long, String> shopNames = new HashMap<>();
+        shops.forEach((vendor, ref) -> shopNames.put(vendor, ref.name()));
         Map<Long, String> catNames = readModel.categoryNameMap(catIds);
         Set<Long> saved = viewerId == null ? Set.of() : readModel.savedAmong(viewerId, ids);
         Map<Long, VoucherReadModel.Usage> usages = viewerId == null ? Map.of() : readModel.usagesOf(viewerId, ids);
@@ -51,7 +57,8 @@ public class VoucherViews {
             out.add(VoucherView.of(v, now, usedUp, viewerId == null ? null : saved.contains(v.getId()),
                     s == null ? null : new VoucherView.ShopRef(s.id(), s.name()),
                     names(set.categoryIds(), catNames), names(set.excludedCategoryIds(), catNames),
-                    u == null ? null : u.lastOrderCode()));
+                    u == null ? null : u.lastOrderCode(), names(set.vendorIds(), shopNames),
+                    names(set.excludedVendorIds(), shopNames)));
         }
         return out;
     }

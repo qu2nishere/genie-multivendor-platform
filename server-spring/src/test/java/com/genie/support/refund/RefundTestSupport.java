@@ -3,6 +3,7 @@ package com.genie.support.refund;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.genie.common.domain.UserRole;
@@ -128,10 +129,14 @@ public abstract class RefundTestSupport extends BuyerOrderTestSupport {
 
     static final String BANK = "{\"bank_code\":\"VCB\",\"account_number\":\"0071000006712\",\"account_holder\":\"tran thi mai\"}";
 
-    /** Yêu cầu chuẩn: {@code qty} món của dòng đầu, có ảnh + video. Trả id yêu cầu. */
+    /** Yêu cầu chuẩn (hàng lỗi — shop có lỗi): {@code qty} món của dòng đầu, có ảnh + video. Trả id yêu cầu. */
     protected long openRefund(One o, String type, int qty) throws Exception {
+        return openRefund(o, type, qty, "DEFECTIVE");
+    }
+
+    protected long openRefund(One o, String type, int qty, String reason) throws Exception {
         String bank = "VNPAY".equals(paymentMethod(o.orderId())) ? null : BANK;
-        var r = createRefund(o.buyer(), o.orderId(), type, "DAMAGED_IN_TRANSIT",
+        var r = createRefund(o.buyer(), o.orderId(), type, reason,
                 List.<long[]>of(new long[] {itemId(o.orderId()), qty}), imageAndVideo(o.buyer()), bank,
                 OrderTestData.key()).andExpect(status().isCreated()).andReturn();
         return Long.parseLong(json(r, "$.data.id"));
@@ -155,6 +160,17 @@ public abstract class RefundTestSupport extends BuyerOrderTestSupport {
         var req = post("/api/v1/me/refund-requests/" + id + "/" + action).header(HttpHeaders.AUTHORIZATION, auth(user))
                 .contentType(MediaType.APPLICATION_JSON);
         return mvc.perform(body == null ? req : req.content(body));
+    }
+
+    /** Khối {@code refund_request} khách thấy: trang đơn (order) và danh sách trả hàng (support) phải nói giống nhau. */
+    protected void assertClosure(One o, long id, String closeReason, String messageFrom, String message) throws Exception {
+        for (String[] at : new String[][] {{"/api/v1/me/orders/" + o.orderId(), "$.data.refund_request"},
+                {"/api/v1/me/refund-requests/" + id, "$.data"}}) {
+            mvc.perform(get(at[0]).header(HttpHeaders.AUTHORIZATION, auth(o.buyer()))).andExpect(status().isOk())
+                    .andExpect(jsonPath(at[1] + ".close_reason").value(closeReason))
+                    .andExpect(jsonPath(at[1] + ".message_from").value(messageFrom))
+                    .andExpect(jsonPath(at[1] + ".shop_message").value(message));
+        }
     }
 
     /** Nhân viên chỉ có các quyền cho trước. */
@@ -221,5 +237,22 @@ public abstract class RefundTestSupport extends BuyerOrderTestSupport {
     protected void returnShipmentEvent(long orderId, long rrId, String status) {
         new TransactionTemplate(txManager).executeWithoutResult(s -> publisher.publishEvent(
                 new ShipmentStatusChangedEvent(0, orderId, "RETURN", rrId, "RET-" + rrId, status, now())));
+    }
+
+    /** Phiên đối soát chỉ có một đơn (thay webhook SePay của hãng) rồi Staff xác nhận bảng kê qua API C4. */
+    protected void remit(long orderId) throws Exception {
+        long total = grandTotal(orderId);
+        String code = "COD-" + orderId + "-" + System.nanoTime();
+        Long id = jdbc.queryForObject("""
+                INSERT INTO cod_remittances (remittance_code, carrier_type, received_amount, bank_reference, received_at,
+                                             status, created_at)
+                VALUES (?, 'GHN', ?, ?, now(), 'WAITING', now()) RETURNING id""", Long.class, code, total, code);
+        String body = "{\"statement_file_name\":\"bang-ke.csv\",\"lines\":[{\"tracking_code\":\"GHN" + orderId
+                + "\",\"amount\":" + total + ",\"fee\":0}]}";
+        mvc.perform(post("/api/v1/admin/cod-remittances/" + id + "/confirm")
+                        .header(HttpHeaders.AUTHORIZATION, staffToken("PROCESS_PAYOUT"))
+                        .header("Idempotency-Key", OrderTestData.key()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
     }
 }

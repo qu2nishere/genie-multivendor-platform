@@ -60,7 +60,8 @@ def assemble(steps: Steps, model: ModelInfo) -> KycResultPayload:
     mrz_flag: bool | None = None
     if steps.mrz is not None:
         mrz_flag = steps.mrz.valid
-    elif steps.mrz_attempted:
+    if steps.mrz_attempted and not mrz_flag:
+        # Không đọc được, hoặc sai số kiểm tra: không đối chiếu được với QR → để người duyệt (ENTITY.md 1.6 c)
         found.add(signals.UNREADABLE_IMAGE)
     if steps.mrz_qr_match is False:
         found.add(signals.QR_MRZ_MISMATCH)

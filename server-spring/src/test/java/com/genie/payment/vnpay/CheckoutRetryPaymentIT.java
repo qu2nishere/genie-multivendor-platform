@@ -51,6 +51,44 @@ class CheckoutRetryPaymentIT extends PaymentTestSupport {
                 .andExpect(jsonPath("$.code").value("GNE-PAY-4094"));
     }
 
+    /** VNPay từ chối mở lại một mã đã dùng, nên khách đóng trang VNPay rồi bấm trả lại phải nhận mã mới (chạy thật 2026-12-24). */
+    @Test
+    void retryingWithVnpayUsesANewCodeEvenWhenTheFirstIsStillPending() throws Exception {
+        Placed p = placeOneShop("VNPAY", 130_000);
+        String first = latestCode(p.sessionId());
+        String key = OrderTestData.key();
+
+        repay(p.buyer(), p.sessionId(), "VNPAY", key).andExpect(status().isOk());
+        String second = latestCode(p.sessionId());
+        assertThat(second).isNotEqualTo(first);
+        assertThat(txStatus(first)).isEqualTo("CANCELLED");
+        // gửi lại cùng khóa (mạng chập chờn) → vẫn mã đó
+        repay(p.buyer(), p.sessionId(), "VNPAY", key).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.payment.payment_url").value(Matchers.containsString("vnp_TxnRef=" + second)));
+        assertThat(latestCode(p.sessionId())).isEqualTo(second);
+    }
+
+    /** Khách trả xong ở trang đầu, tin báo tới chậm nên đã bấm trả lại: tiền vẫn tính cho đơn, không bắt trả lần nữa. */
+    @Test
+    void paymentOnTheFirstVnpayPageStillPaysTheOrder() throws Exception {
+        Placed p = placeOneShop("VNPAY", 140_000);
+        String first = latestCode(p.sessionId());
+        repay(p.buyer(), p.sessionId(), "VNPAY", OrderTestData.key()).andExpect(status().isOk());
+        String second = latestCode(p.sessionId());
+
+        ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(txStatus(first)).isEqualTo("SUCCESS");
+        assertThat(txStatus(second)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
+                .isEqualTo("COMPLETED");
+
+        // trả luôn cả trang thứ hai → khoản trùng, tự hoàn
+        ipn(vnpayCallback(second, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(jdbc.queryForList("SELECT purpose || ':' || status FROM payment_refunds WHERE "
+                + "source_payment_transaction_id = ?", String.class, Long.parseLong(second.substring(2))))
+                .containsExactly("DUPLICATE_PAYMENT:SUCCESS");
+    }
+
     @Test
     void switchingMethodCancelsThePendingTransaction() throws Exception {
         Placed p = placeOneShop("VNPAY", 60_000);
@@ -64,8 +102,13 @@ class CheckoutRetryPaymentIT extends PaymentTestSupport {
         assertThat(txStatus(first)).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT payment_method FROM orders WHERE checkout_session_id = ?", String.class,
                 p.sessionId())).isEqualTo("VIETQR");
-        // VNPay báo thành công cho giao dịch đã hủy → 02, không chốt đơn
+        // khách vẫn trả ở trang VNPay cũ → ghi nhận, tự hoàn về VNPay, không chốt đơn; IPN gửi lại → 02
+        ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("00"));
         ipn(vnpayCallback(first, p.amount(), true)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(txStatus(first)).isEqualTo("REFUNDED");
+        assertThat(jdbc.queryForList("SELECT purpose || ':' || status FROM payment_refunds WHERE "
+                + "source_payment_transaction_id = ?", String.class, Long.parseLong(first.substring(2))))
+                .containsExactly("LATE_PAYMENT:SUCCESS");
         assertThat(jdbc.queryForObject("SELECT status FROM checkout_sessions WHERE id = ?", String.class, p.sessionId()))
                 .isEqualTo("PAYMENT_PENDING");
     }

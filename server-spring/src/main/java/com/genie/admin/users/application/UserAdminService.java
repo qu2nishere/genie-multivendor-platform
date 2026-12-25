@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Danh sách 4 tab, khóa có thời hạn / vô thời hạn, mở khóa. Chỉ tác động tài khoản {@code CUSTOMER} / {@code VENDOR}:
  * đích là nhân viên / Admin / tài khoản đã xóa → {@code 404} (không lộ tài khoản nội bộ — khóa nhân viên ở 11.18).
- * Số đơn / cảnh báo / tên shop lấy qua cổng đảo ngược (D10) — chưa có module cài thì 0 / trống.
+ * Số đơn / cảnh báo / tên shop lấy qua cổng đảo ngược (D10), mỗi nguồn một câu truy vấn cho cả trang.
  */
 @Service
 public class UserAdminService {
@@ -45,12 +46,12 @@ public class UserAdminService {
     private final MemberDirectory members;
     private final UserFacade users;
     private final ObjectProvider<UserOrderStats> orderStats;
-    private final ObjectProvider<UserWarningStats> warningStats;
+    private final List<UserWarningStats> warningStats;
     private final ObjectProvider<ShopNameLookup> shopNames;
     private final Clock clock;
 
     public UserAdminService(MemberDirectory members, UserFacade users, ObjectProvider<UserOrderStats> orderStats,
-                            ObjectProvider<UserWarningStats> warningStats, ObjectProvider<ShopNameLookup> shopNames,
+                            List<UserWarningStats> warningStats, ObjectProvider<ShopNameLookup> shopNames,
                             Clock clock) {
         this.members = members;
         this.users = users;
@@ -151,8 +152,8 @@ public class UserAdminService {
         List<Long> vendorIds = rows.stream().filter(m -> "VENDOR".equals(m.role())).map(Member::id).toList();
         Map<Long, Integer> orders = counts(orderStats.getIfAvailable() == null ? null
                 : orderStats.getIfAvailable().orderCounts(ids));
-        Map<Long, Integer> warnings = counts(warningStats.getIfAvailable() == null ? null
-                : warningStats.getIfAvailable().warningCounts(ids));
+        Map<Long, Integer> warnings = new HashMap<>();
+        warningStats.forEach(source -> source.warningCounts(ids).forEach((id, n) -> warnings.merge(id, n, Integer::sum)));
         ShopNameLookup shops = shopNames.getIfAvailable();
         Map<Long, String> names = shops == null || vendorIds.isEmpty() ? Map.of() : shops.shopNames(vendorIds);
         OffsetDateTime now = OffsetDateTime.now(clock);

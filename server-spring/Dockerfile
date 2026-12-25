@@ -13,6 +13,8 @@ FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S genie && adduser -S genie -G genie
 WORKDIR /app
 COPY --from=build /app.jar app.jar
+# Profile prod ghi thêm log ra logs/genie.log: user genie phải ghi được, không thì backend dừng ngay lúc khởi động
+RUN mkdir logs && chown genie:genie logs
 USER genie
 EXPOSE 8080
 ENV JAVA_OPTS="-Xms512m -Xmx1536m"

@@ -144,7 +144,6 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
             {t('common.state.preorder')}
           </Badge>
         )}
-        {!p.authentic && <Badge variant="outline">{t('product.badge.genuine')}</Badge>}
       </div>
       <h1 className="m-0 mb-2.5 text-[22px] font-semibold leading-[1.3] text-strong">{p.title}</h1>
       <div className="mb-4 flex flex-wrap items-center gap-4 border-0 border-b border-solid border-line-subtle pb-4">
@@ -291,13 +290,6 @@ function Box({ product: p, shopName, vacationUntil }: BuyBoxProps) {
             </Badge>
           )}
         </div>
-      </div>
-
-      <div className="mb-[18px] flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-600">
-        <Icon name="lock" size={15} />
-        <span>
-          {t('product.buy.hold_a')} <b>{t('product.buy.hold_b')}</b> {t('product.buy.hold_c')}
-        </span>
       </div>
 
       {internal ? (

@@ -69,6 +69,17 @@ def test_unreadable_image_appears_once_even_if_several_images_fail():
     assert p.extracted.identity_number is None
 
 
+def test_mrz_with_wrong_check_digits_goes_to_a_person():
+    """Đọc được MRZ nhưng sai số kiểm tra: không đối chiếu được với QR nên không được tự duyệt (ENTITY.md 1.6)."""
+    lines = card.mrz_lines()
+    s = _clean()
+    s.mrz = mrz.parse([lines[0], lines[1][:-1] + str((int(lines[1][-1]) + 1) % 10), lines[2]])
+    s.mrz_qr_match = None
+    p = assemble(s, MODEL)
+    assert p.checks.mrz is False
+    assert [x.code for x in p.signals] == [signals.UNREADABLE_IMAGE]
+
+
 def test_extraction_falls_back_to_mrz_when_qr_missing():
     s = _clean()
     s.qr = qr.QrCheck(None, False, signals.LEGACY_CARD)

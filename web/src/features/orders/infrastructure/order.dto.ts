@@ -71,6 +71,10 @@ export interface RefundSummaryDto {
   reason_code: string;
   refund_amount: number;
   shop_message: string | null;
+  /** Ai viết `shop_message`: shop hay nhân viên Genie. */
+  message_from?: 'SHOP' | 'PLATFORM' | null;
+  /** Vì sao yêu cầu bị đóng (chỉ khi REJECTED). */
+  close_reason?: string | null;
   deadline_at: string | null;
   refund_bank_masked: string | null;
   resolved_at: string | null;
@@ -81,13 +85,22 @@ export interface OrderDetailDto extends OrderSummaryDto {
   money: {
     subtotal: number;
     shipping_fee: number;
+    /** Tổng mọi khoản giảm (gồm cả Điểm). Bốn dòng dưới tách riêng; đơn mock cũ chỉ có tổng. */
     discount_total: number;
+    shop_discount?: number;
+    platform_discount?: number;
+    freeship_discount?: number;
     coin_discount: number;
     grand_total: number;
   };
   shipping_address: { recipient_name: string; phone_number: string; full_address: string };
   shipment: ShipmentDto | null;
   escrow_release_at: string | null;
+  return_decision_due_at?: string | null;
+  /** Hạn shop bàn giao (policy 10.7) — chỉ khi đơn CONFIRMED / PREPARING. */
+  handover?: { due_at: string; overdue: boolean; auto_cancel_at: string } | null;
+  /** API 11.19 — hãng báo thất lạc kiện chiều đi. */
+  lost_parcel?: { status: 'VERIFYING' | 'CONFIRMED'; reported_at: string; cod?: boolean } | null;
   return_window_closed: boolean;
   refund_request: RefundSummaryDto | null;
   cancel_reason: CancelReason | string | null;

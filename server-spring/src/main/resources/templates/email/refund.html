@@ -1,7 +1,7 @@
 <!doctype html>
 <!--/*
   REFUND_COMPLETED — đã hoàn tiền cho khách (UC-SUP-04; plan 2026-12-06 C11 D7).
-  Biến: name, code (mã yêu cầu), orderCode, amount, coins, method (VNPAY_API | MANUAL_TRANSFER), transactionRef, refundedAt, requestUrl.
+  Biến: name, code (mã yêu cầu), orderCode, amount, coins, method (VNPAY_API | MANUAL_TRANSFER | COINS_ONLY — chỉ hoàn Điểm, không có transactionRef), transactionRef, refundedAt, requestUrl.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Refund completed for request ' + ${code}) : ('Đã hoàn tiền cho yêu cầu ' + ${code}),
@@ -15,11 +15,11 @@
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Order' : 'Mã đơn', ${orderCode})}"></tr>
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Amount refunded' : 'Số tiền hoàn', ${amount})}"></tr>
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Genie Points returned' : 'Điểm Genie hoàn lại', ${coins})}"></tr>
-    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Method' : 'Phương thức', ${method == 'VNPAY_API'} ? (${en} ? 'Back to your VNPay payment' : 'Hoàn về giao dịch VNPay') : (${en} ? 'Bank transfer' : 'Chuyển khoản ngân hàng'))}"></tr>
-    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Transaction ref.' : 'Mã giao dịch', ${transactionRef})}"></tr>
+    <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Method' : 'Phương thức', ${method == 'COINS_ONLY'} ? (${en} ? 'Genie Points only' : 'Chỉ hoàn Điểm Genie') : (${method == 'VNPAY_API'} ? (${en} ? 'Back to your VNPay payment' : 'Hoàn về giao dịch VNPay') : (${en} ? 'Bank transfer' : 'Chuyển khoản ngân hàng')))}"></tr>
+    <th:block th:if="${method != 'COINS_ONLY'}"><tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Transaction ref.' : 'Mã giao dịch', ${transactionRef})}"></tr></th:block>
     <tr th:replace="~{email/fragments/blocks :: row(${en} ? 'Refunded at' : 'Thời điểm hoàn', ${refundedAt})}"></tr>
   </table>
-  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;"
+  <p style="margin:8px 0 0 0;font-size:13px;color:#6B7A74;" th:if="${method != 'COINS_ONLY'}"
      th:text="${en} ? 'Depending on your bank, the money may take 1–7 working days to appear in your account.' : 'Tùy ngân hàng, tiền có thể mất 1–7 ngày làm việc để hiện trong tài khoản của bạn.'">Ghi chú</p>
   <table th:replace="~{email/fragments/blocks :: button(${requestUrl}, ${en} ? 'View request' : 'Xem yêu cầu')}"></table>
 </th:block>

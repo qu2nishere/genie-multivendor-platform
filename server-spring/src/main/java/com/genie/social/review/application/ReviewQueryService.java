@@ -31,9 +31,9 @@ public class ReviewQueryService {
     public static final int DEFAULT_SIZE = 10;
     public static final int MAX_SIZE = 50;
 
-    /** Phân loại đã mua: tên biến thể, thiếu thì ghép giá trị thuộc tính. */
+    /** Phân loại đã mua: tên chụp lúc đặt, thiếu thì lấy tên biến thể rồi tới ghép giá trị thuộc tính. */
     static final String VARIANT_NAME = """
-            COALESCE(NULLIF(v.variant_name, ''),
+            COALESCE(oi.variant_name_snapshot, NULLIF(v.variant_name, ''),
                      (SELECT string_agg(e.value, ' / ') FROM jsonb_each_text(v.attributes_json) e))""";
     static final String HAS_MEDIA = """
             ((r.image_urls_json IS NOT NULL AND jsonb_typeof(r.image_urls_json) = 'array'

@@ -28,7 +28,8 @@ class ProductSearchSqlBuilderTest {
         assertThat(w.sql()).doesNotContain("DROP TABLE").doesNotContain("12 tháng");
         assertThat(w.sql()).contains("p.search_vector @@ to_tsquery('simple', :tsq)", "vp.id = :shopId",
                 "p.brand_id IN (:brandIds)", "vp.pickup_province_id IN (:provinceIds)", ":priceMin", ":priceMax",
-                ":ratingMin", "vp.is_mall = TRUE", "vsc.freeship_threshold IS NOT NULL", ":discountMin",
+                ":ratingMin", "vp.is_mall = TRUE", "p.shipping_payer = 'SELLER'", "vsc.freeship_threshold <=",
+                "v.type = 'FREESHIP' AND v.vendor_id IS NULL", ":discountMin",
                 "(p.specs_json ->> :ac0) IN (:av0)", "WITH RECURSIVE");
         assertThat(w.params().getValue("brandIds")).isEqualTo(List.of(3L, 7L));
         assertThat(w.params().getValue("av0")).isEqualTo(List.of("12 tháng"));

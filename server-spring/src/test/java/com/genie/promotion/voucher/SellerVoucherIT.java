@@ -60,10 +60,8 @@ class SellerVoucherIT extends VoucherTestSupport {
         Res ship = post_("/api/v1/seller/vouchers", vendor(s), "{\"code\":\"" + code() + "\",\"discount_type\":\"FREESHIP\","
                 + "\"max_discount\":30000,\"min_order_value\":99000,\"usage_limit\":100,\"usage_per_user\":1,"
                 + "\"valid_from\":\"" + from + "\",\"valid_to\":\"" + to + "\"}");
-        assertThat(ship.status()).isEqualTo(201);
-        assertThat(ship.data().get("title").asText()).isEqualTo("Freeship tối đa 30.000₫ đơn từ 99.000₫");
-        assertThat(ship.data().get("type").asText()).isEqualTo("SHOP");
-        assertThat(ship.data().get("discount_value").isNull()).isTrue();
+        assertThat(ship.status()).isEqualTo(422);   // shop miễn ship bằng ngưỡng đơn, không bằng voucher (policy 5.2)
+        assertThat(ship.body().at("/errors/0/field").asText()).isEqualTo("discount_type");
     }
 
     @Test
@@ -98,6 +96,42 @@ class SellerVoucherIT extends VoucherTestSupport {
         Res unknownCat = post_("/api/v1/seller/vouchers", vendor(s), percentBody(code(), from, to,
                 "\"category_ids\":[999999999]").replace("\"scope\":\"ALL\"", "\"scope\":\"CATEGORY\""));
         assertThat(unknownCat.status()).isEqualTo(422);
+    }
+
+    @Test
+    void excludingAnAncestorOfAChosenCategoryIsRejected() throws Exception {
+        TestDataBuilder.Shop s = shop();
+        long root = category();
+        long mid = data.category("Điện thoại", root);
+        long leaf = data.category("Android", mid);
+        for (long parent : new long[] {root, mid}) {
+            Res r = post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), leaf, parent));
+            assertThat(r.status()).isEqualTo(422);
+            assertThat(r.body().at("/errors/0/field").asText()).isEqualTo("excluded_category_ids");
+            assertThat(r.body().at("/errors/0/code").asText()).isEqualTo("OVERLAP");
+        }
+        assertThat(post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), root, leaf)).status()).isEqualTo(201);
+    }
+
+    /** Ngành có cha bị ẩn: không chọn mới được, voucher đã có ngành đó vẫn sửa được trường khác. */
+    @Test
+    void hiddenBranchCannotBeChosenButStaysOnExistingVouchers() throws Exception {
+        TestDataBuilder.Shop s = shop();
+        long root = category();
+        long leaf = data.category("Android", root);
+        String c = code();
+        Res made = post_("/api/v1/seller/vouchers", vendor(s), byCategory(c, leaf, category()));
+        assertThat(made.status()).isEqualTo(201);
+        long id = made.data().get("id").asLong();
+        long excluded = made.data().get("excluded_category_ids").get(0).asLong();
+        jdbc.update("UPDATE categories SET is_active = FALSE WHERE id = ?", root);
+        assertThat(post_("/api/v1/seller/vouchers", vendor(s), byCategory(code(), leaf, excluded)).status()).isEqualTo(422);
+        assertThat(put_("/api/v1/seller/vouchers/" + id, vendor(s), byCategory(c, leaf, excluded)).status()).isEqualTo(200);
+    }
+
+    private String byCategory(String code, long chosen, long excluded) {
+        return percentBody(code, now().plusHours(1), now().plusDays(10), "\"category_ids\":[" + chosen
+                + "],\"excluded_category_ids\":[" + excluded + "]").replace("\"scope\":\"ALL\"", "\"scope\":\"CATEGORY\"");
     }
 
     @Test

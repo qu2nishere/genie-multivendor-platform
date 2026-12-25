@@ -16,6 +16,7 @@ import {
 } from '@/features/search';
 import { FilterChips, ResultGrid } from '@/features/search/server';
 import { getShop, listShops, shopHref, type Shop } from '@/features/shop';
+import { orNull } from '@/shared/api/page-error';
 import { formatCompact, formatNumber } from '@/shared/lib/format';
 import { createT } from '@/shared/lib/i18n';
 import { cn } from '@/shared/lib/cn';
@@ -29,9 +30,8 @@ const state = parseFilters(Astro.url.searchParams);
 
 let shop: Shop | null = null;
 if (state.shop) {
-  try {
-    shop = await getShop(state.shop);
-  } catch {
+  shop = await orNull(getShop(state.shop));
+  if (!shop) {
     state.shop = null;
     state.scope = 'all';
   }

@@ -25,7 +25,14 @@ export default defineConfig({
     command: DEV
       ? `npm run dev -- --port ${PORT}`
       : `npx astro build && node ./dist/server/entry.mjs`,
-    env: { HOST: 'localhost', PORT: String(PORT) },
+    // E2E luôn chạy dữ liệu mock: đè web/.env của máy dev (bật API thật mà backend tắt thì SSR lỗi, web server không lên).
+    // Dùng 'none' vì chuỗi rỗng bị coi là "không đặt" (shared/config/env.ts) và rơi về web/.env.
+    env: {
+      HOST: 'localhost',
+      PORT: String(PORT),
+      PUBLIC_USE_MOCK: 'true',
+      PUBLIC_REAL_API: 'none',
+    },
     url: BASE,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

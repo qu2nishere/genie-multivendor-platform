@@ -19,7 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Bốn mốc (ENTITY 8.1): shop im lặng 48 giờ → tự đồng ý theo phương án khách chọn; khách không bổ sung 48 giờ → đóng; khách
+ * Bốn mốc (ENTITY 8.1): shop im lặng 48 giờ → tự đồng ý theo phương án khách chọn (lý do lỗi hãng → chuyển sàn xác nhận); khách không bổ sung 48 giờ → đóng; khách
  * không khiếu nại 48 giờ sau khi shop từ chối → đóng; quá 7 ngày chưa gửi hàng hoàn → {@code RETURN_FAILED}. Mỗi yêu cầu một
  * transaction, khóa {@code FOR UPDATE SKIP LOCKED} (thao tác tay đang giữ → để lượt sau) và kiểm lại trong entity.
  */
@@ -66,6 +66,13 @@ public class RefundDeadlineJob {
     public Result run() {
         OffsetDateTime now = OffsetDateTime.now(clock);
         int approved = each(requests.dueShopSilent(now, BATCH_SIZE), RefundStatus.REQUESTED, r -> {
+            if (r.needsPlatformConfirmation()) {
+                if (r.getShopResponseDueAt().isAfter(now)) {
+                    return false;
+                }
+                workflow.askPlatformToConfirm(r, "SYSTEM");
+                return true;
+            }
             if (!r.autoApproveIfShopSilent(now)) {
                 return false;
             }

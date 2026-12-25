@@ -137,5 +137,12 @@ test.describe('SEO không JavaScript', () => {
     expect(sitemap).toContain(`${PRODUCT}</loc>`);
     expect(sitemap).toContain('/c/dien-tu</loc>');
     expect(sitemap).toContain('/policies/help-center</loc>');
+    expect(sitemap).not.toContain('/policies/careers');
+  });
+
+  test('trang chính sách đã bỏ chuyển hướng 301 về trang thay thế', async ({ request }) => {
+    const res = await request.get('/policies/careers', { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers().location).toContain('/policies/about');
   });
 });

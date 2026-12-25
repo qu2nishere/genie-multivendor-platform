@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatVND } from '@/shared/lib/format';
-import { Button, Modal, Spinner } from '@/shared/ui';
+import { Button, Modal, ModalCancel, Spinner } from '@/shared/ui';
 import { pickFromLabel, variantOfPick } from '../domain/cart.rules';
 import type { CartLine } from '../domain/cart.types';
 import { useVariantChoice } from '../application/useVariantChoice';
@@ -38,9 +38,7 @@ export function VariantModal({ line, onClose, onConfirm, busy }: VariantModalPro
       width={460}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('cart.variant.back')}
-          </Button>
+          <ModalCancel>{t('cart.variant.back')}</ModalCancel>
           <Button
             disabled={!variant || variant.stock <= 0}
             loading={busy}

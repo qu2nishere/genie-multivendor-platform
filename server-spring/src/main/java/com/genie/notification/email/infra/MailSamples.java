@@ -39,7 +39,14 @@ public final class MailSamples {
                 v.put("ip", "113.161.0.1");
                 v.put("loginAt", "09:30 06/12/2026");
             }
-            case EMAIL_CHANGED -> v.put("newEmail", "an.moi@example.com");
+            case EMAIL_CHANGED -> {
+                v.put("name", "Nguyễn Văn An");
+                v.put("email", "an.nguyen@example.com");
+                v.put("newEmail", "an****@example.com");
+                v.put("changedAt", "09:30 06/12/2026");
+                v.put("device", "Windows · Chrome 131");
+                v.put("ip", "127.0.0.1");
+            }
             case DELETION_SCHEDULED -> {
                 v.put("email", "an.nguyen@example.com");
                 v.put("requestedAt", "09:30 06/12/2026");
@@ -68,7 +75,7 @@ public final class MailSamples {
             case STAFF_INVITATION -> {
                 v.put("inviterName", "Quản trị viên");
                 v.put("staffTitle", "Kiểm duyệt viên");
-                v.put("activationUrl", WEB + "/admin/activate?token=preview");
+                v.put("activationUrl", WEB + "/auth/staff-activation?token=preview");
                 v.put("expiresHours", 48);
             }
             case ACCOUNT_REACTIVATED -> {
@@ -116,6 +123,15 @@ public final class MailSamples {
                 v.put("forShop", false);
                 v.put("orderUrl", WEB + "/account/orders/101");
             }
+            case ORDER_HANDOVER_LATE -> {
+                v.put("code", "TR-20261206-000101");
+                v.put("shopName", "TechZone");
+                v.put("finalNotice", false);
+                v.put("cancelAt", "09:30 15/12/2026");
+                v.put("paidOnline", true);
+                v.put("forShop", false);
+                v.put("orderUrl", WEB + "/orders/101");
+            }
             case NEW_ORDER_FOR_VENDOR -> {
                 v.put("storeName", "TechZone");
                 v.put("code", "TR-20261206-000101");
@@ -123,7 +139,7 @@ public final class MailSamples {
                 v.put("paymentMethod", "COD");
                 v.put("confirmBy", "09:30 07/12/2026");
                 v.put("items", List.of(item("Tai nghe Bluetooth Genie Pods", "Màu đen", 1, "590.000 ₫")));
-                v.put("orderUrl", WEB + "/seller/orders/101");
+                v.put("orderUrl", WEB + "/seller/orders");
             }
             case REFUND_REQUEST_NEW -> {
                 v.put("storeName", "TechZone");
@@ -131,7 +147,7 @@ public final class MailSamples {
                 v.put("orderCode", "TR-20261206-000101");
                 v.put("amount", "590.000 ₫");
                 v.put("deadline", "09:30 08/12/2026");
-                v.put("requestUrl", WEB + "/seller/returns/45");
+                v.put("requestUrl", WEB + "/seller/returns");
             }
             case REFUND_REQUEST_UPDATE -> {
                 v.put("code", "RR-000045");
@@ -168,6 +184,14 @@ public final class MailSamples {
                 v.put("bankReference", "FT26340123456");
                 v.put("completedAt", "15:00 06/12/2026");
                 v.put("walletUrl", WEB + "/seller/wallet");
+            }
+            case LOST_PARCEL_SHOP -> {
+                v.put("storeName", "TechZone");
+                v.put("code", "TR-20261206-000101");
+                v.put("returnLeg", false);
+                v.put("amount", "475.000 ₫");
+                v.put("held", false);
+                v.put("orderUrl", WEB + "/seller/orders");
             }
             default -> {
             }

@@ -8,7 +8,7 @@ import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
-import { Button, EmptyState, Icon, PanelHead, Skeleton, toast } from '@/shared/ui';
+import { Button, EmptyState, Icon, LoadMore, PanelHead, Skeleton, toast } from '@/shared/ui';
 import { $wishlist, loadWishlist, toggleWishlist } from '../application/wishlist.store';
 import { priceOf, productHref, stockOf, variantLabel } from '../domain/product.rules';
 import type { WishlistEntry } from '../domain/product.types';
@@ -47,11 +47,11 @@ function Panel() {
   const ids = useStore($wishlist);
   const [busy, setBusy] = useState<number | null>(null);
   useEffect(() => void loadWishlist(), []);
-  const q = useWishlistEntries(ids);
+  const { query: q, items: loaded, first, more } = useWishlistEntries(ids);
   // lọc theo tập id hiện tại: bỏ thích thì dòng biến mất ngay (cập nhật lạc quan), không chờ tải lại
-  const items = (q.data?.items ?? []).filter((p) => ids.has(p.productId));
+  const items = (loaded ?? []).filter((p) => ids.has(p.productId));
   // số trên tiêu đề theo store tim (cùng nguồn với nút tim); store chưa nạp thì dùng summary.total của API
-  const total = ids.size || (q.data?.total ?? 0);
+  const total = ids.size || (first?.total ?? 0);
 
   return (
     <section
@@ -72,7 +72,11 @@ function Panel() {
             key={p.productId}
             className="flex items-center gap-3 py-3 border-0 border-t border-solid border-line-subtle flex-wrap"
           >
-            <a href={productHref({ slug: p.slug, id: p.productId })} className="flex-none">
+            <a
+              href={productHref({ slug: p.slug, id: p.productId })}
+              aria-label={p.title}
+              className="flex-none"
+            >
               {p.image ? (
                 <img
                   src={p.image}
@@ -134,6 +138,7 @@ function Panel() {
           </li>
         ))}
       </ul>
+      <LoadMore more={more} />
     </section>
   );
 }

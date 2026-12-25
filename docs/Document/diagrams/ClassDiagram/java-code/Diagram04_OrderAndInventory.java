@@ -5,9 +5,9 @@
  * Nguồn duy nhất : TLCN/diagrams/ClassDiagram/ENTITY.md (ENTITY.md TLCN v1.2) — sinh tự động, KHÔNG sửa tay;
  *                  sửa ENTITY.md rồi chạy lại công cụ sinh sơ đồ lớp (tools/classdiagram) để giữ đồng bộ.
  * Nhóm thực thể  : 05. NHÓM ĐƠN HÀNG
- * Thành phần     : 5 @Entity, 0 @IdClass, 6 enum, 77 thuộc tính, 32 phương thức nghiệp vụ
+ * Thành phần     : 5 @Entity, 0 @IdClass, 7 enum, 87 thuộc tính, 30 phương thức nghiệp vụ
  * Entity         : CheckoutSession, Order, OrderItem, OrderDiscount, StockReservation
- * Enum           : SessionStatus, OrderStatus, FundingStatus, StockReservationStatus, PaymentMethod, PaymentStatus
+ * Enum           : SessionStatus, OrderStatus, FundingStatus, StockReservationStatus, PaymentMethod, PaymentStatus, CancelledBy
  * Import vào EA  : Code > Import Source Directory / Import Source File (ngôn ngữ Java),
  *                  chọn cả thư mục java-code để EA nối được quan hệ giữa các sơ đồ.
  * Quy ước        : Getter/Setter do Lombok sinh — chỉ phương thức nghiệp vụ là ngăn Operations;
@@ -207,7 +207,11 @@ public class Order {
     @Column(length = 100)
     private String ghnOrderCode;              // NULLABLE — Mã vận đơn bên GHN, để tra cứu hành trình
 
-    private OffsetDateTime shippingExpectedAt; // NULLABLE — Ngày dự kiến giao hàng
+    private OffsetDateTime shippingExpectedAt; // NULLABLE — Hạn shop bàn giao kiện cho ĐVVC (policy 10.7)
+
+    private OffsetDateTime handoverRemindedAt; // NULLABLE — Lúc đã nhắc shop trễ bàn giao (V49)
+
+    private OffsetDateTime handoverFinalNoticeAt; // NULLABLE — Lúc đã cảnh báo sắp tự hủy; hủy sau mốc này ít nhất 24 giờ (V49)
 
     @Version
     @Column(nullable = false)
@@ -243,6 +247,32 @@ public class Order {
     @OneToMany
     @JoinColumn(name = "order_id", insertable = false, updatable = false)   // một chiều, chỉ đọc — FK ghi qua OrderDiscount.orderId
     private List<OrderDiscount> discounts;    // Các khoản giảm giá đã áp
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(name = "shipping_carrier", length = 30)
+    private String shippingCarrier;           // NULLABLE — Hãng vận chuyển khách đã chọn ở bước thanh toán (GHN / GHTK / VIETTEL_POST / JNT_EXPRESS)
+
+    @Column(length = 30)
+    private String cancelReason;              // NULLABLE — Mã lý do hủy: khách theo API_SPEC 16.4 (CHANGE_OF_MIND…), shop / hệ thống theo mã của bên hủy (vd PAYMENT_TIMEOUT) — UC-ORD-10
+
+    @Column(length = 500)
+    private String cancelNote;                // NULLABLE — Ghi chú kèm lý do hủy (bắt buộc khi khách chọn OTHER)
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private CancelledBy cancelledBy;          // NULLABLE — CUSTOMER | VENDOR | SYSTEM — ai hủy đơn
+
+    private OffsetDateTime cancelledAt;        // NULLABLE — Thời điểm hủy đơn
+
+    private OffsetDateTime confirmedAt;        // NULLABLE — Thời điểm shop xác nhận đơn (UC-LOG-16) — mốc dòng thời gian UC-ORD-09
+
+    private OffsetDateTime readyForPickupAt;   // NULLABLE — Thời điểm bàn giao / chờ ĐVVC lấy hàng (UC-LOG-02) — mốc dòng thời gian UC-ORD-09
+
+    private OffsetDateTime returnDecisionDueAt; // NULLABLE — hạn shop / khách xử lý hàng hoàn về (chỉ có khi RETURNED_AWAITING_ACTION)
+
+    private boolean autoConfirmed;             // sàn tự xác nhận sau 24 giờ (UC-VND-08 đếm)
+
+    private OffsetDateTime shipmentClaimUntil; // NULLABLE — đang gọi hãng tạo vận đơn tới lúc này (chặn từ chối / bấm trùng)
 
     // Bảng chuyển trạng thái hợp lệ — đồng bộ Document_Vi.md mục 3.4.2 (online & COD)
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED = Map.ofEntries(   // = Document_Vi.md 3.4.2
@@ -349,6 +379,13 @@ public class Order {
     /** Shop đã nhận lại hàng hoàn — UC-LOG-03 */
     public void markReturnedToVendor() {
         transitionTo(OrderStatus.RETURNED_TO_VENDOR);
+    }
+
+    /** Đặt hạn bàn giao mới; dời hạn thì các lượt nhắc tính lại từ đầu — UC-LOG-01 (policy 10.7) */
+    public void scheduleHandover(OffsetDateTime dueAt) {
+        this.shippingExpectedAt = dueAt;
+        this.handoverRemindedAt = null;
+        this.handoverFinalNoticeAt = null;
     }
 
     /** Hủy đơn — chỉ 3 trạng thái hủy, chỉ trước khi bàn giao vận chuyển — UC-ORD-10 */
@@ -473,6 +510,10 @@ public class OrderItem {
     @ManyToOne(optional = false)
     @JoinColumn(name = "product_variant_id", insertable = false, updatable = false)
     private ProductVariant productVariant;    // Biến thể sản phẩm
+
+    // ===== Thêm khi hiện thực (đồng bộ với code 2026-12-24) =====
+    @Column(length = 255)
+    private String variantNameSnapshot;       // NULLABLE — Tên biến thể chụp lại lúc mua ("Đen / 42")
     // ===== Phương thức nghiệp vụ (Domain Methods — ngăn Operations của Class Diagram) =====
     // Getter/Setter do Lombok sinh, KHÔNG vẽ trên diagram; chỉ vẽ các phương thức dưới đây.
 
@@ -483,7 +524,7 @@ public class OrderItem {
         this.vendorReceivable = this.grossAmount.subtract(this.commissionAmount);
     }
 
-    /** Gán phần chiết khấu phân bổ (phần dư dồn dòng cuối) — UC-PRO-03 */
+    /** Gán phần chiết khấu phân bổ (phần dư cộng vào dòng có số tiền còn lại lớn nhất) — UC-PRO-03 */
     public void allocateDiscount(BigDecimal prorated) {
         this.proratedDiscount = prorated;
     }
@@ -581,3 +622,10 @@ public class StockReservation {
         return true;   // true → service mới được giảm reservedCount
     }
 }
+
+// ============================== THÊM KHI HIỆN THỰC (chép từ code 2026-12-24) ==============================
+
+/**
+ * Enum CancelledBy — ENTITY.md Phụ lục A. ← Order.cancelledBy (plan 2026-11-30 C5 Q2)
+ */
+public enum CancelledBy { CUSTOMER, VENDOR, SYSTEM }                                            // ← Order.cancelledBy

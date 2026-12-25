@@ -76,15 +76,6 @@
     font: var(--type-body-sm);
     color: var(--text-muted);
   }
-  .dash-toolbar select {
-    height: 40px;
-    padding: 0 10px;
-    border: 1.5px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--surface-card);
-    color: var(--text-strong);
-    font: var(--weight-semibold) var(--text-sm) var(--font-sans);
-  }
   .dash-empty {
     padding: 28px 20px;
     text-align: center;

@@ -39,7 +39,7 @@ Content-Type: application/json
 
 { "order_item_id": {{item}}, "rating": 1, "content": "lần hai" }
 
-### 5. SAI — dòng hàng của người khác → 404 GNE-ORD-4041; đơn chưa COMPLETED → 409 GNE-SOC-4092
+### 5. SAI — dòng hàng của người khác → 404 GNE-ORD-4041; khách chưa bấm "Đã nhận hàng" hoặc đơn đang trả hàng → 409 GNE-SOC-4092
 POST {{base}}/me/reviews
 Authorization: Bearer {{tok2}}
 Content-Type: application/json

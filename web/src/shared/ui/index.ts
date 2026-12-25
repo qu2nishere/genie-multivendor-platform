@@ -25,6 +25,8 @@ export {
   type SwitchProps,
 } from './Choice';
 export { Select, type SelectProps, type SelectOption } from './Select';
+export { LangSwitch } from './LangSwitch';
+export { Combobox, type ComboboxProps, type ComboOption } from './Combobox';
 export { Tabs, Segmented, type TabItem } from './Tabs';
 export {
   Badge,
@@ -40,7 +42,15 @@ export {
 export { Avatar, initialsOf, avatarColor, type AvatarProps } from './Avatar';
 
 // Lớp phủ & phản hồi
-export { Modal, ConfirmDialog, type ModalProps, type ConfirmDialogProps } from './Modal';
+export {
+  Modal,
+  ModalCancel,
+  ConfirmDialog,
+  type ModalProps,
+  type ModalCancelProps,
+  type ConfirmDialogProps,
+} from './Modal';
+export { useModalDirty, useModalField } from './modalContext';
 export {
   Popover,
   Dropdown,
@@ -57,6 +67,9 @@ export { OtpInput, type OtpInputProps } from './OtpInput';
 export { Countdown, type CountdownProps } from './Countdown';
 export { Pagination, pageList, type PaginationProps } from './Pagination';
 export { TablePager, type TablePagerProps } from './TablePager';
+export { LoadMore } from './LoadMore';
+export { DateRangeFilter } from './DateRangeFilter';
+export { ClearFilters, EmptyList } from './FilterState';
 export {
   Card,
   PanelHead,
@@ -89,12 +102,14 @@ export {
 } from './Voucher';
 export { QrPlaceholder, qrCells } from './QrPlaceholder';
 export { DataTable, type Column, type DataTableProps } from './DataTable';
+export { FormSection, FormGrid, type FormSectionProps } from './FormSection';
 export {
-  FormSection,
-  FormGrid,
-  DateInput,
-  type FormSectionProps,
-  type DateInputProps,
-} from './FormSection';
+  DateField,
+  DateTimeField,
+  DateRangeField,
+  type DateFieldProps,
+  type DateRangeEnd,
+  type DateRangeFieldProps,
+} from './DateField';
 export { Breadcrumbs, type Crumb } from './Breadcrumbs';
 export { MediaPicker, type MediaPickerProps } from './MediaPicker';

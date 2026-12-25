@@ -1,0 +1,33 @@
+### UC-LOG-16, UC-CAT-10, UC-CAT-05, UC-ADM-12 — Tìm nhanh của shop, thương hiệu, trang chiến dịch (API_SPEC 5.18, 10.13)
+# REST Client (VS Code): chạy TỪ TRÊN XUỐNG. Backend profile local + dữ liệu mẫu (mật khẩu Genie@123).
+@base = http://localhost:8080/api/v1
+
+### 1. Đăng nhập chủ shop → 201
+# @name seller
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{ "email": "mai.tran@gmail.com", "password": "Genie@123" }
+
+### 2. Tìm nhanh đơn và sản phẩm của shop (tối đa 5 mỗi nhóm) → 200
+GET {{base}}/seller/search?q=tai%20nghe
+Authorization: Bearer {{seller.response.body.data.access_token}}
+
+### 3. Ký tự % không phải ký tự đại diện → 200, hai danh sách rỗng
+GET {{base}}/seller/search?q=%25%25
+Authorization: Bearer {{seller.response.body.data.access_token}}
+
+### 4. SAI — chưa đăng nhập → 401
+GET {{base}}/seller/search?q=tai
+
+### 5. Thương hiệu đã xác minh → 200
+GET {{base}}/public/brands/verified
+
+### 6. Chiến dịch đang chạy (cho sitemap) → 200
+GET {{base}}/public/campaigns/slugs
+
+### 7. Trang chiến dịch → 200 (hết hạn thì 404; máy dev gia hạn bằng CAMPAIGN_1212_ENDS_AT)
+GET {{base}}/public/campaigns/sieu-sale-12-12
+
+### 8. SAI — chiến dịch không có → 404 GNE-CMP-4041
+GET {{base}}/public/campaigns/khong-co

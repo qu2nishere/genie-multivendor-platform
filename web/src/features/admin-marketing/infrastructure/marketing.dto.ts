@@ -11,7 +11,7 @@ export interface PlatformVoucherDto {
   usage_per_user: number;
   valid_from: string;
   valid_to: string;
-  funded_by: 'PLATFORM' | 'CO_SPONSOR';
+  funded_by: 'PLATFORM';
   status: 'ACTIVE' | 'SCHEDULED' | 'ENDED' | 'DISABLED';
   /** Voucher là quà đổi Điểm — không đổi mã, không xóa (API 11.14). */
   is_coin_reward?: boolean;
@@ -32,8 +32,13 @@ export interface PlatformVoucherInputDto {
   scope: 'ALL' | 'CATEGORY';
   category_ids: number[];
   excluded_category_ids: number[];
-  funded_by: 'PLATFORM' | 'CO_SPONSOR';
-  platform_share_percent: number | null;
+  /** Phạm vi shop của voucher FREESHIP; id là shop_id. */
+  vendor_scope?: 'ALL' | 'SELECTED' | 'EXCLUDED';
+  vendor_ids?: number[];
+  excluded_vendor_ids?: number[];
+  /** Tên các shop trong hai danh sách trên (chỉ khi đọc). */
+  vendor_refs?: { id: number; name: string }[];
+  funded_by: 'PLATFORM';
   is_coin_reward?: boolean;
   locked_fields?: string[];
 }

@@ -1,5 +1,5 @@
 // Đánh giá phía shop (prototype VendorPages.jsx Reviews, ReviewCard) — plan G11.42: điểm trung bình + phân bố
-// sao, tab Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★), thẻ đánh giá (ảnh, phân loại), Phản hồi (≤ 500 ký tự,
+// sao, tab Tất cả / Chưa phản hồi / Cần chú ý (≤ 3★ hoặc AI báo tiêu cực), thẻ đánh giá (ảnh, phân loại), Phản hồi (≤ 500 ký tự,
 // không ghi SĐT), Báo cáo vi phạm (lý do + ghi chú; quyết định ẩn do kiểm duyệt viên).
 import { useState } from 'react';
 import { REPORT_REASONS, reportReview, type ReportReason } from '@/features/reviews';
@@ -13,15 +13,17 @@ import {
   EmptyState,
   Icon,
   Modal,
+  ModalCancel,
   Rating,
   Select,
   Skeleton,
+  TablePager,
   Tabs,
   Textarea,
   toast,
 } from '@/shared/ui';
 import { useReplyReview, useReportReview, useShopReviews } from '../application/useShopReviews';
-import { distPercent, REPLY_MAX, replyIssue } from '../domain/review.rules';
+import { distPercent, flaggedByAi, REPLY_MAX, replyIssue } from '../domain/review.rules';
 import type { ReviewTab, ShopReview } from '../domain/review.types';
 
 function ReviewCard({ r }: { r: ShopReview }) {
@@ -53,7 +55,11 @@ function ReviewCard({ r }: { r: ShopReview }) {
                 }
                 title={t('seller-reviews.ai_score', { score: Math.round(r.sentiment.score * 100) })}
               >
-                {t(`seller-reviews.ai.${r.sentiment.label}`)}
+                {t(
+                  flaggedByAi(r)
+                    ? 'seller-reviews.ai_flagged'
+                    : `seller-reviews.ai.${r.sentiment.label}`,
+                )}
               </Badge>
             )}
             <time className="text-xs text-subtle ml-auto" dateTime={r.createdAt}>
@@ -156,9 +162,7 @@ function ReviewCard({ r }: { r: ShopReview }) {
         title={t('seller-reviews.report_title')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setReportOpen(false)}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               variant="danger"
               loading={report.isPending}
@@ -207,8 +211,7 @@ function ReviewCard({ r }: { r: ShopReview }) {
 
 export default function ReviewsPage() {
   const { t, locale } = useT();
-  const [tab, setTab] = useState<ReviewTab>('ALL');
-  const q = useShopReviews(tab);
+  const { query: q, filters, setFilters, pager } = useShopReviews();
   const s = q.data?.stats;
   return (
     <div className="max-w-[1180px]">
@@ -266,8 +269,8 @@ export default function ReviewsPage() {
           <div className="bg-surface-card rounded-t-lg shadow-sm px-4 pt-1">
             <Tabs<ReviewTab>
               aria-label={t('seller-reviews.tabs')}
-              value={tab}
-              onChange={setTab}
+              value={filters.tab}
+              onChange={(tab) => setFilters({ tab })}
               items={[
                 { id: 'ALL', label: t('seller-reviews.tab.ALL', { count: s?.counts.ALL ?? 0 }) },
                 {
@@ -288,6 +291,13 @@ export default function ReviewsPage() {
               <EmptyState icon="star" text={t('seller-reviews.empty')} compact />
             ) : (
               q.data.items.map((r) => <ReviewCard key={r.id} r={r} />)
+            )}
+            {pager && (
+              <TablePager
+                {...pager}
+                className="bg-surface-card rounded-lg shadow-sm"
+                unit={t('ui.unit.review')}
+              />
             )}
           </div>
         </section>

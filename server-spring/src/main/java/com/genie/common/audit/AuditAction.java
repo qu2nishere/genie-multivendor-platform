@@ -30,7 +30,18 @@ public enum AuditAction {                                                       
     // ===== Trả hàng & phân xử (UC-SUP-03 — plan C8 D13, D14, V32) =====
     ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED,
     // ===== Kiểm duyệt đánh giá (UC-SOC-05 — plan 2026-11-28 C7 D14, V33) =====
-    REVIEW_RESTORED;
+    REVIEW_RESTORED,
+    // ===== VNPay từ chối hoàn → chuyển khoản tay (UC-SUP-04 — plan 2026-12-22 P07.07, V41) =====
+    REFUND_SWITCHED_TO_TRANSFER,
+    // ===== Tiền hoàn ra lúc ký quỹ đang phong tỏa — vẫn ghi sổ (policy 9.3 — plan sửa sổ cái L01.05, V42) =====
+    ESCROW_REFUNDED_WHILE_FROZEN,
+    // ===== Hàng thất lạc — nhân viên xác nhận / bỏ qua (policy 10.6 — plan sửa sổ cái L03, V43) =====
+    PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED,
+    // ===== Tất toán sổ cái (policy 9.4 — plan sửa sổ cái L06, V45) =====
+    SETTLEMENT_POSTED, SETTLEMENT_CANCELLED, CARRIER_CLAIM_WRITTEN_OFF,
+    // ===== Cây danh mục (UC-CAT-14, 15, 17) và shop gửi lệnh rút (UC-ADM-04) — plan 2026-12-23 rà soát F04, V46 =====
+    CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED,
+    CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED, WITHDRAWAL_REQUESTED;
 
     /**
      * Nhóm hiển thị trên màn Nhật ký hệ thống (API_SPEC 16; plan nhật ký kiểm toán D2). {@code switch} không có
@@ -42,7 +53,10 @@ public enum AuditAction {                                                       
                  OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED -> AuditCategory.AUTH;
             case KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED,
                  KYC_DOCUMENT_VIEWED -> AuditCategory.KYC;
-            case COD_RECONCILED, ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
+            case COD_RECONCILED, REFUND_SWITCHED_TO_TRANSFER, ESCROW_REFUNDED_WHILE_FROZEN,
+                 PARCEL_LOST_CONFIRMED, PARCEL_LOST_DISMISSED, SETTLEMENT_POSTED, SETTLEMENT_CANCELLED,
+                 CARRIER_CLAIM_WRITTEN_OFF, WITHDRAWAL_REQUESTED,
+                 ESCROW_FROZEN, ESCROW_UNFROZEN, DISPUTE_RESOLVED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED,
                  PAYOUT_ACCOUNT_CHANGED ->
                     AuditCategory.FINANCE;
             case REVIEW_HIDDEN, REVIEW_RESTORED, PRODUCT_MODERATED -> AuditCategory.MODERATION;
@@ -52,7 +66,9 @@ public enum AuditAction {                                                       
                  BANNER_CHANGED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED,
                  PLATFORM_NOTIFICATION_PUBLISHED, PLATFORM_NOTIFICATION_UPDATED, PLATFORM_NOTIFICATION_DELETED,
                  VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DISABLED, VOUCHER_DELETED, FLASH_SALE_CREATED,
-                 FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED ->
+                 FLASH_SALE_SCHEDULED, FLASH_SALE_ENDED, FLASH_SALE_ITEM_REVIEWED, CATEGORY_CREATED, CATEGORY_UPDATED,
+                 CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, CATEGORY_ATTRIBUTE_CHANGED,
+                 CATEGORY_PROPOSAL_REVIEWED ->
                     AuditCategory.CONFIG;
         };
     }

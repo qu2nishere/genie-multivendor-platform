@@ -31,6 +31,26 @@ class ClientInfoResolverTest {
         assertThat(resolver.resolve(req).ip()).isEqualTo("113.161.40.12");
     }
 
+    /** Web dựng trang thay khách: gửi tiếp nguyên chuỗi nginx đã ghi, trong đó có cả địa chỉ của proxy (N01). */
+    @Test
+    void skipsEveryTrustedHopInALongChain() {
+        var req = new MockHttpServletRequest();
+        req.setRemoteAddr("172.18.0.7");                                  // container web
+        req.addHeader("X-Forwarded-For", "6.6.6.6, 113.161.40.12, 172.18.0.5");
+
+        assertThat(resolver.resolve(req).ip()).isEqualTo("113.161.40.12");
+    }
+
+    /** Khách bỏ rác vào header không làm hỏng request và không thành địa chỉ tin cậy. */
+    @Test
+    void garbageFromClientOnlyAffectsItsOwnPosition() {
+        var req = new MockHttpServletRequest();
+        req.setRemoteAddr("172.18.0.7");
+        req.addHeader("X-Forwarded-For", "<script>, 172.18.0.5, 113.161.40.12");
+
+        assertThat(resolver.resolve(req).ip()).isEqualTo("113.161.40.12");
+    }
+
     @Test
     void truncatesUserAgent() {
         var req = new MockHttpServletRequest();

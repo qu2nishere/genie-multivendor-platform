@@ -87,12 +87,12 @@ export function pruneSelection(sel: ReadonlySet<string>, lines: CartLine[]): Set
 
 /**
  * Lựa chọn ban đầu: "Mua ngay" chỉ chọn dòng vừa thêm (khớp theo mã biến thể — tên phân loại server trả, vd
- * "Mặc định", có thể khác nhãn ghép ở trang sản phẩm); còn lại chọn mọi dòng mua được.
+ * "Mặc định", có thể khác nhãn ghép ở trang sản phẩm); vào giỏ bình thường không tự tick sẵn món nào.
  */
 export function initialSelection(lines: CartLine[], buyVariantId: number | null): Set<string> {
   const hit = buyVariantId == null ? undefined : lines.find((l) => l.variantId === buyVariantId);
-  if (hit) return new Set([hit.key]);
-  return new Set(lines.filter(isBuyable).map((l) => l.key));
+  if (hit && isBuyable(hit)) return new Set([hit.key]);
+  return new Set();
 }
 
 // ---- Cộng dồn / đổi phân loại ----

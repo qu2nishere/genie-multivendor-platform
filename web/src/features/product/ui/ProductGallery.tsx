@@ -5,6 +5,7 @@
 import { useStore } from '@nanostores/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeLayer } from '@/shared/hooks/useEscapeLayer';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useScrollLock } from '@/shared/hooks/useScrollLock';
 import { useT } from '@/shared/hooks/useT';
@@ -42,16 +43,16 @@ function Lightbox({
   const step = (d: number) => setI((x) => (x + d + images.length) % images.length);
   useFocusTrap(box, true, close);
   useScrollLock(true);
+  useEscapeLayer(true, box, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'ArrowRight') step(1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <div

@@ -11,7 +11,7 @@
 | `db/seed/R__seed_demo_10_categories.sql` | 10 danh mục gốc + 13 danh mục con, hoa hồng theo ngành |
 | `db/seed/R__seed_demo_20_brands_attributes.sql` | Thương hiệu (cờ xác minh), thuộc tính lọc theo ngành |
 | `db/seed/R__seed_demo_30_shops.sql` | 6 shop `VERIFIED` + chủ shop, ví, cấu hình vận chuyển, kho lấy hàng GHN |
-| `db/seed/R__seed_demo_40_products.sql` | 20 sản phẩm `PUBLISHED` + SKU + ảnh (khóa đối tượng `seed/product/…`) |
+| `db/seed/R__seed_demo_40_products.sql` | 22 sản phẩm `PUBLISHED` (có 2 món 4.000₫ và 6.000₫ để thử khóa VNPay) + SKU + ảnh (khóa đối tượng `seed/product/…`) |
 | `db/seed/R__seed_demo_50_vouchers.sql` | Voucher sàn / shop / freeship / hoàn Điểm + 3 voucher đổi Điểm `COIN*` |
 | `db/seed/R__seed_demo_60_banners.sql` | Banner trang chủ đủ vị trí và 4 trạng thái hiển thị |
 | `db/seed/R__seed_demo_70_customer_activity.sql` | Điểm Genie, điểm danh, yêu thích, theo dõi shop của `mai.tran` |

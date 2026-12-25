@@ -27,9 +27,11 @@ const toPolicy = (d: ShipPolicyDto): ShipPolicy => ({
   freeFrom: d.free_ship_from,
 });
 
-/** Khối shop 6.8 → chính sách phí: phí trước freeship + ngưỡng (web tính lại khi bỏ chọn bớt món). */
+/** Khối shop 6.8 → chính sách phí: dùng phí khách trả thực tế khi không miễn phí toàn bộ (shop có thể bù phần món SELLER). */
 export const toPreviewPolicy = (d: PreviewShopDto): ShipPolicy => ({
-  fee: d.base_shipping_fee ?? d.shipping_fee ?? 0,
+  fee: d.is_free_shipping_by_shop
+    ? (d.base_shipping_fee ?? d.shipping_fee ?? 0)
+    : (d.shipping_fee ?? d.base_shipping_fee ?? 0),
   freeFrom: d.free_ship_threshold,
   estimated: d.is_estimated_fee,
 });
@@ -38,6 +40,20 @@ export const toPreviewPolicy = (d: PreviewShopDto): ShipPolicy => ({
 export interface ShipQuoteScope {
   cartItemIds: number[];
   addressId: number | null;
+  /** Hãng vận chuyển khách chọn theo shop_id (chỉ dùng ở trang Thanh toán). */
+  carriers?: Record<number, string>;
+  /** Dấu vết số lượng / phân loại / đơn giá — đổi số lượng hoặc biến thể sẽ làm mới cache báo giá server. */
+  revision?: string;
+}
+
+function toCarriersDto(
+  carriers: Record<number, string> | undefined,
+): { shop_id: number; carrier: string }[] | undefined {
+  if (!carriers) return undefined;
+  const list = Object.entries(carriers)
+    .filter(([, c]) => !!c)
+    .map(([shopId, carrier]) => ({ shop_id: Number(shopId), carrier }));
+  return list.length > 0 ? list : undefined;
 }
 
 /**
@@ -59,9 +75,11 @@ export async function getShipPolicies(
     );
   }
   if (!scope || !scope.cartItemIds.length) return {};
+  const carriersDto = toCarriersDto(scope.carriers);
   const r = await api.post<PreviewDto>('/me/checkout/preview', {
     cart_item_ids: scope.cartItemIds,
     address_id: scope.addressId,
+    ...(carriersDto ? { carriers: carriersDto } : {}),
   });
   return Object.fromEntries(r.shops.map((d) => [d.shop.id, toPreviewPolicy(d)]));
 }
@@ -70,15 +88,19 @@ export async function getShipPolicies(
 export interface PricingRequest extends ShipQuoteScope {
   selection: DiscountSelection | null;
   useCoins: boolean;
+  coinLimit?: number | null;
 }
 
 /** POST /me/checkout/preview (6.8) — số tiền, phân bổ, bộ mã đã áp, bộ tốt nhất, Điểm (plan C6 X08.01). */
 export async function previewPricing(r: PricingRequest): Promise<ServerPricing> {
+  const carriersDto = toCarriersDto(r.carriers);
   const body: PreviewRequestDto = {
     cart_item_ids: r.cartItemIds,
     address_id: r.addressId,
     use_coins: r.useCoins,
+    ...(r.useCoins && r.coinLimit != null ? { coin_limit: r.coinLimit } : {}),
     ...(r.selection ? { vouchers: toSelectionDto(r.selection) } : {}),
+    ...(carriersDto ? { carriers: carriersDto } : {}),
   };
   return toServerPricing(await api.post<PreviewDto>('/me/checkout/preview', body));
 }

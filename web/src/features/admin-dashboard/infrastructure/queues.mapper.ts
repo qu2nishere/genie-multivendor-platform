@@ -8,4 +8,5 @@ export const toAdminQueues = (d: AdminQueuesDto): AdminQueues => ({
   withdrawalsPending: d.withdrawals_pending,
   withdrawalsBlocked: d.withdrawals_blocked,
   codRemittancesWaiting: d.cod_remittances_waiting,
+  carrierClaimsPending: d.carrier_claims_pending,
 });

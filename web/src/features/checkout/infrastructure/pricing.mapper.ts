@@ -1,6 +1,13 @@
 // 6.8 (server tính giảm giá) → ServerPricing; lựa chọn của UI → `vouchers` của 6.8 / 6.10 (plan C6 X08.01).
 import type { DiscountSelection, ServerPricing } from '../domain/discount.types';
-import type { PreviewDto, PreviewSelectionDto, PreviewVoucherRefDto } from './shipping.dto';
+import { paymentOptions } from '../domain/checkout.rules';
+import type { PaymentOption } from '../domain/checkout.types';
+import type {
+  PaymentOptionDto,
+  PreviewDto,
+  PreviewSelectionDto,
+  PreviewVoucherRefDto,
+} from './shipping.dto';
 
 const ref = (r: PreviewVoucherRefDto | null | undefined) =>
   r ? { id: String(r.id), code: r.code, discount: r.discount } : null;
@@ -26,9 +33,23 @@ export const fromSelectionDto = (d: PreviewSelectionDto | null | undefined): Dis
   shop: Object.fromEntries((d?.shop_vouchers ?? []).map((v) => [v.shop_id, String(v.voucher_id)])),
 });
 
+export const toPaymentOptions = (list: PaymentOptionDto[]): PaymentOption[] =>
+  list.map((m) => ({
+    method: m.method,
+    available: m.is_available,
+    minAmount: m.min_amount ?? null,
+    coinReduction: m.coin_reduction_needed ?? null,
+  }));
+
 export function toServerPricing(d: PreviewDto): ServerPricing {
   const shopByShop: Record<number, number> = {};
   const shipCutByShop: Record<number, number> = {};
+  const shipByShop: Record<number, number> = {};
+  const freeByShop: Record<number, boolean> = {};
+  const freeShipGapByShop: Record<number, number> = {};
+  const estimatedShipByShop: Record<number, boolean> = {};
+  const selectedCarrierByShop: Record<number, string> = {};
+  const carriersByShop: ServerPricing['carriersByShop'] = {};
   const platformByItem: Record<number, number> = {};
   const lineTotalByItem: Record<number, number> = {};
   const flashByItem: ServerPricing['flashByItem'] = {};
@@ -37,6 +58,20 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
   for (const s of d.shops) {
     shopByShop[s.shop.id] = s.shop_discount ?? 0;
     shipCutByShop[s.shop.id] = s.freeship_discount ?? 0;
+    shipByShop[s.shop.id] = s.shipping_fee ?? 0;
+    freeByShop[s.shop.id] = !!s.is_free_shipping_by_shop;
+    const gap = (s.free_ship_threshold ?? 0) - (s.subtotal ?? 0);
+    if (gap > 0 && !s.is_free_shipping_by_shop) freeShipGapByShop[s.shop.id] = gap;
+    estimatedShipByShop[s.shop.id] = !!s.is_estimated_fee;
+    if (s.selected_carrier) selectedCarrierByShop[s.shop.id] = s.selected_carrier;
+    carriersByShop[s.shop.id] = (s.carriers ?? []).map((c) => ({
+      carrier: c.carrier,
+      fee: c.fee,
+      baseFee: c.base_fee,
+      estimatedDays: c.estimated_days,
+      estimated: !!c.is_estimated,
+      selected: !!c.is_selected,
+    }));
     const sv = ref(s.shop_voucher);
     if (sv) {
       shopVoucherByShop[s.shop.id] = sv;
@@ -66,6 +101,12 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
     total: sum?.grand_total ?? 0,
     shopByShop,
     shipCutByShop,
+    shipByShop,
+    freeByShop,
+    freeShipGapByShop,
+    estimatedShipByShop,
+    selectedCarrierByShop,
+    carriersByShop,
     platformByItem,
     lineTotalByItem,
     flashByItem,
@@ -92,5 +133,8 @@ export function toServerPricing(d: PreviewDto): ServerPricing {
       message: w.message,
     })),
     capped: d.capped ?? false,
+    paymentMethods: d.payment_methods
+      ? toPaymentOptions(d.payment_methods)
+      : paymentOptions(sum?.grand_total ?? 0, sum?.coin_discount ?? 0),
   };
 }

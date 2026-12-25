@@ -106,7 +106,7 @@ class AuthRepositoriesIT {
         recent.requestDeletion(NOW.minusDays(5));
         users.saveAllAndFlush(java.util.List.of(old, recent));
 
-        assertThat(users.findDueForAnonymization(NOW.minusDays(30), 10)).extracting(User::getEmail)
+        assertThat(users.findDueForAnonymization(NOW.minusDays(30), 0, 10)).extracting(User::getEmail)
                 .containsExactly("old@example.com");
     }
 

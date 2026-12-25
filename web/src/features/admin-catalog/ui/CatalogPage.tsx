@@ -19,6 +19,7 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Skeleton,
   Switch,
   toast,
@@ -75,9 +76,7 @@ function RejectProposalModal({ p, onClose }: { p: CategoryProposal | null; onClo
       title={t('admin-catalog.proposals.reject_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             disabled={!reason.trim()}

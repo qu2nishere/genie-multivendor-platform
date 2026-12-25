@@ -37,25 +37,27 @@ public class HttpGhnFeeClient implements GhnFeeClient {
     static final int STANDARD_SERVICE = 2;
     /** Người bán trả phí cho GHN (khách đã trả sàn ở checkout) — chỉ để xem trước, không tạo đơn. */
     static final int SELLER_PAYS = 1;
-    /** GHN giới hạn khai giá bảo hiểm 5 triệu. */
-    static final long MAX_INSURANCE = 5_000_000L;
     /** Tổng số lần gọi khi GHN trả "To address conflict" ngẫu nhiên. */
     static final int MAX_ATTEMPTS = 2;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final RestClient http;
     private final String token;
+    /** Trần khai giá của tài khoản GHN: thường 5 triệu, tài khoản mới chỉ 500 nghìn. Khai quá trần là GHN từ chối báo phí. */
+    private final long maxDeclaredValue;
 
     @Autowired
     public HttpGhnFeeClient(@Value("${genie.shipping.ghn.token:}") String token,
                             @Value("${GHN_API_URL:" + DEFAULT_GHN_API + "}") String baseUrl,
+                            @Value("${genie.shipping.ghn.max-declared-value:5000000}") long maxDeclaredValue,
                             RestClient.Builder builder) {
-        this(builder.requestFactory(timeouts()).baseUrl(baseUrl).build(), token);
+        this(builder.requestFactory(timeouts()).baseUrl(baseUrl).build(), token, maxDeclaredValue);
         log.info("Phí vận chuyển: gọi GHN {} /v2/shipping-order/preview (GHN_MODE=http).", baseUrl);
     }
 
-    HttpGhnFeeClient(RestClient http, String token) {
+    HttpGhnFeeClient(RestClient http, String token, long maxDeclaredValue) {
         this.http = http;
+        this.maxDeclaredValue = maxDeclaredValue;
         this.token = token == null ? "" : token.trim();
     }
 
@@ -75,6 +77,13 @@ public class HttpGhnFeeClient implements GhnFeeClient {
         body.put("service_type_id", STANDARD_SERVICE);
         body.put("payment_type_id", SELLER_PAYS);
         body.put("required_note", "KHONGCHOXEMHANG");
+        if (p.fromWardCode() != null && !p.fromWardCode().isBlank()) {
+            body.put("is_new_from_address", true);
+            body.put("from_ward_code", p.fromWardCode());
+            if (p.fromName() != null && !p.fromName().isBlank()) body.put("from_name", p.fromName());
+            if (p.fromPhone() != null && !p.fromPhone().isBlank()) body.put("from_phone", p.fromPhone());
+            if (p.fromAddress() != null && !p.fromAddress().isBlank()) body.put("from_address", p.fromAddress());
+        }
         body.put("is_new_to_address", true);
         body.put("to_ward_code", p.toWardCode());
         body.put("to_name", p.toName());
@@ -84,7 +93,7 @@ public class HttpGhnFeeClient implements GhnFeeClient {
         if (p.lengthCm() != null) body.put("length", p.lengthCm());
         if (p.widthCm() != null) body.put("width", p.widthCm());
         if (p.heightCm() != null) body.put("height", p.heightCm());
-        body.put("insurance_value", Math.min(p.subtotal(), MAX_INSURANCE));
+        body.put("insurance_value", Math.min(p.subtotal(), maxDeclaredValue));
         body.put("cod_amount", 0);
         body.put("items", List.of(Map.of("name", "Kiện hàng Genie", "quantity", 1, "weight", p.weightGrams())));
         for (int attempt = 1; ; attempt++) {

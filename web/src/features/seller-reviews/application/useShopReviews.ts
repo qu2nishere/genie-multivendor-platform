@@ -1,14 +1,14 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReviewTab } from '../domain/review.types';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import { listShopReviews, markReported, replyReview } from '../infrastructure/review.api';
 
 const KEY = ['seller', 'reviews'] as const;
 
-export const useShopReviews = (tab: ReviewTab) =>
-  useQuery({
-    queryKey: [...KEY, tab],
-    queryFn: () => listShopReviews(tab),
-    placeholderData: keepPreviousData,
+export const useShopReviews = () =>
+  usePagedQuery({
+    queryKey: KEY,
+    queryFn: ({ page, size, filters }) => listShopReviews(filters.tab, { page, size }),
+    filters: { tab: ['ALL', 'UNREPLIED', 'LOW_RATING'] },
   });
 
 export function useReplyReview() {

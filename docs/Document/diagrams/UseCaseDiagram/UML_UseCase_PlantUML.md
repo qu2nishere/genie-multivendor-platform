@@ -72,7 +72,7 @@
 | `ACT-3PL` | Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T) | `TPL` | Hệ thống | — |
 | `ACT-AIW` | AI Worker Service (KYC & PhoBERT) | `AIW` | Hệ thống | — |
 | `ACT-GEM` | Google Gemini API | `GEM` | Hệ thống | — |
-| `ACT-IDP` | Identity Provider (Google, Apple) | `IDP` | Hệ thống | — |
+| `ACT-IDP` | Identity Provider (Google, Zalo) | `IDP` | Hệ thống | — |
 | `ACT-MIN` | Silo S3 Storage | `MIN` | Hệ thống | — |
 | `ACT-EML` | Email Service | `EML` | Hệ thống | — |
 | `ACT-CRN` | Platform Cron / Scheduler | `CRN` | Hệ thống | — |
@@ -124,7 +124,7 @@ package "Hệ thống bên ngoài" {
   actor "Đối tác vận chuyển\n(GHN, GHTK, ViettelPost, J&T)" as TPL <<system>>
   actor "AI Worker Service\n(KYC & PhoBERT)" as AIW <<system>>
   actor "Google Gemini API" as GEM <<system>>
-  actor "Identity Provider\n(Google, Apple)" as IDP <<system>>
+  actor "Identity Provider\n(Google, Zalo)" as IDP <<system>>
   actor "Silo S3 Storage" as MIN <<system>>
   actor "Email Service" as EML <<system>>
   actor "Platform Cron / Scheduler" as CRN <<system>>
@@ -189,7 +189,7 @@ actor "Payment Gateway\n(VNPay, SePay)" as PGW <<system>>
 actor "Đối tác vận chuyển\n(GHN, GHTK, ViettelPost, J&T)" as TPL <<system>>
 actor "AI Worker Service\n(KYC & PhoBERT)" as AIW <<system>>
 actor "Google Gemini API" as GEM <<system>>
-actor "Identity Provider\n(Google, Apple)" as IDP <<system>>
+actor "Identity Provider\n(Google, Zalo)" as IDP <<system>>
 actor "Silo S3 Storage" as MIN <<system>>
 actor "Email Service" as EML <<system>>
 actor "Platform Cron / Scheduler" as CRN <<system>>
@@ -275,7 +275,7 @@ VND -- P_VND
 - **Use case (9):** `UC-AUTH-01`, `UC-AUTH-02`, `UC-AUTH-03`, `UC-AUTH-04`, `UC-AUTH-06`, `UC-AUTH-08`, `UC-AUTH-09`, `UC-AUTH-10`, `UC-AUTH-11`
 - **Use case dùng chung:** Gửi mã OTP xác thực, Ghi nhật ký kiểm toán, Tải tệp lên Silo (Presigned URL)
 - **Tác nhân chính:** Guest (khách vãng lai), Customer (khách hàng), Vendor (người bán/shop), Staff (Nhân viên sàn), Admin
-- **Tác nhân phụ / hệ thống:** Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T), Identity Provider (Google, Apple), Silo S3 Storage, Email Service, Platform Cron / Scheduler
+- **Tác nhân phụ / hệ thống:** Đối tác vận chuyển (GHN, GHTK, ViettelPost, J&T), Identity Provider (Google, Zalo), Silo S3 Storage, Email Service, Platform Cron / Scheduler
 
 ```plantuml
 @startuml UC_01
@@ -317,7 +317,7 @@ ADM -up-|> STF
 rectangle "Xác thực & Tài khoản người dùng" <<subsystem>> {
   usecase "Đăng ký tài khoản Khách\nhàng\n<size:10>UC-AUTH-01</size>" as AUTH_01
   usecase "Đăng nhập hệ thống\n<size:10>UC-AUTH-02</size>\n--\n<size:10>extension points</size>\n<size:10>Chọn đăng nhập mạng xã hội</size>" as AUTH_02
-  usecase "Đăng nhập & Liên kết\nGoogle / Apple (OAuth2)\n<size:10>UC-AUTH-03</size>" as AUTH_03
+  usecase "Đăng nhập & Liên kết\nGoogle / Zalo (OAuth2)\n<size:10>UC-AUTH-03</size>" as AUTH_03
   usecase "Khôi phục mật khẩu qua\nEmail OTP (Forgot\nPassword)\n<size:10>UC-AUTH-04</size>" as AUTH_04
   usecase "Đổi / Thiết lập\nmật khẩu\n<size:10>UC-AUTH-06</size>" as AUTH_06
   usecase "Quản lý thông tin hồ sơ cá\nnhân (Customer Profile)\n<size:10>UC-AUTH-08</size>" as AUTH_08
@@ -331,7 +331,7 @@ rectangle "Xác thực & Tài khoản người dùng" <<subsystem>> {
 
 ' ===== Tác nhân phụ / hệ thống bên ngoài phân hệ =====
 actor "Đối tác vận chuyển\n(GHN, GHTK, ViettelPost, J&T)" as TPL <<system>>
-actor "Identity Provider\n(Google, Apple)" as IDP <<system>>
+actor "Identity Provider\n(Google, Zalo)" as IDP <<system>>
 actor "Silo S3 Storage" as MIN <<system>>
 actor "Email Service" as EML <<system>>
 actor "Platform Cron / Scheduler" as CRN <<system>>
@@ -376,7 +376,7 @@ AUTH_08 .> H_UPLOAD : <<include>>
 ' ===== «extend»: từ use case mở rộng tới use case gốc, kèm điều kiện =====
 AUTH_03 .> AUTH_02 : <<extend>>
 note on link
-  condition: {người dùng bấm “Đăng nhập với Google / Apple”}
+  condition: {người dùng bấm “Đăng nhập với Google / Zalo”}
   extension point: Chọn đăng nhập mạng xã hội
 end note
 @enduml
@@ -1403,7 +1403,7 @@ ADM_01 .> ADM_02 : <<include>>
 
 | # | Use case mở rộng | → Use case gốc | Extension point | Điều kiện |
 |:---:|---|---|---|---|
-| 1 | `UC-AUTH-03` Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) | `UC-AUTH-02` Đăng nhập hệ thống | Chọn đăng nhập mạng xã hội | {người dùng bấm “Đăng nhập với Google / Apple”} |
+| 1 | `UC-AUTH-03` Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | `UC-AUTH-02` Đăng nhập hệ thống | Chọn đăng nhập mạng xã hội | {người dùng bấm “Đăng nhập với Google / Zalo”} |
 | 2 | `UC-CAT-04` Gợi ý từ khóa tìm kiếm & Xu hướng (Autocomplete & Trending) | `UC-CAT-02` Tìm kiếm sản phẩm theo từ khóa | Nhập từ khóa | {người dùng bấm vào hoặc gõ vào ô tìm kiếm} |
 | 3 | `UC-CAT-16` Xem trang gian hàng (Shop Page) | `UC-CAT-06` Xem chi tiết sản phẩm, ma trận biến thể SKU & Tồn kho | Bấm vào tên shop | {người dùng bấm vào tên shop} |
 | 4 | `UC-CAT-18` Chia sẻ sản phẩm bằng liên kết (Deeplink) | `UC-CAT-06` Xem chi tiết sản phẩm, ma trận biến thể SKU & Tồn kho | Chia sẻ | {người dùng bấm “Chia sẻ”} |
@@ -1428,7 +1428,7 @@ ADM_01 .> ADM_02 : <<include>>
 |---|---|:---:|---|---|---|
 | `UC-AUTH-01` | Đăng ký tài khoản Khách hàng | UC_01 | GST | — | Sprint 1 |
 | `UC-AUTH-02` | Đăng nhập hệ thống | UC_01 | CUS, VND, STF, ADM | — | Sprint 1 |
-| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Apple (OAuth2 / OpenID Connect) | UC_01 | GST, CUS | IDP | Sprint 7 |
+| `UC-AUTH-03` | Đăng nhập & Liên kết tài khoản Google / Zalo (OAuth2 / OpenID Connect) | UC_01 | GST, CUS | IDP | Sprint 7 |
 | `UC-AUTH-04` | Khôi phục mật khẩu qua Email OTP (Forgot Password) | UC_01 | CUS, VND, STF | — | Sprint 1 |
 | `UC-AUTH-06` | Đổi / Thiết lập mật khẩu | UC_01 | CUS, VND, STF, ADM | — | Sprint 1 |
 | `UC-AUTH-08` | Quản lý thông tin hồ sơ cá nhân (Customer Profile) | UC_01 | CUS, STF | — | Sprint 2 |

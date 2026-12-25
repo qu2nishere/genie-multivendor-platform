@@ -45,17 +45,14 @@ export function Price({ amount, original, size = 'md', showPercent, className }:
         {formatVND(amount, { locale })}
         {hasWas && `, ${t('ui.price.original')} ${formatVND(original, { locale })}`}
       </span>
-      <span
-        aria-hidden="true"
-        className={cn('lz-price__now font-bold leading-none text-price', NOW[size])}
-      >
+      <span aria-hidden="true" className={cn('font-bold leading-none text-price', NOW[size])}>
         {now}
         <span className="text-[.62em] align-[.42em] underline underline-offset-1 font-bold">
           {sym}
         </span>
       </span>
       {hasWas && (
-        <span aria-hidden="true" className="lz-price__was text-sm text-subtle line-through">
+        <span aria-hidden="true" className="text-sm text-subtle line-through">
           {formatVND(original, { locale, symbol: false })}
           {sym}
         </span>

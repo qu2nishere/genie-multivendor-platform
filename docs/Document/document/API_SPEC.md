@@ -3,13 +3,13 @@
 | Thuộc tính | Nội dung |
 |---|---|
 | Mã tài liệu | GENIE-TLCN-API |
-| Phiên bản | **1.4 (2026-11-16)** — đồng bộ với mã nguồn `genie-multivendor-platform` (AUTH đã hiện thực, giao diện `web/` đã dựng trên mock, kho tệp Silo); bản trước: 1.3 — khớp hợp đồng OpenAPI `genie-api-spec` v1.1.0 (Swagger UI); khớp bộ tài liệu TLCN **v1.3** (ENTITY.md 65 bảng, LLD 8.5 & 12.1, Document_Vi 3.5 & 3.7.1 đã đồng bộ theo file này) và giao diện `genie/ui_kits/` |
+| Phiên bản | **1.24 (2026-12-24)** — theo policy tiền 2.4; bản nền: 1.4 (2026-11-16) — đồng bộ với mã nguồn `genie-multivendor-platform` (AUTH đã hiện thực, giao diện `web/` đã dựng trên mock, kho tệp Silo); bản trước: 1.3 — khớp hợp đồng OpenAPI `genie-api-spec` v1.1.0 (Swagger UI); khớp bộ tài liệu TLCN **v1.3** (ENTITY.md 71 bảng, LLD 8.5 & 12.1, Document_Vi 3.5 & 3.7.1 đã đồng bộ theo file này) và giao diện `genie/ui_kits/` |
 | Ngày lập | 2026-11-08 |
 | Phạm vi | Toàn bộ API mà các màn hình **Storefront, Auth, Seller Center, Admin Console** cần — không thêm trường/endpoint mà màn hình không dùng |
 | Base URL | `https://api.genie.vn/api/v1` (staging: `https://api.staging.genie.vn/api/v1`) |
 | Định dạng | JSON `snake_case`, UTF-8 |
 | Tài liệu gốc | LLD.md mục 8 & 12, TECH_STACK_VA_QUY_UOC.md mục 8–9, ENTITY.md, Usecase.md, BAO_CAO_DOI_CHIEU_GIAO_DIEN.md |
-| Lịch sử | 1.18 (2026-12-06): plan C9 ví & rút tiền (UC-VND-20, UC-ADM-04, UC-ADM-05 — `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`) — 10.10 tham số sổ giao dịch (`page`, `size`, `summary.total_in / total_out`), khối "Đang rút" chỉ giữ tiền (balance trừ khi hoàn tất), mã lỗi `GNE-WAL-4093 / 4095`; 11.6 `status=UNCONFIRMED`, `summary.unconfirmed_count`, `transfer.qr_image_url`, xác nhận tay / SePay ghi `bank_reference`, `GNE-WAL-4094 / 4041` · 1.17 (2026-12-06): plan C11 email giao dịch (UC-NOT-03 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`) — 12.2 bảng *Email tự động* thêm cột *Mẫu* + *Thời điểm gửi*, outbox kênh `EMAIL`, lịch gửi lại 1 / 5 / 25 phút, công cụ xem trước mẫu máy dev · 1.16 (2026-12-05): plan C10 báo cáo (UC-VND-08, UC-ADM-06, UC-VND-19 — `plan/2026-11-28/server-spring/plan_bao_cao_c10.md`) — 10.2 luật từng khối `GET /seller/dashboard`, `revenue` theo `payment_confirmed_at` / `confirmed_at`; 10.9 bảng định nghĩa chỉ số, `comparison_label`, gộp nguồn truy cập, `conversion_rate` nguồn = `null`, cache 5 phút; 10.11 luật chế độ nghỉ (đơn chặn, `pending_order_codes` là mảng, gọi lại khi đang nghỉ, voucher shop ẩn); 11.1 hiện thực `GET /admin/queues`; 11.2 định nghĩa chỉ số sàn, `range` của biểu đồ theo `month`, kỳ của `operations` / `growing-shops`, nội dung CSV; 11.9 `from` / `to`, `limit`, phân trang cursor, `summary`, 11 tài khoản kế toán thật, CSV ≤ 100.000 dòng; 12.2 giờ chạy job kết thúc nghỉ · 1.15 (2026-12-05): plan C7 đánh giá (UC-SOC-03, 04, 05, UC-AI-07 — `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`) — 4.1 hiện thực `REVIEW_IMAGE` / `REVIEW_VIDEO`; 5.8 phân trang số trang + `sort`, ẩn tên, không nhãn cảm xúc; 7.9 luật nội dung / tệp / điểm / `is_reviewed`, `404 GNE-ORD-4041`; 7.10 `is_helpful_by_me`, thân `201` của báo cáo, ai được báo cáo / bấm Hữu ích; 10.8 `page`/`size`, `product_id`, `is_visible`, `sentiment`, luật SĐT, thông báo `REVIEW_REPLIED`; 10.9 `range` đầy đủ, `weekly`, `top_negative_products`; 11.5 nhóm theo đánh giá, `reports[]`, `summary.counts`, thứ tự hàng chờ theo UC (≥ 3 báo cáo trước AI), `REVIEW_RESTORED`; 12.1 hợp đồng gửi / gọi lại PhoBERT; 12.2 điều kiện quét lại · 1.14 (2026-12-04): plan C8 trả hàng & hoàn tiền (UC-SUP-01…04 — `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`) — 7.5 luật tạo (đơn đã giao ≤ 7 ngày, `DELIVERED / PAID` COD / `PARTIALLY_REFUNDED`), `note`, `refund_bank` cho VietQR / COD, phản hồi `201` khối `refund_request`, `422 GNE-SUP-4222`; **thêm 7.5a** `GET /me/refund-requests` + chi tiết; 7.6–7.8 luật bước; 10.4 thêm `GET /{id}`, `POST /{id}/evidence`, `deadline_at` / `shop_message`, trạng thái `APPROVED / REJECTED / RETURN_FAILED`; 11.4 ánh xạ trạng thái, `request_status`, `outcome`, luật mở lại, khối `refund` (`failure_reason`, `manual_transfer.account_number / bank_code / account_holder / awaiting_cod_remittance`), `CARRIER_FAULT` sàn ứng tiền, phong tỏa chặn hoàn; 15 thêm `GNE-SUP-4041 / 4093 / 4222` · 1.13 (2026-12-03): plan C6 khuyến mãi khi mua (UC-PRO-04, 10, 05, 06 — `plan/2026-11-28/server-spring/plan_khuyen_mai_khi_mua_c6.md`) — 6.8 `vouchers` bỏ trống = server tự chọn bộ tốt nhất, khối `vouchers_applied` / `best_selection` / `coins` / `warnings` / `capped`, dòng có `line_total`, `shop_discount`, `coin_discount`, `flash_sale`; 6.9 hiện thực + `is_best`, lý do mở rộng; 6.10 không gửi `vouchers` = không dùng mã, `422 GNE-VCH-4221 details{voucher_id, reason}`, `409 GNE-INV-4091 / GNE-PRO-4093`, `422 GNE-PRO-4225`; 5.16 `upcoming`, `variants`; 10.7 đăng ký theo `variant_id`; 11.15 `note`, luật khung giờ; 15 thêm `GNE-PRO-4093 / 4094 / 4095 / 4225` · 1.12 (2026-11-30): plan C5 sau giao hàng (UC-ORD-09, 10, 11, 12 — `plan/2026-11-30/c5.md`) — 0.1 `/me/orders/**` chỉ cho người mua; 6.13 luật hủy nhóm (phiên `CANCELLED`, `404 GNE-PAY-4041`, `409 GNE-PAY-4094`); 7.1 phong bì `pagination` + `summary.counts`, `customer_confirmed_at`; 7.2 `milestones[]`, `events[].source`, `customer_confirmed_at`, `completed_at`, `cancelled_by`, `cancelled_at`; 7.3 `details.hint`, `cancelled_order_ids`, `note` bắt buộc khi `OTHER`; 7.4 `escrow_released`, `message`, `RETURN_IN_PROGRESS`; 12.2 điều kiện tự hoàn tất (COD đã đối soát); 15 `GNE-ORD-4041` dùng cả cho người mua · 1.11 (2026-11-29): plan C3 thanh toán & ký quỹ (UC-PAY-01, 03, 05, 06, 07 — `plan/2026-11-28/server-spring/plan_thanh_toan_ky_quy_c3.md`) — 6.10 mã `TR{id}`, `payment.status`, `qr_image_url`, `return_url` cùng origin, chế độ giả lập; 6.11 khối `payment` của giao dịch mới nhất; 6.12 luật thanh toán lại / đổi COD, thất bại không nhả giữ chỗ; 12.1 thứ tự kiểm IPN, Return chỉ chuyển hướng, SePay ghi `bank_transactions` trước khi khớp; 15 `GNE-PAY-4041`, `GNE-PAY-4094` · 1.10 (2026-11-27): plan voucher B5 (UC-PRO-01, 02, 03 — `plan/2026-11-26/server-spring/plan_voucher_b5.md`) — `$Voucher.shop.id` = `vendor_profiles.id`; 3.14 luật lưu (quà đổi Điểm `404`, hết lượt `USAGE_LIMIT_REACHED`, tài khoản nội bộ `403 GNE-ORD-4031`, xóa idempotent); 5.13 thêm `codes`, `limit` 1–12, không trả voucher đã kết thúc / đã tắt, cache 60 giây; 10.7 / 11.14 trạng thái `ACTIVE / SCHEDULED / ENDED / DISABLED`, tiêu đề voucher shop tự sinh, FREESHIP nhận `max_discount`, giới hạn giá trị, `excluded_product_ids`, luật sửa khi đang chạy, tắt một chiều, `summary`, `is_coin_reward`, xóa khi đã kết thúc hoặc đã tắt; 15 thêm `GNE-VCH-4094` · 1.9 (2026-11-27): plan chat (UC-SOC-01, 02, UC-VND-06 — `plan/2026-11-26/server-spring/plan_chat_khach_shop.md`) — 8.1 cursor + `summary.unread_total`, chỉ hội thoại đã có tin; 8.2 `409 GNE-SOC-4096`, tài khoản nội bộ 403, lời chào tự động; 8.3 `status` chỉ `DELIVERED` / `SEEN`, `is_auto`, `product.slug` / `is_available`, `order.status`; 8.4 `variant_id`, ảnh `tmp/` của chính người gửi, ≤ 2.000 ký tự, 20 tin / 10 giây, gửi lại cùng `client_message_id` → cùng tin; **thêm 8.6** chọn đơn cho thẻ đơn hàng; 13 gói tin `/user/queue/chat`; 4.1 hiện thực `CHAT_IMAGE`; 15 `GNE-SOC-4096` · 1.8 (2026-11-26): plan thông báo (UC-NOT-01, UC-NOT-05 — `plan/2026-11-26/server-spring/plan_thong_bao_realtime.md`) — 3.12 bảng `type → category` (thêm `CHAT_MESSAGE`, `link.type = CONVERSATION`), phân trang cursor gộp 3 nguồn, `image_url`, dòng `an_` lọc theo quyền + đọc chung, `is_read: false` → 422, `pn_` ngoài đối tượng → 404; 4.1 hiện thực `NOTIFICATION_IMAGE`; 11.17 tiêu đề ≤ 100, lọc HTML phía server, `send_at` ≥ now + 1 phút / ≤ 90 ngày, ≤ 500 email, `reach_count` chốt lúc phát, `is_scheduled` = chưa phát, xóa được cả khi đã phát; 13 gói tin `/user/queue/notifications` + luật `/topic/platform` chỉ cho `ALL` · 1.7 (2026-11-22): plan B2 danh mục & hoa hồng — 5.1 ẩn cả nhánh khi cha ẩn, header `Cache-Control`; 5.2 thêm `parent_id`; 11.8 khung 3,5–8 % (thay 0–50), mặc định lưu `platform_settings`, quyền đổi hoa hồng; 11.11 thêm `description`, `level`, `requires_business_license`, `effective_commission_rate`, `details` của `GNE-CAT-4091 / 4092`, luật di chuyển / xóa, `summary.inherited` + luật trùng `code` trong nhánh, `data_type` không đổi được · 1.6 (2026-11-19): plan B1 nhân viên & phân quyền — 2.11 thêm `POST /auth/staff-activations/otp-challenges` và `challenge_id`, `OtpPurpose.STAFF_ACTIVATION`; 11.13 `suspension` tách `reason_code` / `note`; 11.18 trạng thái `INVITATION_EXPIRED` + `invitation_expires_at`, `staff_title = CUSTOM` khi STAFF không gắn chức danh, mã mới `GNE-ADM-4093`; 16.2 thêm `StaffStatus`; 0.1 + mục 6: tài khoản nội bộ không dùng giỏ hàng / đặt hàng (`403 GNE-ORD-4031`, 2026-11-20); 11.18 email nhân viên theo `STAFF_EMAIL_DOMAINS`, thêm `GET /admin/staff/email-check` + `details.taken_by` ở `GNE-ADM-4091`; 2.10 + 3.3 + 15 mã `GNE-AUTH-4033` (tài khoản nội bộ không đăng nhập / liên kết Google, Zalo); 11.13 hiện thực `/admin/users`; 13 hiện thực WebSocket + kênh `/user/queue/account` (2026-11-21) · 1.5 (2026-11-18): Mở shop & KYC hiện thực — 4.1 thêm `KYC_DOCUMENT` / `SHOP_LOGO` / `SHOP_COVER`, 9.2 giữ phiên, 10.11 thêm `GET /seller/payout-account`, 10.12 `document_file_names`, 11.3 `is_mall` + quyền hoa hồng, 12 hợp đồng callback AI Worker mới (ADR 0011) · 1.4 (2026-11-16): mục 2–3 chỉnh theo backend AUTH thật (đăng ký chưa tạo `users` tới khi OTP đúng, `GNE-AUTH-4012`, refresh trả kèm `user`, callback OAuth cố định + `next`, thêm `POST /me/identities/{provider}/authorize`, liên kết Google phải trùng email `GNE-AUTH-4098`, gỡ liên kết cần `current_password`, xóa tài khoản giữ phiên hiện tại); thêm mã `GNE-SYS-4040/4050/5000`; mục 5.18 bổ sung 6 endpoint công khai giao diện đang dùng; trường `product_slug` ở giỏ / `$OrderItem`; mục 17.5 đối chiếu 21 endpoint lệch giữa mã web và spec; kho tệp MinIO → Silo (ADR 0009 — mã `GNE-MINIO-5003` giữ nguyên) · 1.3 (2026-11-08): đồng bộ với hợp đồng Swagger `genie-api-spec` — đổi `GNE-WAL-4002/4033/4034` thành `GNE-WAL-4221/4222/4092` cho khớp định dạng mã, thêm 7 mã lỗi còn thiếu (`GNE-AUTH-4097`, `GNE-ORD-4041`, `GNE-CAT-4095`, `GNE-VND-4096`, `GNE-VND-4224`, `GNE-NOT-4221`, `GNE-ADM-4092`), chốt cấu trúc phản hồi 6.3 / 7.6 / 7.8, `client_message_id`, payload webhook SePay / hãng vận chuyển / KYC nội bộ (mục 17.4) · 1.2 (2026-11-08): rà phủ toàn bộ — thêm mở khóa tài khoản qua email, tìm nhanh ở Seller Center, mục 12.2 tác vụ nền & email tự động (UC-ORD-08, UC-ORD-12, UC-PAY-07, UC-NOT-03) · 1.1 (2026-11-08): bổ sung đổi email, từ khóa xu hướng, chi tiết đơn phía shop, cảm xúc đánh giá (PhoBERT), phong tỏa ký quỹ, xóa banner; mọi chênh lệch ở mục 17 đã xử lý · 1.0 (2026-11-08): bản đầu |
+| Lịch sử | 1.25 (2026-12-25): 7.2 thêm `handover`, `refund_request.message_from`, `refund_request.close_reason`; 7.3, 10.4 hủy được đơn shop đang giao lại khi chưa có vận đơn mới; 10.2 thêm `orders_overdue`; 10.3 trả `cancelled_by`, `cancel_reason`, `cancel_note`, `handover` thay `reject_reason`; 12.2 thêm tác vụ trễ bàn giao; 6.x trả `404 GNE-CAT-4042` khi shop không còn bán · 1.24 (2026-12-24): 11.4 `switch-to-transfer` nhận thêm `gateway_check`, mã mới `GNE-SUP-4094`; 3.12 thêm đích `SELLER_PRODUCT`, `SELLER_CATALOG`; shop nhận thông báo trong ứng dụng khi sản phẩm được duyệt / từ chối / khóa / mở khóa và khi đề xuất danh mục được xử lý · 1.23 (2026-12-24): 3.5 xóa tài khoản chặn thêm khi ví / ký quỹ của shop còn tiền, tới hạn 30 ngày mà còn đơn hoặc tiền thì hoãn ẩn danh; đối chiếu lại toàn bộ với controller và DTO (plan tài liệu T02) — thêm 2.10a, `GET /admin/disputes/{id}`, `POST /admin/ledger-reconciliation`; JSON mẫu cho 11.19–11.22; bổ sung các trường còn thiếu; gạch `attribute-filters` (web đọc `summary.facets.attribute`), đường kiểm tra sống là `/actuator/health`; bản OpenAPI xuất sẵn ở `docs/openapi/` · 1.22 (2026-12-24): plan sau quét toàn diện (`plan/2026-12-23/quet-toan-dien/`) — 0.11 hạn mức tính theo địa chỉ khách kể cả khi web gọi thay; 3.2 đổi email thu hồi phiên khác; 7.9 đánh giá đơn COD ngay khi khách xác nhận đã nhận; 10.3 thêm `from`, `to`, `sku`; 11.13 định nghĩa Số đơn, Cảnh báo; 11.16 banner chặn ngày đã qua · 1.21 (2026-12-23): plan sửa lỗi rà soát (`plan/2026-12-23/ra-soat/`) — 5.18 chiến dịch đọc `campaigns.yml`; 10.5 `GET /seller/categories` đủ 3 cấp; 10.7 / 11.14 chặn loại trừ ngành cha; 10.8 `LOW_RATING` gồm đánh giá AI báo tiêu cực; 11.3 hoa hồng riêng 0–8%; 11.8 thêm `GET /admin/shop-commissions`, `PATCH /admin/shops/{shop_id}/commission`; 16 thêm mã nhật ký danh mục, rút tiền (V46) · 1.20 (2026-12-22): policy tiền 2.2 ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), [Policy_Thanh_Toan_Toi_Thieu.md](../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md); plan `plan/2026-12-22/`) — 3.14, 6.8, 6.9, 10.7 bỏ voucher freeship của shop; 6.8 bước shop tự miễn ship, `carriers[]`, `selected_carrier`, `coin_limit`, `payment_methods[]`; 6.9 thêm `carriers`, lý do `SHOP_ALREADY_FREESHIP` / `SHOP_NOT_IN_SCOPE`; 6.10–6.12 `422 GNE-PAY-4221`; 7.5 ai chịu ship, hoàn chỉ gồm Điểm; 10.3 khối `money`; 10.4 / 11.4 `at_fault_party`, `shipping_charge`, `POST /admin/refunds/{id}/switch-to-transfer`; 10.10 `outstanding_debt`, dòng `RETURN_SHIPPING`; 11.2 `refund_adjustment`; 11.9 tài khoản `VENDOR_RECEIVABLE`; 11.14 `vendor_scope`, bắt buộc `max_discount` khi `FREESHIP`, bỏ `CO_SPONSOR` · 1.19 (2026-12-18): hàng bị hãng hoàn về shop chờ xử lý (plan `plan/2026-12-18/hoan-hang-cho-xu-ly.md`) — `OrderStatus` thêm `RETURNED_AWAITING_ACTION` (20 trạng thái); hãng báo `returned` không còn hoàn tiền ngay: shop **giao lại** (`POST /seller/orders/{id}/redeliver`, vận đơn chiều đi mới, phí shop chịu) hoặc **kết thúc & hoàn tiền** (`POST /seller/orders/{id}/confirm-return-refund`), khách **hủy và nhận lại tiền** (**thêm 7.4a**), quá 48 giờ hệ thống tự hoàn (12.2); 7.1 / 7.2 `allowed_actions` thêm `REFUND_RETURNED`, 7.2 thêm `return_decision_due_at`; 10.3 `status = RETURN_PENDING`, `return_decision_due_at`, `allowed_actions` thêm `REDELIVER, CONFIRM_RETURN_REFUND`; 16.3 ánh xạ tab; 10.3 chi tiết đơn thêm `previous_shipments`, `redelivery_fee`, `refund`, `restocked`; `products.sold` cộng khi đơn `COMPLETED` (đã trừ phần hoàn tiền) · 1.18 (2026-12-06): plan C9 ví & rút tiền (UC-VND-20, UC-ADM-04, UC-ADM-05 — `plan/2026-11-28/server-spring/plan_vi_rut_tien_c9.md`) — 10.10 tham số sổ giao dịch (`page`, `size`, `summary.total_in / total_out`), khối "Đang rút" chỉ giữ tiền (balance trừ khi hoàn tất), mã lỗi `GNE-WAL-4093 / 4095`; 11.6 `status=UNCONFIRMED`, `summary.unconfirmed_count`, `transfer.qr_image_url`, xác nhận tay / SePay ghi `bank_reference`, `GNE-WAL-4094 / 4041` · 1.17 (2026-12-06): plan C11 email giao dịch (UC-NOT-03 — `plan/2026-12-06/server-spring/plan_email_giao_dich_c11.md`) — 12.2 bảng *Email tự động* thêm cột *Mẫu* + *Thời điểm gửi*, outbox kênh `EMAIL`, lịch gửi lại 1 / 5 / 25 phút, công cụ xem trước mẫu máy dev · 1.16 (2026-12-05): plan C10 báo cáo (UC-VND-08, UC-ADM-06, UC-VND-19 — `plan/2026-11-28/server-spring/plan_bao_cao_c10.md`) — 10.2 luật từng khối `GET /seller/dashboard`, `revenue` theo `payment_confirmed_at` / `confirmed_at`; 10.9 bảng định nghĩa chỉ số, `comparison_label`, gộp nguồn truy cập, `conversion_rate` nguồn = `null`, cache 5 phút; 10.11 luật chế độ nghỉ (đơn chặn, `pending_order_codes` là mảng, gọi lại khi đang nghỉ, voucher shop ẩn); 11.1 hiện thực `GET /admin/queues`; 11.2 định nghĩa chỉ số sàn, `range` của biểu đồ theo `month`, kỳ của `operations` / `growing-shops`, nội dung CSV; 11.9 `from` / `to`, `limit`, phân trang cursor, `summary`, 11 tài khoản kế toán thật, CSV ≤ 100.000 dòng; 12.2 giờ chạy job kết thúc nghỉ · 1.15 (2026-12-05): plan C7 đánh giá (UC-SOC-03, 04, 05, UC-AI-07 — `plan/2026-11-28/server-spring/plan_danh_gia_c7.md`) — 4.1 hiện thực `REVIEW_IMAGE` / `REVIEW_VIDEO`; 5.8 phân trang số trang + `sort`, ẩn tên, không nhãn cảm xúc; 7.9 luật nội dung / tệp / điểm / `is_reviewed`, `404 GNE-ORD-4041`; 7.10 `is_helpful_by_me`, thân `201` của báo cáo, ai được báo cáo / bấm Hữu ích; 10.8 `page`/`size`, `product_id`, `is_visible`, `sentiment`, luật SĐT, thông báo `REVIEW_REPLIED`; 10.9 `range` đầy đủ, `weekly`, `top_negative_products`; 11.5 nhóm theo đánh giá, `reports[]`, `summary.counts`, thứ tự hàng chờ theo UC (≥ 3 báo cáo trước AI), `REVIEW_RESTORED`; 12.1 hợp đồng gửi / gọi lại PhoBERT; 12.2 điều kiện quét lại · 1.14 (2026-12-04): plan C8 trả hàng & hoàn tiền (UC-SUP-01…04 — `plan/2026-12-04/server-spring/plan_tra_hang_hoan_tien_c8.md`) — 7.5 luật tạo (đơn đã giao ≤ 7 ngày, `DELIVERED / PAID` COD / `PARTIALLY_REFUNDED`), `note`, `refund_bank` cho VietQR / COD, phản hồi `201` khối `refund_request`, `422 GNE-SUP-4222`; **thêm 7.5a** `GET /me/refund-requests` + chi tiết; 7.6–7.8 luật bước; 10.4 thêm `GET /{id}`, `POST /{id}/evidence`, `deadline_at` / `shop_message`, trạng thái `APPROVED / REJECTED / RETURN_FAILED`; 11.4 ánh xạ trạng thái, `request_status`, `outcome`, luật mở lại, khối `refund` (`failure_reason`, `manual_transfer.account_number / bank_code / account_holder / awaiting_cod_remittance`), `CARRIER_FAULT` sàn ứng tiền, phong tỏa chặn hoàn; 15 thêm `GNE-SUP-4041 / 4093 / 4222` · 1.13 (2026-12-03): plan C6 khuyến mãi khi mua (UC-PRO-04, 10, 05, 06 — `plan/2026-11-28/server-spring/plan_khuyen_mai_khi_mua_c6.md`) — 6.8 `vouchers` bỏ trống = server tự chọn bộ tốt nhất, khối `vouchers_applied` / `best_selection` / `coins` / `warnings` / `capped`, dòng có `line_total`, `shop_discount`, `coin_discount`, `flash_sale`; 6.9 hiện thực + `is_best`, lý do mở rộng; 6.10 không gửi `vouchers` = không dùng mã, `422 GNE-VCH-4221 details{voucher_id, reason}`, `409 GNE-INV-4091 / GNE-PRO-4093`, `422 GNE-PRO-4225`; 5.16 `upcoming`, `variants`; 10.7 đăng ký theo `variant_id`; 11.15 `note`, luật khung giờ; 15 thêm `GNE-PRO-4093 / 4094 / 4095 / 4225` · 1.12 (2026-11-30): plan C5 sau giao hàng (UC-ORD-09, 10, 11, 12 — `plan/2026-11-30/c5.md`) — 0.1 `/me/orders/**` chỉ cho người mua; 6.13 luật hủy nhóm (phiên `CANCELLED`, `404 GNE-PAY-4041`, `409 GNE-PAY-4094`); 7.1 phong bì `pagination` + `summary.counts`, `customer_confirmed_at`; 7.2 `milestones[]`, `events[].source`, `customer_confirmed_at`, `completed_at`, `cancelled_by`, `cancelled_at`; 7.3 `details.hint`, `cancelled_order_ids`, `note` bắt buộc khi `OTHER`; 7.4 `escrow_released`, `message`, `RETURN_IN_PROGRESS`; 12.2 điều kiện tự hoàn tất (COD đã đối soát); 15 `GNE-ORD-4041` dùng cả cho người mua · 1.11 (2026-11-29): plan C3 thanh toán & ký quỹ (UC-PAY-01, 03, 05, 06, 07 — `plan/2026-11-28/server-spring/plan_thanh_toan_ky_quy_c3.md`) — 6.10 mã `TR{id}`, `payment.status`, `qr_image_url`, `return_url` cùng origin, chế độ giả lập; 6.11 khối `payment` của giao dịch mới nhất; 6.12 luật thanh toán lại / đổi COD, thất bại không nhả giữ chỗ; 12.1 thứ tự kiểm IPN, Return chỉ chuyển hướng, SePay ghi `bank_transactions` trước khi khớp; 15 `GNE-PAY-4041`, `GNE-PAY-4094` · 1.10 (2026-11-27): plan voucher B5 (UC-PRO-01, 02, 03 — `plan/2026-11-26/server-spring/plan_voucher_b5.md`) — `$Voucher.shop.id` = `vendor_profiles.id`; 3.14 luật lưu (quà đổi Điểm `404`, hết lượt `USAGE_LIMIT_REACHED`, tài khoản nội bộ `403 GNE-ORD-4031`, xóa idempotent); 5.13 thêm `codes`, `limit` 1–12, không trả voucher đã kết thúc / đã tắt, cache 60 giây; 10.7 / 11.14 trạng thái `ACTIVE / SCHEDULED / ENDED / DISABLED`, tiêu đề voucher shop tự sinh, FREESHIP nhận `max_discount`, giới hạn giá trị, `excluded_product_ids`, luật sửa khi đang chạy, tắt một chiều, `summary`, `is_coin_reward`, xóa khi đã kết thúc hoặc đã tắt; 15 thêm `GNE-VCH-4094` · 1.9 (2026-11-27): plan chat (UC-SOC-01, 02, UC-VND-06 — `plan/2026-11-26/server-spring/plan_chat_khach_shop.md`) — 8.1 cursor + `summary.unread_total`, chỉ hội thoại đã có tin; 8.2 `409 GNE-SOC-4096`, tài khoản nội bộ 403, lời chào tự động; 8.3 `status` chỉ `DELIVERED` / `SEEN`, `is_auto`, `product.slug` / `is_available`, `order.status`; 8.4 `variant_id`, ảnh `tmp/` của chính người gửi, ≤ 2.000 ký tự, 20 tin / 10 giây, gửi lại cùng `client_message_id` → cùng tin; **thêm 8.6** chọn đơn cho thẻ đơn hàng; 13 gói tin `/user/queue/chat`; 4.1 hiện thực `CHAT_IMAGE`; 15 `GNE-SOC-4096` · 1.8 (2026-11-26): plan thông báo (UC-NOT-01, UC-NOT-05 — `plan/2026-11-26/server-spring/plan_thong_bao_realtime.md`) — 3.12 bảng `type → category` (thêm `CHAT_MESSAGE`, `link.type = CONVERSATION`), phân trang cursor gộp 3 nguồn, `image_url`, dòng `an_` lọc theo quyền + đọc chung, `is_read: false` → 422, `pn_` ngoài đối tượng → 404; 4.1 hiện thực `NOTIFICATION_IMAGE`; 11.17 tiêu đề ≤ 100, lọc HTML phía server, `send_at` ≥ now + 1 phút / ≤ 90 ngày, ≤ 500 email, `reach_count` chốt lúc phát, `is_scheduled` = chưa phát, xóa được cả khi đã phát; 13 gói tin `/user/queue/notifications` + luật `/topic/platform` chỉ cho `ALL` · 1.7 (2026-11-22): plan B2 danh mục & hoa hồng — 5.1 ẩn cả nhánh khi cha ẩn, header `Cache-Control`; 5.2 thêm `parent_id`; 11.8 khung 3,5–8 % (thay 0–50), mặc định lưu `platform_settings`, quyền đổi hoa hồng; 11.11 thêm `description`, `level`, `requires_business_license`, `effective_commission_rate`, `details` của `GNE-CAT-4091 / 4092`, luật di chuyển / xóa, `summary.inherited` + luật trùng `code` trong nhánh, `data_type` không đổi được · 1.6 (2026-11-19): plan B1 nhân viên & phân quyền — 2.11 thêm `POST /auth/staff-activations/otp-challenges` và `challenge_id`, `OtpPurpose.STAFF_ACTIVATION`; 11.13 `suspension` tách `reason_code` / `note`; 11.18 trạng thái `INVITATION_EXPIRED` + `invitation_expires_at`, `staff_title = CUSTOM` khi STAFF không gắn chức danh, mã mới `GNE-ADM-4093`; 16.2 thêm `StaffStatus`; 0.1 + mục 6: tài khoản nội bộ không dùng giỏ hàng / đặt hàng (`403 GNE-ORD-4031`, 2026-11-20); 11.18 email nhân viên theo `STAFF_EMAIL_DOMAINS`, thêm `GET /admin/staff/email-check` + `details.taken_by` ở `GNE-ADM-4091`; 2.10 + 3.3 + 15 mã `GNE-AUTH-4033` (tài khoản nội bộ không đăng nhập / liên kết Google, Zalo); 11.13 hiện thực `/admin/users`; 13 hiện thực WebSocket + kênh `/user/queue/account` (2026-11-21) · 1.5 (2026-11-18): Mở shop & KYC hiện thực — 4.1 thêm `KYC_DOCUMENT` / `SHOP_LOGO` / `SHOP_COVER`, 9.2 giữ phiên, 10.11 thêm `GET /seller/payout-account`, 10.12 `document_file_names`, 11.3 `is_mall` + quyền hoa hồng, 12 hợp đồng callback AI Worker mới (ADR 0011) · 1.4 (2026-11-16): mục 2–3 chỉnh theo backend AUTH thật (đăng ký chưa tạo `users` tới khi OTP đúng, `GNE-AUTH-4012`, refresh trả kèm `user`, callback OAuth cố định + `next`, thêm `POST /me/identities/{provider}/authorize`, liên kết Google phải trùng email `GNE-AUTH-4098`, gỡ liên kết cần `current_password`, xóa tài khoản giữ phiên hiện tại); thêm mã `GNE-SYS-4040/4050/5000`; mục 5.18 bổ sung 6 endpoint công khai giao diện đang dùng; trường `product_slug` ở giỏ / `$OrderItem`; mục 17.5 đối chiếu 21 endpoint lệch giữa mã web và spec; kho tệp MinIO → Silo (ADR 0009 — mã `GNE-MINIO-5003` giữ nguyên) · 1.3 (2026-11-08): đồng bộ với hợp đồng Swagger `genie-api-spec` — đổi `GNE-WAL-4002/4033/4034` thành `GNE-WAL-4221/4222/4092` cho khớp định dạng mã, thêm 7 mã lỗi còn thiếu (`GNE-AUTH-4097`, `GNE-ORD-4041`, `GNE-CAT-4095`, `GNE-VND-4096`, `GNE-VND-4224`, `GNE-NOT-4221`, `GNE-ADM-4092`), chốt cấu trúc phản hồi 6.3 / 7.6 / 7.8, `client_message_id`, payload webhook SePay / hãng vận chuyển / KYC nội bộ (mục 17.4) · 1.2 (2026-11-08): rà phủ toàn bộ — thêm mở khóa tài khoản qua email, tìm nhanh ở Seller Center, mục 12.2 tác vụ nền & email tự động (UC-ORD-08, UC-ORD-12, UC-PAY-07, UC-NOT-03) · 1.1 (2026-11-08): bổ sung đổi email, từ khóa xu hướng, chi tiết đơn phía shop, cảm xúc đánh giá (PhoBERT), phong tỏa ký quỹ, xóa banner; mọi chênh lệch ở mục 17 đã xử lý · 1.0 (2026-11-08): bản đầu |
 
 > **Cách đọc:** mỗi endpoint ghi *màn hình dùng nó*, *quyền*, *mã UC*, rồi tới request/response mẫu. Đối tượng dùng lại nhiều lần được định nghĩa một lần ở **mục 1 (Schema dùng chung)** và gọi bằng tên `$TênSchema` — khi chuyển sang OpenAPI, mỗi `$TênSchema` là một `components/schemas`.
 >
@@ -177,6 +177,8 @@ Mỗi endpoint `/admin/**` ghi mã quyền cần có (13 mã của `StaffPermiss
 
 Vượt → `429 GNE-RAT-4290`, header `Retry-After`.
 
+**"IP" là địa chỉ của khách, kể cả khi web gọi thay khách lúc dựng trang (SSR).** nginx ghi `X-Forwarded-For`; web gửi tiếp nguyên chuỗi, không tự chọn địa chỉ. Backend chỉ đọc header này khi người gọi nằm trong mạng tin cậy (`genie.security.trusted-proxies`, mặc định là các dải mạng nội bộ), đọc từ phải sang và lấy địa chỉ đầu tiên không thuộc mạng đó, nên khách tự khai header cũng không né được hạn mức. Trang SSR gặp `429`, `5xx` hoặc mất kết nối thì trả HTTP `503` kèm `Retry-After`, không trả `404`.
+
 ### 0.12 Cache phía máy chủ / CDN
 
 | Endpoint | Cache |
@@ -184,7 +186,7 @@ Vượt → `429 GNE-RAT-4290`, header `Retry-After`.
 | `GET /public/categories` | 1 giờ |
 | `GET /public/banners` | 60 giây |
 | `GET /public/flash-sales/current` | 30 giây |
-| `GET /public/products/{id}` | 5 phút phía máy chủ cho phần tĩnh; `stock` đọc DB mỗi request; HTTP `no-cache` + ETag (giá, tồn kho đọc thẳng DB khi thêm giỏ / đặt hàng) |
+| `GET /public/products/{id}` | 5 phút phía máy chủ cho phần tĩnh; `stock` và việc shop còn được bán đọc DB mỗi request (khóa shop là trả `404` ngay); HTTP `no-cache` + ETag (giá, tồn kho đọc thẳng DB khi thêm giỏ / đặt hàng) |
 | `GET /public/regions/**` | 24 giờ |
 
 `ETag` + `If-None-Match` → `304` cho mọi `GET /public/**`.
@@ -287,13 +289,16 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
   "usage": { "used": 412, "limit": 800 },
   "funded_by": "VENDOR",
   "description": "Chỉ áp dụng cho sản phẩm của TechZone Official.",
-  "is_saved": true
+  "is_saved": true,
+  "included_shops": [],
+  "excluded_shops": []
 }
 ```
+- `included_shops` / `excluded_shops`: tên shop được áp / bị loại của voucher freeship chỉ dành cho một số shop (`vendor_scope`, 11.14); rỗng = mọi shop.
 - `type` ∈ `PLATFORM, SHOP, FREESHIP`; `discount_type` ∈ `PERCENTAGE, FIXED_AMOUNT, FREESHIP`.
 - `shop` = `null` với voucher sàn; `shop.id` là **`shop_id`** (`vendor_profiles.id`, dùng cho `/shop/{id}`), không phải `users.id` chủ shop. `included_categories` / `excluded_categories` là mảng **tên** danh mục (để hiện "Chỉ áp dụng: Điện tử" / "Ngoại trừ: Điện tử").
 - `state` ∈ `AVAILABLE` (dùng được), `UPCOMING` (chưa tới giờ), `USED`, `EXPIRED` — suy từ trạng thái quản lý (10.7): `SCHEDULED` → `UPCOMING`, `ACTIVE` → `AVAILABLE`, `ENDED` / `DISABLED` → `EXPIRED`; người dùng đã dùng đủ `usage_per_user` lượt → `USED`.
-- Voucher shop có `discount_type = FREESHIP` (shop tài trợ phí ship) vẫn `type = SHOP`; tab "Freeship" của Kho gom cả loại này.
+- Freeship Voucher (mã freeship) chỉ do sàn phát hành (`type = FREESHIP`). Voucher shop kiểu freeship cũ đã bị tắt, chỉ còn trong lịch sử.
 - `is_saved` chỉ có khi gọi kèm token; `used_order_code` có thêm khi `state = USED`.
 
 ### `$OrderItem` — dòng hàng trên đơn
@@ -313,7 +318,7 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
 
 ### `$MoneySummary` — khối tổng tiền
 ```json
-{ "subtotal": 848000, "shipping_fee": 25000, "discount_total": 60000, "coin_discount": 0, "grand_total": 813000 }
+{ "subtotal": 848000, "shipping_fee": 25000, "discount_total": 60000, "shop_discount": 40000, "platform_discount": 10000, "freeship_discount": 10000, "coin_discount": 0, "grand_total": 813000 }
 ```
 
 ### `$Media`
@@ -326,7 +331,7 @@ Phường/xã/đặc khu dùng `code` (chuỗi) thay cho `id`: `{ "code": "26740
 
 ## 2. Xác thực — Auth
 
-**Màn hình:** `auth/index.html` — Đăng nhập (tab *Mật khẩu* / *Mã OTP*), Đăng ký, Nhập OTP, Quên mật khẩu (email → OTP → đặt mật khẩu → xong / tạm khóa), Tài khoản tạm khóa (đếm ngược), Đăng nhập Google/Apple.
+**Màn hình:** `auth/index.html` — Đăng nhập (tab *Mật khẩu* / *Mã OTP*), Đăng ký, Nhập OTP, Quên mật khẩu (email → OTP → đặt mật khẩu → xong / tạm khóa), Tài khoản tạm khóa (đếm ngược), Đăng nhập Google/Zalo.
 
 ### 2.1 `POST /auth/registrations` — Đăng ký người mua
 UC-AUTH-01 · Không cần đăng nhập
@@ -393,7 +398,7 @@ UC-AUTH-02
 | Lỗi | Khi nào | `details` |
 |---|---|---|
 | `401 GNE-AUTH-4011` | Sai email/mật khẩu (email không tồn tại trả cùng mã, không kèm `remaining_attempts`) | `{ "remaining_attempts": 4 }` |
-| `401 GNE-AUTH-4012` | Tài khoản chỉ có Google / Apple (`password = NULL`) — **không** tính là một lần sai; giao diện gợi ý Đăng nhập bằng Google / bằng mã email / Thiết lập mật khẩu | `{ "reason": "PASSWORD_NOT_SET", "provider": "google" }` |
+| `401 GNE-AUTH-4012` | Tài khoản chỉ có Google / Zalo (`password = NULL`) — **không** tính là một lần sai; giao diện gợi ý Đăng nhập bằng Google / bằng mã email / Thiết lập mật khẩu | `{ "reason": "PASSWORD_NOT_SET", "provider": "google" }` |
 | `423 GNE-AUTH-4230` | Sai 5 lần hoặc đang bị khóa | `{ "locked_until": "2026-06-08T14:37:00+07:00", "locked_by": "PASSWORD" }` (`locked_by` ∈ `PASSWORD, OTP`) — màn "Tài khoản tạm khoá" đếm ngược |
 | `403 GNE-AUTH-4031` | Tài khoản bị đình chỉ (đình chỉ đã hết hạn thì tự mở lại) | `{ "reason": "...", "until": "..." }` |
 | `429 GNE-RAT-4290` | Quá 10 lần / phút / IP | `Retry-After` |
@@ -401,7 +406,7 @@ UC-AUTH-02
 Cookie: `genie_rt` — `HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800`, `Secure` ở prod. Access token JWT HS256 15 phút, claim `sub`, `role`, `sid` (= mã phiên `family_id`), `jti`. Đăng nhập từ thiết bị / mạng lạ (90 ngày chưa thấy cùng trình duyệt + hệ điều hành và cùng dải IP /24) → email cảnh báo `NEW_DEVICE_LOGIN`.
 
 ### 2.6 `POST /auth/sessions/refresh` — Làm mới access token
-Dùng cookie `genie_rt`. `200` → `$AuthTokens` **kèm `user`** (web tải lại trang chỉ còn cookie, cần biết ai đang đăng nhập — đã đổi so với bản trước) + cookie mới; token mới giữ cùng `family_id`, cập nhật `last_used_at`. Thiếu cookie / token hết hạn → `401 GNE-SEC-4010`. Token đã xoay vòng bị dùng lại: trong 10 giây ân hạn (hai tab cùng làm mới) chỉ trả `401`; quá 10 giây → thu hồi **mọi** phiên của người dùng (`REUSE_DETECTED`) + chặn access token cũ (`auth:revoked_before`), xóa cookie, `401 GNE-SEC-4010`.
+Dùng cookie `genie_rt`. `200` → `$AuthTokens` **kèm `user`** (web tải lại trang chỉ còn cookie, cần biết ai đang đăng nhập — đã đổi so với bản trước) + cookie mới; token mới giữ cùng `family_id`, cập nhật `last_used_at`. Thiếu cookie / token hết hạn → `401 GNE-SEC-4010`. Token đã xoay vòng bị dùng lại: trong 10 giây ân hạn (hai tab cùng làm mới, hoặc trang tải lại khi chưa nhận cookie mới) vẫn `200` với token mới của **cùng phiên**, trừ khi phiên đã đăng xuất (`401`); quá 10 giây → thu hồi **mọi** phiên của người dùng (`REUSE_DETECTED`) + chặn access token cũ (`auth:revoked_before`), xóa cookie, `401 GNE-SEC-4010`.
 
 ### 2.7 `DELETE /auth/sessions/current` — Đăng xuất
 UC-AUTH-11 · `Bearer` (access token hết hạn vẫn đăng xuất được bằng cookie). Thu hồi cả phiên theo `sid` (`USER_LOGOUT`), đưa `jti` vào `auth:denylist`, `204`, xóa cookie.
@@ -419,10 +424,10 @@ UC-AUTH-04
 | `422 GNE-AUTH-4223` | Mật khẩu mới trùng mật khẩu gần nhất |
 | `410 GNE-AUTH-4102` | `reset_token` hết hạn |
 
-### 2.9 `GET /auth/oauth/{provider}/authorize` — Bắt đầu đăng nhập Google / Apple
-UC-AUTH-03 · `provider` ∈ `google, apple`
+### 2.9 `GET /auth/oauth/{provider}/authorize` — Bắt đầu đăng nhập Google / Zalo
+UC-AUTH-03 · `provider` ∈ `google, zalo`
 
-Query: `next` (trang cần quay về sau khi đăng nhập, chỉ đường dẫn nội bộ). Callback **cố định** của web: `<web>/auth/oauth-callback` (trùng "Authorized redirect URI" khai ở Google Cloud Console) — không nhận `redirect_uri` từ client (chống open redirect). `302` tới trang đăng nhập của nhà cung cấp (Authorization Code + PKCE S256, có `state`, `nonce`; `state` lưu Redis 10 phút kèm `next`). Chưa cấu hình Google → `302` về callback `?error=GNE-SYS-5030`. Apple tắt bằng cờ `genie.oauth.apple.enabled = false` cho tới khi có tài khoản Apple Developer.
+Query: `next` (trang cần quay về sau khi đăng nhập, chỉ đường dẫn nội bộ). Callback **cố định** của web: `<web>/auth/oauth-callback` (trùng "Authorized redirect URI" khai ở Google Cloud Console) — không nhận `redirect_uri` từ client (chống open redirect). `302` tới trang đăng nhập của nhà cung cấp (Authorization Code + PKCE S256, có `state`, `nonce`; `state` lưu Redis 10 phút kèm `next`). Chưa cấu hình Google → `302` về callback `?error=GNE-SYS-5030`. Zalo dùng OAuth v4 (PKCE), không có `nonce` và `id_token`; chưa cấu hình `ZALO_APP_ID` thì trả lỗi như Google.
 
 ### 2.10 `POST /auth/oauth/{provider}/token` — Hoàn tất đăng nhập mạng xã hội
 Web nhận `code` ở trang callback rồi gọi:
@@ -434,6 +439,14 @@ Web nhận `code` ở trang callback rồi gọi:
 ```json
 { "result": "LINKED", "tokens": { "...$AuthTokens": "..." }, "next": "/cart" }
 ```
+`redirect_uri` (≤ 2048) nhận thêm cho tương thích, server **không dùng**: địa chỉ callback lấy từ `state` đã lưu.
+
+Zalo không trả email, nên lần đầu đăng nhập trả `SIGNUP_REQUIRED`, **chưa** cấp phiên và không có cookie:
+```json
+{ "result": "SIGNUP_REQUIRED", "next": "/cart", "signup": { "token": "sgn_4c1f…", "provider": "ZALO", "name": "Trần Mai", "expires_in": 900 } }
+```
+Web hỏi email rồi gọi 2.10a.
+
 `result` theo luồng `account-linking-google-login.md`: `LOGGED_IN` (đã liên kết từ trước — tìm theo `sub`), `LINKED` (gắn vào tài khoản cùng email), `CREATED` (tạo tài khoản mới, chưa có mật khẩu). Ảnh đại diện Google được tải về lưu Silo (`avatar-assets`); tên / ảnh chỉ điền khi hồ sơ đang trống. `state` dùng một lần.
 
 | Lỗi | Khi nào |
@@ -444,6 +457,21 @@ Web nhận `code` ở trang callback rồi gọi:
 | `423 GNE-AUTH-4230` | Tài khoản đang bị khóa tạm |
 | `409 GNE-AUTH-4092` | Tài khoản cùng email đã gắn một nhà cung cấp khác (mỗi tài khoản tối đa 1 nhà cung cấp) |
 | `400 GNE-AUTH-4001` | `state` không có / hết hạn / là state liên kết; `nonce` / chữ ký `id_token` không hợp lệ |
+
+### 2.10a `POST /auth/oauth/{provider}/signup` — Nhập email cho đăng ký bằng Zalo
+UC-AUTH-03 · công khai · **Màn hình:** bước nhập email sau khi đăng nhập Zalo lần đầu
+
+```json
+{ "signup_token": "sgn_4c1f…", "email": "mai.tran@gmail.com" }
+```
+`signup_token` ≤ 200 ký tự, sống 15 phút; `email` ≤ 255. `202` → `$OtpChallenge` (`purpose = OAUTH_SIGNUP`), xác minh ở 2.3. Mã đúng → tạo tài khoản đã gắn Zalo, `201 $AuthTokens` + cookie `genie_rt`. Sai 5 lần thì hủy cả phiên đăng ký, phải đăng nhập Zalo lại. Không ghi gì vào PostgreSQL trước khi mã đúng.
+
+| Lỗi | Khi nào |
+|---|---|
+| `400 GNE-AUTH-4001` | `signup_token` hết hạn / không đúng nhà cung cấp |
+| `409 GNE-AUTH-4091` | Email đã có tài khoản Genie, `details { next_step: "LINK_FROM_ACCOUNT", provider }`. Không tự gộp vì Zalo không chứng minh được chủ email |
+| `409 GNE-AUTH-4092` | Zalo này vừa được gắn vào tài khoản khác |
+| `422 GNE-VAL-4220` | Email sai định dạng |
 
 ### 2.11 `POST /auth/staff-activations` — Nhân viên kích hoạt lời mời
 UC-ADM-01 · Mở từ link trong email mời `{web}/auth/staff-activation?token=inv_…` (màn hình kích hoạt chưa có trong prototype nhưng bắt buộc để luồng "Mời nhân viên" chạy được). Mã lời mời dùng một lần, hạn 48 giờ, server chỉ lưu bản băm SHA-256 ở Redis `auth:staff_invite:{sha256}` (LUU_TRU).
@@ -488,7 +516,7 @@ Dùng chung cho khách, chủ shop (tài khoản shop chính là tài khoản ng
   }
 }
 ```
-`shop` = `null` khi chưa mở shop (ẩn mục chuyển tài khoản). Gọi một lần khi tải trang và ngay sau đăng nhập / làm mới token (web dựng `SessionUser` — plan AUTH D18); các bộ đếm cập nhật qua WebSocket (mục 13). Dữ liệu `shop`, `counters` do phân hệ khác cung cấp qua cổng đảo ngược (`AccountShopProvider`, `AccountCounterContributor`) — phân hệ chưa làm thì trả `null` / `0`. *(Đã hiện thực 2026-11-17 — `MeController`; `login_methods.zalo` thêm theo plan AUTH D23.)*
+`shop` = `null` khi chưa mở shop (ẩn mục chuyển tài khoản). Gọi một lần khi tải trang và ngay sau đăng nhập / làm mới token (web dựng `SessionUser` — plan AUTH D18); các bộ đếm cập nhật qua WebSocket (mục 13). Dữ liệu `shop`, `counters` do phân hệ khác cung cấp qua cổng đảo ngược (`AccountShopProvider`, `AccountCounterContributor`), mỗi số dùng lại câu đếm của màn tương ứng: `cart_items` = số dòng trong giỏ; `unread_notifications` = `summary.unread_count` của 9.1; `unread_chats` = `summary.unread_total` phía người mua; `available_vouchers` = tab "Tất cả" của Kho Voucher; `following_shops` = `summary.total` của trang theo dõi. Một nguồn lỗi thì số đó về `0`, các số khác vẫn trả. *(Đã hiện thực 2026-11-17 — `MeController`; `login_methods.zalo` thêm theo plan AUTH D23.)*
 
 ### 3.2 Hồ sơ cá nhân
 UC-AUTH-08 · **Màn hình:** Tài khoản › Hồ sơ
@@ -534,12 +562,14 @@ Gửi trường nào cập nhật trường đó.
 
 | Lỗi | Khi nào |
 |---|---|
+| `422 GNE-VAL-4220` | Email rỗng hoặc sai định dạng |
 | `409 GNE-AUTH-4094` | Email mới đã thuộc tài khoản khác |
 | `422 GNE-AUTH-4224` | Email mới trùng email hiện tại |
 | `409 GNE-AUTH-4095` | Tài khoản chỉ có Google, chưa có mật khẩu → phải "Thiết lập mật khẩu" trước (giao diện hiện gợi ý thay vì mở modal) |
+| `403 GNE-SEC-4030` | Tài khoản nội bộ (STAFF / ADMIN): email do quản trị viên cấp (mục 11.18), không tự đổi |
 
 #### `POST /me/email-change-requests/{challenge_id}/confirm`
-`{ "otp": "123456" }` → `200` `{ "email": "mai.tran.work@gmail.com", "email_verified": true }`. Ghi `EMAIL_CHANGED`, gửi email báo tới địa chỉ cũ; liên kết Google giữ nguyên (nhận diện bằng `sub` — `users.oauth_provider_id`). *(Chưa hiện thực — 2026-11-16.)* Sai mã theo luật mục 0.7.
+`{ "otp": "123456" }` → `200` `{ "email": "mai.tran.work@gmail.com", "email_verified": true }`. Email lưu dạng chữ thường. Trong cùng transaction: ghi `EMAIL_CHANGED` (địa chỉ cũ và mới đều che bớt), **thu hồi mọi phiên khác, giữ phiên đang dùng**. Sau commit: gửi email báo tới địa chỉ cũ. Hai người cùng xác nhận một email thì người sau nhận `409 GNE-AUTH-4094`. Liên kết Google giữ nguyên (nhận diện bằng `sub` — `users.oauth_provider_id`). Sai mã theo luật mục 0.7.
 
 ### 3.3 Liên kết đăng nhập
 UC-AUTH-03 · **Màn hình:** Tài khoản › Liên kết đăng nhập; Seller › Cài đặt › Bảo mật (chip "Đăng nhập bằng")
@@ -549,16 +579,16 @@ UC-AUTH-03 · **Màn hình:** Tài khoản › Liên kết đăng nhập; Seller
 {
   "email": "mai.tran@gmail.com",
   "password": { "enabled": true },
-  "identities": [ { "provider": "google", "email": "mai.tran@gmail.com", "linked_at": "2026-03-02T10:00:00+07:00" } ]
+  "identities": [ { "provider": "google", "email": "mai.tran@gmail.com", "display_name": "Mai Trần", "linked_at": "2026-03-02T10:00:00+07:00" } ]
 }
 ```
-`email`, `linked_at` của Google lấy từ bản ghi `OAUTH_LINKED` gần nhất trong `system_logs` (bảng `users` không lưu email Google). Mỗi tài khoản TLCN tối đa **một** nhà cung cấp.
+`display_name` có với Zalo (không trả email), có thể `null`. `email`, `linked_at` của Google lấy từ bản ghi `OAUTH_LINKED` gần nhất trong `system_logs` (bảng `users` không lưu email Google). Mỗi tài khoản TLCN tối đa **một** nhà cung cấp.
 
 #### `POST /me/identities/{provider}/authorize` — Bắt đầu liên kết *(bổ sung khi hiện thực)*
 `Bearer` · gọi bằng XHR (trình duyệt chuyển hướng thẳng không mang access token). `200` `{ "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?..." }` — web chuyển trình duyệt tới URL này; `state` ghi kèm người đang đăng nhập nên chỉ đúng người đó hoàn tất được. Google quay về callback chung `/auth/oauth-callback`, web nhận ra ý định "liên kết" rồi gọi endpoint dưới.
 
 #### `POST /me/identities/{provider}` — Liên kết Google
-`provider` viết thường (`google`, `apple`).
+`provider` viết thường (`google`, `zalo`).
 ```json
 { "code": "4/0AX4XfW...", "state": "st_91ab" }
 ```
@@ -610,7 +640,7 @@ UC-AUTH-06 · **Màn hình:** Tài khoản › Đổi / Thiết lập mật kh�
 
 | `purpose` | Điều kiện | Lỗi |
 |---|---|---|
-| `ACCOUNT_DELETION` | Không còn đơn đang xử lý | `409 GNE-USR-4091`, `details.active_order_codes: ["TR-20260608-000044", …]` |
+| `ACCOUNT_DELETION` | Không còn đơn đang xử lý; chủ shop: ví và ký quỹ không còn tiền | `409 GNE-USR-4091`, `details` có một hay nhiều khóa: `active_order_codes: ["TR-20260608-000044", …]`, `wallet_balance: 250000` (gồm phần đang chờ rút), `escrow_held: 190000` |
 | `PAYOUT_ACCOUNT_DELETE` | Không có lệnh rút đang chờ | `409 GNE-WAL-4091` |
 | `WITHDRAWAL` | Đã có tài khoản nhận tiền xác minh | `403 GNE-WAL-4032` |
 
@@ -701,9 +731,9 @@ UC-CAT-08 · **Màn hình:** nút tim trên `$ProductCard` và trang chi tiết;
   { "product_id": 2, "name": "Đồng hồ thông minh Watch S2 màn AMOLED, đo SpO2", "image_url": "...", "price": 690000, "default_variant_id": 201, "is_purchasable": true }
 ]
 ```
-`summary.total` cho tiêu đề "Sản phẩm yêu thích (2)". `is_purchasable = false` khi shop đang nghỉ / sản phẩm hết bán → khóa nút "Thêm vào giỏ" (nút gọi `POST /me/cart/items` với `default_variant_id`).
+`summary.total` cho tiêu đề "Sản phẩm yêu thích (2)". `is_purchasable = false` khi shop đang nghỉ, shop bị đình chỉ hoặc chưa xác minh, sản phẩm hết bán → khóa nút "Thêm vào giỏ" (nút gọi `POST /me/cart/items` với `default_variant_id`).
 - `price` = giá thấp nhất trong các SKU chưa xóa (không có SKU → `base_price`); `default_variant_id` = SKU **còn tồn** rẻ nhất (hết hàng → SKU đầu tiên; không có SKU → `null`); `image_url` = ảnh chính của gallery chung.
-- `is_purchasable` = sản phẩm `PUBLISHED` **và** còn ít nhất một SKU có tồn **và** shop không nghỉ. Sản phẩm đã thích rồi mới bị ẩn / khóa vẫn hiện trong danh sách (để bỏ thích).
+- `is_purchasable` = sản phẩm `PUBLISHED` **và** còn ít nhất một SKU có tồn **và** shop không nghỉ **và** shop còn bán (chủ shop `ACTIVE`, hồ sơ `VERIFIED`). Sản phẩm đã thích rồi mới bị ẩn / khóa vẫn hiện trong danh sách (để bỏ thích).
 - `product_slug` (bổ sung): slug sinh từ tên — web dựng link `/p/{slug}-{id}` (cùng quy tắc `slugify` của web).
 - `PUT` sản phẩm không tồn tại / không `PUBLISHED` → `404 GNE-CAT-4042`. `product-ids` trả tối đa 1.000 ID mới nhất; `limit` của danh sách 1–50.
 
@@ -761,7 +791,7 @@ Một endpoint cho mọi vai trò: khách nhận thông báo cá nhân + thông 
 - `type` là chuỗi: dòng `ntf_` dùng `NotificationType`, dòng `pn_` là `PLATFORM_ANNOUNCEMENT`, dòng `an_` của nhân viên dùng `AdminNotificationType` (`SYSTEM_ALERT, NEW_ORDER, USER_APPROVAL, WITHDRAW_REQUEST, ESCROW_DISCREPANCY` — ENTITY.md Phụ lục A).
 - `category` cố định theo `type` (server tính, không lưu): **ORDER** = `ORDER_STATUS_CHANGED, PAYMENT_SUCCESS, PAYMENT_FAILED, REFUND_PROCESSED, NEW_ORDER_FOR_VENDOR, ESCROW_RELEASED, WALLET_CREDITED, REVIEW_REPLIED` (shop phản hồi đánh giá — `link.type = PRODUCT`, v1.13) · **PROMOTION** = `NEW_PLATFORM_VOUCHER, NEW_VENDOR_VOUCHER, FLASH_SALE_REMINDER` · **CHAT** = `CHAT_MESSAGE` (tin nhắn mới khi người nhận không trực tuyến — một thông báo chưa đọc / hội thoại) · **SYSTEM** = `SYSTEM_ALERT, KYC_APPROVED, KYC_REJECTED, NEW_DEVICE_LOGIN, PRODUCT_APPROVED, PRODUCT_REJECTED` + mọi dòng `pn_`, `an_`.
 - Mỗi phần tử có thêm `image_url` (ảnh banner của thông báo sàn / ảnh minh họa, có thể `null`). Thông báo sàn có thêm `content_html` (HTML **đã lọc** phía server) cho modal chi tiết.
-- `link.type` ∈ `ORDER, VOUCHER_WALLET, SECURITY, HOME, PLATFORM_NOTIFICATION, PRODUCT, KYC, WITHDRAWAL, CONVERSATION, ADMIN_KYC_QUEUE, ADMIN_PRODUCT_QUEUE, ADMIN_WITHDRAWALS` — client đổi thành route (`CONVERSATION` = mở khung chat hội thoại `id`). `link` = `null` thì chỉ mở modal chi tiết.
+- `link.type` ∈ `ORDER, VOUCHER_WALLET, SECURITY, HOME, PLATFORM_NOTIFICATION, PRODUCT, SELLER_PRODUCT, SELLER_CATALOG, KYC, WITHDRAWAL, CONVERSATION, ADMIN_KYC_QUEUE, ADMIN_PRODUCT_QUEUE, ADMIN_WITHDRAWALS` — client đổi thành route (`SELLER_PRODUCT` = form sửa sản phẩm `id` ở kênh người bán, `SELLER_CATALOG` = Danh mục toàn sàn, `CONVERSATION` = mở khung chat hội thoại `id`). `link` = `null` thì chỉ mở modal chi tiết.
 - **Phân trang cursor gộp 3 nguồn**: sắp `(thời điểm DESC, nguồn, id DESC)` — thời điểm = `created_at` (`ntf_`, `an_`) hoặc lúc phát (`pn_`); `limit` 1–50 (mặc định 20); `pagination.next_cursor` chuỗi mờ, cursor hỏng → `422 GNE-VAL-4220`.
 - `summary.unread_count` = tổng chưa đọc của cả 3 nguồn (không phụ thuộc `category`) cho chuông + dòng "Bạn có 3 thông báo chưa đọc".
 - Thông báo sàn (`pn_`) chỉ hiện cho tài khoản `CUSTOMER` / `VENDOR` thuộc đối tượng (`ALL` = cả hai; `CUSTOMER`; `VENDOR`; `SPECIFIC_USERS`), đã phát, phát **sau** lúc tài khoản được tạo. STAFF / ADMIN không nhận `pn_`.
@@ -812,7 +842,7 @@ UC-PRO-08, UC-PRO-09 · **Màn hình:** Tài khoản › Điểm Genie (số dư
 UC-PRO-03 · **Màn hình:** Tài khoản › Kho Voucher (tab Tất cả / Voucher Sàn / Voucher Shop / Freeship; "Xem lịch sử voucher" với tab Hết hiệu lực / Đã sử dụng; nhập mã để lưu; xóa; modal chi tiết)
 
 #### `GET /me/vouchers?state=AVAILABLE&type=SHOP&page&size=20`
-- `state` ∈ `AVAILABLE` (gồm cả `UPCOMING`), `USED`, `EXPIRED`; `type` ∈ `PLATFORM, SHOP, FREESHIP` (`FREESHIP` gồm voucher shop miễn phí ship); bỏ `type` = tất cả.
+- `state` ∈ `AVAILABLE` (gồm cả `UPCOMING`), `USED`, `EXPIRED`; `type` ∈ `PLATFORM, SHOP, FREESHIP`; bỏ `type` = tất cả.
 - `200` `$Voucher[]` + `summary.counts: { "ALL": 13, "PLATFORM": 7, "SHOP": 5, "FREESHIP": 2 }` (đếm theo `state` đang xem). Sắp: dùng được trước, sắp hết hạn trước. `state = USED` kèm `used_order_code`.
 - Modal chi tiết dùng luôn dữ liệu trong danh sách (không có endpoint chi tiết riêng).
 
@@ -930,7 +960,7 @@ UC-CAT-02, UC-CAT-05, UC-CAT-16 · **Màn hình:** Kết quả tìm kiếm (toà
 }
 ```
 `facets.attribute` = `null` khi chưa chọn đúng một danh mục.
-- `facets.attribute` = thuộc tính `is_filterable` đầu tiên (theo `display_order`) của danh mục đang chọn; `facets.has_shop_voucher_supported = false` khi chưa có voucher shop (bộ lọc `has_shop_voucher` bị bỏ qua). **Hiện thực 2026-11-24:** module promotion đã cài cổng → luôn `true`; không shop nào có voucher thì lọc ra 0 sản phẩm. Web chỉ hiện ô "Shop có voucher" khi cờ này `true` (D7).
+- `facets.attribute` = thuộc tính `is_filterable` đầu tiên (theo `display_order`) của danh mục đang chọn; danh mục đó không khai thì lấy của **ngành cha gần nhất**; `facets.has_shop_voucher_supported = false` khi chưa có voucher shop (bộ lọc `has_shop_voucher` bị bỏ qua). **Hiện thực 2026-11-24:** module promotion đã cài cổng → luôn `true`; không shop nào có voucher thì lọc ra 0 sản phẩm. Web chỉ hiện ô "Shop có voucher" khi cờ này `true` (D7).
 - Facet đếm theo kiểu *disjunctive* (facet thương hiệu không áp chính bộ lọc thương hiệu); khi từ khóa phải bù gõ sai (tầng trigram) thì facet đếm trên đúng tập kết quả.
 - `original_price` = `base_price` khi lớn hơn giá thấp nhất của SKU, ngược lại `null`; `discount_min` lọc theo công thức này.
 - Tìm theo chữ: full-text tiền tố (`tsvector` có trọng số + `unaccent`), dưới 5 kết quả thì bù bằng trigram `word_similarity ≥ 0,4` (ngưỡng 0,4 — đo 2026-11-19: lỗi gõ thật ≥ 0,42, mức 0,30 là khớp nhầm "ao thun" ↔ "…thể thao…"); `sort` khác `RELEVANCE` vẫn áp lên tập kết quả này. "Xu hướng" (5.4b) gộp biến thể chỉ khác dấu, hiển thị bản có dấu. Trang tối đa 100, `size` tối đa 60.
@@ -1074,6 +1104,8 @@ UC-CAT-16 · **Màn hình:** ảnh bìa + 4 chỉ số (Đánh giá, Người th
   "categories": [ { "id": 1, "name": "Điện tử" } ]
 }
 ```
+Khi shop tạm nghỉ: `"vacation": { "until": "2026-06-20", "message": "Shop nghỉ hè, mở lại 20/06." }`.
+`is_online` (cả ở `shop` của 5.6) = chủ shop đang có ít nhất một kết nối WebSocket, tính lúc trả nên không trễ theo cache. Giao diện chỉ ghi "Đang hoạt động" khi `true` và shop không nghỉ; vắng mặt thì không ghi gì. `chat_response_rate`, `avg_response_minutes` là `null` khi shop chưa đủ dữ liệu.
 Lưới sản phẩm: `GET /public/products?shop_id=15&sort=…&category_id=…`. Voucher của shop: 5.13. Tìm trong shop: 5.3 với `shop_id`.
 
 ### 5.12 `GET /public/shops?featured=true&limit=6` — Shop đã xác minh (trang chủ)
@@ -1119,7 +1151,7 @@ UC-PRO-06 · **Màn hình:** khối Flash Sale trang chủ (đồng hồ "Kết 
 ```json
 { "id": 2102, "name": "Khung giờ vàng 20h", "ends_at": "2026-06-20T22:00:00+07:00", "items": [ "$ProductCard (flash_sale khác null)" ] }
 ```
-Không có chiến dịch `ACTIVE` → `data: null` (ẩn khối).
+Không có chiến dịch `ACTIVE` → `data: null` (ẩn khối). Chỉ lấy sản phẩm `PUBLISHED` của shop còn bán; hàng vừa bị ẩn / khóa biến khỏi khối chậm nhất sau 30 giây (cache), suất đã duyệt giữ nguyên.
 
 *Hiện thực (plan C6 D18, 2026-12-03):* chỉ chiến dịch **sàn**; không có chiến dịch đang chạy nhưng có chiến dịch `SCHEDULED` mở trong 24 giờ tới → trả chiến dịch đó với `upcoming = true` (đồng hồ đếm tới `starts_at`). Mỗi phần tử `items` là `$ProductCard` với `price` = giá Flash, `original_price` = giá thường, `flash_sale {sold_count, total_count}`; một sản phẩm nhiều biến thể trong chiến dịch → lấy giá Flash thấp nhất. Thêm `starts_at`, `upcoming`, `variants: { "<product_id>": { "variant_id", "flash_price", "sold_count", "total_count" } }`. `limit` 1–24 (mặc định 6). Cache Redis 30 giây, xóa khi lên lịch / mở / đóng.
 
@@ -1131,12 +1163,12 @@ Giao diện đã gọi các endpoint dưới đây ở nhánh gọi thật; spec
 
 | Endpoint | Dùng ở | Phản hồi `200` |
 |---|---|---|
-| `GET /public/campaigns/{slug}` | Trang chiến dịch `/campaign/{slug}` (UC-ADM-12, UC-PRO-02/05) | `{ "slug", "title", "subtitle", "banner": $Media, "starts_at", "ends_at", "voucher_codes": ["SALE1212"], "product_query": { "discount_min": 30, "category_id": null } }` — lưới sản phẩm vẫn lấy bằng `GET /public/products?…` theo `product_query`, voucher bằng `GET /public/vouchers?code=` |
-| `GET /public/campaigns/slugs` | `sitemap.xml` | `["sieu-sale-12-12", "…"]` |
-| `GET /public/categories/{category_id}/attribute-filters` | Bộ lọc thuộc tính theo ngành ở trang danh mục / tìm kiếm (UC-CAT-05) | `[ { "code": "ram", "name": "RAM", "type": "ENUM", "options": ["8GB", "16GB"] } ]` — chỉ thuộc tính `is_filterable` của ngành (bảng `category_attributes`). Có thể trả gộp trong `include_facets=true` của 5.3 |
-| `GET /public/brands/verified` | Dấu tích "thương hiệu chính hãng" ở bộ lọc Thương hiệu | `[ { "id": 3, "name": "Logitech", "logo_url": "…" } ]` — có thể thay bằng cờ `verified` trong facet thương hiệu của 5.3 |
-| `GET /public/variants?ids=1801,5012` | Giỏ của khách vãng lai (chỉ lưu `variant_id` + số lượng ở trình duyệt) cần dòng hiển thị | `[ { "variant_id", "product_id", "product_slug", "product_name", "variant_name", "image_url", "unit_price", "original_price", "stock", "is_available", "unavailable_reason", "shop": $ShopMini } ]` — tối đa 50 id |
-| `GET /public/shops/shipping-policies?ids=15,22` | Trang giỏ hiển thị mức miễn phí vận chuyển / phí dự kiến theo shop trước khi vào Thanh toán | `[ { "shop_id": 15, "free_ship_threshold": 299000, "carriers": ["GHN"], "estimated_fee_from": 15000 } ]` — số chính xác vẫn tính ở `POST /me/checkout/preview` (6.8) |
+| `GET /public/campaigns/{slug}` | Trang chiến dịch `/campaign/{slug}` (UC-ADM-12, UC-PRO-02/05) | `{ "slug", "title", "colour": "#B3202E", "pictures": ["https://…"], "intro", "voucher": { "code": "SALE1212", "kind": "platform", "amount_label": "-12%", "label": "Đơn từ 300.000₫" }, "min_discount": 45, "starts_at": "2026-12-01", "ends_at": "2026-12-12" }` — nội dung khai ở `campaigns.yml` của backend (không có màn quản trị), `voucher` đọc từ CSDL và là `null` khi mã đã tắt / hết hạn / hết lượt; lưới sản phẩm vẫn lấy bằng `GET /public/products?…` theo `min_discount`. Chưa bắt đầu, đã kết thúc hoặc không có → `404 GNE-CMP-4041` |
+| `GET /public/campaigns/slugs` | `sitemap.xml` | `["sieu-sale-12-12", "…"]` — chỉ chiến dịch đang chạy |
+| ~~`GET /public/categories/{category_id}/attribute-filters`~~ | **Không hiện thực** — web đọc bộ lọc thuộc tính từ `summary.facets.attribute` của `GET /public/products?include_facets=true` (5.3) | |
+| `GET /public/brands/verified` | Dấu tích "thương hiệu chính hãng" ở bộ lọc Thương hiệu | `[ { "id": 3, "name": "Logitech", "logo_url": "…" } ]` — thương hiệu `is_verified = true`, theo tên |
+| `GET /public/variants?ids=1801,5012` | Giỏ của khách vãng lai (chỉ lưu `variant_id` + số lượng ở trình duyệt) cần dòng hiển thị | `[ { "variant_id", "product_id", "product_slug", "product_name", "variant_name", "category_name", "image_url", "unit_price", "original_price", "stock", "is_available", "unavailable_reason", "shop": $ShopMini } ]` — tối đa 50 id |
+| ~~`GET /public/shops/shipping-policies?ids=15,22`~~ | **Không hiện thực** — giỏ và trang thanh toán đọc `free_ship_threshold`, `base_shipping_fee` trong khối shop của `POST /me/checkout/preview` (6.8) | |
 
 ---
 
@@ -1157,6 +1189,7 @@ UC-ORD-01 · **Màn hình:** Giỏ hàng (nhóm theo shop, chọn từng món, c
           "product_slug": "ban-phim-co-rgb-switch-blue",
           "variant_id": 1801,
           "product_name": "Bàn phím cơ RGB switch blue gaming chống ồn",
+          "category_name": "Bàn phím",
           "image_url": "...",
           "variant_name": "Blue switch",
           "unit_price": 459000,
@@ -1174,6 +1207,7 @@ UC-ORD-01 · **Màn hình:** Giỏ hàng (nhóm theo shop, chọn từng món, c
 }
 ```
 `unavailable_reason` ∈ `OUT_OF_STOCK, SHOP_ON_VACATION, PRODUCT_UNAVAILABLE, FLASH_SALE_SOLD_OUT`. `product_slug` (thêm v1.4) để dựng liên kết chuẩn `/p/{slug}-{id}` mà không gọi thêm chi tiết sản phẩm. Giá, giảm giá, phí ship tính ở 6.8 (cùng một engine với trang Thanh toán).
+`PRODUCT_UNAVAILABLE` gồm cả shop không còn bán: chủ shop bị đình chỉ hoặc hồ sơ không còn `VERIFIED` — cùng điều kiện với trang tìm kiếm; áp dụng cho 6.1, 6.3, 6.6, 6.7, 6.8, 6.10 và `/public/variants` *(2026-12-25)*.
 
 ### 6.2 `GET /me/cart/items?limit=5&sort=-added_at` — Mini cart ở header
 `200` → `[{ "id", "product_id", "product_name", "image_url", "variant_name", "unit_price" }]` + `summary.total` cho dòng "Còn 6 sản phẩm trong giỏ".
@@ -1202,7 +1236,7 @@ Giới hạn giỏ *(plan C2 D9, 2026-11-26)*: tối đa **100 dòng / giỏ**, 
 ```json
 { "quantity": 2 }
 ```
-hoặc `{ "variant_id": 1802 }` (modal "Chọn phân loại"). Đổi sang biến thể đã có trong giỏ → hai dòng gộp làm một, phản hồi `{ "item": {...}, "merged_from_id": 7001 }`. `409 GNE-INV-4094` vượt tồn ("Sản phẩm này chỉ còn 25 sản phẩm trong kho").
+hoặc `{ "variant_id": 1802 }` (modal "Chọn phân loại"). Đổi sang biến thể đã có trong giỏ → hai dòng gộp làm một, phản hồi `{ "item": {...}, "merged_from_id": 7001, "cart_item_count": 11 }` (`item` là dòng giỏ như 6.1). `409 GNE-INV-4094` vượt tồn ("Sản phẩm này chỉ còn 25 sản phẩm trong kho").
 
 ### 6.5 `DELETE /me/cart/items?ids=7001,7002` — Xóa một hoặc nhiều món
 `204`. (Đưa số lượng về 0 → client hỏi xác nhận rồi gọi endpoint này.)
@@ -1248,7 +1282,9 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
     "freeship_voucher_id": 2,
     "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ]
   },
-  "use_coins": true
+  "use_coins": true,
+  "coin_limit": null,
+  "carriers": [ { "shop_id": 15, "carrier": "GHN" } ]
 }
 ```
 - `address_id` bỏ trống → dùng địa chỉ mặc định (Giỏ hàng chưa chọn địa chỉ).
@@ -1279,11 +1315,14 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
   },
   "best_selection": { "is_current_best": false, "extra_saving": 20000, "vouchers": { "platform_voucher_id": 5, "freeship_voucher_id": 2, "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ] } },
   "coins": { "balance": 1250, "max_usable": 312000, "applied": 1250 },
-  "summary": { "subtotal": 1261000, "shipping_total": 41000, "platform_discount": 30000, "freeship_discount": 30000, "shop_discount": 50000, "coin_discount": 1250, "grand_total": 1190750, "order_count": 2, "item_count": 3 }
+  "summary": { "subtotal": 1261000, "shipping_total": 41000, "platform_discount": 30000, "freeship_discount": 30000, "shop_discount": 50000, "coin_discount": 1250, "grand_total": 1190750, "order_count": 2, "item_count": 3 },
+  "payment_methods": [ { "method": "VNPAY", "is_available": true, "reason": null, "min_amount": 5000, "coin_reduction_needed": null }, { "method": "VIETQR", "is_available": true, "reason": null, "min_amount": 1000, "coin_reduction_needed": null }, { "method": "COD", "is_available": true, "reason": null, "min_amount": null, "coin_reduction_needed": null } ]
 }
 ```
-- Thứ tự tính: Voucher Shop → Voucher Sàn (phân bổ theo dòng, phần dư dồn dòng cuối) → Freeship → Điểm (≤ 50% tiền hàng còn lại, 1 Điểm = 1₫). Tổng giảm tầng 1+2 ≤ 85% tiền hàng (LLD 9.3).
-- `is_free_shipping_by_shop = true` → "Shop miễn phí vận chuyển" (đạt ngưỡng freeship của shop, hoặc mọi món có `shipping_payer = SELLER`); `shipping_fee` khách trả = 0.
+- Thứ tự tính ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 4 đến 6): **(1)** shop tự miễn ship, xét trên `subtotal` của shop **trước voucher** → (2) Shop Voucher → (3) Platform Voucher, tính trên tiền còn lại sau bước 2 → (4) Freeship Voucher trên phí ship còn lại → (5) Điểm (≤ 50% tiền hàng còn lại, 1 Điểm = 1₫) → (6) mức tối thiểu của phương thức. Shop + Platform ≤ 85% tiền gốc từng dòng; tiền hàng còn lại của cả phiên ≥ 1.000đ (không gồm ship). Phần dư khi chia cộng vào dòng có số tiền còn lại lớn nhất.
+- `payment_methods[]` *(v1.20 — [Policy_Thanh_Toan_Toi_Thieu.md](../kien-thuc/Policy_Thanh_Toan_Toi_Thieu.md))*: `[{ "method": "VNPAY", "is_available": false, "reason": "BELOW_MIN_AMOUNT", "min_amount": 5000, "coin_reduction_needed": 1000 }]`. `coin_reduction_needed` = số Điểm cần dùng bớt để mở phương thức; `null` khi đã dùng được hoặc bớt hết Điểm vẫn không đủ. COD không có mức (`min_amount = null`).
+- Yêu cầu nhận thêm `coin_limit` (số Điểm tối đa muốn dùng; trống = theo mức cho phép) và `carriers: [{ "shop_id": 15, "carrier": "GHTK" }]`. Khối shop trả `selected_carrier` và `carriers[] { carrier, fee, base_fee, estimated_days, is_estimated, is_selected }`: `fee` khách trả, `base_fee` hãng thu. Không gửi thì chọn GHN, shop không bật GHN thì hãng rẻ nhất. Đổi hãng → gọi lại 6.8, phí ship, Freeship Voucher và `grand_total` tính lại.
+- `is_free_shipping_by_shop = true` → "Shop miễn phí vận chuyển" khi `subtotal` đạt Freeship Threshold (ngưỡng miễn ship của shop), hoặc mọi món có `shipping_payer = SELLER`; `shipping_fee` khách trả = 0 với mọi hãng, Freeship Voucher không áp và không mất lượt. Kiện trộn: khách chỉ trả phí tính riêng cho phần món thường, shop bù phần chênh.
 - `is_estimated_fee` *(plan C2 D4–D6, 2026-11-26)* — `true` khi phí lấy từ bảng dự phòng (15.000đ cùng tỉnh / 30.000đ khác tỉnh): shop chưa cấu hình kho lấy hàng hoặc chưa có mã shop GHN, GHN lỗi / quá 3 giây (phí thật tính theo địa giới 2 cấp qua GHN `POST /v2/shipping-order/preview` + `is_new_to_address` — spike D4, plan C2 O11.01) → web ghi "phí tạm tính". `GHN_MODE=stub` (máy dev) trả bảng phí như phí thật (`false`).
 - GHN báo không phục vụ tuyến → các dòng của shop đó `is_available = false`, `unavailable_reason = "SHIPPING_UNAVAILABLE"` (chỉ ở 6.8 / 6.10, không phải enum CSDL); đặt hàng có dòng như vậy → `409 GNE-ORD-4093` `details.shop_ids`.
 - Voucher đã chọn mà không còn hợp lệ → bị bỏ và có `warnings: [{ "voucher_id": 1, "code": "GNE-VCH-4221", "message": "..." }]` trong phản hồi (không trả lỗi, để giỏ vẫn hiển thị).
@@ -1292,7 +1331,7 @@ UC-ORD-04, UC-ORD-06, UC-PRO-04, UC-PRO-10 · **Màn hình:** thanh tổng của
 - **Trước khi có voucher / Điểm (chuỗi C6 — plan C2 D2):** server nhận `vouchers`, `use_coins` nhưng bỏ qua; mọi khoản giảm = 0, `shop_voucher = null`, `vouchers_applied = null`, `best_selection = null`, `coins = null`. Web khi `PUBLIC_REAL_API` có `checkout` mà chưa có nhóm voucher thì ẩn ô Voucher / Điểm. Dòng của người khác / id lạ trong `cart_item_ids` bị bỏ qua; tối đa 100 id.
 - **Hiện thực C6 (2026-12-03 — plan C6 D2–D9, D16):**
   - `vouchers` **bỏ trống** → server tự chọn bộ giảm nhiều nhất từ Kho của khách + voucher shop công khai của các shop trong giỏ + voucher sàn / freeship công khai đang chạy (quà đổi Điểm chỉ khi có trong Kho); gửi `vouchers` (kể cả `{}`) = khách chọn tay.
-  - Tầng 1 Shop (≤ 1 mã / shop; voucher shop FREESHIP trừ phí ship của shop đó nhưng tính vào `shop_discount` — shop chịu); tầng 2 Sàn (≤ 1 mã, đơn tối thiểu tính trên tiền hàng **sau** tầng 1, phân bổ theo dòng, **Shop + Sàn ≤ 85% thành tiền mỗi dòng** — vượt thì cắt phần sàn, `capped = true`); tầng 3 Freeship sàn (chia theo phí ship từng shop, không vượt phí thật); Điểm `≤ ⌊50% × (tiền hàng − giảm Shop − giảm Sàn)⌋`, không vượt số dư. Phân bổ theo tỷ lệ, làm tròn xuống, phần dư dồn dòng lớn nhất — tổng phân bổ đúng bằng số giảm.
+  - Tầng 1 Shop (≤ 1 mã / shop; chỉ `PERCENTAGE` / `FIXED_AMOUNT`, một mình cũng ≤ 85%); tầng 2 Sàn (≤ 1 mã, đơn tối thiểu tính trên tiền hàng **sau** tầng 1, phân bổ theo dòng, **Shop + Sàn ≤ 85% thành tiền mỗi dòng** — vượt thì cắt phần sàn, `capped = true`); tầng 3 Freeship sàn (chia theo phí ship từng shop, không vượt phí thật); Điểm `≤ ⌊50% × (tiền hàng − giảm Shop − giảm Sàn)⌋`, không vượt số dư. Phân bổ theo tỷ lệ, làm tròn xuống, phần dư dồn dòng lớn nhất — tổng phân bổ đúng bằng số giảm.
   - Khối shop thêm `shop_discount`, `coin_discount`; `shop_voucher = {id, code, discount}`. Dòng thêm `line_total`, `shop_discount`, `coin_discount`, `flash_sale {flash_price, quantity: 1, remaining, ends_at}` (một đơn vị đầu tính giá Flash — UC-PRO-06). `vouchers_applied = null` khi không có mã sàn / freeship nào. `coins = {balance, max_usable, applied}` luôn có. `warnings[]` có thêm `reason` (như 6.9). `best_selection.vouchers` cùng hình dạng `vouchers`.
 
 ### 6.9 `POST /me/checkout/applicable-vouchers` — Danh sách cho Voucher Picker
@@ -1309,6 +1348,8 @@ UC-PRO-03, UC-PRO-04 · **Màn hình:** modal "Chọn Voucher Genie" (nhóm Mã 
 ```
 `ineligible_reason` ∈ `NO_MATCHING_ITEMS, MIN_ORDER_NOT_MET, NOT_STARTED, OUT_OF_QUOTA, BUDGET_EXHAUSTED, STACKING_LIMIT`. Nhập mã không tồn tại → `404 GNE-VCH-4041`.
 
+*v1.20:* thân nhận thêm `carriers` (như 6.8) để ước tính đúng phí ship của hãng đang chọn. Freeship Voucher có thêm lý do `SHOP_NOT_IN_SCOPE` (shop trong đơn ngoài phạm vi mã) và `SHOP_ALREADY_FREESHIP` (mọi shop hợp lệ đã tự miễn ship — không mất lượt). Tiền hàng của shop đã tự miễn ship không tính vào đơn tối thiểu của Freeship Voucher.
+
 *Hiện thực (plan C6 D4, D7 — 2026-12-03):* controller ở module `promotion`, đọc dòng giỏ qua `CheckoutPricer.amounts` (cổng đọc của `order`). Thân có thêm `address_id` (trống = địa chỉ mặc định — để ước tính freeship). `current_selection` trống = bộ tốt nhất. Mỗi phần tử thêm `is_best` (thuộc bộ tốt nhất), `is_selected`; `estimated_discount` = số giảm nếu thay mã này vào bộ đang chọn. `ineligible_reason` mở rộng: `EXPIRED, DISABLED, USER_LIMIT_REACHED, NOT_IN_WALLET` (quà đổi Điểm chưa có trong Kho), `SHOP_MISMATCH`, `NO_SHIPPING_FEE`; `ineligible_message` ghép sẵn số tiền còn thiếu. Danh sách: mã trong Kho (mọi trạng thái) + mã công khai đang chạy / sắp chạy; `code` không phân biệt hoa thường.
 
 ### 6.10 `POST /me/checkout-sessions` 🔁 — Đặt hàng
@@ -1320,6 +1361,8 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
   "address_id": 1,
   "vouchers": { "platform_voucher_id": 1, "freeship_voucher_id": 2, "shop_vouchers": [ { "shop_id": 15, "voucher_id": 3 } ] },
   "use_coins": true,
+  "coin_limit": null,
+  "carriers": [ { "shop_id": 15, "carrier": "GHN" } ],
   "notes": [ { "shop_id": 15, "note": "Giao giờ hành chính giúp mình nhé." } ],
   "payment_method": "VNPAY",
   "return_url": "https://genie.vn/checkout/result"
@@ -1351,11 +1394,13 @@ UC-ORD-07, UC-PAY-01 · **Màn hình:** nút "Đặt hàng & thanh toán VNPAY" 
 
 | Lỗi | Khi nào | `details` |
 |---|---|---|
+| `404 GNE-CAT-4042` | Có món không còn bán: sản phẩm bị ẩn / khóa, shop bị đình chỉ hoặc mất xác minh | `{ "unavailable_cart_item_ids": [7003] }` → client gỡ dòng, giữ nguyên địa chỉ, voucher, ghi chú |
 | `409 GNE-INV-4090` | Hết hàng lúc giữ chỗ | `{ "out_of_stock_cart_item_ids": [7001] }` → client gỡ dòng ("Sản phẩm vừa hết hàng — đã gỡ khỏi đơn") và gọi lại 6.8 |
 | `409 GNE-INV-4091` | Hết suất Flash Sale | |
 | `409 GNE-ORD-4093` | Shop tạm nghỉ | `{ "shop_ids": [19] }` |
 | `403 GNE-ORD-4031` | Tài khoản nội bộ (`STAFF` / `ADMIN`) không đặt hàng | |
 | `422 GNE-VCH-4221` | Voucher hết hiệu lực giữa chừng | `{ "voucher_id": 1 }` |
+| `422 GNE-PAY-4221` | Tổng khách trả dưới mức tối thiểu của phương thức (VNPay 5.000đ, VietQR 1.000đ) — kiểm **trước** khi giữ hàng, không tạo phiên | `{ "method": "VNPAY", "amount": 4000, "min_amount": 5000 }` |
 | `503 GNE-SYS-5030` | Không kiểm được Idempotency-Key | Thử lại với **cùng** key |
 
 *Hiện thực cổng thanh toán (plan C3 — 2026-11-29):*
@@ -1380,7 +1425,7 @@ UC-ORD-07, UC-PAY-03 · **Màn hình:** "Thanh toán thành công / Đặt hàng
   "summary": { "subtotal": 1261000, "shipping_total": 41000, "discount_total": 110000, "coin_discount": 1250, "grand_total": 1190750 }
 }
 ```
-`status` ∈ `INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED`.
+`status` ∈ `INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED, CANCELLED`. `payment_methods[] { method, is_available, reason, min_amount, coin_reduction_needed }` như 6.8: phương thức chọn được khi thanh toán lại (6.12).
 
 *Plan C3:* phiên `PAYMENT_PENDING` có khối `payment` của **giao dịch mới nhất** (để vẽ lại QR / mở lại cổng; không tạo giao dịch mới) kèm `payment.status` — `FAILED` nghĩa là lần trả vừa rồi thất bại, khách bấm "Thanh toán lại" (6.12). Phiên `COMPLETED` (online) có `payment.status = SUCCESS`; COD chỉ `{ "method": "COD" }`. Web hỏi lại mỗi 3 giây và nghe `/user/queue/payments`.
 
@@ -1390,9 +1435,9 @@ UC-PAY-01 · **Màn hình:** "Thử thanh toán lại", "Đổi phương thức"
 ```json
 { "payment_method": "VIETQR", "return_url": "https://genie.vn/checkout/result" }
 ```
-`200` → cả phiên như 6.11 (có khối `payment` mới như 6.10; plan C3 — web chỉ đọc `data.payment` vẫn chạy). Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút.
+`200` → cả phiên như 6.11 (có khối `payment` mới như 6.10; plan C3 — web chỉ đọc `data.payment` vẫn chạy). Chọn `COD` → các đơn chuyển sang chờ shop xác nhận. `409 GNE-INV-4093` khi giữ chỗ đã hết 15 phút. `422 GNE-PAY-4221` khi phương thức mới có mức tối thiểu cao hơn tổng khách trả (như 6.10), giao dịch cũ giữ nguyên.
 
-*Plan C3 (2026-11-29):* header `Idempotency-Key` bắt buộc. Phiên phải của người gọi (`404 GNE-PAY-4041`) và còn `PAYMENT_PENDING` (`409 GNE-PAY-4094` khi đã `COMPLETED` / `EXPIRED`); quá `reservation_expires_at` → `409 GNE-INV-4093`. Giao dịch `PENDING` cũ → `CANCELLED`, tạo giao dịch mới (mã `TR` mới). Một lần thanh toán **thất bại không nhả giữ chỗ** — khách còn trả lại được tới hết 15 phút; hết hạn thì cron UC-ORD-08 nhả. Chọn `COD` → mọi đơn con đổi `payment_method = COD`, chốt tồn kho, phiên `COMPLETED`, ký quỹ `PENDING_FUNDING`, báo shop như đơn COD mới.
+*Plan C3 (2026-11-29):* header `Idempotency-Key` bắt buộc. Phiên phải của người gọi (`404 GNE-PAY-4041`) và còn `PAYMENT_PENDING` (`409 GNE-PAY-4094` khi đã `COMPLETED` / `EXPIRED`); quá `reservation_expires_at` → `409 GNE-INV-4093`. Giao dịch `PENDING` cũ → `CANCELLED`, tạo giao dịch mới (mã `TR` mới); riêng chọn lại `VIETQR` khi đang chờ `VIETQR` thì giữ mã cũ vì khách có thể đã lưu ảnh QR. IPN thành công của mã VNPay cũ khi đơn vẫn chờ VNPay → tính cho đơn, mã mới bị hủy. Một lần thanh toán **thất bại không nhả giữ chỗ** — khách còn trả lại được tới hết 15 phút; hết hạn thì cron UC-ORD-08 nhả. Chọn `COD` → mọi đơn con đổi `payment_method = COD`, chốt tồn kho, phiên `COMPLETED`, ký quỹ `PENDING_FUNDING`, báo shop như đơn COD mới.
 
 ### 6.13 `POST /me/checkout-sessions/{id}/cancel` — Hủy nhóm đơn
 UC-ORD-10 · **Màn hình:** "Huỷ nhóm đơn" ở nhóm đơn chờ thanh toán
@@ -1442,11 +1487,11 @@ Phong bì danh sách (0.3): `data` là mảng dưới đây, `pagination { limit
   }
 ]
 ```
-- `allowed_actions` ⊆ `PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW, BUY_AGAIN` — nút trên thẻ đơn vẽ đúng theo mảng này.
+- `allowed_actions` ⊆ `PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW, BUY_AGAIN, REFUND_RETURNED` — nút trên thẻ đơn vẽ đúng theo mảng này. `REFUND_RETURNED` (v1.19): đơn `RETURNED_AWAITING_ACTION` — nút "Hủy và nhận lại tiền" (7.4a).
 - Đơn online `PENDING_PAYMENT` / `CANCELLED` cùng `checkout_session_id` được client gộp thành "Nhóm đơn hàng" (tổng tiền nhóm cộng từ các đơn con).
 - `summary.counts` theo `status_group` (server đếm).
 - `shop.id` = `vendor_profiles.id`; `discount_total` = giảm của shop + sàn + freeship + Điểm; `payment_expires_at` = hạn giữ chỗ của phiên khi đơn online `PENDING_PAYMENT`, còn lại `null`.
-- Luật `allowed_actions` (bảng đầy đủ ở `plan/2026-11-30/c5.md` mục 3.2): `CANCEL` chỉ trước khi có vận đơn chiều đi (online `PENDING_PAYMENT` → client gọi 6.13); `CONFIRM_RECEIPT` với `DELIVERED` / `PAID` của COD đã giao, chưa xác nhận, không có yêu cầu trả hàng đang mở; `REQUEST_RETURN` trong 7 ngày từ `delivered_at`; `REVIEW` khi `COMPLETED` và còn dòng chưa đánh giá.
+- Luật `allowed_actions` (bảng đầy đủ ở `plan/2026-11-30/c5.md` mục 3.2): `CANCEL` chỉ trước khi có vận đơn chiều đi (online `PENDING_PAYMENT` → client gọi 6.13); `CONFIRM_RECEIPT` với `DELIVERED` / `PAID` của COD đã giao, chưa xác nhận, không có yêu cầu trả hàng đang mở; `REQUEST_RETURN` trong 7 ngày từ `delivered_at`; `REVIEW` khi còn dòng chưa đánh giá và đơn `COMPLETED`, hoặc đơn đã giao có xác nhận của khách và không có yêu cầu trả hàng đang mở (7.9).
 
 ### 7.2 `GET /me/orders/{id}` — Theo dõi đơn
 UC-ORD-09 · **Màn hình:** trang theo dõi đơn (stepper 7 bước, thẻ hãng vận chuyển + mã vận đơn, ghi chú giữ tiền / ngày giải ngân, hành trình, địa chỉ, sản phẩm, tổng tiền, khối yêu cầu trả hàng, các nút)
@@ -1479,6 +1524,7 @@ UC-ORD-09 · **Màn hình:** trang theo dõi đơn (stepper 7 bước, thẻ hã
   "escrow_release_at": "2026-06-15T11:32:00+07:00",
   "return_window_closed": false,
   "refund_request": null,
+  "handover": null,
   "cancel_reason": null,
   "cancelled_by": null,
   "cancelled_at": null,
@@ -1488,15 +1534,21 @@ UC-ORD-09 · **Màn hình:** trang theo dõi đơn (stepper 7 bước, thẻ hã
   "allowed_actions": ["CONFIRM_RECEIPT", "REQUEST_RETURN", "CHAT"]
 }
 ```
+- Có đủ các trường của thẻ đơn 7.1 (`checkout_session_id`, `subtotal`, `shipping_fee`, `discount_total`, `grand_total`, `payment_expires_at`, `is_reviewed`…), không lặp lại ở mẫu trên.
+- `lost_parcel { status, reported_at, cod }`: có khi hãng báo thất lạc chiều đi (11.19); `cod = true` thì khách chưa trả tiền nên không có gì để hoàn.
 - `items[].paid_unit_price` = đơn giá sau khi trừ giảm giá đã phân bổ → modal trả hàng tính "Số tiền hoàn dự kiến" ngay trên client.
 - `shipment` = `null` khi chưa bàn giao ĐVVC; `carrier` ∈ `GHN, GHTK, VIETTEL_POST, JNT_EXPRESS, GENIE_EXPRESS`; `events[]` mới nhất trước, gồm cả mốc của đơn trên sàn.
 - `milestones[]` (mới nhất trước) — mốc của đơn trên sàn, luôn có kể cả khi `shipment = null`: `status` ∈ `PLACED, PAID, CONFIRMED, READY_FOR_PICKUP, DELIVERED, CUSTOMER_CONFIRMED, COMPLETED, CANCELLED`; `source = "ORDER"`, `description = null` (client dịch theo `status`). Sự kiện của hãng có `source = "CARRIER"`. Khi có `shipment`, `shipment.events` = sự kiện hãng trộn với `milestones` theo thời gian.
 - `cancel_reason` (mã 16.4), `cancelled_by` ∈ `CUSTOMER, VENDOR, SYSTEM`; `note` = lời nhắn cho shop lúc đặt hàng.
+- `handover` (v1.25) chỉ có khi đơn `CONFIRMED` / `PREPARING`: `{ "due_at", "overdue", "auto_cancel_at" }` = hạn shop bàn giao, đã trễ chưa, lúc đơn tự hủy nếu vẫn chưa bàn giao (policy 10.7).
+- `return_decision_due_at` (v1.19) = hạn shop giao lại hàng bị hãng hoàn về; chỉ có khi `status = RETURNED_AWAITING_ACTION`, quá hạn Genie tự hủy đơn và hoàn tiền (12.2).
 - `escrow_release_at` = mốc giải ngân dự kiến khi ký quỹ còn giữ, còn lại `null`. `404 GNE-ORD-4041` khi đơn không tồn tại hoặc không phải của người gọi.
 - `refund_request` khi đã có yêu cầu:
 ```json
-{ "id": 233, "code": "RFN-0233", "status": "AWAITING_EVIDENCE", "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT", "refund_amount": 459000, "shop_message": "Vui lòng quay rõ phần sản phẩm bị lỗi", "deadline_at": "2026-06-10T10:00:00+07:00", "refund_bank_masked": "Vietcombank ••4471", "resolved_at": null }
+{ "id": 233, "code": "RFN-0233", "status": "AWAITING_EVIDENCE", "request_type": "RETURN_AND_REFUND", "reason_code": "DAMAGED_IN_TRANSIT", "refund_amount": 459000, "shop_message": "Vui lòng quay rõ phần sản phẩm bị lỗi", "message_from": "SHOP", "close_reason": null, "deadline_at": "2026-06-10T10:00:00+07:00", "refund_bank_masked": "Vietcombank ••4471", "resolved_at": null }
 ```
+  - `message_from` ∈ `SHOP, PLATFORM, null`: người viết `shop_message`. Yêu cầu do hệ thống tự đóng khi quá hạn không có lời nhắn (cả hai trường `null`).
+  - `close_reason` chỉ có khi `status = REJECTED`: `PLATFORM_DENIED` (sàn bác khiếu nại) · `EVIDENCE_TIMEOUT` (khách không bổ sung bằng chứng trong 48 giờ) · `COMPLAINT_TIMEOUT` (khách không khiếu nại trong 48 giờ sau khi shop từ chối) · `ACCEPTED_REJECTION` (khách chấp nhận shop từ chối).
 `deadline_at` là hạn của bước hiện tại (48 giờ shop phản hồi / 48 giờ khách bổ sung hoặc khiếu nại / 7 ngày gửi hàng hoàn).
 
 ### 7.3 `POST /me/orders/{id}/cancel` — Hủy đơn
@@ -1506,7 +1558,7 @@ UC-ORD-10 · **Màn hình:** modal "Xác nhận huỷ đơn hàng" + chọn lý 
 { "reason_code": "CHANGE_ADDRESS", "note": null }
 ```
 `200` `{ "status": "CANCELLED", "refund_initiated": true, "cancelled_order_ids": [41] }` — `refund_initiated = true` khi đơn đã trả tiền online ("Tiền được hoàn về phương thức đã thanh toán").
-- Hủy được: online `PAID` / `CONFIRMED` / `PREPARING`, COD `PENDING_PAYMENT` / `CONFIRMED` / `PREPARING` — **chưa có vận đơn chiều đi**. Online `PENDING_PAYMENT` là hủy cả phiên: phiên một đơn → server tự hủy phiên (`cancelled_order_ids` = mọi đơn của phiên); phiên nhiều đơn → `409 GNE-ORD-4092` `details.hint = "CANCEL_SESSION"` (client gọi 6.13).
+- Hủy được: online `PAID` / `CONFIRMED` / `PREPARING`, COD `PENDING_PAYMENT` / `CONFIRMED` / `PREPARING` — **chưa có vận đơn chiều đi đang chạy** (vận đơn đã hoàn về shop không tính, nên đơn shop đang giao lại vẫn hủy được; tiền hoàn theo policy 10.5). Online `PENDING_PAYMENT` là hủy cả phiên: phiên một đơn → server tự hủy phiên (`cancelled_order_ids` = mọi đơn của phiên); phiên nhiều đơn → `409 GNE-ORD-4092` `details.hint = "CANCEL_SESSION"` (client gọi 6.13).
 - `409 GNE-ORD-4092` kèm `details.hint`: `RETURN_AFTER_DELIVERY` (đã bàn giao vận chuyển / đã giao — dùng trả hàng sau khi nhận), `CANCEL_SESSION`, `ALREADY_CANCELLED`. `404 GNE-ORD-4041`. `note` bắt buộc khi `reason_code = OTHER` → `422 GNE-VAL-4220`.
 
 ### 7.4 `POST /me/orders/{id}/confirm-receipt` — Đã nhận hàng
@@ -1517,6 +1569,13 @@ UC-ORD-11 · **Màn hình:** modal "Xác nhận đã nhận hàng?" (… Genie s
 - Đơn COD sàn chưa đối soát tiền thu hộ → chỉ ghi nhận xác nhận: `{ "status": "DELIVERED", "completed_at": null, "escrow_released": false, "message": "COD_AWAITING_REMITTANCE" }`; đơn tự hoàn tất ngay khi đối soát xong.
 - Gọi lại khi đã `COMPLETED` → `200` như lần đầu (không giải ngân lần hai).
 - `409 GNE-ORD-4095` nếu đơn chưa giao; kèm `details.hint = "RETURN_IN_PROGRESS"` khi đơn có yêu cầu trả hàng đang mở. `404 GNE-ORD-4041`.
+
+### 7.4a `POST /me/orders/{id}/refund-returned` — Hủy đơn hàng bị hoàn về và nhận lại tiền
+UC-ORD-10 (v1.19 — plan 2026-12-18) · **Màn hình:** trang theo dõi đơn / thẻ đơn có `REFUND_RETURNED` → modal "Hủy đơn hàng đã hoàn về shop?"
+
+`200` (envelope thành công, `data: null`).
+- Chỉ khi `RETURNED_AWAITING_ACTION` (hãng đã hoàn hàng về shop, shop chưa giao lại): đơn → `RETURNED_TO_VENDOR`, hàng trả về kho; đơn đã trả online → yêu cầu hoàn tiền hệ thống `REFUND_ONLY` lý do `DELIVERY_FAILED_RETURNED` (hoàn cả phí ship, đơn → `REFUNDED` khi cổng hoàn xong); COD → đóng ký quỹ chưa thu, khách không bị thu tiền. Shop nhận thông báo.
+- Sai trạng thái (shop đã giao lại / đã kết thúc) → `409 GNE-ORD-4092`; không phải đơn của người gọi → `404 GNE-ORD-4041`.
 
 ### 7.5 `POST /me/refund-requests` 🔁 — Yêu cầu trả hàng / hoàn tiền
 UC-SUP-01 · **Màn hình:** modal "Yêu cầu Trả hàng / Hoàn tiền" (phương án, chọn món + số lượng, lý do, bằng chứng ≥ 1 ảnh + 1 video ≤ 10 MB, tài khoản nhận tiền hoàn cho đơn VietQR/COD)
@@ -1542,8 +1601,10 @@ Hiện thực (v1.14 — plan C8 D1–D5, D9): đơn của người gọi đã g
 | `422 GNE-SUP-4222` | Số lượng vượt phần còn lại của dòng / tổng tiền vượt số khách còn trả ở đơn |
 | `404 GNE-ORD-4041` | Đơn không tồn tại hoặc không phải của người gọi |
 
+**Ship khi trả hàng** ([Policy_Voucher_Commission_Escrow_Refund.md](../kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md), mục 11.4): khách không trả ship chiều về. Trả hết đơn (kể cả nhiều lần, tính ở lần cuối) thì hoàn cả ship khách đã trả; trả một phần thì không. Bên có lỗi (`at_fault_party`, 10.4) chịu phí. Phần trả chỉ gồm Điểm (tiền mặt 0đ) → hoàn Điểm rồi đóng, không tạo lệnh hoàn tiền. Không nhận yêu cầu sau khi ký quỹ đã giải ngân.
+
 ### 7.5a `GET /me/refund-requests?page&size` · `GET /me/refund-requests/{id}` — Yêu cầu trả hàng của tôi
-UC-SUP-01 (v1.14 — plan C8 D19) · danh sách phân trang số, mới nhất trước, mỗi dòng là khối `refund_request` (7.2) kèm `order_id`; gồm cả yêu cầu hệ thống khi đơn đã trả bị hủy. Chi tiết thêm `order_code`, `note`, `shipping_refund_amount`, `coin_refund_amount`, `requested_at`, `items[] {order_item_id, product_name, variant_name, quantity, amount}`, `evidence[] {url (ký tạm 10 phút), media_type, name, uploaded_by, round}`, `allowed_actions ⊆ ADD_EVIDENCE, ESCALATE, ACCEPT_REJECTION`. Không phải của người gọi → `404 GNE-SUP-4041`.
+UC-SUP-01 (v1.14 — plan C8 D19) · danh sách phân trang số, mới nhất trước, mỗi dòng là khối `refund_request` (7.2: `request_type`, `reason_code`, `refund_amount`, `shop_message`, `message_from`, `close_reason`, `deadline_at`, `refund_bank_masked`, `resolved_at`…) kèm `order_id`; gồm cả yêu cầu hệ thống khi đơn đã trả bị hủy. Chi tiết thêm `order_code`, `note`, `shipping_refund_amount`, `coin_refund_amount`, `requested_at`, `items[] {order_item_id, product_name, variant_name, sku, quantity, amount}`, `evidence[] {url (ký tạm 10 phút), media_type, name, uploaded_by, round}`, `allowed_actions ⊆ ADD_EVIDENCE, ESCALATE, ACCEPT_REJECTION`. Không phải của người gọi → `404 GNE-SUP-4041`.
 ### 7.6 `POST /me/refund-requests/{id}/evidence` — Bổ sung bằng chứng
 UC-SUP-01 · **Màn hình:** "Tải thêm ảnh/video" → "Gửi bổ sung" (khi `AWAITING_EVIDENCE`)
 
@@ -1561,7 +1622,7 @@ UC-SOC-03 · **Màn hình:** modal "Đánh giá sản phẩm" (từng sản ph�
 ```json
 { "order_item_id": 9001, "rating": 5, "content": "Âm thanh hay…", "image_object_keys": ["tmp/review-media/...jpg"], "video_object_key": null, "is_anonymous": false }
 ```
-`201` `{ "id": 5513, "coins_awarded": 50 }` (+50 Điểm khi có ≥ 1 ảnh hoặc video — `REVIEW_BONUS`, không thu hồi khi đánh giá bị ẩn). `409 GNE-SOC-4091` đã đánh giá dòng hàng này; `409 GNE-SOC-4092` đơn chưa `COMPLETED`; `404 GNE-ORD-4041` dòng hàng không thuộc người gọi.
+`201` `{ "id": 5513, "coins_awarded": 50 }` (+50 Điểm khi có ≥ 1 ảnh hoặc video — `REVIEW_BONUS`, không thu hồi khi đánh giá bị ẩn). `409 GNE-SOC-4091` đã đánh giá dòng hàng này; `409 GNE-SOC-4092` chưa đánh giá được. Đánh giá được khi đơn `COMPLETED`, **hoặc** đơn đã giao, khách đã bấm "Đã nhận hàng" và không có yêu cầu trả hàng đang mở (đơn COD chờ đối soát); `404 GNE-ORD-4041` dòng hàng không thuộc người gọi.
 
 Luật (plan C7 D1–D8): `rating` 1–5; `content` ≤ 1.000 ký tự, thẻ HTML bị bỏ (lưu chữ thuần, rỗng → `null`); `image_object_keys` ≤ 5 (`REVIEW_IMAGE`), `video_object_key` ≤ 1 (`REVIEW_VIDEO`) — chỉ nhận khóa `tmp/user/{id_người_gọi}/…`, server chuyển sang `review/{id}/…`; sai → `422 GNE-VAL-4220` trường `object_key`. Không giới hạn thời gian sau khi hoàn tất; không sửa / xóa. Trong cùng transaction: tính lại `products.rating`, điểm shop, `orders.is_reviewed` (khi mọi dòng đã đánh giá → nút "Đánh giá" tắt). Sau commit: gửi nội dung (chỉ `review_id` + chữ) cho PhoBERT (12.1).
 
@@ -1606,7 +1667,7 @@ Phân trang cursor (`pagination.next_cursor`), `limit` 1–50; chỉ liệt kê 
 ```
 `200` (đã có) / `201` (mới):
 ```json
-{ "id": 3301, "counterpart": "...", "shop_stats": { "chat_response_rate": 98.0, "avg_response_minutes": 4 }, "unread_count": 0 }
+{ "id": 3301, "counterpart": { "type": "SHOP", "id": 15, "name": "TechZone Official", "avatar_url": null, "is_mall": true, "is_online": true, "last_active_at": null }, "shop_stats": { "chat_response_rate": 98.0, "avg_response_minutes": 4 }, "unread_count": 0 }
 ```
 `shop_stats` cho dòng "Phản hồi 98% · trong vài phút" (`chat_response_rate` = % hội thoại khách mở trong 30 ngày được shop trả lời **không tự động** trong 24 giờ — job hằng ngày; `avg_response_minutes` = trung vị phút tới tin trả lời đầu; cả hai `null` khi chưa đủ dữ liệu). Thẻ sản phẩm / đơn được gửi tự động khi mở từ trang sản phẩm / đơn: client gửi tiếp một tin `PRODUCT_CARD` / `ORDER_CARD` (8.4).
 
@@ -1629,7 +1690,7 @@ Shop bật tự trả lời và có lời chào → hội thoại **mới tạo*
 ```
 `sender` ∈ `ME, THEM`; `status` (chỉ ý nghĩa với tin của mình): server trả `DELIVERED` (đã lưu — "Đã nhận") hoặc `SEEN` (bên kia đã mở hội thoại — "Đã xem"); `SENT` / "Đang gửi…" chỉ tồn tại phía client tới khi có ack. Mới nhất trước; cuộn lên dùng `before=<next_cursor>` (cursor mờ), `limit` 1–50 (mặc định 30).
 - `is_auto = true` với tin tự động của shop (lời chào / vắng mặt / tạm nghỉ — UC-VND-06): đứng tên shop, không tính tỉ lệ phản hồi.
-- Thẻ sản phẩm trả thông tin **hiện tại** `{ id, slug, name, image_url, price, is_available }` — sản phẩm đã ẩn / xóa → `is_available = false`, `price = null`. Thẻ đơn `{ id, code, status }`.
+- Thẻ sản phẩm trả thông tin **hiện tại** `{ id, variant_id, slug, name, image_url, price, is_available }` — sản phẩm đã ẩn / xóa → `is_available = false`, `price = null`. Thẻ đơn `{ id, code, status }`.
 - Ảnh trong chat nằm bucket riêng tư `chat-media`: `image_url` là link ký tạm 10 phút, tạo lại mỗi lần đọc.
 Mỗi tin có đủ các khóa `text`, `product`, `order`, `image_url`, `client_message_id` (khóa không dùng theo `type` là `null`, §0.5); `client_message_id` là UUID client gửi ở 8.4, trả lại để khớp bong bóng "Đang gửi…" (`null` với tin cũ / tin của bên kia).
 
@@ -1715,6 +1776,7 @@ UC-VND-08 · **Màn hình:** Tổng quan (Việc cần làm, Doanh thu 7 ngày /
   "work_queue": {
     "orders_to_confirm": 2,
     "orders_to_prepare": 2,
+    "orders_overdue": 0,
     "orders_delivery_failed": 1,
     "return_requests": { "count": 2, "nearest_deadline_at": "2026-06-09T02:00:00+07:00" },
     "unread_chats": 5
@@ -1731,7 +1793,7 @@ UC-VND-08 · **Màn hình:** Tổng quan (Việc cần làm, Doanh thu 7 ngày /
 Tỉ lệ chuyển đổi = `count / visits`, client tự chia. Bảng "Đơn hàng gần đây": `GET /seller/orders?size=5`.
 
 Luật (plan C10 D5, D9 — mốc giờ Việt Nam):
-- `work_queue`: `orders_to_confirm` = tab *Chờ xác nhận* của 10.3 (online `PAID` chưa giao + COD `PENDING_PAYMENT`); `orders_to_prepare` = `CONFIRMED` + `PREPARING`; `orders_delivery_failed` = `DELIVERY_FAILED`; `return_requests` = yêu cầu `REQUESTED` chờ shop phản hồi, `nearest_deadline_at` = hạn phản hồi sớm nhất; `unread_chats` = Σ tin chưa đọc phía shop.
+- `work_queue`: `orders_to_confirm` = tab *Chờ xác nhận* của 10.3 (online `PAID` chưa giao + COD `PENDING_PAYMENT`); `orders_to_prepare` = `CONFIRMED` + `PREPARING`; `orders_overdue` = phần trong đó đã quá hạn bàn giao (`handover.overdue` của 10.3); `orders_delivery_failed` = `DELIVERY_FAILED`; `return_requests` = yêu cầu `REQUESTED` chờ shop phản hồi, `nearest_deadline_at` = hạn phản hồi sớm nhất; `unread_chats` = Σ tin chưa đọc phía shop.
 - `money`: `available` = số dư ví − tiền đang rút; `held` = Σ tiền shop nhận (`net_amount`) của ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `pending_withdrawal`; `cod_pending` = Σ `net_amount` ký quỹ COD `PENDING_FUNDING` (cùng công thức `GET /seller/wallet`).
 - `orders_30d`: 30 ngày gần nhất (gồm hôm nay) so 30 ngày liền trước — đơn và `outcomes` theo định nghĩa ở 10.9.
 - `products`: số sản phẩm theo trạng thái (không tính `DELETED`).
@@ -1754,6 +1816,7 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 | `q` | Mã đơn hoặc tên khách |
 | `customer_id` | Đơn của một khách (menu "Gửi đơn hàng" trong chat của shop) |
 | `sort` | `NEWEST` (mặc định), `OLDEST` |
+| `from`, `to` | Ngày đặt `yyyy-MM-dd` theo giờ Việt Nam, tính cả hai đầu; bỏ trống một đầu = không giới hạn đầu đó. Số trên các tab (`summary.counts`) tính trong cùng khoảng ngày. `to` trước `from` hoặc sai định dạng → `422 GNE-VAL-4220` |
 | `page`, `size` | |
 
 ```json
@@ -1765,17 +1828,21 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
     "payment_method": "VNPAY",
     "customer": { "id": 20377, "name": "Lê Hoàng Phúc", "avatar_url": null },
     "ship_to": "Hải Châu, Đà Nẵng",
-    "items": [ { "product_name": "Bàn phím cơ RGB", "variant_name": "Đen/Blue", "quantity": 1, "unit_price": 459000 } ],
+    "items": [ { "product_name": "Bàn phím cơ RGB", "variant_name": "Đen/Blue", "sku": "KB-RGB-BLK-BLUE", "quantity": 1, "unit_price": 459000 } ],
     "grand_total": 459000,
     "buyer_note": null,
-    "reject_reason": null,
+    "cancelled_by": null, "cancel_reason": null, "cancel_note": null,
+    "handover": null,
     "shipment": { "carrier": "JNT_EXPRESS", "tracking_code": "VN931042771", "status": "IN_TRANSIT", "carrier_status_text": "Đang trung chuyển" },
     "created_at": "2026-06-07T10:00:00+07:00",
     "allowed_actions": ["PRINT_LABEL"]
   }
 ]
 ```
-- `allowed_actions` ⊆ `CONFIRM, REJECT, PREPARE, HAND_OVER, PRINT_LABEL`.
+- `allowed_actions` ⊆ `CONFIRM, REJECT, PREPARE, HAND_OVER, PRINT_LABEL, REDELIVER, CONFIRM_RETURN_REFUND`.
+- `handover` như 7.2; đơn trễ hạn bàn giao luôn xếp đầu danh sách. `cancelled_by` ∈ `CUSTOMER, VENDOR, SYSTEM` và `cancel_reason` (mã 16.4) để client dịch — không hiện mã.
+- `items[].variant_name` là tên chụp lúc đặt (`order_items.variant_name_snapshot`), shop đổi tên biến thể sau đó không ảnh hưởng; không có tên thì trả SKU. `items[].sku` để tìm hàng trong kho.
+- `status = RETURN_PENDING` (v1.19) khi đơn `RETURNED_AWAITING_ACTION` (hãng đã hoàn hàng về shop), kèm `return_decision_due_at`; `allowed_actions = ["REDELIVER", "CONFIRM_RETURN_REFUND"]`. Giao lại → đơn `PREPARING` với vận đơn cũ `RETURNED` còn trong `shipment` → `HAND_OVER, REJECT` (từ chối được tới khi tạo vận đơn mới, v1.25).
 - Badge trạng thái: `status` cho `NEW/CONFIRMED/PREPARING`, `shipment.status` + `carrier_status_text` khi đã giao ĐVVC ("Giao thất bại", "Đơn gặp sự cố"…).
 - `summary.counts` theo tab (badge "Mới", "Chờ chuẩn bị").
 
@@ -1785,15 +1852,17 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 {
   "id": 141, "code": "TR-20260608-000141", "status": "CONFIRMED", "payment_method": "VNPAY", "created_at": "2026-06-08T14:22:00+07:00",
   "shipping_address": "$AddressSnapshot",
-  "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Đen / Pro", "quantity": 1, "unit_price": 389000 } ],
+  "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Đen / Pro", "sku": "ANC5-BLK-PRO", "quantity": 1, "unit_price": 389000 } ],
   "grand_total": 778000,
   "buyer_note": "Gói kỹ giúp mình, đồ làm quà.",
   "shipment": null,
   "reject_reason": null,
+  "money": { "subtotal": 778000, "shop_discount": 0, "refunded": 0, "gross_amount": 778000, "commission": 27230, "shop_shipping": 30000, "return_shipping": 0, "net_amount": 720770, "escrow_status": "HELD" },
   "allowed_actions": ["PREPARE"]
 }
 ```
-Địa chỉ đầy đủ chỉ trả ở chi tiết (danh sách chỉ có `ship_to` rút gọn). `404 GNE-ORD-4041` nếu đơn không tồn tại hoặc không thuộc shop.
+`money` đọc từ ký quỹ của đơn (chưa có ký quỹ → `null`): `gross_amount = subtotal − shop_discount − refunded`, `net_amount = gross_amount − commission − shop_shipping − return_shipping` (không âm). Voucher sàn, freeship của sàn và Điểm không nằm trong khối này vì sàn chịu.
+Địa chỉ đầy đủ chỉ trả ở chi tiết (danh sách chỉ có `ship_to` rút gọn). (v1.19) Thêm `previous_shipments[] {carrier, tracking_code, status}` — vận đơn chiều đi trước khi đơn được giao lại; `redelivery_fee` — tổng phí các vận đơn giao lại (shop chịu); `refund {status, amount, reason}` — yêu cầu hoàn tiền mới nhất (hoặc `null`); `restocked` — hàng hoàn về đã cộng lại kho. `404 GNE-ORD-4041` nếu đơn không tồn tại hoặc không thuộc shop.
 
 #### `POST /seller/orders/{id}/confirm` — Xác nhận đơn
 `200` (envelope thành công). Đơn chuyển sang `CONFIRMED`. Khách nhận thông báo "Shop đã xác nhận đơn".
@@ -1806,6 +1875,12 @@ UC-LOG-16, UC-LOG-01, UC-LOG-02, UC-LOG-15 · **Màn hình:** Đơn hàng (tab T
 
 #### `POST /seller/orders/{id}/prepare` — Chuẩn bị hàng
 `200` (envelope thành công). Đơn chuyển sang `PREPARING`.
+
+#### `POST /seller/orders/{id}/redeliver` — Giao lại hàng bị hoàn về
+UC-LOG-03 (v1.19 — plan 2026-12-18) · `200`. `RETURNED_AWAITING_ACTION` → `PREPARING`; shop tạo vận đơn mới như bình thường (`shipping-quotes` → `shipments`). Mã gửi hãng thêm hậu tố `-G<lần giao>`; **phí vận đơn mới shop chịu** (cộng vào `shop_shipping_subsidy` của ký quỹ, trừ khi giải ngân, không vượt tiền hàng − hoa hồng). Khách nhận thông báo "Shop sẽ giao lại đơn hàng". Sai trạng thái → `409 GNE-ORD-4092`.
+
+#### `POST /seller/orders/{id}/confirm-return-refund` — Kết thúc đơn hàng hoàn về và hoàn tiền
+UC-LOG-03 (v1.19) · `200`. `RETURNED_AWAITING_ACTION` → `RETURNED_TO_VENDOR`; trả hàng về kho; đơn online → hoàn tiền hệ thống (như 7.4a); COD → đóng ký quỹ chưa thu + bút toán phí thật của mọi lượt vận chuyển, sàn chịu (kể cả đơn shop tự miễn ship). Sai trạng thái → `409 GNE-ORD-4092`.
 
 #### `GET /seller/orders/{id}/shipping-quotes` — Báo giá hãng vận chuyển
 **Màn hình:** modal "Yêu cầu lấy hàng (3PL)" (các hãng shop đã bật, phí, thời gian, hãng được chọn)
@@ -1823,7 +1898,7 @@ Gửi `{carrier?}` và Idempotency-Key. Đơn chuyển `READY_FOR_PICKUP`. Đã 
 
 #### `GET /seller/orders/{id}/shipping-label` — Phiếu gửi hàng
 **Màn hình:** modal "Phiếu gửi hàng" / "In lại vận đơn"
-Phản hồi application/pdf, khổ 100 × 150 mm, Code128, điện thoại che giữa, số tiền thu hộ cho COD.
+Phản hồi application/pdf, khổ 100 × 150 mm, Code128, điện thoại che giữa, số tiền thu hộ cho COD. Mỗi món: số lượng × tên hàng, dòng phụ là tên biến thể và SKU.
 
 ### 10.4 Trả hàng (phía shop)
 UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, mã đơn, trạng thái, hạn "còn 31 giờ", khách, sản phẩm, phương án, lý do, ảnh + video bằng chứng, số tiền; nút Yêu cầu bổ sung / Từ chối / Đồng ý nhận lại hàng / Đồng ý hoàn tiền / Đã nhận hàng hoàn / Nhờ Sàn phân xử)
@@ -1835,7 +1910,7 @@ UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, 
     "id": 231, "code": "RFN-0231",
     "order": { "id": 129, "code": "TR-20260608-000129" },
     "customer_name": "Hoàng Thu Trang",
-    "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Trắng", "quantity": 1 } ],
+    "items": [ { "product_name": "Tai nghe ANC Pro 5", "variant_name": "Trắng", "sku": "ANC5-WHT", "quantity": 1 } ],
     "request_type": "RETURN_AND_REFUND",
     "reason_code": "WRONG_SIZE_COLOR",
     "evidence": [ "$Media" ],
@@ -1856,7 +1931,13 @@ UC-SUP-02 · **Màn hình:** Đơn hàng › tab "Trả hàng" (mã yêu cầu, 
 
 Mọi action trả `200` với yêu cầu đã cập nhật.
 
-Hiện thực (v1.14 — plan C8 D4, D6, D7): thêm `GET /seller/refund-requests/{id}`; `POST /seller/refund-requests/{id}/evidence` `{ "evidence": [ { "object_key": "..." } ] }` (shop gửi bằng chứng trước khi sàn phân xử — `uploaded_by = VENDOR`). Phản hồi thêm `deadline_at` (hạn bước hiện tại), `shop_message`, `evidence_requested`; `evidence[].url` ký tạm 10 phút. `status` có thêm `APPROVED` (đang hoàn), `REJECTED` (đã đóng), `RETURN_FAILED` (khách không gửi hàng trong 7 ngày). `APPROVE_WITH_RETURN` cho yêu cầu `REFUND_ONLY` / sai bước → `409 GNE-SUP-4093`; không phải yêu cầu của shop → `404 GNE-SUP-4041`. Từ chối giữ đơn `RETURN_REQUESTED`. `APPROVE_WITH_RETURN` tạo vận đơn chiều về cùng hãng của vận đơn đi (sau commit — hãng lỗi thì báo Staff tạo tay); webhook vận đơn `RETURN` `PICKED_UP` → ghi nhận đã gửi, `DELIVERED` → hoàn tiền. Yêu cầu hệ thống (hủy đơn đã trả) không hiện ở shop.
+Hiện thực (v1.14 — plan C8 D4, D6, D7): thêm `GET /seller/refund-requests/{id}`; `POST /seller/refund-requests/{id}/evidence` `{ "evidence": [ { "object_key": "..." } ] }` (shop gửi bằng chứng trước khi sàn phân xử — `uploaded_by = VENDOR`; mỗi phần tử nhận thêm `media_type` ∈ `IMAGE, VIDEO`). Phản hồi thêm `deadline_at` (hạn bước hiện tại), `shop_message`, `evidence_requested`; `evidence[] { url (ký tạm 10 phút), media_type, name, uploaded_by, round }`, `round` = lần nộp (1 = lúc gửi yêu cầu, 2 = bổ sung). `status` có thêm `APPROVED` (đang hoàn), `REJECTED` (đã đóng), `RETURN_FAILED` (khách không gửi hàng trong 7 ngày). `APPROVE_WITH_RETURN` cho yêu cầu `REFUND_ONLY` / sai bước → `409 GNE-SUP-4093`; không phải yêu cầu của shop → `404 GNE-SUP-4041`. Từ chối giữ đơn `RETURN_REQUESTED`. `APPROVE_WITH_RETURN` tạo vận đơn chiều về cùng hãng của vận đơn đi (sau commit — hãng lỗi thì báo Staff tạo tay); webhook vận đơn `RETURN` `PICKED_UP` → ghi nhận đã gửi, `DELIVERED` → hoàn tiền. Yêu cầu hệ thống (hủy đơn đã trả) không hiện ở shop.
+
+Bên có lỗi và phí ship (policy 11.4, `V40`): phần tử thêm `at_fault_party` ∈ `VENDOR, CARRIER` và `shipping_charge`:
+```json
+{ "at_fault_party": "VENDOR", "shipping_charge": { "return_fee": 30000, "outbound_fee": 30000, "total": 60000, "estimated": true } }
+```
+`return_fee` là phí chiều về, `outbound_fee` là phí chiều đi (chỉ khi lần này trả hết đơn). `estimated = true` khi chưa hoàn xong. Chọn `APPROVE_REFUND_ONLY` thì shop chỉ chịu `outbound_fee`. `shipping_charge = null` khi lỗi hãng hoặc yêu cầu bị đóng. Lý do lỗi hãng (`DAMAGED_IN_TRANSIT`, `NOT_RECEIVED`): `approve` trả về `DISPUTED` và chờ sàn xác nhận; shop im lặng 48 giờ cũng vậy (`escalated_by = SYSTEM`).
 
 ### 10.5 Sản phẩm
 UC-CAT-09, UC-CAT-10, UC-CAT-11 · **Màn hình:** Sản phẩm (tab Tất cả / Đang bán / Bản nháp / Chờ duyệt / Không hợp lệ / Đã ẩn + số đếm; bảng Sản phẩm, SKU, Giá, Kho, Đã bán, Trạng thái; Sửa / Xem / Ẩn / Hiện / Xóa); Form 7 khối (Hình ảnh + video, Giấy tờ chứng thực, Thông tin cơ bản, Thông số kỹ thuật, Mô tả, Phân loại & Giá, Vận chuyển)
@@ -1864,9 +1945,9 @@ UC-CAT-09, UC-CAT-10, UC-CAT-11 · **Màn hình:** Sản phẩm (tab Tất cả 
 #### `GET /seller/products?status&q&page&size`
 `status` ∈ `PUBLISHED, DRAFT, PENDING_APPROVAL, REJECTED, HIDDEN` (bỏ trống = tất cả).
 ```json
-[ { "id": 1, "name": "Tai nghe Bluetooth ANC Pro 5", "image_url": "...", "variant_count": 4, "price_min": 389000, "stock_total": 38, "sold_count": 2100, "status": "PUBLISHED", "reject_reason": null } ]
+[ { "id": 1, "name": "Tai nghe Bluetooth ANC Pro 5", "image_url": "...", "variant_count": 4, "price_min": 389000, "stock_total": 38, "sold_count": 2100, "status": "PUBLISHED", "reject_reason": null, "is_locked": false } ]
 ```
-Sản phẩm `FLAGGED` (Gemini nghi ngờ) trả `status = PENDING_APPROVAL` cho shop — không lộ kết quả sàng lọc. `summary.counts` theo `status`.
+`is_locked = true`: sàn đang khóa (11.11), shop không bật lại được. Sản phẩm `FLAGGED` (Gemini nghi ngờ) trả `status = PENDING_APPROVAL` cho shop — không lộ kết quả sàng lọc. `summary.counts` theo `status`.
 
 #### `GET /seller/products/{id}` — Mở form sửa / xem
 ```json
@@ -1874,6 +1955,8 @@ Sản phẩm `FLAGGED` (Gemini nghi ngờ) trả `status = PENDING_APPROVAL` cho
   "id": 6,
   "status": "DRAFT",
   "reject_reason": null,
+  "is_locked": false,
+  "is_requeued": false,
   "images": [ { "object_key": "product-media/vendor/15/product/6/1.webp", "url": "..." } ],
   "video": null,
   "documents": [ { "id": 31, "file_name": "hoa-don-nhap-hang.pdf", "url": "https://s3.genie.vn/product-docs/...?X-Amz-..." } ],
@@ -1891,7 +1974,6 @@ Sản phẩm `FLAGGED` (Gemini nghi ngờ) trả `status = PENDING_APPROVAL` cho
   "dimensions_cm": { "length": 30, "width": 20, "height": 10 },
   "ships_from_province": { "id": 202, "name": "TP. Hồ Chí Minh" },
   "shipping_payer": "BUYER",
-  "free_shipping_threshold": null,
   "is_pre_order": false,
   "pre_order_days": null
 }
@@ -1919,7 +2001,6 @@ Body (`$ProductInput`):
   "weight_grams": 850,
   "dimensions_cm": { "length": 30, "width": 20, "height": 10 },
   "shipping_payer": "SELLER",
-  "free_shipping_threshold": 200000,
   "is_pre_order": false,
   "pre_order_days": null
 }
@@ -1941,7 +2022,7 @@ Body (`$ProductInput`):
 Hộp thoại "Có 3 phân loại đang có giá 0₫ và tồn kho 0" là cảnh báo phía client, không chặn.
 
 **Hiện thực (2026-11-26, plan C1 D2–D8, D23, D24):**
-- **Bỏ `free_shipping_threshold`** khỏi `$ProductInput` và `GET` chi tiết — ngưỡng freeship chỉ cấu hình ở cấp shop (10.11). `shipping_payer = SELLER` = shop chịu phí ship của sản phẩm đó.
+- **Bỏ `free_shipping_threshold`** khỏi `$ProductInput` và `GET` chi tiết — ngưỡng miễn ship chỉ cấu hình ở cấp shop (10.11). `shipping_payer` (`BUYER` mặc định / `SELLER`) có hiệu lực thật khi checkout (6.8), có trong `GET` và `POST / PUT`; `SELLER` = Seller-paid Shipping: shop chịu phí ship của sản phẩm đó, trừ vào Net Amount.
 - **`version`** (số nguyên) có trong `GET /seller/products/{id}`; `PUT` gửi lại để phát hiện sửa trên dữ liệu cũ — khác bản hiện tại → `409 GNE-CAT-4097` (`details.reason = STALE_VERSION`, tải lại form).
 - **`document_file_names`** (tùy chọn, song song `document_object_keys`, như 10.12) — tên tệp gốc hiển thị cho Staff; thiếu thì lấy tên khóa.
 - Gửi duyệt (`submit = true`) và mọi lần lưu sản phẩm đang bán / đã ẩn kiểm đủ luật: `category_id` (danh mục đang hiện), 1–8 ảnh, `weight_grams` 1–50.000 (**bắt buộc**), mỗi chiều kích thước 1–200 cm, giá 1.000–1.000.000.000₫, tồn 0–1.000.000; ≤ 2 nhóm phân loại × ≤ 20 giá trị, `options` của mỗi biến thể khớp đúng các nhóm, tổ hợp không trùng; `sku` theo `^[A-Za-z0-9._-]{1,100}$`, trùng toàn sàn → `422` (`errors[].field = variants[i].sku`, `DUPLICATE`); `≤ 30` thông số; mô tả ≤ 10.000 ký tự chữ (HTML được lọc whitelist — thẻ / thuộc tính lạ bị bỏ, ảnh chỉ nhận ảnh `product-media` của chính sàn); `is_pre_order` chỉ khi shop bật đặt trước. Lưu nháp chỉ cần `name`.
@@ -1984,7 +2065,7 @@ UC-CAT-17 · **Màn hình:** Danh mục toàn sàn (cây có số sản phẩm +
 ```json
 [ { "id": 1, "name": "Điện tử", "commission_rate": 5.0, "product_count": 1284, "children": [ { "id": 11, "name": "Máy tính & Laptop", "commission_rate": 4.0, "product_count": 386 } ] } ]
 ```
-2 cấp đầu (màn hình chỉ hiện 2 cấp).
+Đủ 3 cấp, `children` lồng nhau (màn Danh mục toàn sàn chỉ hiện 2 cấp đầu; form voucher dùng cả 3).
 
 #### `GET /seller/category-proposals`
 ```json
@@ -2013,7 +2094,7 @@ UC-PRO-01, UC-PRO-05 · **Màn hình:** Khuyến mãi (banner Flash Sale đăng 
 `status` ∈ `ACTIVE, SCHEDULED, ENDED, DISABLED` (bỏ = tất cả): `DISABLED` = shop / sàn đã tắt; `SCHEDULED` = chưa tới `valid_from`; `ENDED` = quá `valid_to`, hết lượt hoặc hết ngân sách; còn lại `ACTIVE`. Mỗi dòng có thêm `title` (server tự sinh), `scope`, `valid_from`. `summary`: `{ "active_count": 2, "usage_this_month": 522, "revenue_from_promotions_this_month": 8400000 }` (tháng theo giờ VN; doanh thu = tổng đơn `COMPLETED` có dùng voucher của shop — bằng 0 tới khi luồng đặt hàng áp voucher).
 
 #### `GET /seller/vouchers/{id}` — Mở form sửa / nhân bản
-→ `$ShopVoucherInput` + `id`, `status`, `usage`.
+→ `$ShopVoucherInput` + `id`, `title`, `type`, `status`, `usage`, `total_discount_used`, `locked_fields` (trường không sửa được nữa) và các trường chỉ có nghĩa với voucher sàn (`platform_share_percent`, `notification_body`, `is_coin_reward`, `vendor_scope`, `vendor_ids`, `excluded_vendor_ids`, `vendor_refs` — voucher shop luôn rỗng / mặc định). Shop gửi các trường này lên cũng bị bỏ qua.
 
 #### `POST /seller/vouchers` · `PUT /seller/vouchers/{id}`
 `$ShopVoucherInput`:
@@ -2037,10 +2118,10 @@ UC-PRO-01, UC-PRO-05 · **Màn hình:** Khuyến mãi (banner Flash Sale đăng 
 }
 ```
 - `code` 6–12 ký tự `A-Z0-9` (chữ thường tự đổi HOA), duy nhất toàn hệ thống kể cả voucher đã kết thúc (`409 GNE-VCH-4092`). Nút "Tự tạo" sinh mã phía client.
-- Tiêu đề **server tự sinh** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫", "Giảm 30.000₫ đơn từ 399.000₫", "Freeship tối đa 30.000₫ đơn từ 99.000₫").
-- `PERCENTAGE`: `discount_value` 1–100, **bắt buộc** `max_discount` ≥ 1.000. `FIXED_AMOUNT`: 1.000–50.000.000 và `min_order_value ≥ discount_value`. `FREESHIP` → bỏ `discount_value`; `max_discount` (tùy chọn) = trần hỗ trợ phí ship, `null` = hỗ trợ toàn bộ.
+- Tiêu đề **server tự sinh** từ điều kiện ("Giảm 15% tối đa 50.000₫ đơn từ 200.000₫", "Giảm 30.000₫ đơn từ 399.000₫").
+- `PERCENTAGE`: `discount_value` 1–100, **bắt buộc** `max_discount` ≥ 1.000. `FIXED_AMOUNT`: 1.000–50.000.000 và `min_order_value ≥ discount_value`. **Voucher shop không có `FREESHIP`** → `422 GNE-VAL-4220` (`errors[].field = discount_type`, `code = NOT_ALLOWED`); shop muốn miễn ship thì đặt ngưỡng ở 10.11 hoặc `shipping_payer = SELLER` (10.5).
 - `min_order_value` 0–1.000.000.000; `usage_limit` 1–1.000.000; `usage_per_user` 1–min(`usage_limit`, 100); `budget` (tùy chọn) ≥ mức giảm tối đa một lượt; `valid_from` không sớm hơn hiện tại 5 phút khi tạo; `valid_to > valid_from`, tối đa 180 ngày. Lỗi trả một lần `422 GNE-VAL-4220` + `errors[]` theo trường.
-- `scope` ∈ `ALL` (tất cả sản phẩm shop), `CATEGORY` (cần `category_ids`, ≤ 20), `PRODUCT` (cần `product_ids`, ≤ 100, sản phẩm **của chính shop**); `excluded_category_ids` / `excluded_product_ids` chỉ dùng khi `scope ≠ PRODUCT`.
+- `scope` ∈ `ALL` (tất cả sản phẩm shop), `CATEGORY` (cần `category_ids`, ≤ 20), `PRODUCT` (cần `product_ids`, ≤ 100, sản phẩm **của chính shop**); `excluded_category_ids` / `excluded_product_ids` chỉ dùng khi `scope ≠ PRODUCT`. Ngành cha gồm mọi ngành con. Loại trừ ngành trùng với, hoặc là cha của, một ngành trong `category_ids` → `422 GNE-VAL-4220` (`errors[].field = excluded_category_ids`, `code = OVERLAP`); luật này dùng cho cả voucher sàn (11.14).
 - Voucher shop: `type = SHOP`, `funded_by = VENDOR`, `vendor_id` = người gọi (server tự đặt — không nhận từ body). Voucher của shop khác → `404`.
 - **Sửa (`PUT`):** `SCHEDULED` chưa ai lưu → sửa mọi trường. `ACTIVE`, hoặc `SCHEDULED` đã có người lưu → chỉ được kéo dài `valid_to`, tăng `usage_limit`, tăng `budget`; đổi trường khác → `409 GNE-VCH-4094` `details.locked_fields`. `ENDED` / `DISABLED` → `409 GNE-VCH-4094` (dùng *Nhân bản*).
 - `201` / `200` → voucher như danh sách.
@@ -2062,7 +2143,7 @@ UC-PRO-01, UC-PRO-05 · **Màn hình:** Khuyến mãi (banner Flash Sale đăng 
 `reference_price` = giá bán thấp nhất 30 ngày; `max_flash_price` = 85% (giá Flash phải thấp hơn ít nhất 15%).
 
 #### `GET /seller/flash-sales/{id}/items` — Đã đăng ký, chờ sàn duyệt
-`[{ "id": 7, "product_id": 1, "name": "Tai nghe ANC Pro 5", "flash_price": 299000, "flash_stock": 30, "status": "PENDING" }]`
+`[{ "id": 7, "product_id": 1, "name": "Tai nghe ANC Pro 5", "flash_price": 299000, "flash_stock": 30, "status": "PENDING", "review_note": null }]` — `review_note` = lý do sàn từ chối.
 
 #### `POST /seller/flash-sales/{id}/items` — Đăng ký sản phẩm
 ```json
@@ -2079,7 +2160,7 @@ UC-PRO-01, UC-PRO-05 · **Màn hình:** Khuyến mãi (banner Flash Sale đăng 
 UC-SOC-04, UC-SOC-05 · **Màn hình:** Đánh giá (khối điểm TB + phân bố sao; tab Tất cả / Chưa phản hồi / Cần chú ý ≤ 3★; thẻ đánh giá; Phản hồi ≤ 500 ký tự, không chứa SĐT; Báo cáo)
 
 #### `GET /seller/reviews?filter&page&size`
-`filter` ∈ `ALL, UNREPLIED, LOW_RATING` (≤ 3★); `page` (từ 1), `size` (1–50, mặc định 20); mới nhất trước. Gồm cả đánh giá đã bị ẩn (`is_visible = false`).
+`filter` ∈ `ALL, UNREPLIED, LOW_RATING` ("Cần chú ý": ≤ 3★ **hoặc** AI gắn `NEGATIVE` với `score` ≥ 0,85); `page` (từ 1), `size` (1–50, mặc định 20); mới nhất trước. Gồm cả đánh giá đã bị ẩn (`is_visible = false`).
 ```json
 [
   { "id": 5520, "reviewer": { "display_name": "Lê H. Phúc", "avatar_url": null }, "rating": 2, "product_id": 18, "product_name": "Bàn phím cơ RGB", "variant_name": "Blue switch", "content": "Một phím bị kẹt, mong shop hỗ trợ đổi.", "media": [ "$Media" ], "created_at": "2026-06-05T09:00:00+07:00", "reply": null, "is_reported_by_me": false, "is_visible": true, "sentiment": { "label": "NEGATIVE", "score": 0.91 } }
@@ -2164,24 +2245,25 @@ UC-VND-20, UC-ADM-04 · **Màn hình:** Ví & Escrow (Số dư khả dụng, Đa
   "cod_pending": 1950000,
   "pending_withdrawal": 5000000,
   "revenue_30d": { "value": 46500000, "previous": 38680000 },
-  "commission_example": { "gross": 778000, "commission_rate": 5.0, "commission": 38900, "net": 739100 },
+  "commission_example": { "gross": 778000, "commission_rate": 5.0, "commission": 38900, "shipping": 0, "net": 739100 },
   "payout_account": { "bank_name": "Vietcombank", "account_holder": "DANG QUOC HUY", "account_number_masked": "•••• •••• 6712", "is_verified": true },
-  "min_withdrawal": 100000
+  "min_withdrawal": 100000,
+  "outstanding_debt": 0
 }
 ```
-`commission_example` lấy từ đơn bán gần nhất (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
-Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `Cache-Control: no-store`.
+`commission_example.shipping` = phí ship shop chịu (miễn ship, giao lại, trả hàng do lỗi shop); `net = gross − commission − shipping`. `commission_example` lấy từ đơn bán gần nhất chưa bị hoàn hết (chưa bán đơn nào → `gross = 0`, `commission_rate` = hoa hồng mặc định của sàn). `payout_account = null` → modal rút tiền hiện "Thêm ở Cài đặt".
+Hiện thực (plan C9 D1): `available_balance = balance − pending_withdrawal`; `held_balance` = Σ `net_amount` ký quỹ `HELD / FROZEN / DISPUTED`; `cod_pending` = Σ `net_amount` ký quỹ `PENDING_FUNDING`; `revenue_30d` = Σ (`gross_amount − refunded_amount`) ký quỹ tạo trong 30 ngày gần nhất / 30 ngày trước đó (trừ ký quỹ `REFUNDED`). `outstanding_debt` = Σ `vendor_debts.remaining` còn mở: phí ship trả hàng chưa thu đủ, trừ dần vào các lần giải ngân sau. `Cache-Control: no-store`.
 
 #### `GET /seller/wallet/transactions?month=2026-06&type=SALE&q=TR-2026&page&size`
-`type` ∈ `SALE, RELEASE, PAYOUT, REFUND`.
+`type` ∈ `SALE, RELEASE, PAYOUT, REFUND, RETURN_SHIPPING`.
 ```json
 [ { "id": 90012, "created_at": "2026-06-08T14:22:00+07:00", "reference_code": "TR-20260608-000141", "type": "SALE", "description": "Bán hàng — vào escrow", "gross_amount": 778000, "commission_amount": 38900, "net_amount": 739100, "state": "HELD" } ]
 ```
-`state` ∈ `HELD` (Escrow), `AVAILABLE` (Khả dụng), `PAYOUT_PENDING` (Chờ duyệt), `PAYOUT_DONE` (Đã rút), `REFUNDED` (Hoàn). `summary.available_months: ["2026-06", "2026-05"]` cho ô chọn tháng. Đây là **sổ hợp nhất** từ `escrow_ledgers` + `wallet_transactions` + lệnh rút còn mở (xem mục 17).
+`state` ∈ `HELD` (Escrow), `AVAILABLE` (Khả dụng), `PAYOUT_PENDING` (Chờ duyệt), `PAYOUT_DONE` (Đã rút), `REFUNDED` (Hoàn), `DEDUCTED` (Đã trừ — dòng `RETURN_SHIPPING`: phí ship trả hàng hoặc trừ nợ). `summary.available_months: ["2026-06", "2026-05"]` cho ô chọn tháng. Đây là **sổ hợp nhất** từ `escrow_ledgers` + `wallet_transactions` + lệnh rút còn mở (xem mục 17).
 Hiện thực (plan C9 D6): `month` = `YYYY-MM` theo giờ VN (mặc định tháng hiện tại); `q` tìm theo mã tham chiếu (mã đơn `TR-…`, `PAYOUT-…`); `page` ≥ 1, `size` 1–100 (mặc định 20) — vỏ phân trang số (0.4). `summary`: `month`, `available_months` (≤ 24 tháng, luôn có tháng đang xem), `total_in` / `total_out` (Σ `net_amount` dương / âm của bộ lọc). Nguồn: ký quỹ → `SALE` (`HELD` khi còn giữ / chờ COD / khiếu nại, `AVAILABLE` khi đã giải ngân, `REFUNDED`; bỏ ký quỹ đơn COD hủy chưa nhận đồng nào), `CREDIT_ESCROW_RELEASE` / `CREDIT_ADJUSTMENT` → `RELEASE`, `DEBIT_WITHDRAWAL` → `PAYOUT` (`PAYOUT_DONE`), `DEBIT_REFUND` / `DEBIT_ADJUSTMENT` → `REFUND`, lệnh rút `PENDING / APPROVED` → `PAYOUT` (`PAYOUT_PENDING`, số âm). Sai tham số → `422 GNE-VAL-4220`.
 
 #### `GET /seller/wallet/transactions/export?month=2026-06&type=` → `text/csv`
-Cột: Thời gian, Mã tham chiếu, Loại, Diễn giải, Gross, Hoa hồng, Net. Tên tệp `so-giao-dich-vi-06-2026.csv`. Cùng bộ lọc `month / type / q`; UTF-8 có BOM, thoát công thức (`SafeCsv`), tối đa 10.000 dòng; 10 lần / phút / shop (`429 GNE-RAT-4290`).
+Cột: Thời gian, Mã tham chiếu, Loại, Diễn giải, Doanh thu, Phí hoa hồng, Shop thực nhận. Tên tệp `so-giao-dich-vi-06-2026.csv`. Cùng bộ lọc `month / type / q`; UTF-8 có BOM, thoát công thức (`SafeCsv`), tối đa 10.000 dòng; 10 lần / phút / shop (`429 GNE-RAT-4290`).
 
 #### `POST /seller/withdrawals` 🔁 🔐 `purpose = WITHDRAWAL`
 ```json
@@ -2229,12 +2311,13 @@ Gửi khối nào cập nhật khối đó:
   "pre_order_enabled": false
 }
 ```
-`200` → như `GET`.
+`200` → như `GET`. `free_shipping_threshold` (Freeship Threshold — ngưỡng miễn ship của shop) ≥ 0, xét trên tiền gốc của shop trước voucher, shop chịu phí; `free_shipping_enabled = false` = tắt, lưu `NULL`.
 
 | Lỗi | Khi nào |
 |---|---|
 | `409 GNE-VND-4091` | Đổi tên shop lần 2 trong 30 ngày (`details.next_rename_allowed_at`) |
 | `422 GNE-VND-4221` | Tắt hết hãng vận chuyển |
+| `422 GNE-VAL-4220` | `free_shipping_enabled = true` mà `free_shipping_threshold` trống hoặc âm |
 | `422 GNE-VND-4222` | Bật tự trả lời mà cả 2 nội dung đều rỗng |
 
 #### `PUT /seller/pickup-address` — "Lưu và Đồng bộ với GHN"
@@ -2320,7 +2403,7 @@ Body như 10.12 submit nhưng mọi trường tùy chọn. `200`.
 ```
 - `identity_number` đúng 12 chữ số; `tax_code` bắt buộc với `HOUSEHOLD`, `BUSINESS`; `BUSINESS_LICENSE` bắt buộc với `HOUSEHOLD`, `BUSINESS`; `SELFIE` luôn bắt buộc. Giấy tờ đã có từ lần trước có thể bỏ (giữ bản cũ).
 - `biometric_consent = false` → bỏ qua so khớp khuôn mặt tự động, chuyển nhân viên đối chiếu.
-- `202` `{ "status": "PENDING" }` — gọi AI Worker bất đồng bộ (QR → MRZ → khuôn mặt + liveness → điểm rủi ro).
+- `202` `{ "status": "PENDING" }` — gọi AI Worker bất đồng bộ (QR → MRZ → khuôn mặt + chất lượng ảnh chân dung → điểm rủi ro).
 - `422 GNE-VND-4223` thiếu giấy tờ (`details.missing: ["SELFIE"]`); `409 GNE-VND-4095` hồ sơ đang `PENDING / AI_PROCESSING / MANUAL_REVIEW` hoặc đã `VERIFIED`.
 
 #### `POST /seller/kyc/manual-review-requests` — "Yêu cầu nhân viên xem xét"
@@ -2364,6 +2447,7 @@ UC-ADM-06 · `VIEW_DASHBOARD` (+ `VIEW_FINANCE` cho khối tiền) · **Màn hì
   "commission": { "value": 92132500, "previous": 84380000 },
   "voucher_cost": { "value": 45680000, "previous": 39820000 },
   "coin_cost": 3840000,
+  "refund_adjustment": 0,
   "gateway_fee": 5180000,
   "net_profit": 37432500,
   "holdings": { "escrow_held": 326480000, "wallet_balances": 118730000 },
@@ -2371,9 +2455,9 @@ UC-ADM-06 · `VIEW_DASHBOARD` (+ `VIEW_FINANCE` cho khối tiền) · **Màn hì
   "top_shops_by_gmv": [ { "shop_id": 15, "name": "TechZone Official", "gmv": 45800000 } ]
 }
 ```
-`net_profit = commission − voucher_cost − coin_cost − gateway_fee`. `holdings` là số dư hiện tại (không theo kỳ). `top_shops_by_gmv` tối đa 8.
+`net_profit = commission − voucher_cost − coin_cost − refund_adjustment − gateway_fee`. `refund_adjustment` = Nợ − Có của `MARKETING_EXPENSE` sự kiện `REFUND`: voucher sàn và Điểm được đảo lại (âm) trừ phí ship sàn hoàn cho khách. `holdings` là số dư hiện tại (không theo kỳ). `top_shops_by_gmv` tối đa 8.
 
-#### `GET /admin/dashboard/gmv-chart?range=6m` — `VIEW_FINANCE`
+#### `GET /admin/dashboard/gmv-chart?range=6m&month=2026-06` — `VIEW_FINANCE`
 `range` ∈ `7d, weekly, 6m` (7 ngày cuối kỳ / theo tuần trong tháng / 6 tháng).
 ```json
 { "title_key": "LAST_6_MONTHS", "points": [ { "label": "2026-01", "value": 1290000000 } ] }
@@ -2406,7 +2490,7 @@ Tệp `bao-cao-06-2026.csv`: chỉ số kỳ, điểm biểu đồ, bảng shop,
 | `gmv` | Σ `orders.grand_total` của đơn đã giao (`DELIVERED`, `COMPLETED`, COD `PAID`, `PARTIALLY_REFUNDED`) có `delivered_at` trong tháng; `previous` = tháng trước |
 | `commission` | Σ `escrow_ledgers.commission_fee` ký quỹ `RELEASED` có `released_at` trong tháng |
 | `voucher_cost` / `coin_cost` / `gateway_fee` | Đọc sổ cái (11.9) trong tháng: Nợ − Có của `MARKETING_EXPENSE` sự kiện `PLATFORM_VOUCHER` + `FREESHIP_COST` / `COIN_COST`, và của `GATEWAY_FEE_EXPENSE` |
-| `holdings` | Hiện tại: `escrow_held` = Σ `gross_amount − refunded_amount` ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `wallet_balances` = Σ số dư ví shop |
+| `holdings` | Hiện tại: `escrow_held` = Σ `gross_amount` (đã bớt phần hoàn) ký quỹ `HELD` / `DISPUTED` / `FROZEN`; `wallet_balances` = Σ số dư ví shop |
 | `pending_money` | Lệnh rút `PENDING` / `APPROVED` / `PROCESSING` của shop `VERIFIED` (`payable_withdrawals`) / chưa `VERIFIED` (`blocked_withdrawals`); `cod_remittances` = Σ tiền phiên COD `WAITING`; `refunds_pending` = Σ `refund_amount` yêu cầu `APPROVED`; `open_disputes` = số yêu cầu `DISPUTED` |
 | `gmv-chart` | Theo `month`: `7d` = 7 ngày cuối tháng (tháng hiện tại: 7 ngày tới hôm nay, nhãn `YYYY-MM-DD`), `weekly` = các tuần (thứ Hai) chạm tháng (nhãn ngày đầu tuần), `6m` = 6 tháng tới `month` (nhãn `YYYY-MM`) |
 | `operations` | `orders_in_progress` hiện tại: `AWAITING_PAYMENT` (`PENDING_PAYMENT`), `PAID` (chưa giao), `PREPARING` (`CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`), `DELIVERING` (`DELIVERING`, `DELIVERY_FAILED`, `RETURNING`), `DELIVERED`; `orders_finished` 30 ngày: `COMPLETED` (theo `completed_at`), `CANCELLED` (theo `cancelled_at`), `RETURNED_REFUNDED` (yêu cầu `REFUNDED` theo `resolved_at`); `top_products` theo số bán 30 ngày |
@@ -2415,7 +2499,7 @@ Tệp `bao-cao-06-2026.csv`: chỉ số kỳ, điểm biểu đồ, bảng shop,
 Cache Redis 5 phút (`dashboard:admin:…`) cho `finance`, `gmv-chart`, `operations`, `growing-shops`; CSV và sổ cái không cache.
 
 ### 11.3 Duyệt KYC
-UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Chờ bổ sung / Đã duyệt / Từ chối / Tất cả), chi tiết (mức rủi ro, "Hậu kiểm ngẫu nhiên", hồ sơ đã tải + trình xem phóng to/xoay/lật, Kết quả xác thực tự động: QR Code / Quốc huy / MRZ / Vân tay / Khớp khuôn mặt, so sánh khuôn mặt, dữ liệu kê khai, hoa hồng riêng của shop, lỗi phát hiện), Từ chối (lý do), Phê duyệt, Yêu cầu bổ sung (chọn giấy tờ + ghi chú, 7 ngày), Đưa lại vào hàng chờ
+UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Chờ bổ sung / Đã duyệt / Từ chối / Tất cả), chi tiết (mức rủi ro, "Hậu kiểm ngẫu nhiên", hồ sơ đã tải + trình xem phóng to/xoay/lật, Kết quả xác thực tự động: QR Code / MRZ / Khớp khuôn mặt (`national_emblem`, `fingerprint` luôn `null` ở TLCN, màn không hiện khi trống), so sánh khuôn mặt, dữ liệu kê khai, hoa hồng riêng của shop, lỗi phát hiện), Từ chối (lý do), Phê duyệt, Yêu cầu bổ sung (chọn giấy tờ + ghi chú, 7 ngày), Đưa lại vào hàng chờ
 
 #### `GET /admin/kyc-submissions?status=PENDING&page&size`
 `status` ∈ `PENDING` (gồm `AI_PROCESSING`, `MANUAL_REVIEW`), `SUPPLEMENT_REQUESTED`, `VERIFIED`, `REJECTED` (bỏ trống = tất cả).
@@ -2434,7 +2518,7 @@ UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Ch
   "documents": [ { "type": "ID_FRONT", "url": "https://s3.genie.vn/kyc-dossiers/...?X-Amz-Expires=300", "content_type": "image/jpeg" } ],
   "ai_result": {
     "overall": "PARTIAL",
-    "checks": { "qr_code": true, "national_emblem": true, "mrz": false, "fingerprint": true, "face_match": true },
+    "checks": { "qr_code": true, "national_emblem": null, "mrz": false, "fingerprint": null, "face_match": true },
     "face_match_score": 0.91,
     "errors": ["MRZ mờ, không đọc được 2 ký tự cuối."]
   },
@@ -2442,16 +2526,18 @@ UC-VND-04 · `REVIEW_KYC` · **Màn hình:** hàng chờ (tab Chờ duyệt / Ch
   "declared": { "identity_number_masked": "0790•••••041", "representative": "Trần Quốc Bảo", "tax_code": "0312345678" },
   "shop_commission_rate": null,
   "rejection_reason": null,
-  "supplement": null
+  "supplement": null,
+  "manual_review_requested": false
 }
 ```
+- `supplement` khác `null` khi đang chờ bổ sung, gồm giấy tờ cần gửi lại, ghi chú và `deadline_at`. `manual_review_requested = true`: shop đã xin nhân viên xem lại hồ sơ.
 - `risk_level` ∈ `LOW` (< 30), `MEDIUM` (30–69), `HIGH` (≥ 70). `ai_result.overall` ∈ `PASS, PARTIAL, FAIL`; `ai_result` = `null` khi AI chưa chạy xong / lỗi.
 - `risk_signals`: các tín hiệu đã cộng vào `risk_score` (bảng điểm ENTITY 1.6) kèm nhãn tiếng Việt — cho nhân viên biết vì sao hồ sơ vào hàng chờ (UC-VND-03 bước 5); chưa chấm → `[]`. `ai_result.face_match_score` = `null` khi không so khớp khuôn mặt (không đồng ý sinh trắc). Bổ sung 2026-11-25.
 - URL tài liệu là Presigned GET 5 phút; mỗi lần mở ghi `system_logs` (NFR-07).
 
 | Method & Path | Body | Kết quả |
 |---|---|---|
-| `POST /admin/kyc-submissions/{id}/approve` | `{ "shop_commission_rate": 3.0, "is_mall": true }` (bỏ trống = theo ngành; hoa hồng cần thêm `UPDATE_COMMISSION`, thiếu → `403`; 0–50%) | `VERIFIED`, `kyc_verification_method = MANUAL_STAFF` |
+| `POST /admin/kyc-submissions/{id}/approve` | `{ "shop_commission_rate": 3.0, "is_mall": true }` (bỏ trống = theo ngành; hoa hồng cần thêm `UPDATE_COMMISSION`, thiếu → `403`; 0–8%) | `VERIFIED`, `kyc_verification_method = MANUAL_STAFF` |
 | `POST /admin/kyc-submissions/{id}/reject` | `{ "reason_code": "BLURRY_DOCUMENT", "note": "…" }` (`note` bắt buộc khi `OTHER`) | `REJECTED`, thông báo + email shop |
 | `POST /admin/kyc-submissions/{id}/request-supplement` | `{ "documents": ["ID_FRONT", "BUSINESS_LICENSE"], "note": "Ảnh CCCD mặt trước bị mờ…" }` (≥ 1 giấy tờ) | `SUPPLEMENT_REQUESTED`, hạn 7 ngày |
 | `POST /admin/kyc-submissions/{id}/requeue` | — | Về `PENDING` |
@@ -2488,6 +2574,9 @@ Khi đã hoàn, `refund`:
 ```
 Đơn VietQR / COD: `gateway_refund_id = null`, `manual_transfer = { "to_account": "Techcombank ••4471 · VU MINH QUAN", "transfer_content": "TRRF0231" }`, `status = PENDING` → nhãn "Chờ chuyển khoản thủ công". `summary.counts` theo `status`.
 
+#### `GET /admin/disputes/{id}` — Chi tiết một yêu cầu
+`200` → **một phần tử** như danh sách ở trên (cùng trường, gồm bằng chứng hai phía, khối `escrow`, `refund`, `at_fault_party`, `shipping_charge`). Dùng khi mở thẳng từ thông báo hoặc từ đường dẫn có mã yêu cầu. Không có → `404 GNE-SUP-4041`.
+
 #### `POST /admin/disputes/{id}/resolve` — Thực thi phán quyết
 ```json
 { "outcome": "REFUND_NOW", "verdict": "Ảnh mở hộp cho thấy sai màu so với mô tả…" }
@@ -2497,9 +2586,9 @@ Khi đã hoàn, `refund`:
 | `REFUND_NOW` | A. Người mua đúng — hoàn từ escrow, tính khiếu nại thua cho shop |
 | `RETURN_THEN_REFUND` | A. Người mua đúng — tạo vận đơn chiều về, khách có 7 ngày giao hàng → `AWAITING_RETURN` |
 | `DENY` | B. Người bán đúng — bác yêu cầu, mở khóa ký quỹ, cảnh báo khách |
-| `CARRIER_FAULT` | C. Lỗi vận chuyển — hoàn khách, đền bù shop theo giá khai |
+| `CARRIER_FAULT` | C. Lỗi vận chuyển — hoàn khách bằng tiền sàn ứng (`CARRIER_CLAIM_RECEIVABLE`, đòi lại hãng); shop vẫn nhận đủ Net Amount |
 
-`verdict` bắt buộc. `200` → tranh chấp đã cập nhật.
+`verdict` bắt buộc. `200` → tranh chấp đã cập nhật. Shop có lỗi thì phí ship thu theo thứ tự: Escrow còn lại của đơn → ví shop → ghi nợ `vendor_debts` trừ vào các lần giải ngân sau; thu một lần khi Escrow của đơn đóng.
 
 Hiện thực (v1.14 — plan C8 D10–D14): `status` Admin ← trạng thái yêu cầu: `OPEN` = `DISPUTED`, `AWAITING_RETURN` = `AWAITING_RETURN_SHIPMENT`, `REFUNDED` = `APPROVED` hoặc `REFUNDED`, `DENIED` = `REJECTED` hoặc `RETURN_FAILED`; danh sách gồm mọi yêu cầu đã qua bước của shop (kể cả shop đồng ý / yêu cầu hệ thống) để Staff xử lý lệnh chuyển khoản. Phần tử thêm `request_status`, `outcome`, `verdict`, `resolved_at`, `system_generated`, `refund_account`, `suggested_actions` (`["LOCK_PRODUCT"]` khi lý do `COUNTERFEIT` và người mua thắng). Khối `refund` thêm `failure_reason`; `manual_transfer` thêm `bank_code`, `account_number`, `account_holder` (bản rõ cho Staff dựng VietQR) và `awaiting_cod_remittance = true` khi đơn COD chưa đối soát (`id = 0`, chưa có lệnh). `CARRIER_FAULT`: sàn ứng tiền hoàn khách (bút toán `CARRIER_CLAIM_RECEIVABLE`), ký quỹ không bị rút và giải ngân cho shop. `reopen` chỉ cho phán quyết có lợi cho khách trong 24 giờ, chưa có lệnh hoàn đang chạy / đã xong (`DENY` là phán quyết cuối) → khác `409 GNE-SUP-4093`. Ký quỹ `FROZEN` chặn mở lệnh hoàn; gỡ phong tỏa thì hoàn tiếp. `retry` bắt buộc `Idempotency-Key`; chỉ lệnh VNPay `FAILED`.
 
@@ -2509,9 +2598,12 @@ Hiện thực (v1.14 — plan C8 D10–D14): `status` Admin ← trạng thái y�
 | `POST /admin/disputes/{id}/reopen` | "Mở lại" → về `OPEN` |
 | `POST /admin/refunds/{id}/sync` | Hỏi lại VNPay trạng thái hoàn → `200` khối `refund` |
 | `POST /admin/refunds/{id}/retry` 🔁 | Gửi lại lệnh hoàn VNPay khi `FAILED` |
-| `POST /admin/escrows/{id}/freeze` | "Phong tỏa ký quỹ" — body `{ "reason": "Nghi gian lận…" }` (bắt buộc). Ký quỹ → `FROZEN`, không giải ngân kể cả quá 7 ngày; ghi `system_logs`. `409 GNE-PAY-4093` khi ký quỹ đã `RELEASED / REFUNDED` |
+| `POST /admin/escrows/{id}/freeze` | "Phong tỏa ký quỹ" — body `{ "reason": "Nghi gian lận…" }` (bắt buộc). Ký quỹ → `FROZEN`, không giải ngân kể cả quá 7 ngày; ghi `system_logs`. `409 GNE-PAY-4093` khi ký quỹ đã `RELEASED / REFUNDED`; `409 GNE-PAY-4095` khi đơn có lệnh hoàn đang chạy (lệnh `PENDING`, hoặc lệnh VNPay `FAILED` của yêu cầu còn `APPROVED` — policy 9.3). Khối `escrow` của phần tử tranh chấp có `refund_in_progress` để giao diện khóa nút |
 | `POST /admin/escrows/{id}/unfreeze` | "Gỡ phong tỏa" → về trạng thái trước (`HELD` / `DISPUTED`) |
 | `POST /admin/refunds/{id}/mark-transferred` | Xác nhận đã chuyển khoản tay (VietQR/COD). Body `{ "bank_reference": "FT26170123456" }` (tùy chọn — webhook SePay `TRRF…` cũng tự đánh dấu) |
+| `POST /admin/refunds/{id}/switch-to-transfer` | VNPay từ chối hoàn → đổi sang chuyển khoản tay. Body `{ "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" }`. Server hỏi `querydr` trước: đã hoàn → trả `status = SUCCESS`, không tạo lệnh chuyển; đang xử lý → `409 GNE-SUP-4093`; không hỏi được → `409 GNE-SUP-4094`, khi đó nhân viên tự xem trên cổng VNPay rồi gửi lại kèm `gateway_check` (10–500 ký tự, kết quả đã xem; lưu vào nhật ký). `gateway_check` không lấn át câu trả lời của VNPay. Chỉ cho lệnh VNPay `FAILED`. Ghi nhật ký `REFUND_SWITCHED_TO_TRANSFER` |
+
+Phần tử tranh chấp thêm `at_fault_party` và `shipping_charge { return_fee, outbound_fee, total, estimated }` như mục 10.4. Phán quyết của sàn ghi đè lý do khách chọn: `REFUND_NOW / RETURN_THEN_REFUND` → `VENDOR`, `CARRIER_FAULT` → `CARRIER`. Phần trả chỉ gồm Điểm (tiền mặt 0đ) → hoàn Điểm rồi đóng, `refund = null`.
 
 ### 11.5 Kiểm duyệt đánh giá
 UC-SOC-05 · `MODERATE_REVIEW` · **Màn hình:** danh sách đánh giá bị báo cáo (sắp theo số báo cáo; người dùng che tên, số sao, sản phẩm, mã, nội dung, "Cờ: …", số báo cáo; Giữ hiển thị / Ẩn đánh giá / Hiện lại)
@@ -2564,7 +2656,7 @@ UC-LOG-03, UC-PAY-05 · `PROCESS_PAYOUT` · **Màn hình:** danh sách phiên (m
 ```json
 [ { "id": 20260612, "code": "COD-20260612", "carrier": "GHN", "received_amount": 1075000, "received_at": "2026-06-12T09:12:00+07:00", "bank_reference": "FT26163881021", "status": "WAITING" } ]
 ```
-Một phiên = một khoản tiền thu hộ hãng vận chuyển chuyển về tài khoản sàn (SePay báo). `status` ∈ `WAITING, DONE`.
+Một phiên = một khoản tiền thu hộ hãng vận chuyển chuyển về tài khoản sàn (SePay báo). `status` ∈ `WAITING, DONE`, bỏ trống = mọi phiên. `summary`: `{ "waiting_count": 2, "waiting_amount": 1575000 }` — số phiên và tổng tiền còn chờ bảng kê trên **mọi trang**.
 
 #### `GET /admin/cod-remittances/{id}` — Phiên đã xác nhận
 `200` → phiên + `statement_file_name` + `lines` (như phản hồi preview bên dưới).
@@ -2574,7 +2666,7 @@ Multipart với trường file, CSV UTF-8: tracking_code,cod_amount,fee. Tổng 
 `200`:
 ```json
 {
-  "lines": [ { "tracking_code": "VN931042698", "order_code": "TR-20260608-000136", "statement_amount": 640000, "order_amount": 640000, "fee": 28000, "result": "MATCHED" } ],
+  "lines": [ { "tracking_code": "VN931042698", "order_code": "TR-20260608-000136", "order_id": 136, "statement_amount": 640000, "order_amount": 640000, "fee": 28000, "result": "MATCHED" } ],
   "totals": { "statement_net": 1075000, "received_amount": 1075000, "matched_count": 2, "is_balanced": true }
 }
 ```
@@ -2595,6 +2687,16 @@ UC-CAT-14 · `UPDATE_COMMISSION` · **Màn hình:** Phí hoa hồng mặc địn
 #### `PATCH /admin/commission-settings`
 `{ "default_rate": 5.0 }` hoặc `{ "categories": [ { "category_id": 3, "rate": 10.0, "is_enabled": true } ] }` → `200` như `GET`. Gửi một hoặc cả hai khóa (thiếu cả hai → `422`). `is_enabled = false` xóa tỷ lệ riêng (`rate` bỏ qua). Cả lô chạy trong một transaction, khóa ngành theo thứ tự `id`; một `category_id` không tồn tại → `404 GNE-CAT-4041` cả lô. Tỷ lệ ngoài khung **3,5–8 %** → `422 GNE-VAL-4220` (`errors[].field` = `default_rate` / `categories[i].rate`, `code` = `OUT_OF_RANGE`). Mỗi thay đổi thật ghi một dòng `system_logs COMMISSION_UPDATED` — `reference_id` = id ngành hoặc `DEFAULT`, `details { scope, category_id, from, to }` (phần trăm); gửi lại cùng giá trị không ghi log.
 
+#### `GET /admin/shop-commissions?q&page&size`
+Shop có thỏa thuận riêng. Có `q` (≥ 2 ký tự, tên shop) → tìm trong mọi shop đã duyệt để đặt mức mới. `page` từ 1, `size` 1–50 (mặc định 20).
+```json
+[ { "shop_id": 15, "shop_name": "TechZone Official", "rate": 3.0 } ]
+```
+`rate = null` → shop đang theo tỷ lệ ngành. Có `pagination`.
+
+#### `PATCH /admin/shops/{shop_id}/commission`
+`{ "rate": 4.5, "reason": "Ưu đãi quý 1" }` → `200` như một dòng ở trên. `rate = null` bỏ thỏa thuận riêng. `rate` 0–8 (2 chữ số thập phân), `reason` bắt buộc, ≤ 300 ký tự → sai `422 GNE-VAL-4220`. Shop không có hoặc chưa duyệt → `404`. Chỉ áp dụng cho đơn đặt sau đó. Ghi `COMMISSION_UPDATED` với `details { scope: "SHOP", shop_id, from, to, reason }` (phần trăm) và báo cho shop; gửi lại cùng giá trị không ghi gì.
+
 ### 11.9 Sổ cái tài chính
 UC-PAY-06 · `VIEW_FINANCE` · **Màn hình:** "Append-only · bất biến", tìm mã tham chiếu / tài khoản, lọc sự kiện, bảng Seq / Thời gian / Sự kiện / Tham chiếu / Tài khoản / Nợ / Có, Xuất sổ cái
 
@@ -2602,11 +2704,32 @@ UC-PAY-06 · `VIEW_FINANCE` · **Màn hình:** "Append-only · bất biến", t�
 ```json
 [ { "seq": 100482, "created_at": "2026-06-08T14:22:07+07:00", "event_type": "ESCROW_IN", "reference": "TR-20260608-000141", "account": "ESCROW_LIABILITY", "debit": null, "credit": 778000 } ]
 ```
-`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE`. `account` ∈ 11 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE` (thay danh sách 5 tài khoản cũ — 2026-12-05).
+`event_type` ∈ `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE, SETTLEMENT` (`SETTLEMENT` — tất toán, `V45`). `account` ∈ 13 tài khoản kế toán của sổ cái (ENTITY 6.7, plan C3 D13): `GATEWAY_CLEARING, BANK, COD_RECEIVABLE, ESCROW_LIABILITY, VENDOR_PAYABLE, COMMISSION_REVENUE, SHIPPING_PAYABLE, MARKETING_EXPENSE, GATEWAY_FEE_EXPENSE, CUSTOMER_REFUND_PAYABLE, CARRIER_CLAIM_RECEIVABLE, VENDOR_RECEIVABLE, CARRIER_LOSS_EXPENSE` (`VENDOR_RECEIVABLE` = ship trả hàng shop còn nợ — `V40`; `CARRIER_LOSS_EXPENSE` = phần sàn chịu khi hãng đền thiếu — `V45`) (thay danh sách 5 tài khoản cũ — 2026-12-05). Tham số lọc thêm `account`. Bút toán tất toán có `reference` = mã phiếu `STL-…`.
 Luật (plan C10 D8): sắp `seq` giảm dần; `limit` 1–100 (mặc định 50); `pagination` cursor (`next_cursor`, `has_more`) — dòng mới ghi giữa hai trang không làm trùng / sót; `q` khớp một phần `reference` (mã đơn, `TR…`, mã rút / hoàn) hoặc tên tài khoản, không phân biệt hoa thường; `from`, `to` (`YYYY-MM-DD` giờ VN, bao gồm) lọc `created_at`; `summary { "debit_total", "credit_total" }` của cả bộ lọc. Tham số sai → `422 GNE-VAL-4220`.
 
 #### `GET /admin/ledger-entries/export?event_type&q&from&to` → `text/csv` (`so-cai-tai-chinh.csv`)
 UTF-8 có BOM, ghi dần (stream), tối đa 100.000 dòng (bị cắt → header `X-Truncated: true`); 5 lần / phút / người (`429 GNE-RAT-4290`).
+
+#### `POST /admin/ledger-reconciliation` — Chạy đối soát ngay
+**Màn hình:** Tổng quan tài chính / Sổ cái, nút "Đối soát ngay". Không có body. Cùng lượt kiểm với job 02:00 (giờ VN): có lệch thì gửi một thông báo `ESCROW_DISCREPANCY` cho nhân viên tài chính. Chỉ đọc và báo, **không** tự sửa số liệu.
+```json
+{
+  "hash_mismatch_vendors": [], "sum_mismatch_vendors": [], "unbalanced_references": [],
+  "findings": { "UNMATCHED_OUTGOING": ["88"], "REFUND_PENDING_TOO_LONG": ["TRRF231"] }
+}
+```
+`hash_mismatch_vendors` = ví có hash sai, `sum_mismatch_vendors` = ví có số dư khác tổng giao dịch, `unbalanced_references` = nhóm bút toán Nợ ≠ Có. `findings` chỉ chứa phép kiểm có lệch, giá trị là mã đối tượng:
+
+| Mã | Nghĩa |
+|---|---|
+| `VENDOR_PAYABLE_MISMATCH` | Tiền phải trả shop trong sổ khác số dư ví |
+| `CLOSED_ESCROW_LIABILITY` | Ký quỹ đã đóng mà sổ còn nợ |
+| `STUCK_HELD_ESCROW` | Đơn đã kết thúc mà ký quỹ vẫn giữ quá hạn giải ngân 1 ngày; không tính đơn còn lệnh hoàn đang chờ chuyển |
+| `UNMATCHED_OUTGOING` | Tiền ra ngân hàng chưa khớp |
+| `REFUND_PENDING_TOO_LONG` | Lệnh hoàn chờ quá lâu |
+| `LOST_WITHOUT_CLAIM` | Vận đơn thất lạc chưa có khoản đòi hãng |
+| `CLAIM_LEDGER_MISMATCH` | Khoản đòi hãng lệch sổ |
+| `CUSTOMER_REFUND_MISMATCH` | Tiền phải hoàn khách lệch sổ |
 
 ### 11.10 Nhật ký hệ thống
 UC-ADM-07 · `VIEW_AUDIT_LOG` · **Màn hình:** lọc thời gian (Hôm nay / 7 ngày / 30 ngày / Tuỳ chọn), nhóm (Đăng nhập / KYC / Tài chính / Kiểm duyệt / Bảo mật / Cấu hình), tìm User / IP / mã; bảng Thời gian / User / Vai trò / Hành động / Chi tiết / IP / Kết quả; Xuất CSV
@@ -2671,7 +2794,7 @@ Duyệt / từ chối dùng 11.12. Khóa / mở khóa:
 
 | Method & Path | Body |
 |---|---|
-| `POST /admin/products/{id}/lock` | `{ "reason_code": "POLICY_VIOLATION" }` → `HIDDEN` + khóa (shop không tự mở được) |
+| `POST /admin/products/{id}/lock` | `{ "reason_code": "POLICY_VIOLATION" }` → `HIDDEN` + khóa (shop không tự mở được); khóa và mở khóa đều báo shop trong ứng dụng, không gửi email |
 | `POST /admin/products/{id}/unlock` | — → `PUBLISHED` |
 
 - `GET /admin/products` (2026-11-27, plan C1 D19): `category_id` bắt buộc, tính **cả nhánh con**; `ALL` bỏ nháp và đã xóa; `PENDING` = chờ duyệt + AI nghi ngờ (`status` trả `PENDING_APPROVAL`); `HIDDEN_OR_LOCKED` = shop tự ẩn + sàn khóa; `price` = giá thấp nhất, `stock` = tổng tồn biến thể; `reason` chỉ có khi bị từ chối / bị khóa; phân trang trang số, `summary.counts` 4 tab.
@@ -2681,8 +2804,8 @@ Duyệt / từ chối dùng 11.12. Khóa / mở khóa:
 | Method & Path | Body | Phản hồi |
 |---|---|---|
 | `GET /admin/category-proposals?status=PENDING` | — | `[{ "id": 81, "name": "Thú cưng (Pet)", "shop": { "id": 40, "name": "PetWorld VN" }, "parent": null, "reason": "…", "created_at": "..." }]` |
-| `POST /admin/category-proposals/{id}/approve` | `{ "commission_rate": 5.0 }` (tùy chọn) | `200` `{ "category": { "id": 7, "name": "Thú cưng (Pet)" } }` — tạo danh mục dưới `parent` |
-| `POST /admin/category-proposals/{id}/reject` | `{ "reason": "Đã có danh mục tương tự" }` (bắt buộc) | `200`; lý do gửi tới shop |
+| `POST /admin/category-proposals/{id}/approve` | `{ "commission_rate": 5.0 }` (tùy chọn) | `200` `{ "category": { "id": 7, "name": "Thú cưng (Pet)" } }` — tạo danh mục dưới `parent`, báo shop trong ứng dụng |
+| `POST /admin/category-proposals/{id}/reject` | `{ "reason": "Đã có danh mục tương tự" }` (bắt buộc) | `200`; báo shop trong ứng dụng kèm lý do |
 
 Ghi chú (2026-11-27, plan C1 D20): `GET` nhận `status` = `PENDING` (mặc định, cũ trước) / `APPROVED` / `REJECTED`; dòng có thêm `code` (`CP-081`) và `status`. Duyệt tạo danh mục bằng luật của 11.11 *Thêm danh mục* (slug tự sinh; không gửi `commission_rate` = kế thừa; gửi thì cần thêm `UPDATE_COMMISSION`, khác → `403`); tên trùng phát sinh sau khi gửi → `409 GNE-CAT-4091`. Đề xuất không còn `PENDING` → `409 GNE-CAT-4097`. Lý do từ chối ≤ 500 ký tự. Chưa gửi thông báo tới shop (chờ cụm B6) — shop xem trạng thái ở màn Danh mục.
 
@@ -2690,7 +2813,7 @@ Ghi chú (2026-11-27, plan C1 D20): `GET` nhận `status` = `PENDING` (mặc đ�
 UC-CAT-12, UC-CAT-13 · `MANAGE_CATALOG` · **Màn hình:** tab Chờ duyệt / Đã duyệt / Không duyệt / Cấu hình nhân viên; ô tìm sản phẩm hoặc nhà bán; bảng Sản phẩm / Nhà bán / Trạng thái (Chờ duyệt, AI nghi ngờ, Chờ duyệt lại, Đã duyệt, Từ chối) / Người duyệt (chọn để giao lại; "AI Hệ thống") / Kiểm duyệt. Trang chi tiết: dòng Gemini (quyết định, điểm rủi ro, vi phạm), lý do AI, ảnh, Hồ sơ pháp lý sản phẩm (Xem trực tiếp), thông tin cơ bản, mô tả, vận chuyển & kích thước, bảng SKU; thanh quyết định (lý do từ chối + ghi chú, Từ chối, Duyệt lên sàn, Chờ duyệt lại)
 
 #### `GET /admin/product-moderation?tab=PENDING&q&ai&page&size`
-`tab` ∈ `PENDING` (`PENDING_APPROVAL` + `FLAGGED`, `FLAGGED` lên đầu), `PUBLISHED`, `REJECTED`. Tham số tùy chọn `ai` ∈ `NOT_SCREENED | FAILED | PASSED | SUSPECTED | REJECTED` (giá trị lạ → `422`; không ảnh hưởng `summary.counts`; `pagination.total_items` đếm sau khi lọc).
+`tab` ∈ `PENDING` (`PENDING_APPROVAL` + `FLAGGED`, `FLAGGED` lên đầu), `PUBLISHED`, `REJECTED`. Tham số tùy chọn `ai` ∈ `NOT_SCREENED | FAILED | PASSED | SUSPECTED | REJECTED` (giá trị lạ → `422`; không ảnh hưởng `summary.counts`; `pagination.total_items` đếm sau khi lọc). `q` tìm trong tên sản phẩm, tên shop hoặc đúng mã sản phẩm; `%`, `_` là ký tự thường; sản phẩm có mã trùng `q` đứng đầu.
 ```json
 [ { "product_id": 1283, "name": "Nước hoa mini chính hãng 10ml", "image_url": "...", "shop": { "id": 12, "name": "Beauty Box" }, "status": "FLAGGED", "is_requeued": false, "assignee": { "id": 8, "name": "Nguyễn Thảo Vy" }, "rejected_by_ai": false, "submitted_at": "2026-06-08T11:05:00+07:00", "ai_check": "SUSPECTED" } ]
 ```
@@ -2761,7 +2884,7 @@ UC-ADM-03 · `MANAGE_USER` · **Màn hình:** tab Tất cả / Khách hàng / Sh
 ```
 `status` ∈ `ACTIVE, LOCKED, SUSPENDED`; `suspension.until = null` = vô thời hạn. `reason_code` theo 16.4 *Đình chỉ người dùng* (client dịch); lưu ở `users.suspension_reason` dạng `"<MÃ>"` hoặc `"<MÃ>: <ghi chú>"`. Không liệt kê `STAFF/ADMIN` (quản lý ở 11.18). `summary.counts` theo tab.
 
-**Hiện thực (2026-11-21, plan B1 R05):** `status`: `SUSPENDED` = khóa có thời hạn, `LOCKED` = khóa vô thời hạn hoặc đang khóa tạm vì sai mật khẩu; `suspension` chỉ có khi bị quản trị khóa (luôn có khóa `note`, `until`). Lý do chữ tự do cũ (không theo mã) trả `reason_code = "OTHER"` kèm nguyên văn ở `note`. `phone_number`, `shop_name` có thể `null`. `q` tìm theo họ tên (không dấu), email, SĐT (khi là dãy ≥ 3 chữ số) và tên shop. `summary.counts = { ALL, CUSTOMER, VENDOR, LOCKED }` đếm toàn bộ (không áp `q`). `order_count`, `warning_count` lấy qua cổng của module order / support — chưa có thì `0`. Lỗi chung của 11.13: đích là nhân viên / Admin / tài khoản đã xóa → `404 GNE-SYS-4040` (không lộ tài khoản nội bộ); `tab` sai, `reason_code` ngoài 16.4, `OTHER` thiếu `note`, `note` > 450 ký tự, `duration` khác `P7D` / `P30D` / `null`, `reason` mở khóa rỗng → `422 GNE-VAL-4220`. `suspend` / `reactivate` trả lại dòng người dùng sau khi đổi.
+**Hiện thực (2026-11-21, plan B1 R05):** `status`: `SUSPENDED` = khóa có thời hạn, `LOCKED` = khóa vô thời hạn hoặc đang khóa tạm vì sai mật khẩu; `suspension` chỉ có khi bị quản trị khóa (luôn có khóa `note`, `until`). Lý do chữ tự do cũ (không theo mã) trả `reason_code = "OTHER"` kèm nguyên văn ở `note`. `phone_number`, `shop_name` có thể `null`. `q` tìm theo họ tên (không dấu), email, SĐT (khi là dãy ≥ 3 chữ số) và tên shop. `summary.counts = { ALL, CUSTOMER, VENDOR, LOCKED }` đếm toàn bộ (không áp `q`). `order_count` = số đơn khách đã đặt, không tính đơn `CANCELLED`. `warning_count` = số đánh giá của khách bị nhân viên ẩn, cộng số khiếu nại shop của tài khoản này bị phân xử có lỗi. Mỗi cột lấy bằng một câu truy vấn cho cả trang. Lỗi chung của 11.13: đích là nhân viên / Admin / tài khoản đã xóa → `404 GNE-SYS-4040` (không lộ tài khoản nội bộ); `tab` sai, `reason_code` ngoài 16.4, `OTHER` thiếu `note`, `note` > 450 ký tự, `duration` khác `P7D` / `P30D` / `null`, `reason` mở khóa rỗng → `422 GNE-VAL-4220`. `suspend` / `reactivate` trả lại dòng người dùng sau khi đổi.
 
 #### `POST /admin/users/{id}/suspend`
 `{ "reason_code": "ABNORMAL_RETURNS", "note": null, "duration": "P7D" }` — `duration` ∈ `P7D, P30D, null` (vô thời hạn). `200`. Thu hồi mọi phiên; ghi `system_logs ACCOUNT_SUSPENDED`.
@@ -2779,9 +2902,9 @@ UC-PRO-02 · `MANAGE_VOUCHER` · **Màn hình:** 5 chỉ số (Đang chạy, Lư
 ```json
 [ { "id": 1, "title": "Siêu Sale Giữa Tháng", "code": "GENIE50", "discount_type": "PERCENTAGE", "discount_value": 50, "min_order_value": 500000, "max_discount": 100000, "usage": { "used": 3420, "limit": 10000 }, "usage_per_user": 1, "valid_from": "...", "valid_to": "...", "funded_by": "PLATFORM", "status": "ACTIVE" } ]
 ```
-`summary`: `{ "active_count": 2, "total_usage": 27320, "total_discount_used": 456800000, "scheduled_count": 1, "remaining_budget": 543200000 }` (`remaining_budget` = Σ ngân sách còn lại của voucher đang chạy / sắp diễn ra có ngân sách). Mỗi dòng thêm `type`, `scope`, `budget`, `platform_share_percent`, `is_coin_reward` (voucher là quà đổi Điểm — không đổi mã, không xóa).
+`summary`: `{ "active_count": 2, "total_usage": 27320, "total_discount_used": 456800000, "scheduled_count": 1, "remaining_budget": 543200000 }` (`remaining_budget` = Σ ngân sách còn lại của voucher đang chạy / sắp diễn ra có ngân sách). Mỗi dòng thêm `type`, `scope`, `budget`, `total_discount_used`, `platform_share_percent`, `is_coin_reward` (voucher là quà đổi Điểm — không đổi mã, không xóa).
 
-#### `GET /admin/vouchers/{id}` → `$PlatformVoucherInput` + `id`, `status`, `usage`
+#### `GET /admin/vouchers/{id}` → `$PlatformVoucherInput` + `id`, `type`, `status`, `usage`, `total_discount_used`, `is_coin_reward`, `locked_fields` (trường không sửa được nữa), `vendor_refs`
 
 #### `POST /admin/vouchers` · `PUT /admin/vouchers/{id}`
 `$PlatformVoucherInput`:
@@ -2801,12 +2924,16 @@ UC-PRO-02 · `MANAGE_VOUCHER` · **Màn hình:** 5 chỉ số (Đang chạy, Lư
   "scope": "ALL",
   "category_ids": [],
   "excluded_category_ids": [1],
-  "funded_by": "CO_SPONSOR",
-  "platform_share_percent": 50
+  "vendor_scope": "ALL",
+  "vendor_ids": [],
+  "excluded_vendor_ids": [],
+  "funded_by": "PLATFORM"
 }
 ```
-- `title` bắt buộc 5–100 ký tự. `discount_type = FREESHIP` → voucher `type = FREESHIP` (`max_discount` = trần hỗ trợ phí ship); còn lại `type = PLATFORM`. Giới hạn giá trị như 10.7.
-- `scope` ∈ `ALL, CATEGORY` (+ `excluded_product_ids`). `funded_by` ∈ `PLATFORM, CO_SPONSOR`; `platform_share_percent` 1–99 bắt buộc khi `CO_SPONSOR` (phần còn lại do shop có sản phẩm trong đơn chịu — chia khi áp voucher), bỏ khi `PLATFORM`.
+- `title` bắt buộc 5–100 ký tự. `discount_type = FREESHIP` → voucher `type = FREESHIP` (không có `discount_value`; `max_discount` **bắt buộc** ≥ 1.000 = trần hỗ trợ phí ship, thiếu → `422`); còn lại `type = PLATFORM`. Giới hạn giá trị như 10.7.
+- `notification_body` (tùy chọn): câu báo gửi khách khi phát hành. `product_ids` luôn rỗng với voucher sàn.
+- `scope` ∈ `ALL, CATEGORY` (+ `excluded_product_ids`). `funded_by` chỉ nhận `PLATFORM`: sàn chịu 100% voucher sàn và freeship. `CO_SPONSOR` / `platform_share_percent` chỉ còn khi đọc voucher cũ.
+- `vendor_scope` ∈ `ALL` (mặc định), `SELECTED` (kèm `vendor_ids`), `EXCLUDED` (kèm `excluded_vendor_ids`) — **chỉ** với `discount_type = FREESHIP`; loại khác gửi `SELECTED / EXCLUDED` → `422`. Danh sách là `shop_id`, 1–200 shop đang hoạt động; một shop không được nằm ở cả hai danh sách. Khi đọc có thêm `vendor_refs: [{ id, name }]`. Voucher đang chạy thì khóa phạm vi shop. Ô tìm shop dùng `GET /admin/shops?q&limit`.
 - `budget` hết → voucher tự tắt (trạng thái `ENDED`).
 - `valid_from` không ở quá khứ khi tạo mới; `valid_to > valid_from`. `409 GNE-VCH-4092` trùng mã. Luật sửa khi đang chạy như 10.7 (thêm được đổi `title`). Mỗi thao tác ghi nhật ký `VOUCHER_CREATED / UPDATED / DISABLED / DELETED`.
 
@@ -2855,7 +2982,7 @@ Sửa mà không đổi ảnh → bỏ `image_object_key`; `mobile_image_object_
 |---|---|
 | `422 GNE-BNR-4221` | Vị trí đã đủ 8 banner đang hiển thị — đếm banner **bật** khác cùng vị trí (cùng `category_id` với `CATEGORY_TOP`) có khung giờ **giao** với banner đang lưu và chưa kết thúc; bật lại (`PATCH`) cũng kiểm |
 | `422 GNE-BNR-4222` | `target_url` ngoài miền sàn |
-| `422 GNE-VAL-4220` | Thiếu ảnh / thời gian / `category_id` khi `CATEGORY_TOP` |
+| `422 GNE-VAL-4220` | Thiếu ảnh / thời gian / `category_id` khi `CATEGORY_TOP`; `starts_at` trước hôm nay (giờ VN) hoặc `ends_at` không ở tương lai → `errors[].code = IN_PAST`. Khi sửa chỉ kiểm ngày vừa đổi |
 
 #### `PATCH /admin/banners/{id}` — Tắt ngay / Bật lại
 `{ "is_active": false }` → `200`.
@@ -2930,6 +3057,113 @@ Ghi `system_logs STAFF_INVITED / PERMISSION_GRANTED / PERMISSION_REVOKED / RBAC_
 
 ---
 
+### 11.19 Hàng thất lạc & đòi hãng *(plan sửa sổ cái L03, L04, L06 — `V43`)*
+UC-LOG-03 luồng phụ, UC-SUP-04 · xem `VIEW_FINANCE` hoặc `HANDLE_DISPUTE` · xác nhận / bỏ qua `HANDLE_DISPUTE` · ghi nhận đền / chấp nhận mất `PROCESS_PAYOUT` · **Màn hình:** nhóm Tranh chấp › "Hàng thất lạc và đòi hãng": lọc trạng thái / loại / hãng, badge số việc chờ; chi tiết hành trình vận đơn, xem trước tiền khách / shop / sàn; nút "Xác nhận thất lạc" / "Hãng đã tìm thấy" có hộp hỏi lại.
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/carrier-claims?status&kind&carrier&page&size` | Danh sách khoản đòi. `status` ∈ `PENDING_REVIEW, OPEN, SETTLED, WRITTEN_OFF, DISMISSED`, `kind` ∈ `LOST_OUTBOUND, LOST_RETURN, DELIVERED_DAMAGED`. `summary.counts` theo trạng thái, trong cùng bộ lọc `kind`, `carrier` |
+| `GET /admin/carrier-claims/{id}` | Chi tiết + `events[]` (hành trình vận đơn) + `preview { customer_cash, customer_coins, vendor_net, platform_advance }` |
+| `POST /admin/carrier-claims/{id}/confirm` 🔁 | Xác nhận thất lạc. Chiều đi: đơn → `CANCELLED` (`CARRIER_LOST`), hoàn khách / nạp Escrow COD, Release shop. Chiều về: yêu cầu trả hàng tính lỗi hãng, hoàn khách. Khoản đòi → `OPEN`. Ghi `PARCEL_LOST_CONFIRMED`. Không còn `PENDING_REVIEW` → `409 GNE-LOG-4093` |
+| `POST /admin/carrier-claims/{id}/dismiss` 🔁 | Body `{ "note": "Hãng đã tìm thấy" }` (bắt buộc). Vận đơn về trạng thái trước khi `LOST`; ghi `PARCEL_LOST_DISMISSED` |
+| `POST /admin/carrier-claims/{id}/write-off` 🔁 | `PROCESS_PAYOUT`. Body `{ "reason": "…" }` (bắt buộc). Hãng không đền: Nợ `CARRIER_LOSS_EXPENSE` / Có `CARRIER_CLAIM_RECEIVABLE` phần còn lại; → `WRITTEN_OFF` |
+
+Một dòng danh sách, cũng là khối `claim` của chi tiết và phản hồi của `confirm` / `dismiss` (`write-off` trả `204`):
+```json
+{
+  "id": 12, "order_id": 231, "shipment_id": 118, "refund_request_id": null,
+  "carrier_type": "GHN", "kind": "LOST_OUTBOUND", "status": "PENDING_REVIEW",
+  "advanced_amount": 0, "suggested_amount": 640000, "compensated_amount": 0, "outstanding_amount": 0,
+  "reviewed_by": null, "reviewed_at": null, "note": null, "reminders_sent": 1,
+  "shipment_status_before": "IN_TRANSIT", "created_at": "2026-12-20T08:00:00+07:00"
+}
+```
+`advanced_amount` = tiền sàn đã ứng, `suggested_amount` = số nên đòi hãng, `compensated_amount` = hãng đã đền, `outstanding_amount` = còn phải đòi. `refund_request_id` chỉ có với `LOST_RETURN` và `DELIVERED_DAMAGED`.
+
+`GET /admin/carrier-claims/{id}`:
+```json
+{
+  "claim": { "id": 12, "kind": "LOST_OUTBOUND", "status": "PENDING_REVIEW" },
+  "order": { "id": 231, "code": "TR-20261215-000231", "status": "DELIVERING", "payment_method": "VNPAY" },
+  "tracking_code": "GHN8841200",
+  "events": [ { "status": "LOST", "occurred_at": "2026-12-20T08:00:00+07:00", "location": "Kho Củ Chi", "description": "Thất lạc hàng" } ],
+  "preview": { "customer_cash": 640000, "customer_coins": 0, "vendor_net": 590000, "platform_advance": 640000 }
+}
+```
+
+Đơn của khách (7.2) và của shop thêm `lost_parcel { status: "VERIFYING" | "CONFIRMED", reported_at, cod }` khi có khoản đòi thất lạc chiều đi (đã bỏ qua thì `null`). `GET /admin/queues` thêm `carrier_claims_pending` (`HANDLE_DISPUTE`). Job nhắc nhân viên khoản chờ xác minh quá 24 và 48 giờ, mỗi mốc một lần. Máy dev giả lập hành trình bằng `node scripts/webhooks/carrier-journey.mjs --tracking <mã> --journey lost`.
+
+### 11.20 Giao dịch ngân hàng chưa khớp *(plan sửa sổ cái L02)*
+UC-PAY-06 · xem `VIEW_FINANCE` · khớp lại `PROCESS_PAYOUT` · **Màn hình:** nhóm Tài chính › "Giao dịch chưa khớp": mã SePay, chiều tiền, số tiền, nội dung, lý do tiếng Việt, số lần đã thử, nút "Khớp lại".
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/bank-transactions?status=UNMATCHED&type&page&size` | `note` gốc + `reason` (mã đã tách: `ERROR`, `AMOUNT_MISMATCH`, `NO_CODE`, …) + `retry_count` |
+| `POST /admin/bank-transactions/{id}/rematch` 🔁 | Chạy lại bước khớp nội dung. Đã `MATCHED` → trả nguyên trạng. Lệch số tiền / sai mã → vẫn `UNMATCHED`, `note` mới |
+
+Phản hồi của cả hai (danh sách là mảng các dòng này):
+```json
+{
+  "id": 88, "sepay_id": 5521044, "transfer_type": "IN", "amount": 389000,
+  "content": "TR123 chuyen tien", "reference_code": "FT26170123456", "transaction_date": "2026-12-20T09:12:00+07:00",
+  "status": "UNMATCHED", "note": "AMOUNT_MISMATCH: cần 390000, nhận 389000", "reason": "AMOUNT_MISMATCH",
+  "retry_count": 0, "auto_retry": false, "created_at": "2026-12-20T09:12:03+07:00"
+}
+```
+`status` ∈ `MATCHED, UNMATCHED, IGNORED` (mặc định `UNMATCHED`), `type` ∈ `IN, OUT`. `auto_retry = true`: hệ thống còn tự thử lại, nhân viên chưa cần làm gì.
+
+Job `BankRematchJob` mỗi 5 phút thử lại giao dịch có `note` bắt đầu `ERROR:` (tối đa 5 lần trong 24 giờ). Job `VnpayRefundSyncJob` mỗi 15 phút hỏi `querydr` cho lệnh VNPay `PENDING` đã gọi cổng quá 10 phút.
+
+### 11.21 Tất toán *(plan sửa sổ cái L06, L07 — `V45`)*
+UC-PAY-06 · xem `VIEW_FINANCE` · lập / hủy `PROCESS_PAYOUT` · **Màn hình:** nhóm Tài chính › "Tất toán": 4 ô số dư cần xử lý (`GATEWAY_CLEARING`, `SHIPPING_PAYABLE`, `CARRIER_CLAIM_RECEIVABLE`, `CUSTOMER_REFUND_PAYABLE`), lịch sử phiếu; hộp tạo phiếu 3 loại có xem trước bút toán và cảnh báo chênh lệch.
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /admin/settlements/balances` | `{ gateway_clearing, shipping_payable, carrier_claim_receivable, customer_refund_payable }` — số dư hiện tại |
+| `GET /admin/settlements/carrier-payables?carrier=GHN` | Đơn đã đóng Escrow còn nợ phí ship hãng: `order_id`, `order_code`, `owed` (= Σ `SHIPPING_PAYABLE` của đơn − đã tất toán) |
+| `GET /admin/settlements?kind&status&page&size` | Lịch sử phiếu |
+| `GET /admin/settlements/{id}` | Chi tiết + `items[]` + `entries[]` (bút toán) |
+| `POST /admin/settlements` 🔁 | Body theo `kind`: `GATEWAY_PAYOUT { bank_transaction_id, gross_amount }`; `CARRIER_PAYMENT { carrier, order_ids[], invoice_amount }` → phiếu `PENDING`, khối `transfer` nội dung `TRST{id}`; `CARRIER_COMPENSATION { bank_transaction_id, allocations[{ claim_id, amount }], accept_shortfall }`. Vượt số dư → `422 GNE-PAY-4222`; giao dịch ngân hàng đã dùng → `409 GNE-PAY-4096` |
+| `POST /admin/settlements/{id}/cancel` | Chỉ phiếu `PENDING` (chưa chuyển khoản) |
+
+Mỗi loại phiếu nhận thêm `reason` (tùy chọn, ≤ 500) để giải thích phần chênh lệch. Một phiếu (danh sách, chi tiết, lập, hủy đều trả dạng này; danh sách để trống `items`, `entries`):
+```json
+{
+  "id": 7, "code": "STL-20261220-7", "kind": "CARRIER_PAYMENT", "counterparty": "GHN",
+  "settled_amount": 84000, "bank_amount": 86000, "difference_amount": 2000, "difference_reason": "Phụ phí vùng xa",
+  "bank_transaction_id": null, "status": "PENDING", "created_by": 8,
+  "created_at": "2026-12-20T10:00:00+07:00", "posted_at": null,
+  "transfer": { "content": "TRST7", "amount": 86000 },
+  "items": [ { "order_id": 231, "carrier_claim_id": null, "amount": 28000 } ],
+  "entries": [ { "account": "SHIPPING_PAYABLE", "debit": 84000, "credit": 0 } ]
+}
+```
+`settled_amount` = số đã ghi trong sổ, `bank_amount` = tiền thật qua ngân hàng, `difference_amount` = phần chênh đưa vào chi phí. `transfer` chỉ có với phiếu trả hãng; `entries` có khi phiếu đã `POSTED`. Với `CARRIER_COMPENSATION` thì `items[].carrier_claim_id` có giá trị, `order_id = null`. `status` ∈ `PENDING, POSTED, CANCELLED`.
+
+SePay báo tiền ra nội dung `TRST{id}` đúng số tiền → phiếu `POSTED` + bút toán `SETTLEMENT`.
+
+### 11.22 Hoàn khoản trả trùng / trả trễ *(plan sửa sổ cái L05 — `V44`)*
+Khách trả lần hai cho cùng phiên (kể cả chuyển khoản lại đúng mã đã trả), trả vào mã cũ sau khi đổi cách thanh toán, hoặc trả sau khi phiên đã hủy: hệ thống mở lệnh hoàn đúng số vừa nhận (`purpose = DUPLICATE_PAYMENT | LATE_PAYMENT`). VNPay gọi API hoàn sau commit; VietQR chờ khách nhập tài khoản nhận tiền rồi nhân viên chuyển khoản nội dung `TRDP{id}`. Admin thấy lệnh ở màn Trả hàng & Hoàn tiền với nhãn "Trả trùng" / "Trả trễ".
+
+| Method & Path | Mô tả |
+|---|---|
+| `GET /me/payment-refunds` | Lệnh hoàn trả trùng / trả trễ của tôi: `id`, `code`, `purpose`, `method`, `status`, `amount`, `source_payment_code` (mã `TR…` của lần trả thừa), `needs_account`, `account_masked` |
+| `PUT /me/payment-refunds/{id}/payout-account` | Body `{ bank_code, account_number, account_holder }`. Chỉ chủ giao dịch (khác → `404`); lưu bản mã hóa và bản che số |
+| `GET /admin/payment-refunds?purpose&status&page&size` | `VIEW_FINANCE` / `HANDLE_DISPUTE` |
+| `POST /admin/payment-refunds/{id}/execute` | Lệnh cũ (`auto_execute = false`): nhân viên bấm để gọi VNPay |
+| `POST /admin/payment-refunds/{id}/mark-transferred` | Xác nhận đã chuyển khoản tay. Body tùy chọn `{ "bank_reference": "FT26170123456" }` (≤ 100) |
+
+Dòng phía Admin (danh sách và phản hồi hai thao tác trên):
+```json
+{
+  "id": 41, "code": "TRDP41", "purpose": "DUPLICATE_PAYMENT", "method": "VIETQR", "status": "PENDING", "amount": 389000,
+  "customer_id": 20411, "source_payment_code": "TR912", "needs_account": false, "account_masked": "Vietcombank ••6712",
+  "auto_execute": true, "failure_reason": null, "created_at": "2026-12-20T09:15:00+07:00", "completed_at": null,
+  "account": { "bank_code": "VCB", "bank_name": "Vietcombank", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" }
+}
+```
+`account` là số tài khoản bản rõ để nhân viên chuyển khoản, `null` khi khách chưa nhập.
+
 ## 12. Webhook & API nội bộ
 
 Không có màn hình nhưng bắt buộc để các màn hình thanh toán, giao hàng, KYC, cảm xúc đánh giá chạy. Mọi webhook **idempotent** theo mã giao dịch, luôn trả 2xx cho bên gọi khi đã xử lý (kể cả trùng).
@@ -2937,12 +3171,12 @@ Không có màn hình nhưng bắt buộc để các màn hình thanh toán, gia
 | Method & Path | Bên gọi | Xác thực | Việc làm |
 |---|---|---|---|
 | `GET /payments/vnpay/return` | Trình duyệt khách (VNPay chuyển về) | `vnp_SecureHash` HMAC-SHA512 | Chỉ kiểm chữ ký rồi `302` về `{return_url}?session_id=…&result=success|failed` (trạng thái thật lấy từ IPN) |
-| `GET /payments/vnpay/ipn` | VNPay | HMAC-SHA512 | Xác nhận thanh toán → đơn `PAID`, ký quỹ `HELD`. Trả `{"RspCode":"00"}`; sai chữ ký `97`; đã xử lý `02`; lệch tiền `04` (LLD SD-03) |
+| `GET /payments/vnpay/ipn` | VNPay | HMAC-SHA512 | Xác nhận thanh toán → đơn `PAID`, ký quỹ `HELD`. Trả `{"RspCode":"00"}`; sai chữ ký `97`; đã nhận tiền `02`; giao dịch đã bị thay hoặc hủy mà khách vẫn trả → `00` và mở lệnh hoàn (11.22); lệch tiền `04` (LLD SD-03) |
 | `POST /payments/sepay/webhook` | SePay | Header `Authorization: Apikey …` | Tiền vào nội dung `TR…` → thanh toán VietQR; tiền vào từ hãng vận chuyển → tạo phiên `cod-remittances`; tiền ra `TRWD…` → lệnh rút `COMPLETED`; tiền ra `TRRF…` → hoàn tiền `SUCCESS`. Body theo định dạng SePay (camelCase: `id`, `gateway`, `transactionDate`, `accountNumber`, `code`, `content`, `transferType` `in/out`, `transferAmount`, `accumulated`, `subAccount`, `referenceCode`, `description`), idempotent theo `id`; trả `200 { "success": true }` |
 | `POST /shipping/{carrier}/webhook/{secret}` | GHN, GHTK, ViettelPost, J&T | `secret` riêng của hãng trên URL | `carrier` ∈ `ghn, ghtk, viettel_post, jnt_express`; body gồm `OrderCode`, `Status`, `Time` và các trường tùy chọn `Warehouse`, `Reason`. Ghi `shipment_events`, cập nhật đơn (`DELIVERING`, `DELIVERED`, `DELIVERY_FAILED`, `RETURNING`…); trả `200` với thân rỗng |
 | `PATCH /internal/kyc/{id}/result` | AI Worker | `X-Internal-Token` | **Đã sửa 2026-11-18 (ADR 0011 mục 5):** worker không kết luận. Body `{ checks: {qr_code, mrz, mrz_qr_match, cccd_number_valid, expiry_rule_valid, face_match, face_duplicate, national_emblem, fingerprint} (true/false/null), face_match_score, liveness_score, signals[{code}], extracted{identity_number, full_name, date_of_birth, gender, address, issue_date, expiry_date, legacy_identity_number}, errors[], model{} }` → backend tính điểm theo bảng `genie.kyc.risk.points` và tự duyệt / chuyển duyệt tay / từ chối; idempotent; trả `200 { "kyc_status" }`. Yêu cầu gửi đi: `POST {AI_WORKER_URL}/kyc/verify {kyc_id, documents{id_front, id_back, selfie} (URL 5 phút), declared{identity_number, full_name}, biometric_consent, callback_url}` → `202` |
 | `PATCH /internal/reviews/{id}/sentiment` | AI Worker | `X-Internal-Token` | `{ "label": "NEGATIVE", "score": 0.91, "model": "phobert-genie-v1" }` → lưu `aspect_sentiment_json = {overall, score, model, analyzedAt}` (gọi lại ghi đè — idempotent), xóa cache cảm xúc của shop; `label` ∈ `POSITIVE, NEUTRAL, NEGATIVE`, `score` 0–1, `model` ≤ 100 ký tự (sai → `422 GNE-VAL-4220`); không có đánh giá → `404`; trả `200 { "review_id", "overall" }`. Yêu cầu gửi đi (plan C7 D15, sau commit, chỉ đánh giá có chữ): `POST {AI_WORKER_URL}/sentiment {review_id, text, callback_url}` → `202`; lỗi / quá 10 giây → thử lại sau 2 / 8 / 30 giây. `AI_WORKER_MODE=stub` chấm bằng từ khóa ngay trong backend |
-| `GET /public/health` | Uptime Kuma | — | `{ "status": "UP" }` — trả nguyên văn, **không** bọc phong bì §0.3 |
+| `GET /actuator/health` (gốc máy chủ, **không** có `/api/v1`) | Uptime Kuma, Docker healthcheck | — | `{ "status": "UP" }` — Spring Boot Actuator, **không** bọc phong bì §0.3. Trước 1.23 tài liệu ghi `/public/health`, đường này chưa từng có |
 
 **Hiện thực plan C3 (2026-11-29):**
 
@@ -2959,6 +3193,8 @@ Các use case hệ thống không có API gọi từ client nhưng làm thay đ�
 |---|---|---|---|
 | Hủy phiên / đơn quá hạn thanh toán, nhả tồn, hoàn voucher & Điểm | 60 giây | **UC-ORD-08** | Đơn `AUTO_CANCELLED` ("Tự huỷ do quá hạn") ở `GET /me/orders`; phiên `EXPIRED` ở `GET /me/checkout-sessions/{id}`; ô VietQR "Mã QR đã hết hạn" |
 | Tự hoàn tất đơn `DELIVERED` (online) / `PAID` (COD đã đối soát) quá 7 ngày kể từ `delivered_at`, không có yêu cầu trả hàng đang mở (`genie.order.auto-complete-after`, mặc định `P7D`); đơn COD đối soát xong sau khi khách đã xác nhận / đã quá 7 ngày → hoàn tất ngay | 1 giờ | **UC-ORD-12** | Đơn `COMPLETED`, `return_window_closed = true`; giải ngân ngay trong lượt chạy (UC-PAY-07) |
+| Hàng bị hãng hoàn về shop (`RETURNED_AWAITING_ACTION`) quá hạn xử lý (`genie.order.return-decision-window`, mặc định `PT48H` kể từ mốc hãng báo `returned`) mà shop chưa giao lại / kết thúc, khách chưa hủy → tự kết thúc đơn | 15 phút | UC-LOG-03 (v1.19) | Đơn `RETURNED_TO_VENDOR`, hàng về kho; online → hoàn tiền hệ thống `DELIVERY_FAILED_RETURNED`; COD → đóng ký quỹ chưa thu; báo khách + shop. Máy dev: `POST /dev/orders/return-timeout` |
+| Shop trễ bàn giao (`OverdueHandoverJob`; policy 10.7): nhắc ở hạn, cảnh báo sau 6 ngày trễ, tự hủy sau 7 ngày trễ khi cảnh báo đã gửi đủ 24 giờ (`genie.order.handover-*`) | 1 giờ | UC-LOG-01, UC-LOG-16 (v1.25) | `handover` ở 7.2, 10.3; đơn `CANCELLED_BY_VENDOR` với `cancelled_by = SYSTEM`, `cancel_reason = HANDOVER_TIMEOUT` |
 | Giải ngân ký quỹ đơn `COMPLETED` (bỏ qua ký quỹ `FROZEN` / `DISPUTED`) | 15 phút | **UC-PAY-07** | Dòng `RELEASE` ở `GET /seller/wallet/transactions`, `available_balance` tăng; bút toán `ESCROW_RELEASE` + `PAYOUT_ACCRUE` ở `GET /admin/ledger-entries` |
 | Tự xác nhận đơn shop chưa xử lý sau 24 giờ | 15 phút | UC-LOG-16 | `health_30d.auto_confirmed_orders` ở Phân tích |
 | Hạn phản hồi trả hàng (shop 48 giờ → tự đồng ý; khách quá hạn → đóng) | 15 phút | UC-SUP-02, 03 | `status` của `refund_request` |
@@ -2967,7 +3203,7 @@ Các use case hệ thống không có API gọi từ client nhưng làm thay đ�
 | Hết hạn yêu cầu bổ sung KYC 7 ngày → `REJECTED` | Hằng ngày | UC-VND-04 | `GET /seller/kyc` |
 | Hết hạn Điểm 12 tháng (FEFO) | Hằng ngày | UC-PRO-09 | `GET /me/coins` (`expiring_soon`), dòng âm ở lịch sử Điểm |
 | Kết thúc chế độ nghỉ tại `ends_at` (`VacationEndJob`, phút 0 mỗi giờ giờ VN, `SKIP LOCKED`; xóa cache trang shop / sản phẩm / voucher) | Hằng giờ | UC-VND-19 | `vacation = null` ở trang Shop / Cài đặt |
-| Ẩn danh hóa tài khoản sau 30 ngày (`AnonymizeAccountsJob` — đã hiện thực) | 02:30 hằng ngày (giờ VN) | UC-AUTH-10 | Tài khoản `ANONYMIZED`, không đăng nhập được; email cũ đăng ký lại được; ảnh đại diện xóa khỏi Silo |
+| Ẩn danh hóa tài khoản sau 30 ngày (`AnonymizeAccountsJob` — đã hiện thực) | 02:30 hằng ngày (giờ VN) | UC-AUTH-10 | Tài khoản `ANONYMIZED`, không đăng nhập được; email cũ đăng ký lại được; ảnh đại diện xóa khỏi Silo. Tới hạn mà còn đơn đang xử lý / shop còn tiền thì hoãn, hôm sau kiểm lại |
 | Tính chỉ số shop (đánh giá, tỉ lệ & thời gian phản hồi chat, "Shop Yêu Thích") | Hằng giờ | UC-CAT-16 | `GET /public/shops/{id}` |
 | Ghi gộp lượt xem / từ khóa / hiển thị–bấm banner từ Redis | 5 phút | UC-CAT-04, 06, ADM-12 | `GET /seller/analytics/*`, `GET /public/search/trending`, cột Hiển thị / Bấm ở Banner |
 | Chạy lại phân tích cảm xúc chưa có kết quả (đánh giá có chữ, tạo trong 24 giờ, cũ hơn 2 phút, lô 50 — `SentimentRescanJob`) | 15 phút | UC-AI-07 | `GET /seller/analytics/sentiment`, `sentiment` ở Kiểm duyệt đánh giá |
@@ -2983,6 +3219,7 @@ Các use case hệ thống không có API gọi từ client nhưng làm thay đ�
 | Đặt hàng thành công / thanh toán thành công (hóa đơn điện tử) | Khách | Mã đơn, từng đơn con + dòng hàng, giảm giá, tổng tiền | `ORDER_PLACED` | COD: lúc đặt; VNPay / VietQR: khi IPN / webhook xác nhận trả tiền (một thư cho cả phiên) |
 | Thanh toán thất bại | Khách | Mã giao dịch, số tiền, hạn giữ hàng, link thanh toán lại | `PAYMENT_FAILED` | Khi IPN báo thất bại (cùng phiên trong 10 phút chỉ một thư) |
 | Shop từ chối / khách hủy đơn / đơn tự hủy quá hạn | Khách (+ shop khi khách hủy) | Lý do, tiền / Điểm / voucher đã hoàn | `ORDER_CANCELLED` | Trong transaction hủy |
+| Shop trễ bàn giao: lượt nhắc và cảnh báo cuối (policy 10.7) | Khách và shop | Mã đơn, lúc đơn tự hủy | `ORDER_HANDOVER_LATE` | Quá hạn bàn giao; trễ 6 ngày |
 | Có đơn mới cần xác nhận | Shop | Mã đơn, dòng hàng, tổng, hạn 24 giờ | `NEW_ORDER_FOR_VENDOR` | COD: lúc đặt; online: khi đã trả tiền |
 | Kết quả KYC (duyệt / từ chối / yêu cầu bổ sung) | Shop | Lý do, hạn 7 ngày | `KYC_APPROVED / KYC_REJECTED / KYC_SUPPLEMENT` | Sau commit quyết định |
 | Kết quả duyệt sản phẩm | Shop | Lý do từ chối | `PRODUCT_APPROVED / PRODUCT_REJECTED` | Sau commit quyết định |
@@ -2990,7 +3227,8 @@ Các use case hệ thống không có API gọi từ client nhưng làm thay đ�
 | Shop xử lý yêu cầu trả hàng (bổ sung bằng chứng / đồng ý / từ chối / chuyển sàn / đã nhận hàng hoàn / đóng) | Khách | Bước mới, chi tiết | `REFUND_REQUEST_UPDATE` | Trong transaction đổi bước |
 | Kết quả phân xử | Khách, shop | Quyết định, giải thích | `DISPUTE_RESULT` | Trong transaction phân xử |
 | Đã hoàn tiền | Khách | Số tiền, Điểm hoàn, phương thức, mã giao dịch | `REFUND_COMPLETED` | Khi lệnh hoàn thành công |
-| Lệnh rút tiền được duyệt / từ chối / hoàn tất | Shop | Số tiền, tài khoản nhận (che số), lý do, mã giao dịch ngân hàng | `WITHDRAWAL_APPROVED / REJECTED / COMPLETED` | Mẫu đã có — nối khi chuỗi C9 có sự kiện rút tiền |
+| Lệnh rút tiền được duyệt / từ chối / hoàn tất | Shop | Số tiền, tài khoản nhận (che số), lý do, mã giao dịch ngân hàng | `WITHDRAWAL_APPROVED / REJECTED / COMPLETED` | Trong transaction đổi trạng thái lệnh rút |
+| Kiện hàng được xác nhận thất lạc (chiều đi hoặc hàng khách trả) | Shop | Mã đơn, số tiền shop vẫn nhận, tiền đã vào ví hay còn bị giữ | `LOST_PARCEL_SHOP` | Trong transaction xác nhận; mỗi kiện một thư |
 | Đăng nhập thiết bị lạ, đổi mật khẩu | Người dùng | Thời điểm, thiết bị | `NEW_DEVICE_LOGIN / PASSWORD_CHANGED` | Gửi ngay sau commit + nhật ký |
 | Yêu cầu xóa tài khoản, tài khoản được mở lại | Người dùng | Thời điểm, hạn ẩn danh | `DELETION_SCHEDULED / ACCOUNT_REACTIVATED` | Outbox sau commit |
 | Lời mời nhân viên | Nhân viên mới | Link kích hoạt (`POST /auth/staff-activations`) | `STAFF_INVITATION` | Gửi ngay (link có token — không lưu vào outbox) + nhật ký |
@@ -3028,20 +3266,20 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Khung chung (header, chuông, mini cart, chat nổi) | `GET /me`, `GET /me/wishlist/product-ids`, `GET /me/following/shop-ids`, `GET /public/categories`; hover: `GET /me/notifications?limit=5`, `GET /me/cart/items?limit=5`; bấm vào ô tìm: `GET /public/search/trending`; gõ tìm: `GET /public/search/suggestions`; WS |
 | Trang chủ | `GET /public/banners?positions=HOME_TOP_CAROUSEL,HOME_TOP_SIDE,HOME_MIDDLE,FLASH_SALE_TOP,POPUP`, `GET /public/recommendations?size=36`, `GET /public/flash-sales/current?limit=6`, `GET /public/vouchers?featured=true&limit=4`, `GET /public/shops?featured=true&limit=6`, `POST /public/banner-events` |
 | Gợi ý hôm nay | `GET /public/recommendations?page=2&size=30` |
-| Trang danh mục | `GET /public/categories/{slug}`, `GET /public/banners?positions=CATEGORY_TOP&category_id=`, `GET /public/products?category_id=&include_facets=true` (bộ lọc thuộc tính ngành lấy từ `summary.facets.attribute` — không có endpoint `attribute-filters` riêng, plan 2026-11-24 D9; ô "Shop có voucher" theo D8) |
+| Trang danh mục | `GET /public/categories/{slug}`, `GET /public/banners?positions=CATEGORY_TOP&category_id=`, `GET /public/products?category_id=&include_facets=true` `GET /public/brands/verified` (bộ lọc thuộc tính ngành lấy từ `summary.facets.attribute` — không có endpoint `attribute-filters` riêng, plan 2026-11-24 D9; ô "Shop có voucher" theo D8) |
 | Tìm kiếm (toàn sàn / trong shop) | `GET /public/products?q=&include_facets=true[&shop_id=]`; rỗng: `GET /public/products?sort=BEST_SELLING&size=5` |
 | Trang Shop | `GET /public/shops/{id}`, `GET /public/vouchers?shop_id=`, `GET /public/products?shop_id=&sort=`, `PUT/DELETE /me/following/{id}`, `POST /me/vouchers`, `POST /me/conversations` |
 | Chi tiết sản phẩm | `GET /public/products/{id}`, `POST /public/products/{id}/views`, `GET /public/products/{id}/reviews`, `GET /public/products/{id}/similar`, `POST /me/cart/items`, `PUT/DELETE /me/wishlist/{id}`, `PUT/DELETE /me/following/{shop_id}`, `PUT/DELETE /reviews/{id}/helpful-vote`, `POST /reviews/{id}/reports` |
-| Trang chiến dịch | `GET /public/vouchers?code=SALE1212`, `GET /public/products?discount_min=45` |
-| Giỏ hàng | `GET /me/cart`, `POST /me/checkout/preview`, `PATCH /me/cart/items/{id}`, `DELETE /me/cart/items?ids=`, `GET /public/products/{id}/variants`, `POST /me/checkout/applicable-vouchers` |
+| Trang chiến dịch | `GET /public/campaigns/{slug}`, `GET /public/products?discount_min=45`; `sitemap.xml`: `GET /public/campaigns/slugs` |
+| Giỏ hàng | khách vãng lai: `GET /public/variants?ids=`, sau đăng nhập `POST /me/cart/merge`; `GET /me/cart`, `POST /me/checkout/preview`, `PATCH /me/cart/items/{id}`, `DELETE /me/cart/items?ids=`, `GET /public/products/{id}/variants`, `POST /me/checkout/applicable-vouchers` |
 | Thanh toán | `POST /me/checkout/preview`, `GET /me/addresses`, `POST /me/checkout/applicable-vouchers`, `POST /me/checkout-sessions` |
 | VNPay / VietQR / kết quả | `GET /me/checkout-sessions/{id}` (poll hoặc WS `/user/queue/payments`), `POST /me/checkout-sessions/{id}/payments` |
 | Đặt hàng thành công / thất bại | `GET /me/checkout-sessions/{id}` |
 | Tài khoản › Đơn mua | `GET /me/orders?status_group=`, `POST /me/orders/{id}/cancel`, `POST /me/checkout-sessions/{id}/cancel`, `POST /me/checkout-sessions/{id}/payments`, `POST /me/orders/{id}/confirm-receipt`, `POST /me/cart/items/batch` |
-| Theo dõi đơn | `GET /me/orders/{id}`, `POST /me/orders/{id}/confirm-receipt`, `POST /me/refund-requests`, `POST /me/refund-requests/{id}/evidence|escalate|accept-rejection`, `GET /public/banks`, `POST /uploads/presigned-urls` |
+| Theo dõi đơn | `GET /me/orders/{id}`, `POST /me/orders/{id}/confirm-receipt`, `POST /me/orders/{id}/refund-returned`, `POST /me/refund-requests`, `GET /me/refund-requests/{id}`, `POST /me/refund-requests/{id}/evidence|escalate|accept-rejection`, `GET /public/banks`, `POST /uploads/presigned-urls`; trả trùng / trả trễ: `GET /me/payment-refunds`, `PUT /me/payment-refunds/{id}/payout-account` |
 | Đánh giá sản phẩm (modal) | `POST /uploads/presigned-urls`, `POST /me/reviews` |
 | Tài khoản › Hồ sơ | `GET /me/profile`, `PATCH /me/profile`, `POST /me/email-change-requests`, `POST /me/email-change-requests/{id}/confirm`, `POST /me/otp-challenges {ACCOUNT_DELETION}`, `PUT/DELETE /me/deletion-request` |
-| Tài khoản › Địa chỉ | `GET/POST/PUT/PATCH/DELETE /me/addresses`, `GET /public/regions/**` |
+| Tài khoản › Địa chỉ | `GET/POST/PUT/PATCH/DELETE /me/addresses`, `GET /public/regions/provinces`, `GET /public/regions/provinces/{id}/wards`, `GET /public/regions/reverse-geocode` |
 | Tài khoản › Mật khẩu | `POST /me/password/verify`, `POST /me/otp-challenges {PASSWORD_CHANGE}`, `PUT /me/password` |
 | Tài khoản › Liên kết đăng nhập | `GET /me/login-methods`, `POST /me/identities/google/authorize` → Google → `/auth/oauth-callback` → `POST /me/identities/google`; gỡ: `DELETE /me/identities/google {current_password}` |
 | Tài khoản › Thiết bị | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions?scope=others` |
@@ -3063,7 +3301,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Đăng ký | `POST /auth/registrations` → `POST /auth/otp-challenges/{id}/verify` |
 | Quên mật khẩu | `POST /auth/otp-challenges {PASSWORD_RESET}` → `…/verify` → `POST /auth/password-resets` |
 | Gửi lại mã | `POST /auth/otp-challenges/{id}/resend` |
-| Google / Apple | `GET /auth/oauth/{provider}/authorize?next=` → Google → `/auth/oauth-callback` (cố định) → `POST /auth/oauth/{provider}/token` (Apple tắt bằng cờ) |
+| Google / Zalo | `GET /auth/oauth/{provider}/authorize?next=` → Google / Zalo → `/auth/oauth-callback` (cố định) → `POST /auth/oauth/{provider}/token`; Zalo lần đầu: `POST /auth/oauth/{provider}/signup` → `POST /auth/otp-challenges/{id}/verify` |
+| Nhân viên kích hoạt tài khoản | `POST /auth/staff-activations/otp-challenges` → `POST /auth/staff-activations` |
+| Đăng xuất | `DELETE /auth/sessions/current` |
 
 ### 14.3 Seller Center
 
@@ -3071,7 +3311,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 |---|---|
 | Khung (sidebar, chuông, ô tìm nhanh) | `GET /seller/me`, `GET /me/notifications`, `GET /seller/search?q=`, WS |
 | Tổng quan | `GET /seller/dashboard`, `GET /seller/analytics/revenue?range=`, `GET /seller/orders?size=5` |
-| Đơn hàng | `GET /seller/orders?tab=`, `GET /seller/orders/{id}`, `POST /seller/orders/{id}/confirm|reject|prepare`, `GET /seller/orders/{id}/shipping-quotes`, `POST /seller/orders/{id}/shipments`, `GET /seller/orders/{id}/shipping-label` |
+| Đơn hàng | `GET /seller/orders?tab=`, `GET /seller/orders/{id}`, `POST /seller/orders/{id}/confirm|reject|prepare|redeliver|confirm-return-refund`, `GET /seller/orders/{id}/shipping-quotes`, `POST /seller/orders/{id}/shipments`, `GET /seller/orders/{id}/shipping-label` |
 | Đơn hàng › Trả hàng | `GET /seller/refund-requests`, `POST /seller/refund-requests/{id}/request-evidence|approve|reject|confirm-return-received|escalate` |
 | Sản phẩm (danh sách) | `GET /seller/products?status=`, `PATCH /seller/products/{id}`, `DELETE /seller/products/{id}` |
 | Sản phẩm (form) | `GET /seller/products/{id}`, `GET /public/categories`, `GET /seller/categories/{id}/listing-rules`, `GET/POST /seller/brands`, `POST /uploads/presigned-urls`, `POST /seller/products` / `PUT /seller/products/{id}` |
@@ -3091,12 +3331,15 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Khung (nav, chuông, badge) | — | `GET /admin/me`, `GET /admin/queues`, `GET /me/notifications`, WS |
 | Tổng quan | `VIEW_DASHBOARD` (+`VIEW_FINANCE`) | `GET /admin/queues`, `GET /admin/dashboard/finance`, `GET /admin/dashboard/gmv-chart`, `GET /admin/dashboard/operations`, `GET /admin/dashboard/growing-shops`, `GET /admin/dashboard/export` |
 | Duyệt KYC | `REVIEW_KYC` | `GET /admin/kyc-submissions`, `GET /admin/kyc-submissions/{id}`, `POST …/approve|reject|request-supplement|requeue` |
-| Trả hàng & Hoàn tiền | `HANDLE_DISPUTE` | `GET /admin/disputes`, `POST /admin/disputes/{id}/resolve|confirm-return-received|reopen`, `POST /admin/refunds/{id}/sync|retry|mark-transferred`, `POST /admin/escrows/{id}/freeze|unfreeze` |
+| Trả hàng & Hoàn tiền | `HANDLE_DISPUTE` | `GET /admin/disputes`, `GET /admin/disputes/{id}`, `POST /admin/disputes/{id}/resolve|confirm-return-received|reopen`, `POST /admin/refunds/{id}/sync|retry|mark-transferred|switch-to-transfer`, `POST /admin/escrows/{id}/freeze|unfreeze`; trả trùng / trả trễ: `GET /admin/payment-refunds`, `POST /admin/payment-refunds/{id}/execute|mark-transferred` |
+| Hàng thất lạc và đòi hãng | `VIEW_FINANCE` / `HANDLE_DISPUTE` | `GET /admin/carrier-claims`, `GET /admin/carrier-claims/{id}`, `POST …/confirm|dismiss` (`HANDLE_DISPUTE`), `POST …/write-off` (`PROCESS_PAYOUT`) |
+| Giao dịch chưa khớp | `VIEW_FINANCE` | `GET /admin/bank-transactions`, `POST /admin/bank-transactions/{id}/rematch` (`PROCESS_PAYOUT`) |
+| Tất toán | `VIEW_FINANCE` / `PROCESS_PAYOUT` | `GET /admin/settlements`, `GET /admin/settlements/balances`, `GET /admin/settlements/carrier-payables`, `GET /admin/settlements/{id}`, `POST /admin/settlements`, `POST /admin/settlements/{id}/cancel` |
 | Kiểm duyệt đánh giá | `MODERATE_REVIEW` | `GET /admin/review-reports`, `PATCH /admin/reviews/{id}` |
 | Xử lý rút tiền | `PROCESS_PAYOUT` | `GET /admin/withdrawals`, `POST …/approve|reject|complete`, `GET …/transfer` |
 | Đối soát COD | `PROCESS_PAYOUT` | `GET /admin/cod-remittances`, `GET /admin/cod-remittances/{id}`, `POST …/reconciliation-preview`, `POST …/confirm` |
-| Cấu hình hoa hồng | `UPDATE_COMMISSION` | `GET /admin/commission-settings`, `PATCH /admin/commission-settings` |
-| Sổ cái tài chính | `VIEW_FINANCE` | `GET /admin/ledger-entries`, `GET /admin/ledger-entries/export` |
+| Cấu hình hoa hồng | `UPDATE_COMMISSION` | `GET /admin/commission-settings`, `PATCH /admin/commission-settings`, `GET /admin/shop-commissions`, `PATCH /admin/shops/{shop_id}/commission` |
+| Sổ cái tài chính | `VIEW_FINANCE` | `GET /admin/ledger-entries`, `GET /admin/ledger-entries/export`, `POST /admin/ledger-reconciliation` |
 | Nhật ký hệ thống | `VIEW_AUDIT_LOG` | `GET /admin/audit-logs`, `GET /admin/audit-logs/export` |
 | Danh mục toàn sàn | `MANAGE_CATALOG` | `GET/POST/PATCH/DELETE /admin/categories`, `…/attributes`, `GET /admin/products?category_id=`, `POST /admin/products/{id}/lock|unlock`, `GET /admin/category-proposals`, `POST …/approve|reject` |
 | Duyệt sản phẩm | `MANAGE_CATALOG` | `GET /admin/product-moderation`, `GET /admin/product-moderation/{id}`, `POST /admin/products/{id}/approve|reject|requeue`, `PUT /admin/products/{id}/assignee`, `GET /admin/moderators`, `PUT /admin/moderators/availability`, `POST /admin/moderators/redistribute`, `GET /admin/product-moderation/ai-settings`, `PUT /admin/product-moderation/ai-settings` (chỉ `ADMIN`) |
@@ -3105,7 +3348,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Flash Sale | `MANAGE_VOUCHER` | `GET/POST /admin/flash-sales`, `POST …/schedule|end`, `PATCH …/items/{item_id}` |
 | Banner trang chủ | `MANAGE_VOUCHER` | `GET/POST/PUT/PATCH/DELETE /admin/banners`, `GET /admin/shops`, `POST /uploads/presigned-urls` |
 | Thông báo sàn | `MANAGE_PLATFORM_NOTIFICATION` | `GET/POST/PUT/DELETE /admin/platform-notifications` |
-| Phân quyền nhân viên | `MANAGE_RBAC` | `GET /admin/permission-catalog`, `GET /admin/staff`, `GET /admin/staff/email-check`, `POST /admin/staff/invitations`, `POST …/invitations/resend`, `PUT …/permissions`, `POST …/lock|unlock`, `DELETE /admin/staff/{id}` |
+| Phân quyền nhân viên | `MANAGE_RBAC` | `GET /admin/permission-catalog` (web chưa gọi: danh sách 13 quyền có sẵn ở `shared/auth/permissions.ts`), `GET /admin/staff`, `GET /admin/staff/email-check`, `POST /admin/staff/invitations`, `POST …/invitations/resend`, `PUT …/permissions`, `POST …/lock|unlock`, `DELETE /admin/staff/{id}` |
 | Tài khoản | — | `GET/PATCH /admin/me`, `PUT /me/password`, `GET /me/sessions`, `DELETE /me/sessions?scope=others` |
 
 ---
@@ -3123,9 +3366,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-RAT-4290` | 429 | Vượt giới hạn tần suất (`Retry-After`) | LLD |
 | `GNE-AUTH-4001` | 400 | OAuth `state` / `nonce` / `id_token` không hợp lệ | mới |
 | `GNE-AUTH-4011` | 401 | Sai email / mật khẩu (`remaining_attempts`) | LLD |
-| `GNE-AUTH-4012` | 401 | Tài khoản chỉ có Google / Apple, chưa thiết lập mật khẩu — không tính lần sai (`reason = PASSWORD_NOT_SET`, `provider`) | mới (v1.4 — có trong `ErrorCode.java`) |
+| `GNE-AUTH-4012` | 401 | Tài khoản chỉ có Google / Zalo, chưa thiết lập mật khẩu — không tính lần sai (`reason = PASSWORD_NOT_SET`, `provider`) | mới (v1.4 — có trong `ErrorCode.java`) |
 | `GNE-AUTH-4031` | 403 | Tài khoản bị đình chỉ (khóa tạm dùng `4230`) | LLD |
-| `GNE-AUTH-4032` | 403 | Email phía Google/Apple chưa xác minh — không liên kết | mới |
+| `GNE-AUTH-4032` | 403 | Email phía Google/Zalo chưa xác minh — không liên kết | mới |
 | `GNE-AUTH-4033` | 403 | Tài khoản nội bộ STAFF / ADMIN không đăng nhập / liên kết Google, Zalo (câu báo không nói lý do) | mới 2026-11-20 |
 | `GNE-AUTH-4091` | 409 | Email đã được đăng ký | LLD |
 | `GNE-AUTH-4092` | 409 | Tài khoản Google đã gắn với người dùng khác | mới |
@@ -3143,7 +3386,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-AUTH-4223` | 422 | Mật khẩu mới trùng mật khẩu hiện tại / gần nhất | mới |
 | `GNE-AUTH-4224` | 422 | Email mới trùng email hiện tại | mới |
 | `GNE-AUTH-4230` | 423 | Khóa đăng nhập 15 phút (`locked_until`, `locked_by`) | LLD |
-| `GNE-USR-4091` | 409 | Còn đơn đang xử lý, chưa xóa được tài khoản (`active_order_codes`) | mới |
+| `GNE-USR-4091` | 409 | Còn đơn đang xử lý hoặc shop còn tiền, chưa xóa được tài khoản (`active_order_codes`, `wallet_balance`, `escrow_held`) | mới |
 | `GNE-USR-4092` | 409 | Không xóa được địa chỉ mặc định | mới |
 | `GNE-USR-4093` | 409 | Địa chỉ đã có trong sổ (`existing_address_id`) | mới |
 | `GNE-CAT-4041` | 404 | Danh mục không tồn tại / đã ẩn | mới |
@@ -3173,12 +3416,18 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-PAY-4092` | 409 | IPN / webhook trùng (trả 200 cho cổng) | LLD |
 | `GNE-PAY-4093` | 409 | Ký quỹ đã giải ngân / hoàn, không phong tỏa được | mới |
 | `GNE-PAY-4094` | 409 | Phiên không còn chờ thanh toán (đã hoàn tất / hết hạn) — thanh toán lại / đổi phương thức | mới (v1.11) |
+| `GNE-PAY-4095` | 409 | Đơn có lệnh hoàn đang chạy, không phong tỏa ký quỹ được (policy 9.3) | mới (sổ cái L01) |
+| `GNE-PAY-4096` | 409 | Giao dịch ngân hàng đã dùng cho phiếu tất toán khác | mới (sổ cái L06) |
+| `GNE-PAY-4097` | 409 | Phiếu tất toán không ở bước cho phép thao tác này (hủy phiếu đã ghi sổ / đã hủy) | mới (sổ cái L06) |
+| `GNE-PAY-4222` | 422 | Số tất toán vượt số dư của tài khoản | mới (sổ cái L06) |
+| `GNE-LOG-4093` | 409 | Khoản đòi hãng không ở bước cho phép thao tác này | mới (sổ cái L03) |
 | `GNE-PAY-4041` | 404 | Phiên thanh toán không tồn tại hoặc không thuộc người gọi | mới (v1.11) |
 | `GNE-VCH-4041` | 404 | Mã voucher không tồn tại / đã hết hạn | mới |
 | `GNE-VCH-4091` | 409 | Voucher đã được lưu | mới |
 | `GNE-VCH-4092` | 409 | Trùng mã voucher | mới |
 | `GNE-VCH-4093` | 409 | Voucher đã có lượt dùng, không xóa được | mới |
 | `GNE-VCH-4094` | 409 | Không sửa / xóa được ở trạng thái hiện tại (`details.locked_fields`) | mới (v1.10) |
+| `GNE-PAY-4221` | 422 | Tổng khách trả dưới mức tối thiểu của phương thức (`details.method, amount, min_amount`) | mới (v1.20) |
 | `GNE-VCH-4221` | 422 | Voucher không áp dụng được (hết hạn, chưa đạt tối thiểu, vượt 85%…) | LLD |
 | `GNE-PRO-4091` | 409 | Đã điểm danh hôm nay | mới |
 | `GNE-PRO-4092` | 409 | Đổi Điểm lấy voucher đang có trong Kho Voucher (còn lượt dùng) hoặc đã dùng hết lượt / người (`details.reason = "USAGE_LIMIT_REACHED"`) | mới |
@@ -3194,11 +3443,12 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-SUP-4091` | 409 | Đã yêu cầu bổ sung bằng chứng một lần | mới |
 | `GNE-SUP-4092` | 409 | Quá hạn 7 ngày / đơn đã có yêu cầu trả hàng đang mở | mới |
 | `GNE-SUP-4093` | 409 | Yêu cầu trả hàng không ở bước cho phép thao tác (kể cả mở lại phán quyết DENY / đã hoàn) | mới (v1.14) |
+| `GNE-SUP-4094` | 409 | Không hỏi được VNPay là tiền đã hoàn hay chưa; nhân viên tự kiểm trên cổng rồi gửi `gateway_check` | mới (v1.24) |
 | `GNE-SUP-4221` | 422 | Thiếu ảnh hoặc video bằng chứng | mới |
 | `GNE-SUP-4222` | 422 | Số lượng / số tiền trả vượt phần đã mua / đã hoàn | mới (v1.14) |
 | `GNE-SOC-4031` | 403 | Thẻ đơn / sản phẩm không thuộc hội thoại | mới |
 | `GNE-SOC-4091` | 409 | Đã đánh giá dòng hàng này | mới |
-| `GNE-SOC-4092` | 409 | Đơn chưa hoàn thành, chưa đánh giá được | mới |
+| `GNE-SOC-4092` | 409 | Khách chưa xác nhận đã nhận hàng, hoặc đơn đang trả hàng / đã hủy: chưa đánh giá được | mới |
 | `GNE-SOC-4093` | 409 | Đã báo cáo đánh giá này | mới |
 | `GNE-SOC-4094` | 409 | Shop đã phản hồi đánh giá | mới |
 | `GNE-SOC-4095` | 409 | Theo dõi shop của chính mình | mới |
@@ -3226,9 +3476,12 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `GNE-WAL-4093` | 409 | Shop đang có lệnh rút chờ xử lý (1 lệnh mở / ví) | mới (v1.18) |
 | `GNE-WAL-4094` | 409 | Lệnh rút không ở bước cho phép thao tác | mới (v1.18) |
 | `GNE-WAL-4095` | 409 | Ví đang khóa để kiểm tra (hash số dư lệch) | mới (v1.18) |
+| `GNE-LOG-4091` | 409 | Đơn đã có vận đơn | mới |
+| `GNE-LOG-4092` | 409 | Không có hãng vận chuyển phù hợp (hãng chưa bật / không phục vụ tuyến) | mới |
 | `GNE-LOG-4221` | 422 | Bảng kê COD không cân | mới |
 | `GNE-LOG-5021` | 502 | Hãng vận chuyển lỗi khi tạo vận đơn | mới |
 | `GNE-LOG-5022` | 502 | GHN lỗi khi đồng bộ kho lấy hàng | mới |
+| `GNE-CMP-4041` | 404 | Chiến dịch không tồn tại, chưa bắt đầu hoặc đã kết thúc (5.18) | mới |
 | `GNE-BNR-4091` | 409 | Xóa banner đang hiển thị / đã lên lịch | mới |
 | `GNE-BNR-4221` | 422 | Vị trí banner đã đủ 8 banner đang hiển thị | mới |
 | `GNE-BNR-4222` | 422 | Liên kết banner ngoài miền sàn | mới |
@@ -3263,7 +3516,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `ShippingPayer` | `BUYER, SELLER` |
 | `AttributeDataType` | `TEXT, NUMBER, BOOLEAN, ENUM, MULTI_ENUM, DATE` |
 | `ModerationDecision` | `APPROVE, REJECT, NEED_REVIEW` |
-| `OrderStatus` (19) | `PENDING_PAYMENT, PAID, CONFIRMED, PREPARING, READY_FOR_PICKUP, DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING, RETURNED_TO_VENDOR, COMPLETED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED` |
+| `OrderStatus` (20) | `PENDING_PAYMENT, PAID, CONFIRMED, PREPARING, READY_FOR_PICKUP, DELIVERING, DELIVERED, DELIVERY_FAILED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, COMPLETED, RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, PARTIALLY_REFUNDED, REFUNDED, CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED` |
 | `SessionStatus` | `INITIATED, PAYMENT_PENDING, COMPLETED, FAILED, EXPIRED` |
 | `PaymentMethod` | `VNPAY, VIETQR, COD` |
 | `PaymentRefundStatus` | `PENDING, SUCCESS, FAILED` |
@@ -3273,9 +3526,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `RefundResolution` | `APPROVE_WITH_RETURN, APPROVE_REFUND_ONLY` |
 | `RefundStatus` | `REQUESTED, AWAITING_EVIDENCE, SHOP_REJECTED, DISPUTED, AWAITING_RETURN_SHIPMENT, RETURN_FAILED, APPROVED, REJECTED, REFUNDED` |
 | `VoucherType` | `SHOP, PLATFORM, FREESHIP` |
-| `DiscountType` | `PERCENTAGE, FIXED_AMOUNT, FREESHIP` |
+| `DiscountType` | `PERCENTAGE, FIXED_AMOUNT, FREESHIP` (`FREESHIP` chỉ voucher sàn) |
 | `VoucherScope` | `ALL, CATEGORY, PRODUCT` |
-| `FundingParty` | `PLATFORM, VENDOR, CO_SPONSOR` |
+| `FundingParty` | `PLATFORM, VENDOR, CO_SPONSOR` (`CO_SPONSOR` không dùng nữa, chỉ còn ở voucher cũ) |
 | `FlashSaleStatus` | `DRAFT, SCHEDULED, ACTIVE, ENDED` |
 | `CoinTransactionType` | `CHECK_IN, ORDER_CASHBACK, REVIEW_BONUS, USED_AT_CHECKOUT, ORDER_REFUND, VOUCHER_REDEEM, EXPIRED` |
 | `MessageType` | `TEXT, IMAGE, PRODUCT_CARD, ORDER_CARD` |
@@ -3286,7 +3539,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `NotificationType` | `ORDER_STATUS_CHANGED, KYC_APPROVED, KYC_REJECTED, PAYMENT_SUCCESS, PAYMENT_FAILED, ESCROW_RELEASED, WALLET_CREDITED, SYSTEM_ALERT, REFUND_PROCESSED, NEW_PLATFORM_VOUCHER, NEW_VENDOR_VOUCHER, NEW_ORDER_FOR_VENDOR, FLASH_SALE_REMINDER, NEW_DEVICE_LOGIN, PRODUCT_APPROVED, PRODUCT_REJECTED` (+ `PLATFORM_ANNOUNCEMENT` cho dòng từ `platform_notifications`) |
 | `WithdrawalStatus` | `PENDING, APPROVED, PROCESSING, COMPLETED, REJECTED` |
 | `FinancialEventType` | `ESCROW_IN, COMMISSION, PLATFORM_VOUCHER, FREESHIP_COST, COIN_COST, ESCROW_RELEASE, PAYOUT_ACCRUE, PAYOUT_SETTLE, REFUND, GATEWAY_FEE` |
-| `AuditAction` | `LOGIN_SUCCESS, LOGIN_FAILED, ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, ORDER_STATUS_CHANGED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, REVIEW_HIDDEN, COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, PII_ANONYMIZED, ACCESS_DENIED, PRODUCT_MODERATED` |
+| `AuditAction` | `LOGIN_SUCCESS, LOGIN_FAILED, ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, ORDER_STATUS_CHANGED, ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, REVIEW_HIDDEN, COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, PII_ANONYMIZED, ACCESS_DENIED, PRODUCT_MODERATED, CATEGORY_CREATED, CATEGORY_UPDATED, CATEGORY_ACTIVATED, CATEGORY_DEACTIVATED, CATEGORY_DELETED, CATEGORY_ATTRIBUTE_CHANGED, CATEGORY_PROPOSAL_REVIEWED, WITHDRAWAL_REQUESTED` (đủ danh sách: ENTITY Phụ lục A) |
 | `StaffPermission` (13) | `VIEW_DASHBOARD, REVIEW_KYC, MANAGE_CATALOG, MODERATE_REVIEW, HANDLE_DISPUTE, PROCESS_PAYOUT, UPDATE_COMMISSION, VIEW_FINANCE, MANAGE_VOUCHER, MANAGE_PLATFORM_NOTIFICATION, VIEW_AUDIT_LOG, MANAGE_USER, MANAGE_RBAC` |
 | `StaffTitle` | `MODERATOR, CS_SPECIALIST, FINANCE_OFFICER` (+ `CUSTOM` ở API khi quyền đã chỉnh khác bộ mặc định) |
 
@@ -3296,8 +3549,10 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 |---|---|---|
 | `OtpPurpose` | `REGISTER, LOGIN, PASSWORD_RESET, PASSWORD_CHANGE, ACCOUNT_DELETION, WITHDRAWAL, PAYOUT_ACCOUNT_UPDATE, PAYOUT_ACCOUNT_DELETE, SHOP_REGISTRATION, EMAIL_CHANGE, ACCOUNT_UNLOCK, OAUTH_SIGNUP, STAFF_ACTIVATION` | 0.7, 2.11 |
 | `StaffStatus` | `ACTIVE, LOCKED, PENDING_ACTIVATION, INVITATION_EXPIRED` — ánh xạ từ `users.status` + khóa Redis lời mời (11.18) | 11.18 |
-| `CustomerOrderAction` | `PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW, BUY_AGAIN` | 7.1, 7.2 |
+| `CustomerOrderAction` | `PAY, CANCEL, TRACK, CHAT, CONFIRM_RECEIPT, REQUEST_RETURN, VIEW_RETURN, REVIEW, BUY_AGAIN, REFUND_RETURNED` | 7.1, 7.2 |
 | `VendorOrderAction` | `CONFIRM, REJECT, PREPARE, HAND_OVER, PRINT_LABEL` | 10.3 |
+| `VendorScope` | `ALL, SELECTED, EXCLUDED` — phạm vi shop của Freeship Voucher | 11.14 |
+| `AtFaultParty` | `VENDOR, CARRIER` — bên chịu ship khi trả hàng | 10.4, 11.4 |
 | `VoucherState` | `AVAILABLE, UPCOMING, USED, EXPIRED` | `$Voucher` |
 | `ManagedVoucherStatus` | `ACTIVE, SCHEDULED, ENDED, DISABLED` | 10.7, 11.14 |
 | `BannerState` | `LIVE, SCHEDULED, ENDED, OFF` | 11.16 |
@@ -3306,7 +3561,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `KycDocumentType` | `ID_FRONT, ID_BACK, BUSINESS_LICENSE, BUSINESS_REGISTRATION, SELFIE, TAX_NOTICE` | 10.12, 11.3 |
 | `RiskLevel` | `LOW, MEDIUM, HIGH` | 11.3 |
 | `NotificationCategory` | `ORDER, PROMOTION, SYSTEM, CHAT` | 3.12 |
-| `AuditCategory` | `AUTH, KYC, FINANCE, MODERATION, SECURITY, CONFIG` — ánh xạ từ `AuditAction`: **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED` · **MODERATION** = `REVIEW_HIDDEN, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED` (+ `BANNER_CHANGED` chỉ còn ở bản ghi cũ, trước V24) | 11.10 |
+| `AuditCategory` | `AUTH, KYC, FINANCE, MODERATION, SECURITY, CONFIG` — ánh xạ từ `AuditAction`: **AUTH** = `LOGIN_SUCCESS, LOGIN_FAILED, PASSWORD_CHANGED, PASSWORD_RESET, EMAIL_CHANGED, OAUTH_LINKED, OAUTH_UNLINKED, SESSION_REVOKED, ACCOUNT_DELETION_REQUESTED, ACCOUNT_DELETION_CANCELLED` · **KYC** = `KYC_SUBMITTED, KYC_APPROVED, KYC_REJECTED, KYC_SUPPLEMENT_REQUESTED, KYC_REQUEUED, KYC_DOCUMENT_VIEWED` · **FINANCE** = `ESCROW_RELEASED, PAYOUT_APPROVED, PAYOUT_REJECTED, REFUND_PROCESSED, ORDER_STATUS_CHANGED, PAYOUT_ACCOUNT_CHANGED, WITHDRAWAL_REQUESTED` · **MODERATION** = `REVIEW_HIDDEN, PRODUCT_MODERATED` · **SECURITY** = `ACCOUNT_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_REACTIVATED, ACCESS_DENIED, PII_ANONYMIZED` · **CONFIG** = `COMMISSION_UPDATED, PERMISSION_GRANTED, PERMISSION_REVOKED, RBAC_ROLE_CHANGED, STAFF_INVITED, BANNER_CREATED, BANNER_UPDATED, BANNER_ACTIVATED, BANNER_DEACTIVATED, BANNER_DELETED, CATEGORY_*` (+ `BANNER_CHANGED` chỉ còn ở bản ghi cũ, trước V24) | 11.10 |
 
 ### 16.3 Ánh xạ trạng thái đơn → tab
 
@@ -3316,7 +3571,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `SHIPPING` — Vận chuyển | `PAID` (chưa giao), `CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`, `DELIVERING`, `DELIVERY_FAILED` |
 | `TO_RECEIVE` — Chờ giao hàng | `DELIVERED`; `PAID` của đơn COD đã giao (`delivered_at ≠ null`) |
 | `COMPLETED` — Hoàn thành | `COMPLETED` |
-| `RETURN` — Trả hàng / Hoàn tiền | `RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, RETURNING, RETURNED_TO_VENDOR, PARTIALLY_REFUNDED, REFUNDED` |
+| `RETURN` — Trả hàng / Hoàn tiền | `RETURN_REQUESTED, RETURN_APPROVED, RETURN_REJECTED, RETURNING, RETURNED_AWAITING_ACTION, RETURNED_TO_VENDOR, PARTIALLY_REFUNDED, REFUNDED` |
 | `CANCELLED` — Đã huỷ | `CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED` |
 
 | Tab shop (`tab`) | `OrderStatus` |
@@ -3326,6 +3581,7 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | `DELIVERING` — Đang giao | `READY_FOR_PICKUP, DELIVERING, DELIVERY_FAILED, RETURNING` |
 | `DELIVERED` — Đã giao | `DELIVERED, COMPLETED`; `PAID` của đơn COD đã giao |
 | `CANCELLED` — Đã hủy | `CANCELLED, CANCELLED_BY_VENDOR, AUTO_CANCELLED` |
+| `RETURNS` — Hoàn hàng | `RETURNED_AWAITING_ACTION` (`status = RETURN_PENDING`), `RETURNED_TO_VENDOR`, các trạng thái trả hàng / hoàn tiền |
 | Trả hàng | dùng `GET /seller/refund-requests` |
 
 ### 16.4 Mã lý do (client dịch theo ngôn ngữ)
@@ -3333,8 +3589,9 @@ Endpoint `wss://api.genie.vn/ws`, header `Authorization: Bearer …` khi `CONNEC
 | Nhóm | Mã → nhãn tiếng Việt trên giao diện |
 |---|---|
 | Hủy đơn (khách) | `CHANGE_OF_MIND` Đổi ý · `CHANGE_ADDRESS` Muốn đổi địa chỉ · `CHANGE_VARIANT` Muốn đổi sản phẩm / phân loại · `FOUND_BETTER_PRICE` Tìm được giá tốt hơn · `OTHER` Lý do khác |
-| Từ chối đơn (shop) | `OUT_OF_STOCK` Hết hàng thực tế · `WRONG_PRICE` Sai giá niêm yết · `UNDELIVERABLE_AREA` Không giao tới khu vực · `OTHER` |
-| Trả hàng | `DAMAGED_IN_TRANSIT` Bể vỡ do vận chuyển · `WRONG_SIZE_COLOR` Sai kích thước/màu · `COUNTERFEIT` Hàng giả/nhái · `MISSING_ACCESSORIES` Thiếu phụ kiện · `NOT_RECEIVED` Không nhận được hàng · `NOT_AS_DESCRIBED` Không đúng mô tả · `DEFECTIVE` Sản phẩm lỗi |
+| Từ chối đơn (shop) | `OUT_OF_STOCK` Hết hàng thực tế · `WRONG_PRICE` Sai giá niêm yết · `CANNOT_DELIVER_AREA` Không giao tới khu vực · `OTHER` |
+| Hủy đơn (hệ thống) | `PAYMENT_TIMEOUT` Quá hạn thanh toán · `HANDOVER_TIMEOUT` Shop không giao hàng đúng hạn · `CARRIER_LOST` Hàng thất lạc |
+| Trả hàng | `DAMAGED_IN_TRANSIT` Bể vỡ do vận chuyển · `WRONG_SIZE_COLOR` Sai kích thước/màu · `COUNTERFEIT` Hàng giả/nhái · `MISSING_ACCESSORIES` Thiếu phụ kiện · `NOT_RECEIVED` Không nhận được hàng · `NOT_AS_DESCRIBED` Không đúng mô tả · `DEFECTIVE` Sản phẩm lỗi. Chỉ hệ thống dùng, khách không chọn được: `ORDER_CANCELLED` Đơn đã hủy sau khi thanh toán · `DELIVERY_FAILED_RETURNED` Giao không thành công · `CARRIER_LOST` Hàng thất lạc |
 | Từ chối KYC | `BLURRY_DOCUMENT` Ảnh mờ · `INFO_MISMATCH` Thông tin không khớp · `EXPIRED_DOCUMENT` Giấy tờ hết hạn · `SUSPECTED_FORGERY` Nghi giả mạo · `MISSING_LICENSE` Thiếu GPKD · `OTHER` |
 | Từ chối / khóa sản phẩm | `MISSING_SAFETY_CERT` Thiếu chứng nhận an toàn · `POLICY_VIOLATION` Vi phạm chính sách · `BAD_IMAGE` Ảnh không đạt · `MISLEADING_DESCRIPTION` Mô tả sai · `UNREASONABLE_PRICE` Giá bất hợp lý · `PROHIBITED_ITEM` Hàng cấm · `OTHER` Khác (bắt buộc ghi chú — 2026-11-26) |
 | Từ chối rút tiền | `ACCOUNT_MISMATCH` Tài khoản không khớp hồ sơ · `OPEN_DISPUTE` Có khiếu nại đang mở · `SUSPICIOUS` Giao dịch bất thường · `OTHER` |

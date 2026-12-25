@@ -4,7 +4,7 @@
 |---|---|
 | Mã tài liệu | GENIE-TLCN-PRD |
 | Dự án | Genie — Sàn thương mại điện tử đa người bán (bản TLCN — Tiểu luận chuyên ngành) |
-| Phiên bản | 1.1 (đồng bộ bộ tài liệu TLCN v1.4 và mã nguồn 2026-11-16) |
+| Phiên bản | 1.3 (đồng bộ mã nguồn, 2026-12-24) |
 | Ngày ban hành | 2026-11-06 |
 | Nhóm tác giả | Mo Ha Mach Bu Ba Ka · Nguyen Quoc Khoa · Nguyen Ngoc Thien · Nghiem Phu Dang Quan |
 | Trạng thái | Bản phát hành để rà soát |
@@ -20,6 +20,8 @@
 |---|---|---|
 | 1.0 | 2026-11-06 | Phát hành lần đầu, tổng hợp từ bộ tài liệu TLCN v1.2 (87 use case, 11 phân hệ, 16 tác nhân, 64 bảng) |
 | 1.1 | 2026-11-16 | Đồng bộ với mã nguồn `genie-multivendor-platform` (TLCN v1.4): kho tệp MinIO → **Silo** (ADR-15 / ADR 0009 trong repo); AUTH chỉnh theo phần đã hiện thực (đăng ký giữ tạm Redis 15 phút, `GNE-AUTH-4012`, `GNE-AUTH-4098`, khóa tạm không đổi `status`, refresh giữ `family_id` + ân hạn 10 giây, xóa tài khoản giữ phiên hiện tại, cron 02:30); `V14__auth_additions.sql` thay cho `V14__api_sync_v13.sql`; đổi tên UC-AUTH-03 / 06 / 11 theo giao diện; thêm mã lỗi `GNE-SYS-4040/4050/5000` |
+| 1.2 | 2026-12-22 | Đồng bộ policy tiền 2.2 (Policy_Voucher_Commission_Escrow_Refund.md, Policy_Thanh_Toan_Toi_Thieu.md): shop tự miễn ship tính trước voucher, bỏ đồng tài trợ và voucher freeship của shop, mức tối thiểu của VNPay, bên có lỗi chịu ship khi trả hàng; 71 bảng |
+| 1.3 | 2026-12-24 | Đồng bộ với mã nguồn sau đợt quét toàn diện: màn khoản đòi hãng, giao dịch ngân hàng, tất toán, đổi email; yêu cầu về danh sách dài |
 ## Mục lục
 
 1. Tầm nhìn & định vị
@@ -97,10 +99,10 @@ journey
 
 | Nhóm | Tính năng | UC | Ưu tiên |
 |---|---|---|:---:|
-| Tài khoản | Đăng ký email + OTP, đăng nhập mật khẩu / OTP / Google / Apple, quên & đổi mật khẩu, liên kết đăng nhập, thiết bị đăng nhập, hồ sơ, sổ địa chỉ GHN, xóa tài khoản | AUTH-01…11 | MUST / SHOULD |
+| Tài khoản | Đăng ký email + OTP, đăng nhập mật khẩu / OTP / Google / Zalo, quên & đổi mật khẩu, đổi email, liên kết đăng nhập, thiết bị đăng nhập, hồ sơ, sổ địa chỉ GHN, xóa tài khoản | AUTH-01…11 | MUST / SHOULD |
 | Khám phá | Trang chủ (banner 6 vị trí, Flash Sale, voucher, "Gợi ý cho bạn" → "Gợi ý hôm nay"), cây danh mục, tìm kiếm có gợi ý & xu hướng, bộ lọc (thương hiệu, giá, sao, Shop Chính Hãng, freeship), trang chiến dịch | CAT-01, 02, 04, 05, 07, ADM-12 | MUST / SHOULD |
 | Sản phẩm & shop | Chi tiết SKU (ma trận biến thể, tồn, đặt trước, tạm nghỉ), yêu thích, chia sẻ deeplink + Open Graph, sản phẩm tương tự, trang shop (điểm, người theo dõi, tỉ lệ phản hồi chat), theo dõi shop | CAT-06, 07, 08, 16, 18, SOC-06 | MUST / SHOULD |
-| Mua hàng | Giỏ nhiều shop (cả khách vãng lai), mini-cart, checkout tách đơn, phí ship theo hãng, voucher 3 tầng + Điểm, VNPay / chuyển khoản qua SePay (VietQR) / COD, giữ hàng 15 phút | ORD-01, 04, 06, 07, PAY-01, PRO-03, 04, 10 | MUST |
+| Mua hàng | Giỏ nhiều shop (cả khách vãng lai), mini-cart, checkout tách đơn, khách chọn hãng vận chuyển cho từng shop, shop tự miễn ship, voucher 3 tầng + Điểm, VNPay (từ 5.000đ) / chuyển khoản qua SePay (VietQR) / COD, giữ hàng 15 phút | ORD-01, 04, 06, 07, PAY-01, PRO-03, 04, 10 | MUST |
 | Sau mua | Đơn của tôi (nhóm theo phiên), theo dõi hành trình, hủy đơn, đã nhận hàng, đánh giá có ảnh / video, trả hàng có bằng chứng, khiếu nại lên sàn | ORD-09…12, SOC-03, SUP-01…03 | MUST |
 | Tương tác & giữ chân | Chat với shop (ảnh, thẻ sản phẩm / đơn), thông báo, kho voucher, Điểm Genie (điểm danh, lịch sử, đổi voucher), Flash Sale | SOC-01, 02, NOT-01, PRO-03, 05, 06, 08, 09 | SHOULD |
 
@@ -111,11 +113,11 @@ journey
 | Mở shop | Trở thành người bán, KYC (CCCD 2 mặt + selfie, đồng ý sinh trắc), trạng thái hồ sơ | VND-01…04 | MUST |
 | Sản phẩm | Thêm / sửa / ẩn / xóa, ≤ 8 ảnh + 1 video, ≤ 2 nhóm phân loại, giấy tờ chứng thực, đặt trước, đề xuất danh mục mới | CAT-09…11, 17 | MUST / SHOULD |
 | Đơn hàng | Xác nhận / từ chối đơn, so sánh hãng, tạo vận đơn, in phiếu A6, trả hàng 48 giờ | LOG-01, 02, 15, 16, SUP-02 | MUST |
-| Khuyến mãi | Voucher shop (phạm vi, ngoại trừ), đăng ký Flash Sale | PRO-01, 05 | MUST / SHOULD |
+| Khuyến mãi | Voucher shop giảm % hoặc số tiền (phạm vi, ngoại trừ; không có loại freeship), đăng ký Flash Sale | PRO-01, 05 | MUST / SHOULD |
 | Tương tác | Chat + tự trả lời, phản hồi & báo cáo đánh giá | SOC-01, 04, 05, VND-06 | SHOULD |
 | Tiền | Ví & sổ giao dịch (xuất CSV), tài khoản nhận tiền chính chủ, rút tiền có OTP | VND-07, 20, ADM-04 | MUST |
 | Phân tích | Doanh thu, đơn, kết quả đơn, nguồn truy cập, sản phẩm bán chạy, **cảm xúc đánh giá (PhoBERT)** | VND-08, AI-07 | SHOULD |
-| Cài đặt | Thông tin gian hàng, kho lấy hàng GHN, hãng vận chuyển & freeship, chế độ nghỉ | VND-05, 19, 21 | MUST / SHOULD |
+| Cài đặt | Thông tin gian hàng, kho lấy hàng GHN, hãng vận chuyển, ngưỡng miễn ship của shop (shop chịu phí, khác Freeship Voucher của sàn), chế độ nghỉ | VND-05, 19, 21 | MUST / SHOULD |
 
 ### 5.3 Admin Portal (nhân viên sàn — React SPA, nav theo 13 mã quyền)
 
@@ -123,8 +125,8 @@ journey
 |---|---|---|---|
 | Tổng quan | Dashboard GMV, hoa hồng, lợi nhuận ròng, ký quỹ, hàng chờ | ADM-06 | `VIEW_DASHBOARD` |
 | Kiểm duyệt | Duyệt KYC (kết quả AI, hậu kiểm 5%), duyệt sản phẩm (kết quả Gemini, phân phối việc), danh mục & thuộc tính & đề xuất, kiểm duyệt đánh giá (ưu tiên đánh giá PhoBERT gắn tiêu cực) | VND-04, CAT-13…15, 17, SOC-05 | `REVIEW_KYC`, `MANAGE_CATALOG`, `MODERATE_REVIEW` |
-| Tranh chấp | Phân xử trả hàng, hoàn tiền VNPay / chuyển khoản | SUP-03, 04 | `HANDLE_DISPUTE` |
-| Tài chính | Duyệt rút tiền (QR chuyển khoản, SePay xác nhận), đối soát COD, hoa hồng, sổ cái | ADM-05, LOG-03, CAT-14, PAY-06 | `PROCESS_PAYOUT`, `UPDATE_COMMISSION`, `VIEW_FINANCE` |
+| Tranh chấp | Phân xử trả hàng, hoàn tiền VNPay / chuyển khoản, xác minh hàng thất lạc | SUP-03, 04 | `HANDLE_DISPUTE` |
+| Tài chính | Duyệt rút tiền (QR chuyển khoản, SePay xác nhận), đối soát COD, giao dịch ngân hàng chưa khớp, khoản đòi hãng, tất toán, hoa hồng, sổ cái | ADM-05, LOG-03, CAT-14, PAY-06 | `PROCESS_PAYOUT`, `UPDATE_COMMISSION`, `VIEW_FINANCE` |
 | Tiếp thị | Voucher sàn, Flash Sale, banner trang chủ | PRO-02, 05, ADM-12 | `MANAGE_VOUCHER` |
 | Hệ thống | Thông báo toàn sàn, người dùng (khóa / mở), nhân viên & phân quyền, nhật ký | NOT-05, ADM-01…03, 07 | `MANAGE_PLATFORM_NOTIFICATION`, `MANAGE_USER`, `MANAGE_RBAC`, `VIEW_AUDIT_LOG` |
 
@@ -142,6 +144,7 @@ AI Worker: KYC tự động (VND-03), phân tích cảm xúc đánh giá PhoBERT
 | Responsive | 360–1440 px; thao tác chạm tối thiểu 44 px |
 | Ngôn ngữ | Tiếng Việt / tiếng Anh, chọn ở header, nhớ bằng cookie; dữ liệu người dùng nhập giữ ngôn ngữ gốc |
 | Khả năng truy cập | WCAG AA về tương phản; nhãn cho ô nhập; điều hướng bàn phím ở form chính |
+| Danh sách | Mọi danh sách dài có phân trang, bộ lọc nằm trên địa chỉ trang; "chưa có dữ liệu" và "lọc không ra" là hai câu khác nhau; form có dữ liệu chưa lưu thì hỏi trước khi đóng |
 | Trạng thái biên | Rỗng, đang tải, lỗi, hết hàng, hết suất Flash Sale, shop tạm nghỉ, quá hạn thanh toán, mất kết nối — mỗi màn đều có |
 | Chia sẻ | Link `/p/{slug}-{id}` hiện ảnh, tên, giá khi dán vào Facebook / Zalo / Messenger |
 | Dữ liệu demo | Không trình bày số liệu mẫu như thành tích thật |
@@ -186,7 +189,7 @@ Prototype tương tác (repo prototype, thư mục genie/ui_kits) là mẫu giao
 
 | Loại | Nội dung |
 |---|---|
-| Phụ thuộc | Tài khoản sandbox VNPay, SePay + tài khoản ngân hàng demo, GHN dev, khóa Gemini, Google / Apple OAuth (cần domain HTTPS) |
+| Phụ thuộc | Tài khoản sandbox VNPay, SePay + tài khoản ngân hàng demo, GHN dev, khóa Gemini, Google / Zalo OAuth (cần domain HTTPS) |
 | Phụ thuộc | Mô hình PhoBERT nhóm đã huấn luyện xuất được ONNX, bước tách từ khớp lúc huấn luyện |
 | Giả định | Người dùng demo truy cập bằng trình duyệt; dữ liệu mẫu ~200 sản phẩm, 5 shop |
 | Câu hỏi mở | Hiển thị tóm tắt cảm xúc đánh giá cho người mua ở trang sản phẩm (hiện chỉ cho shop và nhân viên) |

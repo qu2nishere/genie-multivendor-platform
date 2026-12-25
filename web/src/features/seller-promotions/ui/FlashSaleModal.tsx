@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { formatVND } from '@/shared/lib/format';
-import { Badge, Button, Input, Modal, Select, Skeleton, toast } from '@/shared/ui';
+import { Badge, Button, Input, Modal, ModalCancel, Select, Skeleton, toast } from '@/shared/ui';
 import { useEligible, useFlashItems, useRegisterFlash } from '../application/usePromotions';
 import { flashIssues } from '../domain/promo.rules';
 import type { FlashCampaign } from '../domain/promo.types';
@@ -64,9 +64,7 @@ export function FlashSaleModal({
       title={t('seller-promotions.flash.title', { name: campaign.name })}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
           <Button iconLeft="plus" loading={reg.isPending} disabled={!p} onClick={add}>
             {t('seller-promotions.flash.add')}
           </Button>

@@ -137,6 +137,9 @@ class KycReviewIT extends KycTestSupport {
                 .andExpect(jsonPath("$.code").value("GNE-VND-4095"));
 
         long[] c = manualReview();   // Admin đặt hoa hồng 3%
+        action(admin(), c[1], "approve", "{\"shop_commission_rate\":8.5}").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].field").value("shop_commission_rate"));
+        assertThat(kycStatus(c[1])).isEqualTo("MANUAL_REVIEW");
         action(admin(), c[1], "approve", "{\"shop_commission_rate\":3.0}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.shop_commission_rate").value(3));
         assertThat(jdbc.queryForObject("SELECT commission_rate FROM vendor_profiles WHERE id = ?", java.math.BigDecimal.class,

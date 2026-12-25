@@ -3,9 +3,9 @@
 // thời hạn); Khóa tài khoản (lý do 16.4, thời hạn 7 / 30 ngày / vô thời hạn), Mở khóa (lý do bắt buộc).
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useSearchParams } from 'react-router-dom';
 import { formatPhone } from '@/features/account';
 import { errorMessage } from '@/shared/api/errors';
+import { useSearchText } from '@/shared/hooks/usePagedQuery';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatNumber } from '@/shared/lib/format';
@@ -19,8 +19,10 @@ import {
   Icon,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
+  TablePager,
   Tabs,
   Textarea,
   toast,
@@ -40,7 +42,7 @@ import {
   type ReactivateValues,
   type SuspendValues,
 } from '../domain/system.schema';
-import type { AccountState, PlatformUser, UserTab } from '../domain/system.types';
+import type { AccountState, PlatformUser } from '../domain/system.types';
 
 const ST: Record<AccountState, BadgeVariant> = {
   ACTIVE: 'success',
@@ -102,9 +104,7 @@ function SuspendModal({ u, onClose }: { u: PlatformUser | null; onClose: () => v
       title={u ? t('admin-system.users.lock_title', { name: nameOf(u) }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             iconLeft="lock"
@@ -189,9 +189,7 @@ function ReactivateModal({ u, onClose }: { u: PlatformUser | null; onClose: () =
       title={u ? t('admin-system.users.unlock_title', { name: nameOf(u) }) : ''}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button iconLeft="check" loading={act.isPending} onClick={() => void submit()}>
             {t('admin-system.users.unlock')}
           </Button>
@@ -214,16 +212,8 @@ function ReactivateModal({ u, onClose }: { u: PlatformUser | null; onClose: () =
 
 export default function UsersPage() {
   const { t, locale } = useT();
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('tab') as UserTab | null;
-  const tab: UserTab = raw && USER_TABS.includes(raw) ? raw : 'ALL';
-  const [q, setQ] = useState('');
-  const [term, setTerm] = useState('');
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(q.trim()), 250);
-    return () => clearTimeout(id);
-  }, [q]);
-  const list = useUsers(tab, term);
+  const { query: list, filters, setFilters, pager } = useUsers();
+  const [q, setQ] = useSearchText(filters.q, (text) => setFilters({ q: text }));
   const [locking, setLocking] = useState<PlatformUser | null>(null);
   const [unlocking, setUnlocking] = useState<PlatformUser | null>(null);
   if (list.isError)
@@ -255,8 +245,8 @@ export default function UsersPage() {
       <div className="bg-surface-card rounded-lg shadow-sm overflow-hidden">
         <div className="px-4 pt-1 overflow-x-auto">
           <Tabs
-            value={tab}
-            onChange={(x) => setParams({ tab: x }, { replace: true })}
+            value={filters.tab}
+            onChange={(tab) => setFilters({ tab })}
             aria-label={t('admin-system.users.tabs_label')}
             items={USER_TABS.map((x) => ({
               id: x,
@@ -265,7 +255,7 @@ export default function UsersPage() {
             }))}
           />
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           {list.isPending ? (
             <Skeleton lines={5} className="m-5" />
           ) : (
@@ -364,6 +354,7 @@ export default function UsersPage() {
             </table>
           )}
         </div>
+        {pager && <TablePager {...pager} unit={t('ui.unit.user')} />}
       </div>
       <SuspendModal u={locking} onClose={() => setLocking(null)} />
       <ReactivateModal u={unlocking} onClose={() => setUnlocking(null)} />

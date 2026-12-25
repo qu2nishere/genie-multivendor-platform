@@ -1,8 +1,9 @@
 # 🎯 BẢN ĐẶC TẢ KỸ THUẬT & LỘ TRÌNH TRIỂN KHAI — BẢN TLCN (IMPLEMENTATION BLUEPRINT)
 ## Dự án Sàn TMĐT Đa Người Bán Genie — Phạm vi Đồ án
 
-> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 65 bảng · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
-> **Nguồn đồng bộ:** [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
+> **Phạm vi:** 87 use case · 11 phân hệ · 16 tác nhân · 1 ứng dụng Spring Boot (modular monolith) + 1 AI Worker (KYC + PhoBERT phân tích cảm xúc) + Gemini API (kiểm duyệt sản phẩm) + 1 frontend · 8 sprint × 2 tuần · triển khai Docker Compose trên 1 VPS. Phủ toàn bộ giao diện prototype Genie (`genie/ui_kits/`).
+> **Nguồn đồng bộ:** [Usecase.md](../diagrams/UseCaseDiagram/Usecase.md) · [ENTITY.md](../diagrams/ClassDiagram/ENTITY.md) · [Document_Vi.md](../document/Document_Vi.md). Bản hoàn chỉnh cho đồ án tốt nghiệp (206 use case, 100.000 CCU) ở `DATN/implement.md`.
+> **Đọc file này thế nào:** đây là bản thiết kế viết trước khi code. Đoạn mã trong file là mẫu để hiểu ý, tên lớp và con số có thể khác code hiện tại. Cần số liệu hiện tại thì xem [docs/Document/README.md](../README.md); luật tiền xem [policy](./Policy_Voucher_Commission_Escrow_Refund.md); thiết kế theo code xem [LLD.md](../document/LLD.md).
 > **Nguyên tắc:** làm **đúng và đủ** vòng nghiệp vụ trước, tối ưu sau. Không thêm hạ tầng (Kafka, Elasticsearch, Kubernetes…) khi chưa có số liệu chứng minh cần.
 
 ---
@@ -36,7 +37,7 @@
 
 | Phân hệ | Use case MUST | Use case SHOULD | Ghi chú triển khai (xây mới) |
 |---|---|---|---|
-| 01 AUTH | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-08, AUTH-09, AUTH-11 | AUTH-03, AUTH-10 | OTP email + Redis, Argon2id, JWT 15 phút + refresh token xoay vòng; OAuth2 Google / Apple (PKCE); xóa tài khoản = ẩn danh hóa sau 30 ngày |
+| 01 AUTH | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-08, AUTH-09, AUTH-11 | AUTH-03, AUTH-10 | OTP email + Redis, Argon2id, JWT 15 phút + refresh token xoay vòng; OAuth2 Google / Zalo (PKCE); xóa tài khoản = ẩn danh hóa sau 30 ngày |
 | 02 CAT | CAT-01, CAT-02, CAT-05, CAT-06, CAT-09, CAT-10, CAT-11, CAT-13, CAT-14, CAT-16 | CAT-04, CAT-07, CAT-08, CAT-12, CAT-15, CAT-17, CAT-18 | Full-text PostgreSQL + `search_keyword_stats`; Gemini chấm trước, Moderator duyệt cuối; deeplink + Open Graph; lượt xem đếm Redis |
 | 03 ORD | ORD-01, ORD-04, ORD-06, ORD-07, ORD-08, ORD-09, ORD-10, ORD-11, ORD-12 | — | Tách giỏ theo shop, giữ chỗ có điều kiện, sweeper, tự hoàn tất |
 | 04 PAY | PAY-01, PAY-03, PAY-05, PAY-06, PAY-07 | — | VNPay + VietQR qua SePay + COD kết hợp Escrow; IPN / webhook idempotent; sổ cái kép chỉ ghi thêm |
@@ -52,13 +53,13 @@
 
 | Sprint | Tuần | Mục tiêu (Definition of Done) | Số UC | Use case |
 |:---:|:---:|---|:---:|---|
-| **S1** | 1–2 | **Nền tảng tài khoản & phân quyền** — Repo, Docker Compose local, Flyway V1–V12 (65 bảng), Spring Security + JWT + RBAC 13 quyền, seed Admin, mời nhân viên; CI chạy test; storefront khung + đăng nhập | 7 | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-11, ADM-01, ADM-02 |
+| **S1** | 1–2 | **Nền tảng tài khoản & phân quyền** — Repo, Docker Compose local, Flyway V1–V12 (65 bảng gốc), Spring Security + JWT + RBAC 13 quyền, seed Admin, mời nhân viên; CI chạy test; storefront khung + đăng nhập | 7 | AUTH-01, AUTH-02, AUTH-04, AUTH-06, AUTH-11, ADM-01, ADM-02 |
 | **S2** | 3–4 | **Danh mục, sản phẩm & KYC** — Danh mục, sản phẩm, tìm kiếm, trang shop; mở shop + KYC (nộp hồ sơ, AI Worker, duyệt tay); kho GHN; hàng chờ duyệt sản phẩm | 17 | AUTH-08, AUTH-09, CAT-01, CAT-02, CAT-05, CAT-06, CAT-09, CAT-10, CAT-11, CAT-13, CAT-14, CAT-16, VND-01, VND-02, VND-03, VND-04, VND-05 |
 | **S3** | 5–6 | **Giỏ hàng, đặt hàng & thanh toán** — Giỏ hàng, checkout tách đơn, giữ chỗ, sweeper, phí ship; VNPay + VietQR (SePay) + COD, IPN / webhook, ký quỹ, sổ cái kép | 9 | ORD-01, ORD-04, ORD-06, ORD-07, ORD-08, PAY-01, PAY-03, PAY-05, PAY-06 |
 | **S4** | 7–8 | **Vận chuyển, ví & rút tiền** — Shop xác nhận / từ chối đơn, vận đơn GHN, webhook, đối soát COD; xác nhận nhận hàng, tự hoàn tất, giải ngân; ví shop, rút tiền | 12 | ORD-09, ORD-10, ORD-11, ORD-12, PAY-07, VND-07, LOG-01, LOG-02, LOG-03, LOG-16, ADM-04, ADM-05 |
 | **S5** | 9–10 | **Khuyến mãi, chat, đánh giá & trả hàng** — Voucher shop / sàn, kho voucher; trả hàng / hoàn tiền / phân xử; đánh giá + Hữu ích; thông báo in-app + email | 11 | PRO-01, PRO-02, PRO-03, SOC-03, SOC-04, SUP-01, SUP-02, SUP-03, SUP-04, NOT-01, NOT-03 |
 | **S6** | 11–12 | **Thông báo, quản trị, phân tích cảm xúc & hoàn thiện** — Chat, yêu thích, phân tích bán hàng (kèm tỉ lệ cảm xúc đánh giá), PhoBERT trong AI Worker, dashboard, khóa tài khoản; kiểm thử E2E vòng lõi; triển khai VPS lần 1 | 6 | CAT-08, VND-08, SOC-01, ADM-03, ADM-06, AI-07 |
-| **S7** | 13–14 | **Mở rộng tài khoản, sản phẩm, gian hàng & quản trị (đối chiếu giao diện)** — Đăng nhập Google / Apple, xóa tài khoản; từ khóa gợi ý, sản phẩm tương tự, Gemini, thuộc tính ngành, đề xuất danh mục, deeplink; tự trả lời, tạm nghỉ, ví & sổ giao dịch, cài đặt gian hàng; đa hãng 3PL; nhật ký hệ thống | 14 | AUTH-03, AUTH-10, CAT-04, CAT-07, CAT-12, CAT-15, CAT-17, CAT-18, VND-06, VND-19, VND-20, VND-21, LOG-15, ADM-07 |
+| **S7** | 13–14 | **Mở rộng tài khoản, sản phẩm, gian hàng & quản trị (đối chiếu giao diện)** — Đăng nhập Google / Zalo, xóa tài khoản; từ khóa gợi ý, sản phẩm tương tự, Gemini, thuộc tính ngành, đề xuất danh mục, deeplink; tự trả lời, tạm nghỉ, ví & sổ giao dịch, cài đặt gian hàng; đa hãng 3PL; nhật ký hệ thống | 14 | AUTH-03, AUTH-10, CAT-04, CAT-07, CAT-12, CAT-15, CAT-17, CAT-18, VND-06, VND-19, VND-20, VND-21, LOG-15, ADM-07 |
 | **S8** | 15–16 | **Khuyến mãi nâng cao, Điểm, tương tác & nội dung sàn** — Xếp chồng 3 tầng + Điểm, Flash Sale, điểm danh / lịch sử / đổi Điểm; thẻ sản phẩm trong chat, báo cáo đánh giá, theo dõi shop; thông báo sàn, banner; kiểm thử tải / bảo mật, seed demo, hoàn thiện báo cáo | 11 | PRO-04, PRO-05, PRO-06, PRO-08, PRO-09, PRO-10, SOC-02, SOC-05, SOC-06, NOT-05, ADM-12 |
 
 > S1–S6 là **vòng nghiệp vụ lõi** (57 use case của bản v1.0 + phân quyền, sổ cái, xác nhận đơn); S7–S8 phủ phần còn lại của giao diện. Trễ tiến độ thì cắt từ cuối S8 ngược lên (Document_Vi Phụ lục C), không cắt luồng tiền và phân quyền.
@@ -86,22 +87,22 @@ genie/
 ├── server-spring/                  # Spring Boot 3.3, Java 21, Maven
 │   └── src/main/java/com/genie/
 │       ├── common/                 # ApiResponse, ErrorCode (GNE-*), BaseEntity, security, utils
-│       ├── auth/                   # UC-AUTH-* (+ oauth: GoogleIdTokenVerifier, Apple JWKS)
+│       ├── auth/                   # UC-AUTH-* (+ oauth: Google JWKS, Zalo OAuth v4)
 │       ├── catalog/                # UC-CAT-* (+ moderation/GeminiModerationClient, stats/ViewCounterFlusher)
 │       ├── order/                  # UC-ORD-* (cart, checkout, order, reservation)
-│       ├── payment/                # UC-PAY-* (vnpay, sepay, escrow, ledger, vendor wallet)
+│       ├── payment/                # UC-PAY-* (vnpay, sepay, cod, escrow, ledger, vendor wallet, refund, claim, settlement)
 │       ├── vendor/                 # UC-VND-* (shop, kyc)
 │       ├── shipping/               # UC-LOG-* (CarrierAdapter: ghn / ghtk / vtp / jt, webhook, cod reconciliation)
 │       ├── promotion/              # UC-PRO-* (voucher stacking, flashsale, coin)
 │       ├── social/                 # UC-SOC-* (chat, review)
-│       ├── support/                # UC-SUP-* (refund, dispute)
+│       ├── support/                # UC-SUP-* (refund, dispute, lost)
 │       ├── notification/           # UC-NOT-*
 │       └── admin/                  # UC-ADM-* (staff, rbac, payout, dashboard, audit, banner)
-│   └── src/main/resources/db/migration/   # Flyway V1__…V12__, R__seed_demo.sql
-├── server-python/                  # AI Worker KYC — FastAPI
-│   └── app/{main.py, kyc/{qr.py, mrz.py, face.py, scoring.py}, models/*.onnx}
+│   └── src/main/resources/db/migration/   # Flyway V1__… , R__seed_demo.sql; db/seed/ là dữ liệu mẫu
+├── server-python/                  # AI Worker KYC + cảm xúc đánh giá — FastAPI
+│   └── app/{main.py, core/, kyc/, sentiment/}, models/*.onnx
 ├── web/                            # Astro + React + Tailwind
-│   └── src/{pages/, components/, islands/, seller/, admin/, i18n/{vi,en}.json, lib/api.ts}
+│   └── src/{app/, pages/, layouts/, features/, shared/, i18n/{vi,en}.json, styles/}
 ├── deploy/{docker-compose.yml, docker-compose.local.yml, nginx/, backup.sh}
 └── .github/workflows/{ci.yml, release.yml}
 ```
@@ -138,7 +139,7 @@ class NotifyVendorOnOrderPaid {
 <a id="phan-3"></a>
 ## 🗃️ PHẦN 3: CƠ SỞ DỮ LIỆU, MIGRATION & DỮ LIỆU MẪU
 
-### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md — 65 bảng)
+### 3.1 Danh sách migration (khớp 12 nhóm của ENTITY.md; từ `V14` là các lần bổ sung)
 
 | File | Bảng |
 |---|---|
@@ -157,6 +158,8 @@ class NotifyVendorOnOrderPaid {
 | `V13__bootstrap_admin.sql` | Admin đầu tiên từ placeholder Flyway `bootstrap_admin_email` / `bootstrap_admin_password_hash` (bỏ qua khi rỗng / đã có) |
 | `V14__auth_additions.sql` | Bổ sung của AUTH (2026-11-14, ADR 0007): `refresh_tokens.family_id` (+ sequence) + `last_used_at`, `users.deletion_requested_at`, `uk_users_email_lower`, 5 index, `CHECK` `system_logs.action_type` +8 giá trị |
 
+> Từ `V15` trở đi mỗi file một thay đổi, tên file nói rõ nội dung; bảng thêm sau gồm `platform_settings`, `bank_transactions`, `product_option_images`, `vendor_debts`, `carrier_claims`, `ledger_settlements`, `ledger_settlement_items`… Danh sách đầy đủ kèm cột: ENTITY.md.
+>
 > Các cột / bảng của TLCN v1.3 (`cod_remittances`, `addresses.label`, `vendor_profiles.is_favorite`, `categories.description`, `flash_sale_items.status`, `product_reviews.is_anonymous`, `platform_notifications.send_at` + `recipient_user_ids_json`, `messages.order_id`) **đã nằm sẵn trong `V1…V12`** vì migration được viết tay 1-1 từ ENTITY.md v1.3 — kế hoạch `V14__api_sync_v13.sql` cũ không còn. Thay đổi schema từ nay chỉ bằng `V15+` (ENTITY.md sửa trước).
 | `R__seed_demo.sql` | *(chỉ chạy khi `GENIE_SEED_DEMO=true` — profile `local`)* `mai.tran@gmail.com` / `Genie@123` + địa chỉ, 1 Admin, 3 nhân viên (MODERATOR, CS_SPECIALIST, FINANCE_OFFICER kèm `staff_permissions` mặc định) |
 | `db/seed/R__seed_demo_10…90_*.sql` | *(cùng công tắc, Flyway location `db/seed` — plan `2026-11-16/db`)* 23 danh mục + thuộc tính, 10 thương hiệu, 6 shop VERIFIED (ví, `vendor_shipping_config`, kho GHN; TechZone thuộc `mai.tran`), 20 sản phẩm mock + ~180 sản phẩm sinh tự động, 8 voucher (sàn / shop / freeship + 3 quà đổi Điểm), 19 banner đủ vị trí / trạng thái, Điểm + điểm danh + yêu thích + theo dõi của `mai.tran`, 5 hồ sơ hàng chờ KYC. Chưa có: Flash Sale, đơn hàng, đánh giá (seed cùng plan của phân hệ đó) |
@@ -266,13 +269,13 @@ Collection<GrantedAuthority> authorities(User u) {
 - `GET /api/v1/admin/me/permissions` trả danh sách quyền để frontend dựng nav; truy cập trái quyền → 403 `GNE-SEC-4030` + `system_logs` `ACCESS_DENIED`.
 - Không cấp `MANAGE_RBAC` cho STAFF (`GNE-SEC-4031`); cảnh báo khi một người giữ cả `PROCESS_PAYOUT` và `UPDATE_COMMISSION`.
 
-### 4.6 Đăng nhập Google / Apple (UC-AUTH-03)
+### 4.6 Đăng nhập Google / Zalo (UC-AUTH-03)
 Authorization Code + PKCE; `state` lưu Redis 10 phút; xác thực chữ ký `id_token` bằng JWKS của nhà cung cấp, kiểm `aud`, `iss`, `nonce`; tìm theo (`oauthProvider`, `oauthProviderId`) → chưa có thì liên kết theo email đã xác minh hoặc tạo `User` + `CustomerProfile`; cấp token như UC-AUTH-02.
 
-**Đã hiện thực (Google, 2026-11-15/16 — PR #55, #57, #59):** `GoogleIdentityProviderClient` (RestClient đổi `code`, `NimbusJwtDecoder` JWKS); callback cố định `<web>/auth/oauth-callback`, `next` lưu trong `state`; ảnh Google tải về lưu Silo (`UploadService.storeImported`), tên / ảnh chỉ điền khi hồ sơ trống; liên kết ở trang tài khoản: `POST /me/identities/google/authorize` → Google → `POST /me/identities/google` — **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; tài khoản chỉ Google đăng nhập mật khẩu → `GNE-AUTH-4012`. Apple để sau cờ `genie.oauth.apple.enabled = false`.
+**Đã hiện thực (Google, 2026-11-15/16 — PR #55, #57, #59):** `GoogleIdentityProviderClient` (RestClient đổi `code`, `NimbusJwtDecoder` JWKS); callback cố định `<web>/auth/oauth-callback`, `next` lưu trong `state`; ảnh Google tải về lưu Silo (`UploadService.storeImported`), tên / ảnh chỉ điền khi hồ sơ trống; liên kết ở trang tài khoản: `POST /me/identities/google/authorize` → Google → `POST /me/identities/google` — **email Google phải trùng email tài khoản** (`GNE-AUTH-4098`); gỡ liên kết phải nhập lại mật khẩu; tài khoản chỉ Google đăng nhập mật khẩu → `GNE-AUTH-4012`. Zalo (thay Apple từ 2026-11-17): không trả email nên lần đầu nhập email và xác minh OTP.
 
 ### 4.7 Hiện trạng phân hệ AUTH (2026-11-16)
-Plan chi tiết trong repo: `plan/2026-11-14/auth.md` (task A00–A16, quyết định D2–D22, ADR 0007 / 0008). `./mvnw verify` 71 test xanh. Đã merge vào `develop`: PR #52–#60 — đăng ký, OTP dùng chung + step-up, đăng nhập (mật khẩu / OTP / mở khóa), phiên & thiết bị, quên / đổi / thiết lập mật khẩu, hồ sơ + ảnh đại diện (Silo), đăng nhập + liên kết Google, xóa tài khoản + cron ẩn danh. **Còn:** `GET /me`, đổi email, sổ địa chỉ + danh mục GHN (UC-AUTH-09), Apple, E2E với API thật. Trạng thái từng UC: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md).
+Plan chi tiết trong repo: `plan/2026-11-14/auth.md` (task A00–A16, quyết định D2–D22, ADR 0007 / 0008). `./mvnw verify` 71 test xanh. Đã merge vào `develop`: PR #52–#60 — đăng ký, OTP dùng chung + step-up, đăng nhập (mật khẩu / OTP / mở khóa), phiên & thiết bị, quên / đổi / thiết lập mật khẩu, hồ sơ + ảnh đại diện (Silo), đăng nhập + liên kết Google, xóa tài khoản + cron ẩn danh. **Còn:** `GET /me`, đổi email, sổ địa chỉ + danh mục GHN (UC-AUTH-09), Zalo, E2E với API thật. Trạng thái từng UC: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md).
 
 ---
 
@@ -318,7 +321,7 @@ void on(ProductSubmittedEvent e) {
     ProductModerationResult r;
     try {
         String json = gemini.generateContent(GeminiRequest.builder()
-            .model(props.model())                                   // ví dụ gemini-2.5-flash
+            .model(props.model())                                   // GEMINI_MODEL trong .env
             .systemInstruction(policyPrompt)                        // chính sách cấm bán của sàn
             .userParts(textOf(p), imagesOf(p, 4))                   // tên, mô tả bỏ HTML, danh mục, thương hiệu, giá, tối đa 4 ảnh
             .responseMimeType("application/json").responseSchema(MODERATION_SCHEMA)
@@ -547,6 +550,7 @@ public void post(FinancialEventType type, String refId, Long orderId, Long vendo
 | `PAYOUT_SETTLE` (SePay báo tiền ra) | Phải trả người bán | Tiền gửi ngân hàng của sàn |
 | `PLATFORM_VOUCHER` / `FREESHIP_COST` / `COIN_COST` | Chi phí khuyến mãi | Phải trả ký quỹ |
 | `REFUND` | Phải trả ký quỹ | Tiền gửi ngân hàng của sàn |
+| `REFUND` — ship trả hàng do shop có lỗi | Phải trả ký quỹ / Phải trả người bán / Phải thu người bán (`VENDOR_RECEIVABLE`) | Phải trả hãng vận chuyển |
 
 Không UPDATE / DELETE bảng `financial_ledger` (thu hồi quyền ở cấp CSDL cho user ứng dụng); điều chỉnh bằng bút toán đảo. Job đêm kiểm tra tổng Nợ = tổng Có và đối chiếu số dư tài khoản "Phải trả người bán" với Σ `vendor_wallets.balance`.
 
@@ -592,6 +596,8 @@ def run_pipeline(req):
         s.check(not duplicate_face(score_db, embed(face(selfie)), req.declared.idNumber), "FACE_DUPLICATE", 50)
     post_result(req.vendorProfileId, s.result(sample_rate=0.05))
 ```
+> Điểm trong mẫu trên là bản đầu. Bảng điểm đang dùng nằm ở `genie.kyc.risk.points` (`application.yml`), chấm ở backend, AI Worker chỉ gửi tín hiệu (ADR 0011).
+
 Kết luận ở backend (`KycResult.applyRiskScore`): `< 30` PASS → `approveKyc(OCR_AUTO)` (trừ 5% bị lấy mẫu), `30–69` → `MANUAL_REVIEW`, `≥ 70` FAIL. Hết 30 giây không có callback → `MANUAL_REVIEW`.
 
 ### 8.3 Tài khoản nhận tiền chính chủ (UC-VND-07)
@@ -615,7 +621,7 @@ Nhóm đã có mô hình **PhoBERT** fine-tune phân loại 3 nhãn (`POSITIVE` 
 | Backend | `ReviewCreatedEvent` → `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` gọi AI Worker; nhận `PATCH /internal/reviews/{id}/sentiment` → `ProductReview.attachSentiment(json)` lưu `{"overall", "score", "model", "analyzedAt"}` vào `aspect_sentiment_json` |
 | Lỗi / chạy lại | Thử lại 3 lần (2 / 8 / 30 s); Cron 15 phút quét đánh giá có chữ mà `aspect_sentiment_json IS NULL` trong 24 giờ; đổi mô hình → job chạy lại theo lô |
 | Dùng kết quả | Phân tích bán hàng (UC-VND-08): tỉ lệ 3 nhãn theo kỳ, top sản phẩm bị tiêu cực (chỉ `score ≥ 0,6`); Kiểm duyệt đánh giá (UC-SOC-05): `NEGATIVE` với `score ≥ 0,85` lên đầu hàng chờ, nhãn "AI: Tiêu cực" |
-| Truy vấn | Index biểu thức `((aspect_sentiment_json ->> 'overall'))` + `(vendor_id, created_at)`; cache Redis `sentiment:vendor:{id}` 10 phút |
+| Truy vấn | Index biểu thức `((aspect_sentiment_json ->> 'overall'))` + `(vendor_id, created_at)`; cache Redis `cache:sentiment:vendor:{id}:…` 10 phút |
 | Kiểm thử | Tập kiểm thử cố định của nhóm: báo cáo accuracy / macro-F1 và ma trận nhầm lẫn; so sánh đầu ra ONNX với mô hình gốc trên cùng tập (lệch nhãn ≈ 0); đo thời gian suy luận / đánh giá trên VPS |
 
 Kết quả chỉ tham khảo — không tự ẩn đánh giá, không đổi số sao; nội dung gửi sang AI Worker không kèm tên, email, số điện thoại khách.
@@ -637,7 +643,7 @@ public interface CarrierAdapter {
     ShipmentTrackingStatus mapStatus(String carrierStatus);
 }
 // chọn hãng: gọi quote() song song các hãng shop bật (vendor_shipping_config), bỏ hãng lỗi,
-// lấy phí thấp nhất trong các hãng có ETA ≤ ETA nhanh nhất + 1 ngày; mặc định GHN
+// khách chọn hãng ở checkout; không chọn → GHN, shop không bật GHN → hãng rẻ nhất (policy tiền 5.5)
 ```
 Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapStatus()` → cùng `ShipmentTrackingStatus` và cùng bảng ánh xạ đơn hàng bên dưới.
 
@@ -648,7 +654,7 @@ Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapSt
 | Địa giới hành chính | `master-data/province`, `district`, `ward` | Cache Redis 24 giờ |
 | Đăng ký cửa hàng | `v2/shop/register` | Lưu `vendor_profiles.ghn_shop_id` (UC-VND-05) |
 | Tính phí | `v2/shipping-order/fee` | Timeout 3 s, dự phòng phí cố định (UC-ORD-06) |
-| Tạo vận đơn | `v2/shipping-order/create` | `client_order_code = orders.order_code`, `cod_amount = grandTotal` nếu COD (UC-LOG-02) |
+| Tạo vận đơn | `v2/shipping-order/create` | `client_order_code = orders.order_code`, `cod_amount = grandTotal` nếu COD, `insurance_value` = tiền hàng, tối đa `GHN_MAX_DECLARED_VALUE` (UC-LOG-02) |
 | In phiếu | `v2/a5/gen-token` → URL in | A6 / 80 mm |
 | Webhook | GHN → `POST /api/v1/shipping/ghn/webhook/{secret}` | Idempotent `(trackingCode, status, time)` (UC-LOG-03) |
 
@@ -673,25 +679,31 @@ Webhook theo hãng `POST /api/v1/shipping/{carrier}/webhook/{secret}` → `mapSt
 ## 🎟️ PHẦN 10: VOUCHER 3 TẦNG, ĐIỂM, FLASH SALE & PHÂN BỔ CHIẾT KHẤU
 
 1. **Kiểm tra:** `Voucher.isApplicable(value, now)`, phạm vi (`scope` + `voucher_categories` / `voucher_products` / danh sách loại trừ), lượt / người (`voucher_usages`), khách đã lưu (`user_vouchers`), ngân sách còn.
+   Trước tầng 1: xét shop tự miễn ship (ngưỡng của shop / người bán trả ship) trên tiền gốc, trước voucher — shop chịu, ghi `EscrowLedger.shopShippingSubsidy`. Luật đầy đủ: [policy tiền](Policy_Voucher_Commission_Escrow_Refund.md).
 2. **Tầng 1 — voucher Shop** (mỗi shop tối đa 1) áp trên tạm tính hàng hợp lệ của **đơn con** → `OrderDiscount(tier=SHOP, fundedBy=VENDOR)`, `order_items.shop_discount`.
-3. **Tầng 2 — voucher Sàn** (tối đa 1) áp trên tổng **sau tầng 1** của cả phiên → chia cho các đơn con rồi từng dòng theo tỷ lệ giá trị → `OrderDiscount(tier=PLATFORM)`, `order_items.platform_discount`; nếu `platformSharePercent` < 100 thì shop đồng tài trợ phần còn lại.
-4. **Tầng 3 — Freeship** (tối đa 1) trừ vào tổng phí ship, phân bổ theo phí ship từng shop, không vượt phí thực tế → `OrderDiscount(tier=FREESHIP)`.
+3. **Tầng 2 — voucher Sàn** (tối đa 1) áp trên tổng **sau tầng 1** của cả phiên → chia cho các đơn con rồi từng dòng theo tỷ lệ số tiền còn lại → `OrderDiscount(tier=PLATFORM)`, `order_items.platform_discount`; sàn chịu 100%. Tầng 1 + 2 ≤ 85% tiền gốc từng dòng.
+4. **Tầng 3 — Freeship** (tối đa 1) của sàn, trừ vào phí ship của các shop trong phạm vi và chưa tự miễn ship, phân bổ theo phí ship từng shop, không vượt phí thực tế → `OrderDiscount(tier=FREESHIP)`.
 5. **Điểm** (UC-PRO-10): `N = min(số dư, 50% tiền hàng sau 3 tầng)`, 1 Điểm = 1₫ → `orders.coin_used_count`, `coin_discount_amount`, `order_items.coin_discount`; sàn chịu (bút toán `COIN_COST`).
+   Sau cùng: tiền hàng còn lại của phiên ≥ 1.000đ (vượt thì cắt Điểm → voucher sàn → voucher shop); tổng khách trả dưới 5.000đ thì khóa VNPay ([policy thanh toán tối thiểu](Policy_Thanh_Toan_Toi_Thieu.md)).
 6. **Phân bổ xuống dòng hàng** (để hoàn tiền một phần đúng):
 
 ```java
-static void allocate(List<OrderItem> items, BigDecimal discount) {      // phần dư dồn dòng cuối
-    BigDecimal base = items.stream().map(OrderItem::getLineTotal).reduce(ZERO, BigDecimal::add), used = ZERO;
-    for (int i = 0; i < items.size(); i++) {
-        OrderItem it = items.get(i);
-        BigDecimal part = i == items.size() - 1 ? discount.subtract(used)
-            : discount.multiply(it.getLineTotal()).divide(base, 0, RoundingMode.DOWN);
-        it.allocateDiscount(part); used = used.add(part);
+// remaining = số tiền còn lại của từng dòng ở tầng đang tính; phần dư cộng vào dòng lớn nhất
+static long[] allocate(long total, long[] remaining) {
+    long base = LongStream.of(remaining).sum(), used = 0;
+    long[] parts = new long[remaining.length];
+    int largest = 0;
+    for (int i = 0; i < remaining.length; i++) {
+        parts[i] = Math.floorDiv(Math.multiplyExact(total, remaining[i]), base);
+        used += parts[i];
+        if (remaining[i] > remaining[largest]) largest = i;
     }
+    parts[largest] += total - used;
+    return parts;
 }
 ```
 7. **Ghi lượt:** `Voucher.consume()` (`@Version`) + `VoucherUsage` (UNIQUE `voucher_id, checkout_session_id`); `UserCoin.spend()` (`@Version`) + `CoinTransaction(USED_AT_CHECKOUT)`; sweeper / hủy toàn phiên gọi `restore()` và hoàn Điểm (`ORDER_REFUND`, giữ hạn lô cũ).
-8. **Gợi ý tự động:** với mỗi đơn con thử các voucher shop khách đã lưu, chọn mã giảm nhiều nhất; rồi thử voucher sàn và freeship trên kết quả đó (số mã nhỏ nên duyệt hết tổ hợp).
+8. **Gợi ý tự động:** duyệt các tổ hợp (mỗi tầng ≤ 5 ứng viên), chọn bộ có tổng giảm lớn nhất **tính cả ship**; bằng nhau thì chọn bộ ít mã hơn.
 
 **Flash Sale (UC-PRO-05, UC-PRO-06):**
 ```sql
@@ -769,7 +781,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 | Kênh Người bán | `/seller/onboarding`, `/seller/kyc`, `/seller/dashboard`, `/seller/products`, `/seller/categories` (đề xuất), `/seller/orders`, `/seller/shipping`, `/seller/promotions` (voucher, Flash Sale), `/seller/reviews`, `/seller/returns`, `/seller/chat`, `/seller/analytics`, `/seller/wallet`, `/seller/settings` | React SPA (React Router), TanStack Query |
 | Admin Portal | `/admin/dashboard`, `/admin/kyc`, `/admin/products`, `/admin/categories` (+ thuộc tính, đề xuất), `/admin/reviews`, `/admin/vouchers`, `/admin/flash-sales`, `/admin/disputes`, `/admin/cod`, `/admin/withdrawals`, `/admin/ledger`, `/admin/users`, `/admin/staffs`, `/admin/system-logs`, `/admin/banners`, `/admin/notifications` — nav lọc theo `GET /admin/me/permissions` | React SPA |
 
-- **Gọi API:** `shared/api/http.ts` bọc `fetch` tự gắn access token, gặp `401 GNE-SEC-4010` thì gọi `/auth/sessions/refresh` một lần rồi thử lại. Giao diện đã dựng xong toàn bộ trên lớp mock (`PUBLIC_USE_MOCK=true`); nối thật từng nhóm bằng cờ `PUBLIC_REAL_API=auth,upload,profile,security` — danh sách hàm cần nối và 21 endpoint lệch spec: `docs/web-backend-handoff.md`.
+- **Gọi API:** `shared/api/http.ts` bọc `fetch` tự gắn access token, gặp `401 GNE-SEC-4010` thì gọi `/auth/sessions/refresh` một lần rồi thử lại. Mọi nhóm API đã nối thật (`PUBLIC_REAL_API` liệt kê đủ cờ); lớp dữ liệu giả (`PUBLIC_USE_MOCK=true`) giữ lại để xem giao diện khi không có backend — danh sách hàm cần nối và 21 endpoint lệch spec: `docs/web-backend-handoff.md`.
 - **SEO:** `<title>`, `meta description`, Open Graph, JSON-LD `Product` + `BreadcrumbList`, `sitemap.xml` sinh khi build + cập nhật mỗi ngày.
 - **Ảnh:** nén WebP phía client (`browser-image-compression`) trước khi PUT lên Silo.
 - **Đa ngôn ngữ:** `i18n/vi.json`, `i18n/en.json`; hàm `t(key)` dùng chung cho Astro và React; ngôn ngữ chọn ở header lưu cookie `lang`; CI chạy script so khóa giữa hai file.
@@ -780,17 +792,17 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 <a id="phan-15"></a>
 ## 🔍 PHẦN 15: ĐIỂM XUẤT PHÁT & RỦI RO KHI XÂY MỚI
 
-> **Điểm xuất phát: chưa có mã nguồn — 0/87 use case.** Mọi phân hệ xây mới theo tài liệu này; `DATN/` là kế hoạch đồ án tốt nghiệp để mở rộng sau TLCN.
+> **Lúc viết (10/2026): chưa có mã nguồn — 0/87 use case.** Tiến độ hiện tại: [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md). `DATN/` là kế hoạch đồ án tốt nghiệp để mở rộng sau TLCN.
 
 ### 15.1 Việc phải xong trong tuần 1 (nền móng)
 - [ ] Repo + nhánh `main` / `develop`, quy ước commit, template PR (Document_Vi 4.1).
 - [ ] `docker-compose.local.yml`: PostgreSQL, Redis, Silo, Mailpit chạy được trên máy cả nhóm.
 - [ ] Spring Boot khung 11 package module + ArchUnit + `ApiResponse` / `ErrorCode` chung.
-- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (65 bảng + Admin đầu tiên), `ddl-auto=validate` chạy xanh.
+- [ ] Flyway `V1`–`V14` sinh từ ENTITY.md (+ Admin đầu tiên), `ddl-auto=validate` chạy xanh.
 - [ ] GitHub Actions CI: build + test (Testcontainers).
 - [ ] Astro + React khung 3 khu vực (storefront, seller, admin) + `api.ts` có refresh token.
 - [ ] Đăng ký tài khoản sandbox: VNPay, GHN dev, SePay; Cloudflare Tunnel cho IPN / webhook.
-- [ ] Lấy API key Gemini (Google AI Studio), OAuth client Google (Apple khi có tài khoản developer); tài khoản dev GHTK / ViettelPost / J&T nếu cấp được (không có thì adapter giả lập).
+- [ ] Lấy API key Gemini (Google AI Studio), OAuth client Google, ứng dụng Zalo; tài khoản dev GHTK / ViettelPost / J&T nếu cấp được (không có thì adapter giả lập).
 
 ### 15.2 Rủi ro & cách giảm
 
@@ -799,7 +811,7 @@ Tin nhắn lưu `messages` trước rồi mới đẩy; người nhận offline 
 | 87 UC trong 16 tuần với 4 người là **nhiều** khi xây từ đầu | Cao | Làm theo đúng thứ tự sprint; S1–S6 là vòng lõi phải xong; UC SHOULD của S8 rồi S7 cắt trước nếu trễ; không thêm tính năng ngoài tài liệu |
 | Gemini trả kết quả thất thường / hết hạn mức miễn phí | Trung bình | Moderator luôn duyệt cuối; `fallback()` khi lỗi; ghi phản hồi gốc để chỉnh prompt |
 | Hãng 3PL phụ không cấp tài khoản dev | Thấp | Adapter giả lập trả phí / trạng thái cố định; demo bằng GHN |
-| Tính tiền xếp chồng 3 tầng + Điểm sai lệch vài đồng | Cao | Phân bổ dồn phần dư dòng cuối; test bất biến "tổng phân bổ = tổng giảm" và sổ cái cân bằng |
+| Tính tiền xếp chồng 3 tầng + Điểm sai lệch vài đồng | Cao | Phân bổ cộng phần dư vào dòng có số tiền còn lại lớn nhất; test bất biến "tổng phân bổ = tổng giảm" và sổ cái cân bằng |
 | Sprint 2 dồn 17 UC | Trung bình | Phần lớn là UC đọc dữ liệu (danh mục, tìm kiếm, chi tiết); AI Worker KYC giao riêng cho thành viên AI làm song song từ tuần 1 |
 | Tích hợp VNPay / SePay / GHN cần URL HTTPS công khai | Trung bình | Cloudflare Tunnel từ S1; có file giả lập webhook (`scripts/*.http`) để test offline |
 | Luồng tiền sai (bán vượt, IPN lặp, hoàn một phần) | Cao | 5 kịch bản test bắt buộc (Document_Vi 4.3) viết **cùng lúc** với code ở S3–S5 |
@@ -814,7 +826,7 @@ Dùng [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md) (tick theo từng l�
 <a id="phan-16"></a>
 ## 🧪 PHẦN 16: KIỂM THỬ, TRIỂN KHAI & CHECKLIST DEMO
 
-- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](document/Document_Vi.md) mục 4.3.
+- Chiến lược kiểm thử, 5 kịch bản bắt buộc của luồng tiền: [Document_Vi.md](../document/Document_Vi.md) mục 4.3.
 - Docker Compose, CI/CD, giám sát: Document_Vi.md mục 4.4–4.6.
 
 **Checklist trước buổi bảo vệ:**
@@ -897,6 +909,7 @@ Dùng [CHECKLIST_TIEN_DO_UC.md](../CHECKLIST_TIEN_DO_UC.md) (tick theo từng l�
 
 ## LỊCH SỬ PHIÊN BẢN
 
+- **TLCN v1.5 (2026-12-24):** ghi rõ đây là bản thiết kế viết trước khi code; bỏ số bảng chép tay; cây thư mục, danh sách migration và trạng thái nối API theo mã nguồn.
 - **TLCN v1.4 (2026-11-16):** đồng bộ với mã nguồn: kho tệp MinIO → Silo; Phần 3.1 tên migration thật (`V6__payment.sql` chứa `cod_remittances`, `V14__auth_additions.sql` thay kế hoạch `V14__api_sync_v13.sql`); Phần 4 theo hiện thực AUTH (cổng `AuthorityProvider`, `family_id`, ân hạn 10 giây, Retry-After, Google); thêm 4.7 hiện trạng AUTH; 15.3 dùng checklist tiến độ UC.
 
 - **TLCN v1.3 (2026-11-08):** Phần 17 viết lại theo `document/API_SPEC.md` (API REST theo màn hình); thêm migration `V14__api_sync_v13.sql` (65 bảng).

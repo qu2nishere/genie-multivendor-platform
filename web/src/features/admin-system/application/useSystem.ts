@@ -6,9 +6,11 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
+import { USER_TABS } from '../domain/system.rules';
 import type { PermissionCode, StaffTitle } from '@/shared/auth/permissions';
 import type { Duration, SuspendReason } from '../domain/system.rules';
-import type { InviteInput, UserTab } from '../domain/system.types';
+import type { InviteInput } from '../domain/system.types';
 import {
   auditNow,
   checkStaffEmail,
@@ -40,11 +42,11 @@ function useAdminMutation<A, R>(fn: (a: A) => Promise<R>) {
 }
 
 // Nhân viên
-export const useStaff = (q: string) =>
-  useQuery({
-    queryKey: [...KEY, 'staff', q],
-    queryFn: () => listStaff(q),
-    placeholderData: keepPreviousData,
+export const useStaff = () =>
+  usePagedQuery({
+    queryKey: [...KEY, 'staff'],
+    queryFn: ({ page, size, filters }) => listStaff(filters.q, { page, size }),
+    filters: { q: null },
   });
 /**
  * Kiểm tra email ở form mời — chỉ gọi khi email đã đúng định dạng (đã debounce ở form). Kết quả giữ 30 giây.
@@ -70,11 +72,11 @@ export const useUnlockStaff = () => useAdminMutation((id: number) => unlockStaff
 export const useDeleteStaff = () => useAdminMutation((id: number) => deleteStaff(id));
 
 // Người dùng
-export const useUsers = (tab: UserTab, q: string) =>
-  useQuery({
-    queryKey: [...KEY, 'users', tab, q],
-    queryFn: () => listUsers(tab, q),
-    placeholderData: keepPreviousData,
+export const useUsers = () =>
+  usePagedQuery({
+    queryKey: [...KEY, 'users'],
+    queryFn: ({ page, size, filters }) => listUsers(filters.tab, filters.q, { page, size }),
+    filters: { tab: USER_TABS, q: null },
   });
 export const useSuspendUser = () =>
   useAdminMutation(
@@ -85,8 +87,9 @@ export const useReactivateUser = () =>
   useAdminMutation((a: { id: number; reason: string }) => reactivateUser(a.id, a.reason));
 
 // Nhật ký
-export const useAuditLogs = (f: AuditQuery) =>
+export const useAuditLogs = (f: AuditQuery, enabled = true) =>
   useInfiniteQuery({
+    enabled,
     queryKey: [...KEY, 'audit', f],
     queryFn: ({ pageParam }) => listAuditLogs(f, pageParam),
     initialPageParam: null as string | null,

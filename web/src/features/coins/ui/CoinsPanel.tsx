@@ -8,7 +8,16 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatHhMmSs, formatNumber, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
-import { Button, Icon, Modal, PanelHead, Skeleton, toast } from '@/shared/ui';
+import {
+  Button,
+  Icon,
+  LoadMore,
+  Modal,
+  ModalCancel,
+  PanelHead,
+  Skeleton,
+  toast,
+} from '@/shared/ui';
 import {
   useCheckIn,
   useCoinRewards,
@@ -32,7 +41,7 @@ function UntilMidnight() {
 function Panel() {
   const { t, locale } = useT();
   const q = useCoins();
-  const txns = useCoinTxns();
+  const { query: txns, items: history, more } = useCoinTxns();
   const rewards = useCoinRewards();
   const check = useCheckIn();
   const redeem = useRedeemReward();
@@ -147,7 +156,7 @@ function Panel() {
           <Skeleton lines={4} className="mx-[22px] mb-4" />
         ) : (
           <ul className="list-none m-0 p-0">
-            {(txns.data ?? []).map((x) => (
+            {(history ?? []).map((x) => (
               <li
                 key={`${x.type}-${x.id}`}
                 className="flex items-center gap-3 px-[22px] py-[13px] border-0 border-t border-solid border-line-subtle"
@@ -177,6 +186,7 @@ function Panel() {
             ))}
           </ul>
         )}
+        <LoadMore more={more} className="mb-4" />
       </section>
 
       <Modal
@@ -184,11 +194,7 @@ function Panel() {
         onClose={() => setOpen(false)}
         width={440}
         title={t('coins.redeem_title')}
-        footer={
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            {t('common.action.close')}
-          </Button>
-        }
+        footer={<ModalCancel>{t('common.action.close')}</ModalCancel>}
       >
         <p className="m-0 mb-2.5 text-sm text-muted">
           {t('coins.balance_short')}{' '}

@@ -1,0 +1,9 @@
+---
+// Lỗi trong mã nguồn web khi dựng trang (Astro tự gọi trang này — plan 2026-12-23 N01.06).
+import ErrorPage from '@/layouts/partials/ErrorPage.astro';
+
+Astro.response.status = 500;
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<ErrorPage code={500} kind="error" />

@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { UploadError, uploadFile } from '@/shared/api/upload';
+import type { MoreState } from '@/shared/hooks/useCursorList';
 import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime, formatRelative, formatVND } from '@/shared/lib/format';
-import { Icon, Seal, Spinner, toast } from '@/shared/ui';
+import { Icon, LoadMore, Seal, Spinner, toast } from '@/shared/ui';
 import { useConversationOrders, useTyping } from '../application/chatThread';
+import type { ChatProductAttachment } from '../application/chatWidget.store';
 import { useMarkRead, useMessages, useSendMessage } from '../application/useChat';
 import {
   chatImageValid,
@@ -34,10 +36,12 @@ export function presenceText(
 
 export function ConversationList({
   items,
+  more,
   activeId,
   onOpen,
 }: {
   items: Conversation[];
+  more: MoreState;
   activeId?: number | null;
   onOpen: (c: Conversation) => void;
 }) {
@@ -104,6 +108,11 @@ export function ConversationList({
           </li>
         );
       })}
+      {more.has && (
+        <li>
+          <LoadMore more={more} className="my-3" />
+        </li>
+      )}
     </ul>
   );
 }
@@ -226,12 +235,19 @@ export function Thread({
   conversation: c,
   responseLine,
   compact,
+  attachments = [],
+  onDismissAttachment,
+  onClearAttachments,
 }: {
   conversation: Conversation;
   responseLine?: string | null;
   compact?: boolean;
+  /** Sản phẩm đang đính kèm trong khung chat (từ Giỏ hàng / trang sản phẩm). */
+  attachments?: ChatProductAttachment[];
+  onDismissAttachment?: (key: string) => void;
+  onClearAttachments?: () => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const q = useMessages(c.id);
   const { send, retry, pending } = useSendMessage(c.id);
   const read = useMarkRead();
@@ -268,9 +284,28 @@ export function Thread({
     if (body.current) body.current.scrollTop = body.current.scrollHeight;
   }, [list.length, typing]);
 
+  const sendProductCard = (p: ChatProductAttachment) => {
+    void send(
+      { type: 'PRODUCT_CARD', productId: p.id, variantId: p.variantId ?? null },
+      {
+        product: {
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          image: p.image,
+          price: p.price,
+          available: true,
+        },
+      },
+    );
+  };
   const sendText = (text: string) => {
     const v = text.trim();
     if (!v) return;
+    if (attachments.length > 0) {
+      for (const p of attachments) sendProductCard(p);
+      onClearAttachments?.();
+    }
     void send({ type: 'TEXT', text: v });
     setDraft('');
   };
@@ -289,7 +324,7 @@ export function Thread({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col flex-1 min-h-0">
       <div
         ref={body}
         className={cn(
@@ -334,7 +369,7 @@ export function Thread({
               {[0, 1, 2].map((n) => (
                 <span
                   key={n}
-                  className="lz-typing-dot w-1.5 h-1.5 rounded-full bg-gray-400"
+                  className="w-1.5 h-1.5 rounded-full bg-gray-400"
                   style={{ animationDelay: `${n * 0.15}s` }}
                 />
               ))}
@@ -342,18 +377,94 @@ export function Thread({
           </div>
         )}
       </div>
-      <div className="flex gap-[7px] px-3 pt-2 overflow-x-auto flex-none bg-surface-page">
-        {QUICK_REPLIES.map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => sendText(t(`chat.quick.${k}`))}
-            className="flex-none text-xs text-primary bg-surface-card border border-solid border-brand-200 rounded-pill px-3 py-1.5 cursor-pointer whitespace-nowrap min-h-8"
-          >
-            {t(`chat.quick.${k}`)}
-          </button>
-        ))}
-      </div>
+      {attachments.length > 0 ? (
+        <div className="border-0 border-t border-solid border-line-subtle bg-brand-50 px-3 py-2 flex-none">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[11px] font-semibold text-primary">
+              {attachments.length === 1
+                ? t('chat.attached_product')
+                : t('chat.attached_products', { count: attachments.length })}
+            </span>
+            {attachments.length > 1 && onClearAttachments && (
+              <button
+                type="button"
+                onClick={onClearAttachments}
+                aria-label={t('chat.dismiss_attachment')}
+                className="border-0 bg-transparent p-0 text-muted hover:text-strong cursor-pointer"
+              >
+                <Icon name="x" size={14} />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5 max-h-[124px] overflow-y-auto">
+            {attachments.map((p) => {
+              const attKey = `${p.id}|${p.variantId ?? ''}`;
+              return (
+                <div
+                  key={attKey}
+                  className="flex items-center gap-2 bg-surface-card border border-solid border-line-subtle rounded-md p-1.5"
+                >
+                  {p.image ? (
+                    <img
+                      src={p.image}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="w-10 h-10 rounded-sm object-contain bg-white border border-solid border-line-subtle flex-none"
+                    />
+                  ) : (
+                    <span className="w-10 h-10 rounded-sm bg-gray-100 flex-none" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-medium text-strong truncate">{p.name}</div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-xs font-bold text-price tabular-nums">
+                        {formatVND(p.price, { locale })}
+                      </span>
+                      {p.variantLabel && (
+                        <span className="text-[11px] text-muted truncate">· {p.variantLabel}</span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sendProductCard(p);
+                      onDismissAttachment?.(attKey);
+                    }}
+                    className="flex-none border-0 rounded-pill bg-primary text-primary-on text-[11px] font-semibold px-2.5 py-1 cursor-pointer hover:opacity-90"
+                  >
+                    {t('chat.send_product')}
+                  </button>
+                  {onDismissAttachment && (
+                    <button
+                      type="button"
+                      aria-label={t('chat.dismiss_attachment')}
+                      onClick={() => onDismissAttachment(attKey)}
+                      className="flex-none w-6 h-6 rounded-full border-0 bg-transparent text-muted hover:text-strong hover:bg-gray-100 cursor-pointer grid place-items-center"
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-[7px] px-3 pt-2 overflow-x-auto flex-none bg-surface-page">
+          {QUICK_REPLIES.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => sendText(t(`chat.quick.${k}`))}
+              className="flex-none text-xs text-primary bg-surface-card border border-solid border-brand-200 rounded-pill px-3 py-1.5 cursor-pointer whitespace-nowrap min-h-8"
+            >
+              {t(`chat.quick.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="flex items-center gap-2 px-3 py-2.5 bg-surface-page flex-none"
         onSubmit={(e) => {

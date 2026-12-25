@@ -11,9 +11,16 @@ export const OUTCOME_ORDER: readonly [Outcome, 'ok' | 'wait' | 'bad' | 'held' | 
   ['IN_PROGRESS', 'info'],
 ];
 
-/** Tỉ lệ chuyển đổi (%) = đơn / lượt truy cập. */
-export const conversion = (orders: number, visits: number): number =>
-  visits > 0 ? (orders / visits) * 100 : 0;
+/**
+ * Tỉ lệ chuyển đổi (%) = đơn / lượt truy cập. Có đơn mà lượt xem ghi nhận được ít hơn (khách chặn đếm, mua lại từ trang đơn)
+ * thì trả `null`: con số trên 100% không có nghĩa, màn hình hiện "—" kèm lời giải thích.
+ */
+export const conversion = (orders: number, visits: number): number | null =>
+  orders > visits ? null : visits > 0 ? (orders / visits) * 100 : 0;
+
+/** Tỉ lệ server tính sẵn: quá 100% thì coi như không tính được. */
+export const saneRate = (rate: number | null): number | null =>
+  rate !== null && rate <= 100 ? rate : null;
 
 /** Tỉ lệ shop tự hủy hoặc từ chối (%). */
 export const shopCancelRate = (o: Outcomes, orders: number): number =>
@@ -36,6 +43,16 @@ export function pointLabel(label: string, g: Granularity, locale: 'vi' | 'en'): 
     return formatMonthShort(m, { locale });
   }
   return `${label.slice(8, 10)}/${label.slice(5, 7)}`;
+}
+
+/** Khoảng tháng của dữ liệu trả về: `2025-06 … 2026-05` → `{ from: "06/2025", to: "05/2026" }`; không có mốc → `null`. */
+export function monthSpan(
+  points: readonly { label: string }[],
+): { from: string; to: string } | null {
+  const show = (s: string) => `${s.slice(5, 7)}/${s.slice(0, 4)}`;
+  const first = points[0];
+  const last = points[points.length - 1];
+  return first && last ? { from: show(first.label), to: show(last.label) } : null;
 }
 
 /** "2026-06-08" → "08/06/2026". */

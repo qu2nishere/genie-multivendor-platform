@@ -12,6 +12,10 @@ describe('dashboard.rules', () => {
       }),
     ).toBe(37432500);
   });
+  it('hoàn tiền đảo lại voucher sàn và Điểm thì lợi nhuận tăng đúng phần đó', () => {
+    const base = { commission: 50_000, voucherCost: 35_000, coinCost: 5_000, gatewayFee: 2_000 };
+    expect(netProfit({ ...base, refundAdjustment: -6_000 })).toBe(14_000);
+  });
   it('kỳ báo cáo', () => {
     const months = ['2026-06', '2026-05', '2026-04'];
     expect(monthLabel('2026-06')).toBe('06/2026');

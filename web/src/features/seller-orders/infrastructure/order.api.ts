@@ -4,6 +4,7 @@ import { request } from '@/shared/api/http';
 import { mockDelay, paginatePage } from '@/shared/api/mock';
 import { sellerOrdersStore } from '@/shared/api/mock/seller';
 import type { Page } from '@/shared/api/types';
+import { dayOfIso } from '@/shared/lib/vnDate';
 import { inTab } from '../domain/order.rules';
 import type { OrderListQuery, OrderTab, SellerOrder } from '../domain/order.types';
 import type { OrderCountsDto, SellerOrderDto } from './order.dto';
@@ -31,7 +32,11 @@ export async function listSellerOrders(q: OrderListQuery = {}): Promise<SellerOr
   const tab = q.tab ?? 'ALL';
   if (isMocked('seller-orders')) {
     await mockDelay(200);
-    const all = sellerOrdersStore.get().map(toSellerOrder);
+    const all = sellerOrdersStore
+      .get()
+      .map(toSellerOrder)
+      .filter((o) => !q.from || dayOfIso(o.createdAt) >= q.from)
+      .filter((o) => !q.to || dayOfIso(o.createdAt) <= q.to);
     const needle = q.q?.trim().toLowerCase() ?? '';
     const found = needle
       ? all.filter((o) => `${o.code} ${o.customer.name}`.toLowerCase().includes(needle))
@@ -54,6 +59,8 @@ export async function listSellerOrders(q: OrderListQuery = {}): Promise<SellerOr
     query: {
       tab: tab === 'ALL' ? undefined : tab,
       q: q.q?.trim() || undefined,
+      from: q.from || undefined,
+      to: q.to || undefined,
       sort: q.sort,
       page: q.page,
       size: q.size,

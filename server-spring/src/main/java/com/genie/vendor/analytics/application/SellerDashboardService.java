@@ -33,7 +33,7 @@ public class SellerDashboardService {
     public record ReturnRequests(long count, OffsetDateTime nearestDeadlineAt) {
     }
 
-    public record WorkQueue(long ordersToConfirm, long ordersToPrepare, long ordersDeliveryFailed,
+    public record WorkQueue(long ordersToConfirm, long ordersToPrepare, long ordersOverdue, long ordersDeliveryFailed,
                             ReturnRequests returnRequests, long unreadChats) {
     }
 
@@ -50,7 +50,7 @@ public class SellerDashboardService {
     public Dashboard get(long userId) {
         long v = sellers.current(userId).vendorUserId();
         LocalDate today = ReportRange.today(clock);
-        SellerReportQueries.WorkQueue w = q.workQueue(v);
+        SellerReportQueries.WorkQueue w = q.workQueue(v, OffsetDateTime.now(clock));
         SellerReportQueries.Money m = q.money(v);
         Orders30d orders = cache.getOrLoad("analytics:vendor:" + v + ":orders30d:" + today, cache.type(Orders30d.class),
                 SellerAnalyticsService.TTL, () -> {
@@ -61,7 +61,7 @@ public class SellerDashboardService {
                             q.outcomes(v, r.start(), r.end()));
                 });
         return new Dashboard(today.toString(),
-                new WorkQueue(w.toConfirm(), w.toPrepare(), w.deliveryFailed(),
+                new WorkQueue(w.toConfirm(), w.toPrepare(), w.overdue(), w.deliveryFailed(),
                         new ReturnRequests(w.returnRequests(), w.nearestReturnDeadline()), w.unreadChats()),
                 new Money(m.available(), m.held(), m.pendingWithdrawal(), m.codPending()),
                 orders, q.productCounts(v));

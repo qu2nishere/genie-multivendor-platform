@@ -22,8 +22,18 @@ export function replyIssue(s: string): ReplyIssue | null {
   return null;
 }
 
-export const inTab = (r: Pick<ShopReview, 'reply' | 'rating'>, tab: ReviewTab): boolean =>
-  tab === 'ALL' || (tab === 'UNREPLIED' ? !r.reply : r.rating <= 3);
+/** Độ tin cậy tối thiểu để tin nhãn "tiêu cực" của AI (backend `ReviewModerationService.PRIORITY_NEGATIVE_SCORE`). */
+export const NEGATIVE_SCORE = 0.85;
+
+/** AI báo tiêu cực dù khách chấm trên 3 sao — lý do đánh giá nằm ở "Cần chú ý" mà nhìn số sao không thấy. */
+export const flaggedByAi = (r: Pick<ShopReview, 'rating' | 'sentiment'>): boolean =>
+  r.rating > 3 && r.sentiment?.label === 'NEGATIVE' && r.sentiment.score >= NEGATIVE_SCORE;
+
+/** "Cần chú ý" (API 10.8): từ 3 sao trở xuống hoặc AI báo tiêu cực. */
+export const inTab = (
+  r: Pick<ShopReview, 'reply' | 'rating' | 'sentiment'>,
+  tab: ReviewTab,
+): boolean => tab === 'ALL' || (tab === 'UNREPLIED' ? !r.reply : r.rating <= 3 || flaggedByAi(r));
 
 export const distPercent = (
   s: Pick<ReviewStats, 'distribution' | 'count'>,

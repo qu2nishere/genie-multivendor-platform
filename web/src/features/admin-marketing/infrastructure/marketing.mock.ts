@@ -63,7 +63,6 @@ const voucher = (
     category_ids: [],
     excluded_category_ids: [],
     funded_by: funded,
-    platform_share_percent: funded === 'CO_SPONSOR' ? 50 : null,
   },
 });
 
@@ -136,7 +135,7 @@ export const vouchersStore = mockState<VoucherRow[]>('admin.vouchers', () => [
     '2026-01-01',
     '2026-02-15',
     'ENDED',
-    'CO_SPONSOR',
+    'PLATFORM',
     200000000,
     0,
   ),

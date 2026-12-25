@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   allowedActions,
+  cancelNoteKey,
   countByGroup,
   groupOrders,
   statusGroupOf,
   statusTone,
   stepOf,
+  stepOverride,
   sumOrders,
   timelineOf,
 } from './order.rules';
-import type { OrderSummary } from './order.types';
+import type { OrderStatus, OrderSummary } from './order.types';
 
 const o = (over: Partial<OrderSummary> = {}): OrderSummary => ({
   id: 1,
@@ -50,10 +52,47 @@ describe('order.rules', () => {
     expect(stepOf('DELIVERING')).toBe(4);
     expect(stepOf('COMPLETED')).toBe(6);
     expect(stepOf('RETURN_REQUESTED')).toBe(5);
+    expect(stepOf('RETURNED_TO_VENDOR', null)).toBe(4);
+    expect(stepOf('RETURNED_TO_VENDOR', '2026-12-18T12:00:00+07:00')).toBe(5);
     expect(statusTone('PREPARING')).toBe('PENDING');
     expect(statusTone('REFUNDED')).toBe('PENDING');
     expect(statusTone('DELIVERING')).toBe('SHIPPED');
     expect(statusTone('AUTO_CANCELLED')).toBe('CANCELLED');
+  });
+
+  it('ghi đè hiển thị bước hiện tại khi thất bại / hoàn hàng / thất lạc / hủy', () => {
+    expect(stepOverride({ status: 'DELIVERING' })).toBeNull();
+    expect(stepOverride({ status: 'DELIVERED' })).toBeNull();
+    expect(stepOverride({ status: 'DELIVERY_FAILED' })).toEqual({
+      tone: 'error',
+      icon: 'triangle-alert',
+      labelKey: 'orders.status.DELIVERY_FAILED',
+    });
+    expect(stepOverride({ status: 'RETURNING' })).toEqual({
+      tone: 'warning',
+      icon: 'undo-2',
+      labelKey: 'orders.status.RETURNING',
+    });
+    expect(stepOverride({ status: 'RETURNED_AWAITING_ACTION' })).toEqual({
+      tone: 'warning',
+      icon: 'undo-2',
+      labelKey: 'orders.status.RETURNED_AWAITING_ACTION',
+    });
+    expect(stepOverride({ status: 'CANCELLED_BY_VENDOR' })).toEqual({
+      tone: 'muted',
+      icon: 'ban',
+      labelKey: 'orders.status.CANCELLED_BY_VENDOR',
+    });
+    expect(
+      stepOverride({
+        status: 'DELIVERING',
+        shipment: { events: [{ status: 'lost' }, { status: 'picked' }] },
+      }),
+    ).toEqual({
+      tone: 'error',
+      icon: 'triangle-alert',
+      labelKey: 'orders.timeline.lost',
+    });
   });
 
   it('nút hợp lệ theo trạng thái', () => {
@@ -109,7 +148,17 @@ describe('order.rules', () => {
         deliveredAt: '2026-06-01T10:00:00+07:00',
         customerConfirmedAt: '2026-06-01T12:00:00+07:00',
       }),
-    ).toEqual(['REQUEST_RETURN', 'TRACK', 'CHAT']);
+    ).toEqual(['REVIEW', 'REQUEST_RETURN', 'TRACK', 'CHAT']);
+    // đã đánh giá, hoặc đang trả hàng → không còn nút đánh giá
+    const confirmed = {
+      status: 'DELIVERED',
+      paymentMethod: 'COD',
+      deliveredAt: '2026-06-01T10:00:00+07:00',
+      customerConfirmedAt: '2026-06-01T12:00:00+07:00',
+    } as const;
+    expect(a({ ...confirmed, reviewed: true })).toEqual(['REQUEST_RETURN', 'TRACK', 'CHAT']);
+    expect(a({ ...confirmed, openRefund: true })).not.toContain('REVIEW');
+    expect(a({ ...confirmed, returnWindowClosed: true })).toEqual(['REVIEW', 'TRACK', 'CHAT']);
     // COD đã đối soát (PAID + đã giao)
     expect(
       a({ status: 'PAID', paymentMethod: 'COD', deliveredAt: '2026-06-01T10:00:00+07:00' }),
@@ -117,6 +166,13 @@ describe('order.rules', () => {
     // có yêu cầu trả hàng đang mở
     expect(a({ status: 'DELIVERED', openRefund: true })).toEqual(['VIEW_RETURN', 'TRACK', 'CHAT']);
     expect(a({ status: 'RETURNING', hasRefund: false })).toEqual(['TRACK', 'CHAT']);
+    // hàng hoàn về shop, chờ shop giao lại (plan 2026-12-18)
+    expect(a({ status: 'RETURNED_AWAITING_ACTION', hasShipment: true })).toEqual([
+      'REFUND_RETURNED',
+      'TRACK',
+      'CHAT',
+    ]);
+    expect(stepOf('RETURNED_AWAITING_ACTION', null)).toBe(4);
   });
 
   it('dòng hành trình: vận đơn (đã trộn) hoặc mốc của đơn, mới nhất trước', () => {
@@ -157,5 +213,21 @@ describe('order.rules', () => {
     const g = rows[1];
     expect(g.kind === 'group' && g.orders.map((x) => x.id)).toEqual([2, 3]);
     expect(sumOrders([o(), o()], 'grandTotal')).toBe(210);
+  });
+
+  it('câu báo đơn đã hủy theo đúng nguyên nhân', () => {
+    const note = (status: OrderStatus, cancelledBy: 'CUSTOMER' | 'VENDOR' | 'SYSTEM', r: string) =>
+      cancelNoteKey({ status, cancelledBy, cancelReason: r });
+    expect(note('CANCELLED_BY_VENDOR', 'SYSTEM', 'HANDOVER_TIMEOUT')).toBe(
+      'orders.cancelled_note.HANDOVER_TIMEOUT',
+    );
+    expect(note('CANCELLED_BY_VENDOR', 'VENDOR', 'OUT_OF_STOCK')).toBe(
+      'orders.cancelled_note.VENDOR',
+    );
+    expect(note('CANCELLED', 'CUSTOMER', 'OTHER')).toBe('orders.cancelled_note.CUSTOMER');
+    expect(note('AUTO_CANCELLED', 'SYSTEM', 'PAYMENT_TIMEOUT')).toBe(
+      'orders.cancelled_note.PAYMENT_TIMEOUT',
+    );
+    expect(note('PREPARING', 'SYSTEM', '')).toBeNull();
   });
 });

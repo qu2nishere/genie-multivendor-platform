@@ -2,10 +2,25 @@
 // gắn access token, bóc phong bì ApiResponse, 401 GNE-SEC-4010 → làm mới token MỘT lần rồi thử lại.
 import { env } from '@/shared/config/env';
 import { currentLocale } from '@/shared/lib/locale';
-import { getAccessToken, refreshAccessToken, clearSession } from '@/shared/auth/session';
+import {
+  clearSession,
+  expireSession,
+  getAccessToken,
+  hasActiveSession,
+  isProtectedPath,
+  refreshAccessToken,
+} from '@/shared/auth/session';
 import { ApiError, toApiError } from './errors';
 import { IDEMPOTENCY_HEADER } from './idempotency';
-import { isPagePagination, type ApiErrorBody, type ApiResponse, type Page } from './types';
+import { forwardedHeaders, serverContext } from './server-context';
+import {
+  isCursorPagination,
+  isPagePagination,
+  type ApiErrorBody,
+  type ApiResponse,
+  type CursorPage,
+  type Page,
+} from './types';
 
 export type Query = Record<
   string,
@@ -21,6 +36,8 @@ export interface RequestOptions {
   idempotencyKey?: string;
   /** Mặc định true: gắn Bearer token và tự làm mới khi 401. */
   auth?: boolean;
+  /** Mặc định true: hết phiên (401 sau khi làm mới thất bại) thì đẩy về `/auth/login?next=...`. */
+  redirectOnExpiry?: boolean;
   signal?: AbortSignal;
   /** ms, mặc định 15 s. */
   timeout?: number;
@@ -58,6 +75,7 @@ async function send(path: string, o: RequestOptions, token: string | null): Prom
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Accept-Language': currentLocale(),
+    ...forwardedHeaders(),
     ...o.headers,
   };
   if (o.body !== undefined && !(o.body instanceof FormData))
@@ -83,26 +101,58 @@ async function send(path: string, o: RequestOptions, token: string | null): Prom
   }
 }
 
-/** Gọi API và trả nguyên phong bì (khi cần `pagination`, `summary`). Lỗi → ném ApiError. */
-export async function request<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<ApiResponse<T>> {
+function finishUnauthorized(hadSession: boolean, redirectOnExpiry: boolean): void {
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  if (redirectOnExpiry && (hadSession || isProtectedPath(path))) {
+    expireSession();
+  } else {
+    clearSession();
+  }
+}
+
+/**
+ * Gọi API và trả nguyên phong bì (khi cần `pagination`, `summary`). Lỗi → ném ApiError.
+ * Khi SSR, hai khối của cùng một trang GET cùng một địa chỉ thì chỉ gọi backend một lần (plan 2026-12-23 N01.05).
+ */
+export function request<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  const memo = serverContext()?.memo;
+  if (!memo || (options.method ?? 'GET') !== 'GET' || options.signal)
+    return fetchOnce(path, options);
+  const key = buildUrl(options.baseUrl ?? env.PUBLIC_API_URL, path, options.query);
+  const known = memo.get(key) as Promise<ApiResponse<T>> | undefined;
+  if (known) return known;
+  const call = fetchOnce<T>(path, options);
+  memo.set(key, call);
+  return call;
+}
+
+async function fetchOnce<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
   const auth = options.auth ?? true;
+  const redirectOnExpiry = options.redirectOnExpiry ?? true;
   try {
+    const hadSession = auth && hasActiveSession();
     let res = await send(path, options, auth ? getAccessToken() : null);
     if (res.status === 401 && auth) {
       const body = (await parseBody(res)) as ApiErrorBody | null;
       // Chỉ làm mới khi token hết hạn; lỗi đăng nhập khác (sai mật khẩu…) trả nguyên
       if (!body || body.code === 'GNE-SEC-4010') {
-        const ok = await refreshAccessToken();
+        const ok = await refreshAccessToken({ redirectOnExpiry });
         if (!ok) {
-          clearSession();
+          finishUnauthorized(hadSession, redirectOnExpiry);
           throw new ApiError(
             body ?? { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' },
           );
         }
         res = await send(path, options, getAccessToken());
+        if (res.status === 401) {
+          const retryBody = (await parseBody(res)) as ApiErrorBody | null;
+          if (!retryBody || retryBody.code === 'GNE-SEC-4010') {
+            finishUnauthorized(hadSession, redirectOnExpiry);
+          }
+          throw new ApiError(
+            retryBody ?? { code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' },
+          );
+        }
       } else {
         throw new ApiError(body);
       }
@@ -150,15 +200,21 @@ export async function requestBlob(
   options: RequestOptions = {},
 ): Promise<DownloadedFile> {
   const o: RequestOptions = { ...options, headers: { Accept: '*/*', ...options.headers } };
+  const redirectOnExpiry = options.redirectOnExpiry ?? true;
   try {
+    const hadSession = hasActiveSession();
     let res = await send(path, o, getAccessToken());
     if (res.status === 401) {
-      const ok = await refreshAccessToken();
+      const ok = await refreshAccessToken({ redirectOnExpiry });
       if (!ok) {
-        clearSession();
+        finishUnauthorized(hadSession, redirectOnExpiry);
         throw new ApiError({ code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' });
       }
       res = await send(path, o, getAccessToken());
+      if (res.status === 401) {
+        finishUnauthorized(hadSession, redirectOnExpiry);
+        throw new ApiError({ code: 'GNE-SEC-4010', status: 401, message: 'Unauthorized' });
+      }
     }
     if (!res.ok) {
       const body = (await parseBody(res)) as ApiErrorBody | null;
@@ -199,6 +255,44 @@ export async function getPage<D, T>(
     size: p?.size ?? items.length,
     total_items: p?.total_items ?? items.length,
     total_pages: p?.total_pages ?? 1,
+    summary: res.summary ?? {},
+  };
+}
+
+/**
+ * Mọi trang của một danh sách — CHỈ cho ô chọn cần đủ lựa chọn (khoản đòi còn mở, sản phẩm của shop…); bảng dùng
+ * `getPage`. Dừng ở `MAX_PAGES` trang để lỗi phân trang của server không làm lặp mãi.
+ */
+const MAX_PAGES = 50;
+export async function getAllPages<D, T>(
+  path: string,
+  map: (d: D) => T,
+  o?: Omit<RequestOptions, 'method' | 'body'> & { size?: number },
+): Promise<T[]> {
+  const { size = 100, ...rest } = o ?? {};
+  const out: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const res = await getPage<D, T>(path, map, { ...rest, query: { ...rest.query, page, size } });
+    out.push(...res.items);
+    if (page >= res.total_pages || res.items.length === 0) break;
+  }
+  return out;
+}
+
+/** GET danh sách con trỏ (API_SPEC 0.4) kèm `summary` — danh sách của khách, nút "Xem thêm". */
+export async function getCursorPage<D, T>(
+  path: string,
+  map: (d: D) => T,
+  o?: Omit<RequestOptions, 'method' | 'body'>,
+): Promise<CursorPage<T> & { summary: Record<string, unknown> }> {
+  const res = await request<D[]>(path, { ...o, method: 'GET' });
+  const p = isCursorPagination(res.pagination) ? res.pagination : null;
+  const items = (res.data ?? []).map(map);
+  return {
+    items,
+    limit: p?.limit ?? items.length,
+    has_more: p?.has_more ?? false,
+    next_cursor: p?.next_cursor ?? null,
     summary: res.summary ?? {},
   };
 }

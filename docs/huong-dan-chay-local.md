@@ -2,7 +2,8 @@
 
 > Bản cho máy dev Windows: Postgres ở **cổng 5433** (5432 đã bị chiếm), email OTP qua **Mailpit**, AI Worker (KYC + **cảm xúc đánh giá PhoBERT**) chạy **thật** (worker trong Docker) hoặc **stub**.
 > Cấu hình chi tiết từng biến: [cau-hinh-moi-truong.md](cau-hinh-moi-truong.md) · kịch bản kiểm thử: [kiem-thu/](kiem-thu/README.md) · Redis: [redis-local.md](redis-local.md).
-> Cập nhật: 2026-12-05 (sau chuỗi C1 → C8, đánh giá C7 + AI Worker cảm xúc PhoBERT, migration tới `V33`). Bản trước: 2026-11-23 (B1, B2, seed Excel, KYC ảnh thật).
+> Cập nhật: 2026-12-24 (chạy lại trên bản clone sạch: Docker, backend, web, ảnh mẫu).
+> Trong file này `<repo>` là thư mục gốc repo, `<JDK21>` là thư mục cài JDK 21 (ví dụ `C:\Program Files\Java\jdk-21`).
 
 ## 0. Tóm tắt nhanh — bảng cổng & đường link
 
@@ -21,7 +22,7 @@
 | Mailpit (xem OTP) | 8025 | http://localhost:8025 | |
 | Mailpit SMTP | 1025 | — | backend gửi mail vào đây |
 
-**Thứ tự bật mỗi ngày:** Docker → AI Worker → Backend → Web (mỗi thứ một cửa sổ PowerShell, đứng ở thư mục gốc repo `D:\TLCN-KLTN\TLCN\genie-multivendor-platform`).
+**Thứ tự bật mỗi ngày:** Docker → AI Worker → Backend → Web (mỗi thứ một cửa sổ PowerShell, đứng ở thư mục gốc repo `<repo>`).
 
 ```powershell
 # 1. Docker (Postgres, Redis, Silo, Mailpit)
@@ -32,7 +33,7 @@ docker run --rm --name genie-ai-worker -p 8000:8000 -e INTERNAL_TOKEN=local-inte
 
 # 3. Backend
 cd server-spring
-$env:JAVA_HOME = "C:\Users\MSII\.jdks\ms-21.0.10"
+$env:JAVA_HOME = "<JDK21>"
 .\mvnw.cmd spring-boot:run
 
 # 4. Web
@@ -44,19 +45,19 @@ npm run dev
 
 | Công cụ | Phiên bản | Ghi chú |
 |---|---|---|
-| JDK | **21** (`C:\Users\MSII\.jdks\ms-21.0.10`) | Máy mặc định JDK 24 → Lombok lỗi `TypeTag :: UNKNOWN`, nên phải trỏ `JAVA_HOME` về 21 |
+| JDK | **21** (`<JDK21>`) | Máy mặc định JDK 24 → Lombok lỗi `TypeTag :: UNKNOWN`, nên phải trỏ `JAVA_HOME` về 21 |
 | Docker Desktop | bản mới | Postgres, Redis, Silo, Mailpit, AI Worker |
 | Node.js | 22 (kèm npm) | Web Astro |
 | Python | 3.12 (không bắt buộc) | Khi **sửa dữ liệu** bằng tool seed Excel (mục 4.3) hoặc **tự xuất mô hình PhoBERT** / chạy test worker (mục 6.3). Máy chỉ có 3.13 → `uv venv --python 3.12` (uv tự tải 3.12). AI Worker chạy bằng Docker |
 
 **Dòng `$env:JAVA_HOME = ...`** gán JDK 21 **chỉ cho cửa sổ PowerShell hiện tại** (đóng là mất). Muốn cố định: *Start → "Edit the system environment
-variables" → Environment Variables* → `JAVA_HOME = C:\Users\MSII\.jdks\ms-21.0.10` và đưa `%JAVA_HOME%\bin` lên đầu `Path`.
-Kiểm tra: `& "$env:JAVA_HOME\bin\java" -version` → `21.0.10`. Gõ trong **cmd** (không phải PowerShell) thì dùng `set "JAVA_HOME=C:\Users\MSII\.jdks\ms-21.0.10"` và `mvnw.cmd`.
+variables" → Environment Variables* → `JAVA_HOME = <JDK21>` và đưa `%JAVA_HOME%\bin` lên đầu `Path`.
+Kiểm tra: `& "$env:JAVA_HOME\bin\java" -version` → `21.…`. Gõ trong **cmd** (không phải PowerShell) thì dùng `set "JAVA_HOME=<JDK21>"` và `mvnw.cmd`.
 
 ## 2. File `.env` (làm một lần)
 
-> ⚠ `.env` của backend **không** hiểu chú thích cuối dòng: `KHOA=giá_trị   # ghi chú` → phần ghi chú bị tính vào giá trị (từng làm backend
-> lỗi `invalid hostname`). Chú thích luôn đặt ở **dòng riêng** bắt đầu bằng `#`. Không commit `.env` (đã `.gitignore`).
+> `.env` hiểu ghi chú cuối dòng khi trước dấu `#` có khoảng trắng: `PAYMENT_MODE=stub   # ghi chú` → `stub`. Giá trị thật có ` #` thì bọc nháy: `DB_PASSWORD='a #b'`.
+> Không commit `.env` (đã `.gitignore`).
 
 ### 2.1. `.env` ở thư mục gốc repo (cấu hình đang dùng)
 
@@ -115,12 +116,12 @@ PUBLIC_API_URL=http://localhost:8080/api/v1
 INTERNAL_API_URL=http://localhost:8080/api/v1
 PUBLIC_S3_URL=http://localhost:9000
 PUBLIC_USE_MOCK=true
-PUBLIC_REAL_API=auth,upload,profile,security,address,audit,banner,coins,wishlist,follow,vendor,rbac,users,catalog,product,search,shop,admin-catalog,commission,catalog-proposals,seller-products,catalog-products,product-moderation,notifications,platform-notifications,chat,vouchers,admin-vouchers,seller-vouchers,cart,checkout,checkout-vouchers,payment,orders,seller-orders,cod-remittances,flash-sales,seller-flash-sales,admin-flash-sales,refunds,seller-refunds,admin-disputes,reviews,seller-reviews,review-moderation,sentiment,vacation,seller-dashboard,seller-analytics,admin-dashboard,ledger
+PUBLIC_REAL_API=...   # chép nguyên dòng này từ web/.env.example
 ```
 
 **Mock hay dữ liệu thật?** Một chức năng gọi backend khi tên cờ của nó có trong `PUBLIC_REAL_API`; không có thì dùng dữ liệu giả.
-Chức năng **chưa có backend** (ví shop & rút tiền C9, email giao dịch C11, tìm trong Seller Center…) luôn chạy mock.
-`PUBLIC_USE_MOCK=false` = mọi thứ gọi backend (màn chưa có API sẽ lỗi 404). Không cần xóa code mock.
+Thiếu cờ thì màn hình vẫn chạy nhưng là **dữ liệu giả**: chạy `npm run check:flags` trong `web/` để biết `web/.env` thiếu cờ nào.
+Hiện mọi nhóm đều có backend. `PUBLIC_USE_MOCK=false` = mọi thứ gọi backend, bỏ qua `PUBLIC_REAL_API`.
 
 | Cờ | Chức năng | Backend |
 |---|---|---|
@@ -140,7 +141,9 @@ Chức năng **chưa có backend** (ví shop & rút tiền C9, email giao dịch
 | `refunds` `seller-refunds` `admin-disputes` | Trả hàng / hoàn tiền, shop xử lý, Admin phân xử (C8) | ✅ |
 | `reviews` `seller-reviews` `review-moderation` `sentiment` | Đánh giá sản phẩm + Hữu ích + báo cáo, Seller › Đánh giá (phản hồi), Admin › Kiểm duyệt đánh giá, khối Cảm xúc ở Seller › Phân tích (C7) | ✅ |
 | `vacation` `seller-dashboard` `seller-analytics` `admin-dashboard` `ledger` | Chế độ nghỉ, Seller › Tổng quan + Phân tích, Admin › Tổng quan (+ hàng chờ việc), Sổ cái tài chính (C10) | ✅ |
-| `pickup` `seller-search` | Kho lấy hàng GHN, tìm trong Seller Center | ❌ chưa có — **đừng thêm** |
+| `seller-search` `brands` `campaigns` | Ô tìm nhanh ở Seller Center, dấu tích thương hiệu đã xác minh ở bộ lọc, trang chiến dịch `/campaign/{slug}` (nội dung ở `server-spring/src/main/resources/campaigns.yml`; máy dev mở đợt 12.12 đến 2027-12-12 để banner mẫu bấm được — đổi bằng `CAMPAIGN_1212_ENDS_AT`) | ✅ |
+| `seller-wallet` `admin-withdrawals` | Ví shop, rút tiền, duyệt chi (C9) | ✅ |
+| `bank-transactions` `carrier-claims` `payment-refunds` `settlements` | Admin › Tài chính: giao dịch ngân hàng, khoản đòi hãng, lệnh hoàn trả trùng, tất toán | ✅ |
 
 Đổi `web/.env` xong phải **tắt và chạy lại** `npm run dev`. Kiểm tra một màn đang dùng gì: DevTools → Network, thấy request `localhost:8080/api/v1/...` là dữ liệu thật.
 
@@ -168,11 +171,11 @@ Docker Desktop tự tắt (hết RAM, khởi động lại máy) → các contai
 
 ```powershell
 cd server-spring
-$env:JAVA_HOME = "C:\Users\MSII\.jdks\ms-21.0.10"
+$env:JAVA_HOME = "<JDK21>"
 .\mvnw.cmd spring-boot:run
 ```
 
-- Lần đầu trên DB trống: Flyway chạy mọi migration (`V1` → `V33`) rồi các file seed `R__seed_*` — log `Successfully applied … migrations`, `Started GenieApplication`.
+- Lần đầu trên DB trống: Flyway chạy mọi migration (`V1` tới số mới nhất) rồi các file seed `R__seed_*` — log `Successfully applied … migrations`, `Started GenieApplication`.
 - Vừa đổi nhánh / đổi số migration / lỗi lạ kiểu `Found more than one migration with version …`, `ClassNotFoundException` → chạy `.\mvnw.cmd clean spring-boot:run`.
 - Lỗi Flyway *checksum / description mismatch* trên DB đang có dữ liệu → DB từng chạy migration của nhánh khác; dễ nhất là làm sạch (mục 8).
 
@@ -223,7 +226,7 @@ Vì `assets/` + file SQL đã nằm trên git, nên có **2 trường hợp**:
 
 #### 4.3.2. Trường hợp A — chỉ cần dữ liệu (không cần Python)
 
-Mở **PowerShell** tại gốc repo (`D:\TLCN-KLTN\TLCN\genie-multivendor-platform`), Docker đã `up -d` (mục 3):
+Mở **PowerShell** tại gốc repo (`<repo>`), Docker đã `up -d` (mục 3):
 
 ```powershell
 git pull
@@ -249,7 +252,7 @@ Báo `'python' is not recognized` → cài Python từ python.org, lúc cài **t
 **b) Cài thư viện của tool** (đứng ở **gốc repo**, không phải trong `scripts\seed\excel`):
 
 ```powershell
-cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform
+cd <repo>
 pip install -r scripts\seed\excel\requirements.txt     # openpyxl (đọc Excel), Pillow (xử lý ảnh), pytest
 ```
 
@@ -493,7 +496,7 @@ Chỉ khi thiếu (clone repo mới, lỡ xóa) mới tải lại bằng script 
 - **Không tải được từ release** (mạng chặn GitHub…) thì tự xuất từ mô hình gốc (cần mạng, ~10 phút, ~2 GB tải torch — làm một lần):
 
 ```powershell
-cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform\server-python
+cd <repo>\server-python
 uv venv --python 3.12 ..\.venv-export
 uv pip install --python ..\.venv-export\Scripts\python.exe torch --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python ..\.venv-export\Scripts\python.exe "transformers>=4.45,<5" onnx onnxruntime onnxscript huggingface_hub safetensors underthesea
@@ -564,7 +567,7 @@ Tài khoản mới: `/auth/register` bằng email bất kỳ → OTP ở Mailpit
 Xóa DB, ảnh Silo, Redis, mail → chạy lại là đúng trạng thái seed ban đầu (tài khoản tự tạo, KYC, banner, nhật ký… test đều mất):
 
 ```powershell
-cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform
+cd <repo>
 docker compose --env-file .env -f deploy/docker-compose.local.yml down -v --remove-orphans
 docker compose --env-file .env -f deploy/docker-compose.local.yml up -d
 # chạy backend (tự migrate + seed) rồi đẩy lại ảnh:
@@ -576,7 +579,7 @@ powershell -ExecutionPolicy Bypass -File scripts\seed\upload-assets.ps1
 Dùng khi muốn giải phóng ổ đĩa hoặc làm lại từ đầu. Chỉ xóa thứ của Genie; **giữ** `postgres:16-alpine` vì project khác (`dove-postgres`) cũng dùng.
 
 ```powershell
-cd D:\TLCN-KLTN\TLCN\genie-multivendor-platform
+cd <repo>
 # 1) tắt AI Worker nếu đang chạy
 docker rm -f genie-ai-worker 2>$null
 # 2) container + volume (dữ liệu) + network của Genie
@@ -601,9 +604,9 @@ powershell -ExecutionPolicy Bypass -File scripts\seed\upload-assets.ps1
 # chạy web (mục 5); trình duyệt báo 401 → đăng xuất / xóa cookie localhost:4321 rồi đăng nhập lại
 ```
 
-**Ổ C vẫn đầy sau khi xóa?** Docker trên Windows lưu mọi thứ trong file `C:\Users\MSII\AppData\Local\Docker\wsl\disk\docker_data.vhdx`, file này
+**Ổ C vẫn đầy sau khi xóa?** Docker trên Windows lưu mọi thứ trong file `%USERPROFILE%\AppData\Local\Docker\wsl\disk\docker_data.vhdx`, file này
 **không tự co**. Muốn lấy lại dung lượng: *Quit Docker Desktop* → PowerShell **Admin**: `wsl --shutdown` → `diskpart` rồi gõ
-`select vdisk file="C:\Users\MSII\AppData\Local\Docker\wsl\disk\docker_data.vhdx"` · `attach vdisk readonly` · `compact vdisk` · `detach vdisk` · `exit`.
+`select vdisk file="%USERPROFILE%\AppData\Local\Docker\wsl\disk\docker_data.vhdx"` · `attach vdisk readonly` · `compact vdisk` · `detach vdisk` · `exit`.
 
 ## 9. Xem dữ liệu trong DB
 
@@ -637,4 +640,5 @@ DataGrip / DBeaver: host `localhost`, port `5433`, db `genie`, user `genie`. Kh�
 | Web báo 401 liên tục | Token cũ sau khi reset DB → đăng xuất / xóa cookie `localhost:4321` |
 | Máy hết RAM, Docker tự tắt | Đóng bớt cửa sổ VS Code / tab; mở lại Docker Desktop rồi `up -d` |
 | Tải ảnh (đánh giá, sản phẩm…) trên web không lên, DevTools báo lỗi tới `host.docker.internal:9000` | Trình duyệt không phân giải được `host.docker.internal` → máy không chạy AI Worker trong Docker thì đặt `PUBLIC_S3_URL=http://localhost:9000` ở `.env` gốc rồi restart backend |
-| Backend lỗi `Found more than one migration with version 30` | Đổi nhánh sau khi C7 đổi số migration (`V30` → `V33`) → `.\mvnw.cmd clean spring-boot:run`; DB cũ từng chạy `V30__c7…` → làm sạch dữ liệu (8.1) |
+| Backend lỗi `Found more than one migration with version …` | Đổi nhánh nhưng thư mục `target` còn file migration cũ → `.\mvnw.cmd clean spring-boot:run` |
+| Script seed báo `no such host: silo` | Đang chạy Docker bằng tên dự án khác (`docker compose -p …`) → đặt `COMPOSE_PROJECT_NAME` cùng tên trước khi chạy script |

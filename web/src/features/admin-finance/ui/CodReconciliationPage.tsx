@@ -9,7 +9,7 @@ import { useT } from '@/shared/hooks/useT';
 import { cn } from '@/shared/lib/cn';
 import { downloadCsv } from '@/shared/lib/csv';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
-import { Badge, Button, EmptyState, Icon, Skeleton, toast } from '@/shared/ui';
+import { Badge, Button, EmptyState, Icon, Skeleton, TablePager, toast } from '@/shared/ui';
 import {
   useCodRemittance,
   useCodRemittances,
@@ -169,7 +169,7 @@ function Detail({ s }: { s: CodRemittanceDetail }) {
                   })}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse tabular-nums">
               <thead>
                 <tr>
@@ -277,9 +277,9 @@ function Detail({ s }: { s: CodRemittanceDetail }) {
 
 export default function CodReconciliationPage() {
   const { t, locale } = useT();
-  const list = useCodRemittances();
+  const { query: list, pager } = useCodRemittances();
   const [params, setParams] = useSearchParams();
-  const rows = list.data ?? [];
+  const rows = list.data?.items ?? [];
   const selId = Number(params.get('id')) || rows[0]?.id || null;
   const detail = useCodRemittance(selId);
   if (list.isPending) return <Skeleton lines={8} />;
@@ -291,7 +291,7 @@ export default function CodReconciliationPage() {
         text={errorMessage(list.error, t)}
       />
     );
-  const waiting = rows.filter((s) => s.status === 'WAITING');
+  const { waiting } = list.data;
   return (
     <div className="max-w-[1180px] grid grid-cols-[340px_minmax(0,1fr)] gap-[18px] items-start max-lg:grid-cols-1">
       <section
@@ -304,14 +304,14 @@ export default function CodReconciliationPage() {
           </h2>
           <div className="text-xs text-muted mt-0.5">
             {t('admin-finance.cod.sessions_sub', {
-              count: waiting.length,
-              amount: formatVND(
-                waiting.reduce((n, s) => n + s.receivedAmount, 0),
-                { locale },
-              ),
+              count: waiting.count,
+              amount: formatVND(waiting.amount, { locale }),
             })}
           </div>
         </div>
+        {rows.length === 0 && (
+          <EmptyState compact icon="receipt" text={t('admin-finance.cod.no_sessions')} />
+        )}
         <ul className="list-none m-0 p-0">
           {rows.map((s) => {
             const on = s.id === selId;
@@ -320,7 +320,15 @@ export default function CodReconciliationPage() {
                 <button
                   type="button"
                   aria-current={on ? 'true' : undefined}
-                  onClick={() => setParams({ id: String(s.id) }, { replace: true })}
+                  onClick={() =>
+                    setParams(
+                      (p) => {
+                        p.set('id', String(s.id));
+                        return p;
+                      },
+                      { replace: true },
+                    )
+                  }
                   className={cn(
                     'block w-full text-left border-0 border-b border-solid border-line-subtle px-4 py-3 cursor-pointer focus-visible:outline-none focus-visible:shadow-focus',
                     on ? 'bg-blue-50' : 'bg-surface-card hover:bg-gray-50',
@@ -343,6 +351,7 @@ export default function CodReconciliationPage() {
             );
           })}
         </ul>
+        {pager && <TablePager {...pager} unit={t('ui.unit.session')} />}
       </section>
       {selId == null ? null : detail.data ? (
         <Detail s={detail.data} />

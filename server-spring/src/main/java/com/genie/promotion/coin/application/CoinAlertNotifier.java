@@ -22,7 +22,7 @@ public class CoinAlertNotifier implements CoinAlertPort {
     public void balanceTampered(long userId, int storedBalance, long ledgerSum) {
         adminInbox.raiseNow(StaffAlertKind.SYSTEM_ALERT, "Lệch số dư Điểm của người dùng #" + userId,
                 "Số dư Điểm đang lưu " + storedBalance + " không khớp sổ biến động (" + ledgerSum
-                        + ") — có thể bị sửa trực tiếp CSDL. Ghi Điểm của tài khoản này đã bị chặn.",
+                        + "). Có thể số dư bị sửa ngoài hệ thống. Điểm của tài khoản này đã tạm khóa.",
                 "/admin/users?q=" + userId);
     }
 }

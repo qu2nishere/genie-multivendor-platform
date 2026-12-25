@@ -1,9 +1,11 @@
 // Trả hàng phía shop (API_SPEC 10.4). Mock ghi kho dùng chung (Tổng quan đếm yêu cầu đang chờ).
-import { api } from '@/shared/api/http';
-import { mockDelay, mockFail } from '@/shared/api/mock';
+import { api, getPage } from '@/shared/api/http';
+import { mockDelay, mockFail, paginatePage } from '@/shared/api/mock';
+import type { Page, PageRequest } from '@/shared/api/types';
 import { isMocked } from '@/shared/config/env';
 import { sellerRefundsStore, type MockSellerRefund } from '@/shared/api/mock/seller';
-import { NEXT_STATUS, refundActions } from '../domain/refund.rules';
+import { variantOf } from './order.mapper';
+import { nextStatus, refundActions } from '../domain/refund.rules';
 import type { SellerRefund, SellerRefundAction } from '../domain/refund.types';
 
 /** Cờ PUBLIC_REAL_API `seller-refunds` (plan C8 D21). */
@@ -18,7 +20,7 @@ const toRefund = (d: RefundDto): SellerRefund => ({
   customerName: d.customer_name,
   items: d.items.map((i) => ({
     name: i.product_name,
-    variant: i.variant_name,
+    ...variantOf(i),
     quantity: i.quantity,
   })),
   type: d.request_type,
@@ -28,16 +30,25 @@ const toRefund = (d: RefundDto): SellerRefund => ({
   status: d.status,
   deadlineAt: d.deadline_at,
   evidenceRequested: d.evidence_requested,
+  atFault: d.at_fault_party ?? null,
+  shippingCharge: d.shipping_charge
+    ? {
+        returnFee: d.shipping_charge.return_fee,
+        outboundFee: d.shipping_charge.outbound_fee,
+        total: d.shipping_charge.total,
+        estimated: d.shipping_charge.estimated,
+      }
+    : null,
 });
 
-export async function listSellerRefunds(): Promise<SellerRefund[]> {
+export async function listSellerRefunds({ page, size }: PageRequest): Promise<Page<SellerRefund>> {
   if (USE_MOCK) {
     await mockDelay(200);
-    return sellerRefundsStore.get().map(toRefund);
+    return paginatePage(sellerRefundsStore.get().map(toRefund), { page, size });
   }
-  return (await api.get<RefundDto[]>('/seller/refund-requests', { query: { size: 50 } })).map(
-    toRefund,
-  );
+  return getPage<RefundDto, SellerRefund>('/seller/refund-requests', toRefund, {
+    query: { page, size },
+  });
 }
 
 const PATH: Record<SellerRefundAction, string> = {
@@ -63,7 +74,7 @@ export async function actOnRefund(
     if (!refundActions(toRefund(cur)).includes(action)) mockFail('GNE-ORD-4092');
     const next: RefundDto = {
       ...cur,
-      status: NEXT_STATUS[action],
+      status: nextStatus(toRefund(cur), action),
       evidence_requested: cur.evidence_requested || action === 'REQUEST_EVIDENCE',
       // Đồng ý nhận lại hàng: khách có 7 ngày gửi hàng; các trạng thái khác hết hạn của shop
       deadline_at: null,

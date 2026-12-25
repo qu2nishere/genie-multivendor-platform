@@ -94,7 +94,7 @@ public class LoginService {
             throw lockedError(user);
         }
 
-        // Tài khoản tạo bằng Google / Apple, chưa thiết lập mật khẩu (Kien_Thuc_Can_Nam Phần 20): báo rõ cách đăng nhập
+        // Tài khoản tạo bằng Google / Zalo, chưa thiết lập mật khẩu (Kien_Thuc_Can_Nam Phần 20): báo rõ cách đăng nhập
         // thay vì "sai mật khẩu", và KHÔNG tính là một lần sai — người dùng không bị khóa oan.
         if (!user.hasPassword()) {
             audit.record(AuditAction.LOGIN_FAILED, user.getId(), null, Map.of("reason", "NO_PASSWORD"), client, false);

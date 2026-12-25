@@ -11,6 +11,13 @@ export const resolveSchema = z.object({
 });
 export type ResolveValues = z.infer<typeof resolveSchema>;
 
+/** Tự kiểm trên cổng VNPay khi hệ thống hỏi không ra (API 11.4 `gateway_check`). */
+export const gatewayCheckSchema = z
+  .string()
+  .trim()
+  .min(10, 'admin-disputes.transfer.err.check')
+  .max(500, 'admin-disputes.transfer.err.check');
+
 export const freezeSchema = z.object({
   reason: z
     .string()

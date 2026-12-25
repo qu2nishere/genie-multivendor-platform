@@ -73,6 +73,10 @@ public class SellerRefundService {
             throw new BusinessException(ErrorCode.REFUND_INVALID_STEP,
                     "Khách chọn hoàn tiền không trả hàng — không thể yêu cầu gửi trả hàng.");
         }
+        if (x.r().needsPlatformConfirmation()) {
+            workflow.askPlatformToConfirm(x.r(), "VENDOR");   // lỗi hãng: sàn ứng tiền nên sàn xác nhận trước (policy 11.4)
+            return id;
+        }
         x.r().approveByShop(mode, null, now());
         workflow.afterApproval(x.r(), OrderReturnService.Actor.VENDOR, vendorUserId, client);
         notifier.updated(x.r(), x.o(), "APPROVED", "Shop đã đồng ý yêu cầu trả hàng",
@@ -91,7 +95,7 @@ public class SellerRefundService {
         x.r().shopReject(why, now());
         requests.save(x.r());
         notifier.updated(x.r(), x.o(), "REJECTED", "Shop từ chối yêu cầu trả hàng",
-                "Lý do: " + why + ". Bạn có 48 giờ để khiếu nại lên Sàn, quá hạn yêu cầu sẽ đóng.");
+                "Lý do: " + why + ". Bạn có 48 giờ để khiếu nại lên Genie, quá hạn yêu cầu sẽ đóng.");
         return id;
     }
 
@@ -105,8 +109,8 @@ public class SellerRefundService {
         }
         x.r().escalateToDispute("VENDOR", now());
         requests.save(x.r());
-        notifier.updated(x.r(), x.o(), "ESCALATED", "Yêu cầu trả hàng đã chuyển sàn phân xử",
-                "Shop đã nhờ Sàn phân xử yêu cầu " + x.r().displayCode() + ".");
+        notifier.updated(x.r(), x.o(), "ESCALATED", "Yêu cầu trả hàng đã chuyển Genie phân xử",
+                "Shop đã nhờ Genie phân xử yêu cầu " + x.r().displayCode() + ".");
         notifier.disputeOpened(x.r(), x.o());
         return id;
     }

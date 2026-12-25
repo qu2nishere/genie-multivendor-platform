@@ -333,6 +333,24 @@ class SellerProductIT extends IntegrationTestBase {
     }
 
     @Test
+    void sellerPaidShippingSurvivesEditsThatDoNotSendIt() throws Exception {
+        long id = published();
+        Map<String, Object> on = editBody(id);
+        on.put("shipping_payer", "SELLER");
+        send("PUT", URL + "/" + id, on).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT shipping_payer FROM products WHERE id = ?", String.class, id)).isEqualTo("SELLER");
+
+        Map<String, Object> edit = editBody(id);
+        edit.remove("shipping_payer");
+        send("PUT", URL + "/" + id, edit).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT shipping_payer FROM products WHERE id = ?", String.class, id)).isEqualTo("SELLER");
+
+        edit = editBody(id);
+        edit.put("shipping_payer", "CARRIER");
+        send("PUT", URL + "/" + id, edit).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void sellerEditsNeverOverwriteOrderReservations() throws Exception {
         long id = published();
@@ -441,6 +459,10 @@ class SellerProductIT extends IntegrationTestBase {
         mvc.perform(get("/api/v1/seller/categories").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].commission_rate").exists());
+        long leaf = data.category("Android", data.category("Điện thoại", data.category("Điện tử", null)));
+        categoryCatalog.evictAfterCommit();
+        mvc.perform(get("/api/v1/seller/categories").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.data[*].children[*].children[?(@.id == %d)]".formatted(leaf)).isNotEmpty());
         mvc.perform(get("/api/v1/seller/categories/999999999/listing-rules").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("GNE-CAT-4041"));

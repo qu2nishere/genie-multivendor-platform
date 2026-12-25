@@ -11,6 +11,7 @@ import type {
   PaymentMethod,
   PlaceOrderInput,
 } from '../domain/checkout.types';
+import { keepMethod, paymentOptions } from '../domain/checkout.rules';
 import type { CheckoutSessionDto, PaymentDto } from './checkout.dto';
 import { DISCOUNTS_ENABLED, SERVER_DISCOUNTS } from './shipping.api';
 import { toCheckoutSession, toPayment, toPlaceOrderDto } from './checkout.mapper';
@@ -44,8 +45,8 @@ export const HOLD_TIMER_BEFORE_ORDER = USE_MOCK;
 /**
  * POST /me/checkout-sessions — đặt hàng: server tính lại giá, giữ chỗ 15 phút, tách đơn theo shop,
  * xóa dòng đã đặt khỏi giỏ. Lỗi: 409 GNE-INV-4090 (hết hàng — details.out_of_stock_cart_item_ids),
- * GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực — details.voucher_id), 409 GNE-INV-4091 (hết suất
- * Flash Sale), 422 GNE-PRO-4222 / 4225 (Điểm), 503 GNE-SYS-5030 (thử lại cùng key).
+ * 404 GNE-CAT-4042 (không còn bán — details.unavailable_cart_item_ids), GNE-ORD-4093 (shop nghỉ), 422 GNE-VCH-4221 (voucher hết hiệu lực — details.voucher_id), 409 GNE-INV-4091 (hết suất
+ * Flash Sale), 422 GNE-PRO-4222 / 4225 (Điểm), 422 GNE-PAY-4221 (dưới mức tối thiểu của phương thức), 503 GNE-SYS-5030 (thử lại cùng key).
  * `quote` chỉ dùng khi chạy mock (xem CheckoutQuote).
  */
 export async function createCheckout(
@@ -56,6 +57,8 @@ export async function createCheckout(
   if (USE_MOCK) {
     await mockDelay(700);
     if (!input.cartItemIds.length) mockFail('GNE-VAL-4220');
+    if (!keepMethod(input.paymentMethod, paymentOptions(quote.summary.grandTotal, 0)))
+      mockFail('GNE-PAY-4221');
     // Cùng key → trả lại phiên cũ, không tạo đơn trùng
     const again = placedStore.get().sessions.find((s) => s.idempotency_key === idempotencyKey);
     if (again) return toCheckoutSession(sessionDto(again, true));
@@ -94,7 +97,7 @@ export async function getCheckoutSession(id: number): Promise<CheckoutSession> {
 
 /**
  * POST /me/checkout-sessions/{id}/payments — thanh toán lại / đổi phương thức (trả lại cả phiên như 6.11). Lỗi: 404
- * GNE-PAY-4041, 409 GNE-PAY-4094 (phiên không còn chờ), 409 GNE-INV-4093 (hết 15 phút giữ hàng).
+ * GNE-PAY-4041, 409 GNE-PAY-4094 (phiên không còn chờ), 409 GNE-INV-4093 (hết 15 phút giữ hàng), 422 GNE-PAY-4221.
  */
 export async function retryPayment(
   id: number,
@@ -106,6 +109,7 @@ export async function retryPayment(
     const s = mockRepay(id, method);
     if (!s) mockFail('GNE-ORD-4041');
     if (Date.parse(s.reservation_expires_at) < Date.now()) mockFail('GNE-INV-4093');
+    if (!keepMethod(method, paymentOptions(s.summary.grand_total, 0))) mockFail('GNE-PAY-4221');
     return toCheckoutSession(sessionDto(s, true));
   }
   const r = await api.post<CheckoutSessionDto & { payment?: PaymentDto }>(

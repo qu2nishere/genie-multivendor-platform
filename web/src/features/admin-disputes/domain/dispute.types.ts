@@ -42,10 +42,27 @@ export interface Dispute {
   openedAt: string;
   customerEvidence: Media[];
   shopEvidence: Media[];
-  escrow: { id: number; status: EscrowStatus };
+  /** refundInProgress: đơn có lệnh hoàn đang chạy → không phong tỏa được (policy 9.3, GNE-PAY-4095). */
+  escrow: { id: number; status: EscrowStatus; refundInProgress?: boolean };
   refund: GatewayRefund | null;
   /** Phán quyết gần nhất (null khi chưa lên sàn / đã mở lại) — quyết định nút "Mở lại" (plan C8 D14). */
   outcome?: DisputeOutcome | null;
+  /** Bên có lỗi: đã duyệt → bên chụp lúc duyệt, chưa → theo lý do khách chọn (policy 11.4). */
+  atFault: 'VENDOR' | 'CARRIER' | null;
+  /** Phí ship thu của shop; null khi không phải lỗi shop. */
+  shippingCharge: {
+    returnFee: number;
+    outboundFee: number;
+    total: number;
+    estimated: boolean;
+  } | null;
+}
+
+/** Tài khoản khách đưa cho nhân viên khi VNPay từ chối hoàn. */
+export interface TransferAccount {
+  bankCode: string;
+  accountNumber: string;
+  accountHolder: string;
 }
 
 export type DisputeCounts = Record<DisputeStatus, number>;

@@ -8,7 +8,13 @@ import { useT } from '@/shared/hooks/useT';
 import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Badge, Button, Icon, MediaPicker, toast } from '@/shared/ui';
 import { useAcceptRejection, useAddEvidence, useEscalateRefund } from '../application/useRefunds';
-import { REFUND_TONE, needsBank } from '../domain/refund.rules';
+import {
+  isOpenRefund,
+  needsBank,
+  refundNoteKey,
+  refundTone,
+  SYSTEM_REFUND_REASONS,
+} from '../domain/refund.rules';
 import type { RefundRequest } from '../domain/refund.types';
 
 export interface RefundBlockProps {
@@ -23,7 +29,9 @@ export function RefundBlock({ refund: r, paymentMethod }: RefundBlockProps) {
   const escalate = useEscalateRefund();
   const accept = useAcceptRejection();
   const fail = (e: unknown) => toast.error(errorMessage(e, t));
-  const tone = REFUND_TONE[r.status] ?? 'neutral';
+  const tone = refundTone(r.status);
+  // Hoàn tiền do hệ thống tự tạo (hủy đơn đã trả / hãng hoàn hàng về shop) — khách không gửi yêu cầu nào
+  const auto = SYSTEM_REFUND_REASONS.includes(r.reasonCode);
 
   return (
     <section
@@ -34,38 +42,56 @@ export function RefundBlock({ refund: r, paymentMethod }: RefundBlockProps) {
       <div className="flex items-center gap-2.5 mb-2.5 flex-wrap">
         <Icon name="undo-2" size={18} className="text-brand-500" />
         <h2 id="refund-title" className="m-0 text-xl font-semibold text-strong">
-          {t('refunds.block.title', { code: r.code })}
+          {auto ? t('refunds.block.auto_title') : t('refunds.block.title', { code: r.code })}
         </h2>
         <Badge variant={tone} className="ml-auto">
           {t(`refunds.status.${r.status}.label`)}
         </Badge>
       </div>
       <div className="text-sm text-body leading-relaxed">
-        <p className="m-0">
-          {t('refunds.block.plan')} <b>{t(`refunds.type.${r.requestType}`)}</b> ·{' '}
-          {formatVND(r.refundAmount, { locale })}
-        </p>
-        <p className="m-0">
-          {t('refunds.block.reason')} {t(`refunds.reason.${r.reasonCode}`)}
-        </p>
-        {r.shopMessage && (
+        {auto ? (
           <p className="m-0">
-            {t('refunds.block.shop_said')} “{r.shopMessage}”
+            {t(`refunds.auto.${r.reasonCode}`, {
+              amount: formatVND(r.refundAmount, { locale }),
+            })}
+          </p>
+        ) : (
+          <p className="m-0">
+            {t('refunds.block.plan')} <b>{t(`refunds.type.${r.requestType}`)}</b> ·{' '}
+            {formatVND(r.refundAmount, { locale })}
           </p>
         )}
-        <p className="m-0 mt-1 text-muted">{t(`refunds.status.${r.status}.note`)}</p>
-        {r.deadlineAt && !['REFUNDED', 'REJECTED', 'DISPUTED'].includes(r.status) && (
+        {!auto && (
+          <p className="m-0">
+            {t('refunds.block.reason')} {t(`refunds.reason.${r.reasonCode}`)}
+          </p>
+        )}
+        {r.shopMessage && (
+          <p className="m-0">
+            {t(
+              r.messageFrom === 'PLATFORM'
+                ? 'refunds.block.platform_said'
+                : 'refunds.block.shop_said',
+            )}{' '}
+            “{r.shopMessage}”
+          </p>
+        )}
+        {!auto && <p className="m-0 mt-1 text-muted">{t(refundNoteKey(r))}</p>}
+        {!auto && r.status === 'AWAITING_RETURN_SHIPMENT' && (
+          <p className="m-0 text-muted">{t('refunds.form.free_return')}</p>
+        )}
+        {r.deadlineAt && isOpenRefund(r.status) && r.status !== 'DISPUTED' && (
           <p className="m-0 text-muted">
             {t('refunds.block.deadline', { date: formatDateTime(r.deadlineAt, { locale }) })}
           </p>
         )}
-        {needsBank(paymentMethod) && (
+        {needsBank(paymentMethod) && isOpenRefund(r.status) && (
           <p className="m-0 text-muted">
             {t('refunds.block.bank', { method: t(`orders.pay.${paymentMethod}`) })}
             {r.refundBankMasked ? ` (${r.refundBankMasked})` : ''}
           </p>
         )}
-        {r.resolvedAt && (
+        {r.resolvedAt && !auto && (
           <p className="m-0 text-muted">
             {t('refunds.block.resolved', { date: formatDateTime(r.resolvedAt, { locale }) })}
           </p>

@@ -29,7 +29,9 @@ public final class BuyerOrderViews {
                           boolean isReviewed, List<String> allowedActions) {
     }
 
-    public record Money(long subtotal, long shippingFee, long discountTotal, long coinDiscount, long grandTotal) {
+    /** {@code discountTotal} = shop + sàn + giảm phí ship + Điểm (tổng); bốn dòng tách riêng theo policy mục 6. */
+    public record Money(long subtotal, long shippingFee, long discountTotal, long shopDiscount, long platformDiscount,
+                        long freeshipDiscount, long coinDiscount, long grandTotal) {
     }
 
     public record Address(String recipientName, String phoneNumber, String fullAddress) {
@@ -45,8 +47,8 @@ public final class BuyerOrderViews {
 
     /** Yêu cầu trả hàng mới nhất của đơn (7.2 {@code refund_request}) — phần C8 còn thiếu trả {@code null}. */
     public record RefundSummary(long id, String code, String status, String requestType, String reasonCode,
-                                long refundAmount, String shopMessage, OffsetDateTime deadlineAt, String refundBankMasked,
-                                OffsetDateTime resolvedAt) {
+                                long refundAmount, String shopMessage, String messageFrom, String closeReason,
+                                OffsetDateTime deadlineAt, String refundBankMasked, OffsetDateTime resolvedAt) {
     }
 
     /** Trang theo dõi đơn (7.2). */
@@ -57,7 +59,15 @@ public final class BuyerOrderViews {
                          Address shippingAddress, Shipment shipment, List<Event> milestones,
                          OffsetDateTime escrowReleaseAt, boolean returnWindowClosed, RefundSummary refundRequest,
                          String cancelReason, String cancelledBy, OffsetDateTime cancelledAt, String note,
-                         OffsetDateTime completedAt) {
+                         OffsetDateTime completedAt, OffsetDateTime returnDecisionDueAt, LostParcel lostParcel,
+                         HandoverPolicy.Handover handover) {
+    }
+
+    /**
+     * Hãng báo thất lạc kiện chiều đi (policy 10.6 — API 11.19): {@code VERIFYING} = Genie đang xác minh, {@code CONFIRMED} =
+     * đã xác nhận mất (đơn hủy, hoàn tiền / không thu tiền COD). Không có hoặc hãng đã tìm thấy → {@code null}.
+     */
+    public record LostParcel(String status, OffsetDateTime reportedAt, boolean cod) {
     }
 
     /** 7.3 — {@code refundInitiated}: đơn đã trả tiền online, tiền sẽ được hoàn. */

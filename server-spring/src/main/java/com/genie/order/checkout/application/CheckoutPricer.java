@@ -110,14 +110,15 @@ public class CheckoutPricer {
      */
     public record PricedShop(long vendorUserId, ShopBuyInfo shop, List<PricedItem> items, long subtotal,
                              Long shippingFee, Long baseShippingFee, Long freeShipThreshold, boolean freeByShop,
-                             boolean estimatedFee, long shopDiscount, long platformDiscount, long freeshipDiscount,
-                             long coinDiscount, AppliedVoucher shopVoucher, long total) {
+                             boolean estimatedFee, String selectedCarrier, List<ShippingQuote.CarrierOption> carriers,
+                             long shopDiscount, long platformDiscount, long freeshipDiscount, long coinDiscount,
+                             AppliedVoucher shopVoucher, long total) {
 
         public PricedShop(long vendorUserId, ShopBuyInfo shop, List<PricedItem> items, long subtotal, Long shippingFee,
                           Long baseShippingFee, Long freeShipThreshold, boolean freeByShop, boolean estimatedFee,
                           long shopDiscount, long platformDiscount, long freeshipDiscount, long total) {
             this(vendorUserId, shop, items, subtotal, shippingFee, baseShippingFee, freeShipThreshold, freeByShop,
-                    estimatedFee, shopDiscount, platformDiscount, freeshipDiscount, 0, null, total);
+                    estimatedFee, null, List.of(), shopDiscount, platformDiscount, freeshipDiscount, 0, null, total);
         }
 
         public List<PricedItem> available() {
@@ -143,7 +144,13 @@ public class CheckoutPricer {
      */
     @Transactional(readOnly = true)
     public Priced price(long userId, Collection<Long> cartItemIds, Long addressId, Selection selection) {
-        Draft dr = draft(userId, cartItemIds, addressId);
+        return price(userId, cartItemIds, addressId, selection, Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public Priced price(long userId, Collection<Long> cartItemIds, Long addressId, Selection selection,
+                        Map<Long, String> carriersByShop) {
+        Draft dr = draft(userId, cartItemIds, addressId, carriersByShop == null ? Map.of() : carriersByShop);
         AddressSnapshot address = dr.address();
         List<PricedShop> draft = dr.shops();
         Discounts applied = discounts.apply(userId, draft.stream().map(CheckoutPricer::amount).toList(),
@@ -153,17 +160,19 @@ public class CheckoutPricer {
 
     /**
      * Tiền hàng theo shop (đã tính giá Flash Sale, phí ship theo địa chỉ mặc định khi {@code addressId} trống) — đầu vào
-     * Voucher Picker (API 6.9) của {@code promotion} (plan C6 D7). Không áp giảm giá.
+     * Voucher Picker (API 6.9) của {@code promotion} (plan C6 D7). Không áp giảm giá. {@code carriersByShop} = hãng khách
+     * đang chọn, để số giảm phí ship ở Picker khớp trang thanh toán.
      */
     @Transactional(readOnly = true)
-    public List<ShopAmount> amounts(long userId, Collection<Long> cartItemIds, Long addressId) {
-        return draft(userId, cartItemIds, addressId).shops().stream().map(CheckoutPricer::amount).toList();
+    public List<ShopAmount> amounts(long userId, Collection<Long> cartItemIds, Long addressId,
+                                    Map<Long, String> carriersByShop) {
+        return draft(userId, cartItemIds, addressId, carriersByShop == null ? Map.of() : carriersByShop).shops().stream().map(CheckoutPricer::amount).toList();
     }
 
     private record Draft(AddressSnapshot address, List<PricedShop> shops) {
     }
 
-    private Draft draft(long userId, Collection<Long> cartItemIds, Long addressId) {
+    private Draft draft(long userId, Collection<Long> cartItemIds, Long addressId, Map<Long, String> carriersByShop) {
         if (cartItemIds == null || cartItemIds.isEmpty()) {
             throw InvalidRequestException.of("cart_item_ids", "REQUIRED", null, "Chọn ít nhất một sản phẩm.");
         }
@@ -217,8 +226,11 @@ public class CheckoutPricer {
             Long threshold = null;
             boolean free = false;
             boolean estimated = false;
+            String selectedCarrier = null;
+            List<ShippingQuote.CarrierOption> carriers = List.of();
+            String requestedCarrier = s != null ? carriersByShop.get(s.shopId()) : null;
             if (address != null && !ok.isEmpty()) {
-                ShippingQuote q = shipping.quote(parcel(e.getKey(), s, address, ok, subtotal));
+                ShippingQuote q = shipping.quote(parcel(e.getKey(), s, address, ok, subtotal), requestedCarrier);
                 if (q.unavailable()) {
                     items = items.stream().map(i -> i.isAvailable() ? i.unavailable(SHIPPING_UNAVAILABLE) : i).toList();
                     subtotal = 0;
@@ -229,11 +241,14 @@ public class CheckoutPricer {
                     threshold = q.freeShipThreshold();
                     free = q.freeByShop();
                     estimated = q.estimated();
+                    selectedCarrier = q.selectedCarrier();
+                    carriers = q.carriers();
                 }
             } else if (address != null) {
                 fee = 0L;
             }
-            draft.add(new PricedShop(e.getKey(), s, items, subtotal, fee, base, threshold, free, estimated, 0, 0, 0, 0));
+            draft.add(new PricedShop(e.getKey(), s, items, subtotal, fee, base, threshold, free, estimated,
+                    selectedCarrier, carriers, 0, 0, 0, 0, null, 0));
         }
 
         return new Draft(address, draft);
@@ -249,8 +264,9 @@ public class CheckoutPricer {
             long total = Math.max(0, p.subtotal() + fee - d.shopDiscount() - d.platformDiscount() - d.freeshipDiscount()
                     - d.coinDiscount());
             priced.add(new PricedShop(p.vendorUserId(), p.shop(), p.items(), p.subtotal(), p.shippingFee(),
-                    p.baseShippingFee(), p.freeShipThreshold(), p.freeByShop(), p.estimatedFee(), d.shopDiscount(),
-                    d.platformDiscount(), d.freeshipDiscount(), d.coinDiscount(), d.shopVoucher(), total));
+                    p.baseShippingFee(), p.freeShipThreshold(), p.freeByShop(), p.estimatedFee(), p.selectedCarrier(),
+                    p.carriers(), d.shopDiscount(), d.platformDiscount(), d.freeshipDiscount(), d.coinDiscount(),
+                    d.shopVoucher(), total));
             int n = p.available().size();
             if (n > 0) {
                 orders++;
@@ -273,20 +289,40 @@ public class CheckoutPricer {
         List<LineAmount> lines = p.available().stream().map(i -> new LineAmount(i.cartItemId(), i.variantId(),
                 i.line().productId(), i.line().categoryId(), i.lineTotal())).toList();
         return new ShopAmount(p.vendorUserId(), p.shop() == null ? 0 : p.shop().shopId(), p.subtotal(),
-                p.shippingFee() == null ? 0 : p.shippingFee(), lines);
+                p.shippingFee() == null ? 0 : p.shippingFee(), p.freeByShop(), lines);
     }
 
-    /** Kiện của một shop: tổng gram, kích thước lớn nhất, kho lấy hàng, người bán trả ship cho mọi món? (D7). */
+    /**
+     * Kiện của một shop: tổng gram, kích thước lớn nhất, kho lấy hàng, người bán trả ship cho mọi món? (D7). Khi trộn
+     * lẫn món {@code SELLER} và {@code BUYER}, đính kèm phần {@link Parcel.BuyerPortion} để khách chỉ trả ship cho phần
+     * {@code BUYER}, shop bù phần chênh lệch.
+     */
     public static Parcel parcel(long vendorUserId, ShopBuyInfo s, AddressSnapshot to, List<PricedItem> items, long subtotal) {
         int grams = items.stream().mapToInt(i -> i.line().weightGrams() * i.quantity()).sum();
         Integer length = max(items.stream().map(i -> i.line().lengthCm()).toList());
         Integer width = max(items.stream().map(i -> i.line().widthCm()).toList());
         Integer height = max(items.stream().map(i -> i.line().heightCm()).toList());
-        boolean sellerPays = items.stream().allMatch(i -> i.line().sellerPaysShipping());
+        List<PricedItem> buyerItems = items.stream().filter(i -> !i.line().sellerPaysShipping()).toList();
+        boolean sellerPays = buyerItems.isEmpty();
+        Parcel.BuyerPortion buyerPortion = null;
+        if (!buyerItems.isEmpty() && buyerItems.size() < items.size()) {
+            int buyerGrams = buyerItems.stream().mapToInt(i -> i.line().weightGrams() * i.quantity()).sum();
+            Integer buyerLen = max(buyerItems.stream().map(i -> i.line().lengthCm()).toList());
+            Integer buyerWid = max(buyerItems.stream().map(i -> i.line().widthCm()).toList());
+            Integer buyerHei = max(buyerItems.stream().map(i -> i.line().heightCm()).toList());
+            long buyerSub = buyerItems.stream().mapToLong(PricedItem::lineTotal).sum();
+            buyerPortion = new Parcel.BuyerPortion(buyerGrams, buyerLen, buyerWid, buyerHei, buyerSub);
+        }
         boolean hasPickup = s != null && s.pickupProvinceId() != null;
         return new Parcel(vendorUserId, hasPickup ? s.pickupProvinceId() : null, s == null ? null : s.ghnShopId(),
                 to.provinceId(), to.wardCode(), to.recipientName(), to.phoneNumber(), to.fullAddress(), grams, length,
-                width, height, subtotal, sellerPays);
+                width, height, subtotal, sellerPays, buyerPortion,
+                hasPickup ? s.pickupProvince() : null, hasPickup ? s.pickupDistrict() : null,
+                hasPickup ? s.pickupWard() : null, to.province(), to.ward(),
+                hasPickup ? s.pickupWardCode() : null,
+                s == null || s.mini() == null ? null : s.mini().name(),
+                hasPickup ? s.pickupPhone() : null,
+                hasPickup ? s.pickupFullAddress() : null);
     }
 
     private static Integer max(List<Integer> values) {

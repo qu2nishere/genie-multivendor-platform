@@ -62,7 +62,7 @@ public class BannerAdminService {
 
     @Transactional
     public BannerView create(long adminId, BannerCommand cmd, ClientInfo client) {
-        validate(cmd, true);
+        validate(cmd, null);
         boolean active = cmd.isActive() == null || cmd.isActive();
         int sort = cmd.sortOrder() == null ? 0 : cmd.sortOrder();
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -82,8 +82,8 @@ public class BannerAdminService {
 
     @Transactional
     public BannerView update(long adminId, long id, BannerCommand cmd, ClientInfo client) {
-        validate(cmd, false);
         HomeBanner b = find(id);
+        validate(cmd, b);
         OffsetDateTime now = OffsetDateTime.now(clock);
         boolean active = cmd.isActive() == null ? Boolean.TRUE.equals(b.getIsActive()) : cmd.isActive();
         if (active) {
@@ -164,7 +164,9 @@ public class BannerAdminService {
 
     // ---------- kiểm hợp lệ ----------
 
-    private void validate(BannerCommand cmd, boolean creating) {
+    /** {@code current} = banner đang sửa, {@code null} khi tạo mới. */
+    private void validate(BannerCommand cmd, HomeBanner current) {
+        boolean creating = current == null;
         if (cmd.targetUrl() != null && !cmd.targetUrl().isBlank() && !BannerTargetValidator.isAllowed(cmd.targetUrl())) {
             throw new BusinessException(ErrorCode.BANNER_TARGET_FORBIDDEN);
         }
@@ -203,9 +205,33 @@ public class BannerAdminService {
         } else if (cmd.startsAt() != null && !cmd.endsAt().isAfter(cmd.startsAt())) {
             errors.add(new Violation("ends_at", "INVALID_RANGE", null, "Thời điểm kết thúc phải sau thời điểm bắt đầu."));
         }
+        validateNotPast(cmd, current, errors);
         if (!errors.isEmpty()) {
             throw new InvalidRequestException(errors);
         }
+    }
+
+    /**
+     * Không nhận ngày đã qua (plan 2026-12-23 QN8): bắt đầu sớm nhất là hôm nay, kết thúc phải ở tương lai. Khi sửa chỉ
+     * kiểm ngày vừa đổi, để banner đang chạy hoặc đã hết hạn vẫn sửa được nội dung.
+     */
+    private void validateNotPast(BannerCommand cmd, HomeBanner current, List<Violation> errors) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        OffsetDateTime today = now.atZoneSameInstant(BannerQueryService.VN).toLocalDate()
+                .atStartOfDay(BannerQueryService.VN).toOffsetDateTime();
+        if (cmd.startsAt() != null && changed(cmd.startsAt(), current == null ? null : current.getStartsAt())
+                && cmd.startsAt().isBefore(today)) {
+            errors.add(new Violation("starts_at", "IN_PAST", null, "Ngày bắt đầu không được trước hôm nay."));
+        }
+        boolean endReported = errors.stream().anyMatch(e -> "ends_at".equals(e.field()));
+        if (cmd.endsAt() != null && !endReported && changed(cmd.endsAt(), current == null ? null : current.getEndsAt())
+                && !cmd.endsAt().isAfter(now)) {
+            errors.add(new Violation("ends_at", "IN_PAST", null, "Thời điểm kết thúc phải ở tương lai."));
+        }
+    }
+
+    private static boolean changed(OffsetDateTime next, OffsetDateTime old) {
+        return old == null || !next.toInstant().equals(old.toInstant());
     }
 
     /** D2: banner bật khác cùng vị trí (+ danh mục) có lịch giao nhau, chưa kết thúc, đã đủ 8 → {@code 4221}. */

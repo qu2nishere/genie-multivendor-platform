@@ -6,9 +6,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Cửa công khai của "theo dõi shop" cho module khác (TS 4.4; plan theo dõi gian hàng D6, D7, F03.04) — chưa có nơi gọi:
- * {@code notification} (báo voucher / Flash Sale mới của shop tới người theo dõi — UC-SOC-06 bước 5) và {@code auth}
- * ({@code GET /me} → {@code counters.following_shops} qua {@code AccountCounterContributor}).
+ * Cửa công khai của "theo dõi shop" cho module khác (TS 4.4; plan theo dõi gian hàng D6, D7, F03.04): báo voucher / Flash
+ * Sale mới của shop tới người theo dõi (UC-SOC-06 bước 5). Bộ đếm {@code GET /me} ở {@link FollowingCounter}.
  */
 @Component
 public class ShopFollowFacade {

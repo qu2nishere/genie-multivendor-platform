@@ -11,6 +11,7 @@ import {
   ConfirmDialog,
   EmptyState,
   Icon,
+  LoadMore,
   PanelHead,
   Seal,
   Skeleton,
@@ -22,10 +23,10 @@ import type { Shop } from '../domain/shop.types';
 
 function Panel() {
   const { t, locale } = useT();
-  const q = useFollowedShops(true);
+  const { query: q, items, first, more } = useFollowedShops(true);
   const set = useSetFollow();
   const [unfollow, setUnfollow] = useState<Shop | null>(null);
-  const list = q.data?.items ?? [];
+  const list = items ?? [];
   return (
     <section
       className="bg-surface-card rounded-lg shadow-sm px-[22px] py-5 max-sm:px-4"
@@ -34,7 +35,7 @@ function Panel() {
       <PanelHead
         id="follow-title"
         icon="store"
-        title={t('shop.follows.title', { count: q.data?.total ?? list.length })}
+        title={t('shop.follows.title', { count: first?.total ?? list.length })}
         sub={t('shop.follows.sub')}
       />
       {q.isPending && <Skeleton lines={3} className="mt-4" />}
@@ -90,6 +91,7 @@ function Panel() {
           </li>
         ))}
       </ul>
+      <LoadMore more={more} />
       <ConfirmDialog
         open={unfollow !== null}
         tone="danger"

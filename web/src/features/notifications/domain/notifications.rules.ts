@@ -60,6 +60,7 @@ export function appearanceOf(
     case 'USER_APPROVAL':
       return { icon: 'user-check', tint: 'var(--brand-600)', bg: 'var(--brand-50)' };
     case 'KYC_REJECTED':
+    case 'PRODUCT_REJECTED':
     case 'SYSTEM_ALERT':
     case 'ESCROW_DISCREPANCY':
       return { icon: 'triangle-alert', tint: 'var(--gold-700)', bg: 'var(--gold-50)' };
@@ -110,6 +111,10 @@ export function hrefOf(
       return '/';
     case 'PRODUCT':
       return id ? `/p/san-pham-${id}` : null;
+    case 'SELLER_PRODUCT':
+      return id ? `/seller/products/${id}/edit` : '/seller/products';
+    case 'SELLER_CATALOG':
+      return '/seller/catalog';
     case 'KYC':
       return '/seller/kyc';
     case 'WITHDRAWAL':

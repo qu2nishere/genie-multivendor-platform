@@ -25,11 +25,11 @@ public enum MailTemplate {
     /** Biến: {@code anonymizeAt}. */
     DELETION_SCHEDULED("deletion-scheduled", "Genie Shop đã nhận yêu cầu xóa tài khoản của bạn", "We received your Genie Shop account deletion request"),
     /** KYC đã duyệt (UC-VND-03/04). Biến: {@code name}, {@code storeName}. */
-    KYC_APPROVED("kyc-approved", "Hồ sơ KYC của shop đã được duyệt", "Your shop KYC has been approved"),
+    KYC_APPROVED("kyc-approved", "Hồ sơ xác minh của shop đã được duyệt", "Your shop has been verified"),
     /** KYC bị từ chối. Biến: {@code name}, {@code storeName}, {@code reason}, {@code canRequestReview}. */
-    KYC_REJECTED("kyc-rejected", "Hồ sơ KYC của shop chưa được duyệt", "Your shop KYC was not approved"),
+    KYC_REJECTED("kyc-rejected", "Hồ sơ xác minh của shop chưa được duyệt", "Your shop documents were not approved"),
     /** Yêu cầu bổ sung KYC. Biến: {@code name}, {@code storeName}, {@code documents}, {@code note}, {@code deadline}. */
-    KYC_SUPPLEMENT("kyc-supplement", "Hồ sơ KYC cần bổ sung giấy tờ", "Your shop KYC needs more documents"),
+    KYC_SUPPLEMENT("kyc-supplement", "Hồ sơ xác minh cần bổ sung giấy tờ", "Your shop needs more documents to be verified"),
     /** Đổi / xóa tài khoản nhận tiền (UC-VND-07). Biến: {@code name}, {@code storeName}, {@code action}, {@code bankName}, {@code accountMasked}, {@code changedAt}. */
     PAYOUT_ACCOUNT_CHANGED("payout-account-changed", "Tài khoản nhận tiền của shop vừa thay đổi", "Your shop payout account was changed"),
     /** Mời nhân viên kích hoạt tài khoản (UC-ADM-01, plan B1 R01.03). Biến: {@code name}, {@code inviterName}, {@code staffTitle}, {@code activationUrl}, {@code expiresHours}. */
@@ -49,9 +49,12 @@ public enum MailTemplate {
     /** Thanh toán online thất bại. Biến: {@code name, code (mã giao dịch), amount, method, holdUntil, retryUrl}. */
     PAYMENT_FAILED("payment-failed", "Thanh toán chưa thành công", "Your payment did not go through", "PAYMENT_FAILED",
             false),
-    /** Đơn bị hủy / shop từ chối / tự hủy quá hạn. Biến: {@code name, code, cancelledBy (SHOP|CUSTOMER|SYSTEM), reason, refundAmount, refundCoins, voucherRestored, forShop, orderUrl}. */
+    /** Đơn bị hủy / shop từ chối / tự hủy quá hạn. Biến: {@code name, code, cancelledBy (SHOP|SHOP_LATE|CUSTOMER|SYSTEM), reason, refundAmount, refundCoins, voucherRestored, forShop, orderUrl}. */
     ORDER_CANCELLED("order-cancelled", "Đơn hàng {code} đã bị hủy", "Order {code} has been cancelled",
             "ORDER_STATUS_CHANGED", true),
+    /** Shop trễ hạn bàn giao kiện hàng (policy 10.7). Biến: {@code name, code, shopName, finalNotice, cancelAt, paidOnline, forShop, orderUrl}. */
+    ORDER_HANDOVER_LATE("order-handover-late", "Đơn hàng {code} giao trễ", "Order {code} is running late",
+            "ORDER_STATUS_CHANGED", false),   // hai lượt: nhắc và cảnh báo cuối
     /** Shop có đơn mới cần xác nhận. Biến: {@code name, storeName, code, total, paymentMethod, confirmBy, items[…], orderUrl}. */
     NEW_ORDER_FOR_VENDOR("new-order-vendor", "Đơn hàng mới {code} cần xác nhận", "New order {code} awaiting confirmation",
             "NEW_ORDER_FOR_VENDOR", true),
@@ -75,7 +78,10 @@ public enum MailTemplate {
             "SYSTEM_ALERT", true),
     /** Lệnh rút đã chuyển xong. Biến: {@code name, storeName, code, amount, bankName, accountMasked, bankReference, completedAt, walletUrl}. */
     WITHDRAWAL_COMPLETED("withdrawal-completed", "Lệnh rút tiền {code} đã hoàn tất", "Withdrawal {code} completed",
-            "SYSTEM_ALERT", true);
+            "SYSTEM_ALERT", true),
+    /** Sàn xác nhận hãng làm mất kiện (policy 10.6). Biến: {@code name, storeName, code (mã đơn), returnLeg, amount (tiền shop nhận của đơn), held (ký quỹ còn bị giữ), orderUrl}. */
+    LOST_PARCEL_SHOP("lost-parcel-shop", "Đơn hàng {code} bị đơn vị vận chuyển làm mất — shop vẫn nhận tiền",
+            "Order {code} was lost by the carrier — you still get paid", "ORDER_STATUS_CHANGED", true);
 
     private final String file;
     private final String subjectVi;

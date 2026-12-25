@@ -22,14 +22,15 @@ export const FINISHED_TONE: Record<FinishedGroup, DashTone> = {
   RETURNED_REFUNDED: 'bad',
 };
 
-/** Lợi nhuận ròng = hoa hồng − voucher sàn/freeship − Điểm − phí cổng (API 11.2). */
+/** Lợi nhuận ròng = hoa hồng − voucher sàn / phí ship sàn chịu − Điểm − phần đảo khi hoàn − phí cổng (API 11.2). */
 export function netProfit(p: {
   commission: number;
   voucherCost: number;
   coinCost: number;
+  refundAdjustment?: number;
   gatewayFee: number;
 }): number {
-  return p.commission - p.voucherCost - p.coinCost - p.gatewayFee;
+  return p.commission - p.voucherCost - p.coinCost - (p.refundAdjustment ?? 0) - p.gatewayFee;
 }
 
 /** "2026-06" → "06/2026". */

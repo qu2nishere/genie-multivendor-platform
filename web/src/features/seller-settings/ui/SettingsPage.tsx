@@ -18,8 +18,10 @@ import {
   Badge,
   Button,
   Icon,
+  DateField,
   Input,
   Modal,
+  ModalCancel,
   Select,
   Skeleton,
   Switch,
@@ -39,6 +41,7 @@ import {
   useVerifyPayout,
 } from '../application/useSettings';
 import {
+  VACATION_MAX_DAYS,
   autoReplyValid,
   pendingOrderCodes,
   toggleCarrier,
@@ -108,9 +111,7 @@ function PayoutModal({ onClose }: { onClose: () => void }) {
       title={t('seller-settings.payout.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           {challenge ? (
             <Button
               iconLeft="check"
@@ -197,9 +198,7 @@ function DeletePayoutModal({ onClose }: { onClose: () => void }) {
       title={t('seller-settings.payout.delete_title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
+          <ModalCancel />
           <Button
             variant="danger"
             loading={del.isPending}
@@ -261,14 +260,10 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
       title={t('seller-settings.vacation.title')}
       footer={
         pending.length ? (
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.close')}
-          </Button>
+          <ModalCancel>{t('common.action.close')}</ModalCancel>
         ) : (
           <>
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.action.cancel')}
-            </Button>
+            <ModalCancel />
             <Button
               disabled={!valid}
               loading={start.isPending}
@@ -310,20 +305,18 @@ function VacationModal({ s, onClose }: { s: ShopSettings; onClose: () => void })
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div>
-            <label htmlFor="vac-until" className={labCls}>
-              {t('seller-settings.vacation.until')}
-            </label>
-            <input
-              id="vac-until"
-              type="date"
-              min={range.min}
-              max={range.max}
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-              className="mt-1.5 w-full h-11 border-[1.5px] border-solid border-line rounded-md px-3 text-base text-strong bg-surface-card outline-none focus:border-primary"
-            />
-          </div>
+          <DateField
+            label={t('seller-settings.vacation.until')}
+            min={range.min}
+            max={range.max}
+            value={until}
+            error={
+              until && !valid
+                ? t('seller-settings.vacation.until_range', { days: VACATION_MAX_DAYS })
+                : undefined
+            }
+            onChange={(e) => setUntil(e.target.value)}
+          />
           <Input
             label={t('seller-settings.vacation.msg')}
             value={msg}
@@ -535,11 +528,17 @@ function Form({ s }: { s: ShopSettings }) {
               onToggle={() => setF({ ...f, freeShippingEnabled: !f.freeShippingEnabled })}
             />
             {f.freeShippingEnabled && (
-              <div className="w-60 py-2.5">
+              <div className="max-w-md py-2.5">
                 <Input
                   label={t('seller-settings.shipping.free_from')}
                   inputMode="numeric"
                   value={f.freeShippingThreshold ?? ''}
+                  error={
+                    f.freeShippingThreshold == null
+                      ? t('seller-settings.shipping.free_required')
+                      : undefined
+                  }
+                  hint={t('seller-settings.shipping.free_hint')}
                   onChange={(e) => {
                     const d = e.target.value.replace(/\D/g, '');
                     setF({ ...f, freeShippingThreshold: d ? Number(d) : null });

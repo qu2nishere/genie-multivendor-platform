@@ -1,12 +1,13 @@
 // Theo dõi shop (prototype FOLLOWS) — trạng thái lấy từ danh sách shop đang theo dõi của người dùng.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCursorList } from '@/shared/hooks/useCursorList';
 import { fetchFollowedShopIds, listFollowedShops, setFollow } from '../infrastructure/shop.api';
 
 export const FOLLOWED_SHOPS_KEY = ['me', 'shop-follows'] as const;
 
 export function useFollowedShops(enabled: boolean) {
-  return useQuery({
-    queryKey: FOLLOWED_SHOPS_KEY,
+  return useCursorList({
+    queryKey: [...FOLLOWED_SHOPS_KEY, 'list'],
     queryFn: listFollowedShops,
     enabled,
     staleTime: 60_000,

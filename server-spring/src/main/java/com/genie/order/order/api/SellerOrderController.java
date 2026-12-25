@@ -54,15 +54,18 @@ public class SellerOrderController {
     public record Handover(String carrier) {
     }
 
-    @Operation(summary = "UC-LOG-01 — Danh sách đơn của shop (tab, tìm, sắp, trang + summary.counts)")
+    @Operation(summary = "UC-LOG-01 — Danh sách đơn của shop (tab, tìm, ngày đặt, sắp, trang + summary.counts)")
     @GetMapping
     public ResponseEntity<ApiListResponse<JsonNode>> list(@CurrentUser AuthUser me,
                                                           @RequestParam(defaultValue = "ALL") String tab,
                                                           @RequestParam(defaultValue = "") String q,
+                                                          @RequestParam(required = false) String from,
+                                                          @RequestParam(required = false) String to,
                                                           @RequestParam(defaultValue = "NEWEST") String sort,
                                                           @RequestParam(defaultValue = "1") int page,
                                                           @RequestParam(defaultValue = "20") int size) {
-        SellerOrderQuery.Listing result = query.list(me.id(), tab, q.trim(), sort, page, size);
+        SellerOrderQuery.Listing result = query.list(me.id(), tab, q.trim(),
+                SellerOrderQuery.Placed.between(from, to), sort, page, size);
         return responses.page(result.page(), Map.of("counts", result.counts()));
     }
 
@@ -93,6 +96,26 @@ public class SellerOrderController {
     public ResponseEntity<ApiResponse<Void>> prepare(@CurrentUser AuthUser me, @PathVariable long id,
                                                      ClientInfo client) {
         lifecycle.prepare(me.id(), id, client);
+        return responses.ok(null);
+    }
+
+    @Operation(summary = "UC-LOG-03 — Shop giao lại đơn hàng bị hãng hoàn về",
+            description = "RETURNED_AWAITING_ACTION → PREPARING; sau đó tạo vận đơn mới như bình thường (phí vận đơn mới shop "
+                    + "chịu, trừ khi giải ngân). Sai trạng thái → 409 GNE-ORD-4092.")
+    @PostMapping("/{id}/redeliver")
+    public ResponseEntity<ApiResponse<Void>> redeliver(@CurrentUser AuthUser me, @PathVariable long id,
+                                                       ClientInfo client) {
+        lifecycle.redeliver(me.id(), id, client);
+        return responses.ok(null);
+    }
+
+    @Operation(summary = "UC-LOG-03 — Shop xác nhận kết thúc đơn hàng hoàn về và hoàn tiền cho khách",
+            description = "RETURNED_AWAITING_ACTION → RETURNED_TO_VENDOR; trả hàng về kho; đơn online → hoàn tiền tự động; "
+                    + "COD → đóng ký quỹ chưa thu. Sai trạng thái → 409 GNE-ORD-4092.")
+    @PostMapping("/{id}/confirm-return-refund")
+    public ResponseEntity<ApiResponse<Void>> confirmReturnRefund(@CurrentUser AuthUser me, @PathVariable long id,
+                                                                 ClientInfo client) {
+        lifecycle.confirmReturnRefund(me.id(), id, client);
         return responses.ok(null);
     }
 

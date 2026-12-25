@@ -202,3 +202,17 @@ Content-Type: application/json
 ###
 POST {{base}}/admin/escrows/{{escrow}}/unfreeze
 Authorization: Bearer {{admin}}
+
+### VNPay từ chối hoàn → chuyển khoản tay (policy thanh toán tối thiểu mục 7; hỏi querydr trước)
+POST {{base}}/admin/refunds/{{paymentRefundId}}/switch-to-transfer
+Authorization: Bearer {{staff}}
+Content-Type: application/json
+
+{ "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI" }
+
+### VNPay không trả lời truy vấn (409 GNE-SUP-4094) → gửi lại kèm kết quả tự kiểm trên cổng VNPay
+POST {{base}}/admin/refunds/{{paymentRefundId}}/switch-to-transfer
+Authorization: Bearer {{staff}}
+Content-Type: application/json
+
+{ "bank_code": "VCB", "account_number": "0071000006712", "account_holder": "TRAN THI MAI", "gateway_check": "Cong VNPay ghi chua hoan, xem luc 10:30" }

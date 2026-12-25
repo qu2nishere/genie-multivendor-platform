@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import org.slf4j.Logger;
@@ -39,17 +40,29 @@ public class GatewayPaymentInitiator implements PaymentInitiator {
     private final Clock clock;
     private final List<String> allowedOrigins;
     private final String defaultReturnUrl;
+    private final PaymentProperties props;
 
     public GatewayPaymentInitiator(PaymentTransactionRepository transactions, OrderPaymentFacade sessions,
                                    VnpayUrlBuilder vnpay, VietQrBuilder vietqr, Clock clock, SecurityProperties security,
+                                   PaymentProperties props,
                                    @Value("${genie.web-url:http://localhost:4321}") String webUrl) {
         this.transactions = transactions;
         this.sessions = sessions;
         this.vnpay = vnpay;
         this.vietqr = vietqr;
         this.clock = clock;
+        this.props = props;
         this.allowedOrigins = security.corsOrigins().stream().map(GatewayPaymentInitiator::origin).toList();
         this.defaultReturnUrl = trimSlash(webUrl) + "/checkout/result";
+    }
+
+    @Override
+    public long minAmount(PaymentMethod method) {
+        return switch (method) {
+            case VNPAY -> props.vnpay().minAmount();
+            case VIETQR -> props.sepay().minAmount();
+            case COD -> 0;
+        };
     }
 
     @Override
@@ -74,7 +87,13 @@ public class GatewayPaymentInitiator implements PaymentInitiator {
     @Override
     @Transactional(readOnly = true)
     public Payment current(long sessionId, PaymentMethod method) {
-        return transactions.findFirstByCheckoutSessionIdOrderByIdDesc(sessionId)
+        // Phiên đã trả rồi khách chuyển thêm lần nữa thì giao dịch mới nhất là khoản chờ hoàn — vẫn báo theo lần trả đầu.
+        boolean waiting = sessions.session(sessionId).map(OrderPaymentFacade.SessionInfo::awaitingPayment).orElse(false);
+        List<PaymentStatus> paid = waiting ? List.of() : List.of(PaymentStatus.SUCCESS);
+        return transactions.findByCheckoutSessionIdAndStatusIn(sessionId, paid).stream()
+                .filter(tx -> method == null || tx.getPaymentMethod() == method)
+                .min(Comparator.comparing(PaymentTransaction::getId))
+                .or(() -> transactions.findFirstByCheckoutSessionIdOrderByIdDesc(sessionId))
                 .map(tx -> tx.isPending() ? block(tx)
                         : new Payment(tx.getPaymentMethod().name(), null, null, tx.getStatus().name()))
                 .orElse(method == null ? null : new Payment(method.name(), null, null, null));

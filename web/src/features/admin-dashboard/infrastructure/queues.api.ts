@@ -20,6 +20,7 @@ const NEED: Record<keyof AdminQueuesDto, PermissionCode> = {
   withdrawals_pending: 'PROCESS_PAYOUT',
   withdrawals_blocked: 'PROCESS_PAYOUT',
   cod_remittances_waiting: 'PROCESS_PAYOUT',
+  carrier_claims_pending: 'HANDLE_DISPUTE',
 };
 
 export async function getAdminQueues(): Promise<AdminQueues> {

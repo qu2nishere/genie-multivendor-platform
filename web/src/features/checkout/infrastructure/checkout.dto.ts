@@ -1,5 +1,6 @@
 // $CheckoutSession + khối payment (API_SPEC 6.10–6.12) — snake_case.
 import type { PaymentState } from '../domain/checkout.types';
+import type { PaymentOptionDto } from './shipping.dto';
 
 export type PaymentDto =
   /** payment_url = null khi chưa có cổng thanh toán thật (plan C2 D3 — cổng giả lập). */
@@ -41,6 +42,7 @@ export interface CheckoutSessionDto {
     grand_total: number;
   };
   payment?: PaymentDto;
+  payment_methods?: PaymentOptionDto[];
 }
 
 export interface PlaceOrderDto {
@@ -53,7 +55,9 @@ export interface PlaceOrderDto {
     shop_vouchers: { shop_id: number; voucher_id: string | number }[];
   } | null;
   use_coins: boolean;
+  coin_limit?: number;
   notes: { shop_id: number; note: string }[];
+  carriers?: { shop_id: number; carrier: string }[];
   payment_method: 'VNPAY' | 'VIETQR' | 'COD';
   return_url: string;
 }

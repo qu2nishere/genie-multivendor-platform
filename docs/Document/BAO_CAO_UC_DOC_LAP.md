@@ -1,8 +1,10 @@
 # BÁO CÁO PHÂN NHÓM USE CASE THEO MỨC ĐỘ ĐỘC LẬP — GENIE (BẢN TLCN)
 
 > **Ngày lập:** 2026-11-16 (phân công cập nhật 2026-11-26, tiến độ B1 / B2 / B3 cập nhật 2026-11-24, B4 cập nhật 2026-11-25, C8 cập nhật 2026-12-05, C10 cập nhật 2026-12-06) · **Phạm vi:** 87 use case của [Usecase.md](diagrams/UseCaseDiagram/Usecase.md) (TLCN v1.4)
+> **Báo cáo dùng để chia việc lúc lập plan, số liệu dừng ở 2026-12-06.** Trạng thái hiện tại của từng use case: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
 > **Mục đích:** chỉ ra use case nào làm riêng được (một plan riêng, chạy song song) mà không chờ hay làm ảnh hưởng use case khác, use case nào phải làm theo cụm hoặc theo chuỗi — làm đầu vào để lập plan trong `plan/<ngày>/<thể loại>/`.
 > **Nguồn đã quét:** quan hệ «include» / «extend», *Tiền điều kiện* và *Thực thể CSDL* của từng use case trong Usecase.md; bảng ánh xạ use case ↔ API ở [API_SPEC.md](document/API_SPEC.md); hiện trạng code `genie-multivendor-platform` (AUTH đã hiện thực; 65 bảng + `V1…V14` có sẵn; `common` đã có Silo, email, nhật ký kiểm toán, phân quyền). Tiến độ từng use case: [CHECKLIST_TIEN_DO_UC.md](CHECKLIST_TIEN_DO_UC.md).
+> **Ghi chú 2026-12-22:** các dòng về voucher freeship của shop, đồng tài trợ (co-sponsor) và ai chịu ship trong báo cáo này là hiện trạng tại ngày lập. Luật đang áp dụng: [policy tiền 2.2](kien-thuc/Policy_Voucher_Commission_Escrow_Refund.md).
 > **Cách ghi:** mỗi use case ghi **tên đầy đủ** theo Usecase.md, mã đặt trong ngoặc để tra cứu.
 
 ---
@@ -60,7 +62,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 |---|---|---|---|
 | **Quản lý sổ địa chỉ giao hàng chuẩn GHN** (UC-AUTH-09) | Chỉ ghi `addresses`, `customer_profiles.default_address_id`; không quan hệ use case nào. *Tính phí vận chuyển qua GHN API* sau này chỉ *đọc* địa chỉ | `GHN_TOKEN` hoặc ảnh chụp JSON danh mục hành chính (plan AUTH A12) | Nguyễn Quốc Khoa |
 | **Quản lý thông tin hồ sơ cá nhân** — phần còn lại: `GET /me` + đổi email (UC-AUTH-08) | Bộ đếm / shop lấy qua cổng đảo ngược, mặc định `0` / `null` khi module khác chưa có | Không | Nguyễn Quốc Khoa |
-| **Đăng nhập & Liên kết tài khoản Google / Apple** — phần Apple (UC-AUTH-03) | Chỉ thêm một nhà cung cấp, đã có cờ `genie.oauth.apple.enabled` | Tài khoản Apple Developer (trả phí) — **xem phương án thay thế miễn phí ở mục 4.1** | Nguyễn Quốc Khoa |
+| **Đăng nhập & Liên kết tài khoản Google / Zalo** — phần Zalo (UC-AUTH-03) | Đã có code và test; Apple ngoài phạm vi TLCN (mục 4.1) | Tên miền thật để Zalo duyệt ứng dụng | Nguyễn Quốc Khoa |
 | **Tra cứu nhật ký kiểm toán hệ thống bất biến** (UC-ADM-07) | Chỉ *đọc* `system_logs` — bảng phân hệ AUTH đang ghi thật | Không | Nguyễn Ngọc Thiện |
 | **Quản lý banner trang chủ & chiến dịch tĩnh** (UC-ADM-12) | Bảng `home_banners` riêng; storefront chỉ đọc `GET /public/banners` | Thêm purpose `BANNER_IMAGE` ở `UploadPurpose` | Nguyễn Ngọc Thiện |
 | **Admin phát thông báo toàn sàn** (UC-NOT-05) | Bảng `platform_notifications`, `user_platform_notification_reads` riêng | **✅ Đã triển khai 2026-11-27** (cùng UC-NOT-01 — plan `plan/2026-11-26/server-spring/plan_thong_bao_realtime.md`; chạy thật 13 / 13 ca) | Nguyễn Ngọc Thiện |
@@ -71,6 +73,8 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 > *Điểm danh nhận Điểm* và *Tra cứu số dư Điểm* dùng chung bảng `user_coins` nên đếm là 2 use case nhưng nên gộp một plan.
 
 ### 4.1 Ghi chú: đổi Apple sang nhà cung cấp miễn phí (Facebook / Zalo)
+
+> **Đã chốt 2026-11-17:** chọn Zalo thay Apple. Code và test đã có, chờ tên miền thật để Zalo duyệt. Phần dưới giữ lại để biết lý do.
 
 "Đăng nhập bằng Apple" bắt buộc có **Apple Developer Program (99 USD / năm)** và tên miền HTTPS thật. Hiện giao diện đã có nút "Tiếp tục với Apple" (`web/src/features/auth/ui/SocialButtons.tsx`) nhưng backend chỉ có Google (`OAuthProvider`) → khi chạy API thật bấm nút Apple sẽ lỗi. Có thể **đổi Apple thành Facebook hoặc Zalo** (đều miễn phí):
 
@@ -109,7 +113,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 | Use case | Trạng thái | Còn lại |
 |---|---|---|
 | Duyệt cây danh mục đa cấp (UC-CAT-01) | ✅ Đã triển khai | — |
-| Quản lý danh mục sàn toàn cục & Cấu hình tỷ lệ hoa hồng (UC-CAT-14) | ✅ Đã triển khai | Duyệt đề xuất danh mục thuộc UC-CAT-17 (còn mock) |
+| Quản lý danh mục sàn toàn cục & Cấu hình tỷ lệ hoa hồng (UC-CAT-14) | ✅ Đã triển khai | —. Duyệt đề xuất danh mục thuộc UC-CAT-17, đã nối backend |
 | Cấu hình bộ thuộc tính chuẩn theo ngành hàng (UC-CAT-15) | ✅ Đã triển khai | `CategoryFacade.attributesFor` + kiểm thuộc tính bắt buộc làm cùng *Thêm mới sản phẩm* (UC-CAT-09) |
 
 *Ghi chú:* *Cấu hình bộ thuộc tính* cần ngành hàng tạo ở *Quản lý danh mục sàn*; *Duyệt cây danh mục* chỉ đọc. Là **gốc** của mọi cụm sản phẩm — nên làm sớm.
@@ -156,7 +160,7 @@ Một use case được xếp **độc lập** khi thỏa cả 3 điều kiện:
 | Use case | Trạng thái | Còn lại |
 |---|---|---|
 | Tạo & Quản lý Voucher Gian hàng (UC-PRO-01) | ✅ Đã triển khai (2026-11-28) | — (áp vào giá ở C6) |
-| Tạo & Quản lý Voucher Toàn sàn (UC-PRO-02) | ✅ Đã triển khai (2026-11-28) | — (chia chi phí đồng tài trợ khi áp ở C6) |
+| Tạo & Quản lý Voucher Toàn sàn (UC-PRO-02) | ✅ Đã triển khai (2026-11-28) | — (đã bỏ đồng tài trợ từ policy 2.2) |
 | Khách hàng thu thập Voucher vào Kho Voucher cá nhân (UC-PRO-03) | ✅ Đã triển khai (2026-11-28) | — (Voucher Picker / tra mã khi thanh toán ở C6) |
 
 *Ghi chú:* chỉ tạo / sửa / lưu voucher. *Voucher Gian hàng* cần shop `VERIFIED` (seed được). Việc **áp** voucher khi mua (*Thuật toán Stacking Voucher 3 Tầng & Điểm*) thuộc nhóm C.

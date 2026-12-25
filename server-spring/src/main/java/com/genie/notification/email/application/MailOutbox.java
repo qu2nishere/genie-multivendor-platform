@@ -62,6 +62,13 @@ class MailOutbox {
         return rows.stream().findFirst();
     }
 
+    /** Chuyển thư còn chờ gửi (kể cả chờ gửi lại) của một người sang địa chỉ mới. */
+    int redirectWaiting(long userId, String newEmail) {
+        return jdbc.update("UPDATE notifications SET recipient_email = :email WHERE user_id = :uid AND channel = 'EMAIL'"
+                + " AND delivery_status IN ('PENDING', 'FAILED') AND next_attempt_at IS NOT NULL",
+                new MapSqlParameterSource("uid", userId).addValue("email", newEmail));
+    }
+
     /** Có email cùng mẫu + đối tượng cho người này xếp từ {@code since} trở đi (chặn lặp mẫu không "một lần" — D10). */
     boolean queuedSince(long userId, String templateKey, String referenceType, String referenceId, OffsetDateTime since) {
         Boolean exists = jdbc.queryForObject("""

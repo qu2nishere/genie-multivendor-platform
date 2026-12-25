@@ -20,6 +20,7 @@ export const toFinance = (d: DashboardFinanceDto): DashboardFinance => ({
   commission: d.commission,
   voucherCost: d.voucher_cost,
   coinCost: d.coin_cost,
+  refundAdjustment: d.refund_adjustment ?? 0,
   gatewayFee: d.gateway_fee,
   netProfit: d.net_profit,
   holdings: { escrowHeld: d.holdings.escrow_held, walletBalances: d.holdings.wallet_balances },

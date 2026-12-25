@@ -1,5 +1,6 @@
 package com.genie.vendor.shop.application;
 
+import com.genie.auth.profile.application.UserFacade;
 import com.genie.common.storage.ObjectStorage;
 import com.genie.vendor.shop.domain.KycStatus;
 import com.genie.vendor.shop.domain.VendorProfile;
@@ -27,10 +28,12 @@ public class ShopFacade {
 
     private final VendorProfileRepository profiles;
     private final ObjectStorage storage;
+    private final UserFacade users;
 
-    public ShopFacade(VendorProfileRepository profiles, ObjectStorage storage) {
+    public ShopFacade(VendorProfileRepository profiles, ObjectStorage storage, UserFacade users) {
         this.profiles = profiles;
         this.storage = storage;
+        this.users = users;
     }
 
     /** {@code $ShopMini} (API_SPEC 1): id, tên, logo, huy hiệu Chính hãng. */
@@ -102,11 +105,29 @@ public class ShopFacade {
 
     /**
      * Thông tin shop cho giỏ / checkout (plan C2 O02.01, D5): {@code $ShopMini}, tạm nghỉ ở thời điểm {@code now}, kho
-     * lấy hàng 2 cấp ({@code pickupDistrictId} chỉ còn ở kho cũ) và mã shop GHN.
+     * lấy hàng 2 cấp ({@code pickupDistrictId} chỉ còn ở kho cũ), tên tỉnh / quận / phường kho (cho GHTK) và mã shop GHN.
+     *
+     * @param open shop còn bán được: chủ shop {@code ACTIVE} và hồ sơ {@code VERIFIED} — cùng điều kiện với trang tìm kiếm
+     *             (plan 2026-12-24 SL01)
      */
-    public record ShopBuyInfo(long shopId, long vendorUserId, ShopMiniView mini, boolean onVacation,
+    public record ShopBuyInfo(long shopId, long vendorUserId, ShopMiniView mini, boolean open, boolean onVacation,
                               Integer pickupProvinceId, Integer pickupDistrictId, String pickupWardCode,
-                              Integer ghnShopId, boolean pickupConfigured) {
+                              Integer ghnShopId, boolean pickupConfigured,
+                              String pickupProvince, String pickupDistrict, String pickupWard,
+                              String pickupAddressLine, String pickupPhone) {
+
+        public ShopBuyInfo(long shopId, long vendorUserId, ShopMiniView mini, boolean onVacation,
+                           Integer pickupProvinceId, Integer pickupDistrictId, String pickupWardCode,
+                           Integer ghnShopId, boolean pickupConfigured) {
+            this(shopId, vendorUserId, mini, true, onVacation, pickupProvinceId, pickupDistrictId, pickupWardCode,
+                    ghnShopId, pickupConfigured, null, null, null, null, null);
+        }
+
+        public String pickupFullAddress() {
+            return java.util.stream.Stream.of(pickupAddressLine, pickupWard, pickupProvince)
+                    .filter(s -> s != null && !s.isBlank())
+                    .collect(java.util.stream.Collectors.joining(", "));
+        }
     }
 
     /** Nạp theo lô theo {@code users.id} của chủ shop; không có shop → không có trong kết quả. */
@@ -116,10 +137,13 @@ public class ShopFacade {
         if (vendorUserIds == null || vendorUserIds.isEmpty()) {
             return out;
         }
+        java.util.Set<Long> active = users.activeAmong(vendorUserIds);
         for (VendorProfile p : profiles.findByUserIdIn(vendorUserIds)) {
-            out.put(p.getUserId(), new ShopBuyInfo(p.getId(), p.getUserId(), view(p).mini(), p.isOnVacation(now),
+            boolean open = p.getKycStatus() == KycStatus.VERIFIED && active.contains(p.getUserId());
+            out.put(p.getUserId(), new ShopBuyInfo(p.getId(), p.getUserId(), view(p).mini(), open, p.isOnVacation(now),
                     p.getPickupProvinceId(), p.getPickupDistrictId(), p.getPickupWardCode(), p.getGhnShopId(),
-                    p.isPickupConfigured()));
+                    p.isPickupConfigured(), p.getPickupProvince(), p.getPickupDistrict(), p.getPickupWard(),
+                    p.getPickupAddressLine(), p.getPickupPhone()));
         }
         return out;
     }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePagedQuery } from '@/shared/hooks/usePagedQuery';
 import type { VoucherInput } from '../domain/promo.types';
 import {
   disableVoucher,
@@ -20,7 +21,7 @@ function useInvalidating<V, R>(fn: (v: V) => Promise<R>) {
 }
 
 export const useVouchers = () =>
-  useQuery({ queryKey: [...KEY, 'vouchers'], queryFn: listVouchers });
+  usePagedQuery({ queryKey: [...KEY, 'vouchers'], queryFn: listVouchers });
 export const useVoucher = (id: number | null) =>
   useQuery({
     queryKey: [...KEY, 'voucher', id],

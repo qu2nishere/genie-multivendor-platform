@@ -67,6 +67,23 @@ class ProductDetailIT extends CatalogITSupport {
         assertThat(r.getResponse().getHeader("Cache-Control")).isEqualTo("no-cache");
     }
 
+    /** Thuộc tính khai ở ngành gốc vẫn ra tên ở sản phẩm của ngành con (plan 2026-12-23 N07.03). */
+    @Test
+    void specNamesComeFromParentCategoryToo() throws Exception {
+        long root = data.category("Thời trang", null);
+        long leaf = data.category("Giày", root);
+        String insert = "INSERT INTO category_attributes (category_id, code, name, data_type, is_filterable, display_order, "
+                + "created_at, updated_at) VALUES (?, ?, ?, 'TEXT', TRUE, 0, now(), now())";
+        jdbc.update(insert, root, "size", "Kích cỡ");
+        jdbc.update(insert, root, "material", "Chất liệu gốc");
+        jdbc.update(insert, leaf, "material", "Chất liệu giày");
+        long id = data.product(data.shop().create()).name("Giày chạy bộ").category(leaf)
+                .specs("{\"size\":\"42\",\"material\":\"Da\",\"xuat_xu\":\"Việt Nam\"}").sku(100000, 5).create();
+
+        assertThat((List<String>) read(call(url(id)), "$.data.specs[*].name"))
+                .containsExactlyInAnyOrder("Kích cỡ", "Chất liệu giày", "xuat_xu");
+    }
+
     @Test
     void stockIsLiveWhileStaticPartIsCached() throws Exception {
         var shop = data.shop().create();

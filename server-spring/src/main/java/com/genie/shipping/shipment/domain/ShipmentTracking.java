@@ -14,7 +14,7 @@ import org.hibernate.type.SqlTypes;
  * ShipmentTracking — sinh từ ENTITY.md (nguồn sự thật), xem plan/2026-11-14/server-spring/implement-entity.md.
  */
 @Entity
-@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND';
+@Table(name = "shipment_trackings")   // DDL: CREATE UNIQUE INDEX uq_shipment_outbound ON shipment_trackings(order_id) WHERE direction = 'OUTBOUND' AND status <> 'RETURNED'; (V36 — giao lại hàng hoàn về)
                                       //      CREATE UNIQUE INDEX uq_shipment_return   ON shipment_trackings(refund_request_id) WHERE direction = 'RETURN';
 @Getter @Setter @Builder @NoArgsConstructor(access = AccessLevel.PROTECTED) @AllArgsConstructor
 public class ShipmentTracking {
@@ -23,7 +23,7 @@ public class ShipmentTracking {
     private Long id;                          // Khoá chính
 
     @Column(nullable = false)
-    private Long orderId;                     // FK → orders.id — 1 vận đơn chiều đi (OUTBOUND) / đơn + 0..N vận đơn hoàn (RETURN, mỗi yêu cầu trả hàng 1 vận đơn)
+    private Long orderId;                     // FK → orders.id — 1 vận đơn chiều đi (OUTBOUND) đang hiệu lực / đơn (vận đơn đã hoàn về giữ làm lịch sử khi giao lại) + 0..N vận đơn hoàn (RETURN, mỗi yêu cầu trả hàng 1 vận đơn)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)

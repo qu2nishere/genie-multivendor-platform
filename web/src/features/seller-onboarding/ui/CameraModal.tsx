@@ -1,10 +1,12 @@
-// Chụp selfie bằng camera (prototype Onboarding.jsx CameraModal) — plan G11.38: `getUserMedia`, hướng dẫn 3
-// bước kiểm tra người thật (nháy mắt, quay trái, quay phải — AI Worker chấm liveness ở phía server), chụp ra
-// JPEG; trình duyệt chặn / không có camera → báo lỗi và gợi ý tải ảnh lên.
+// Chụp ảnh chân dung bằng camera (prototype Onboarding.jsx CameraModal) — plan G11.38, 2026-12-24 SL04: `getUserMedia`,
+// ba gợi ý chụp cho rõ, xem trước rồi mới dùng. Hệ thống chỉ so mặt trên MỘT ảnh, không kiểm được người thật trước máy
+// quay, nên màn này không nói như vậy. Trình duyệt chặn / không có camera → báo lỗi và gợi ý tải ảnh lên.
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/shared/hooks/useT';
-import { Button, Icon, Modal } from '@/shared/ui';
-import { LIVENESS } from '../domain/kyc.rules';
+import { cn } from '@/shared/lib/cn';
+import { Button, Icon, Modal, ModalCancel } from '@/shared/ui';
+
+const TIPS = ['frame', 'light', 'level'] as const;
 
 export function CameraModal({
   onClose,
@@ -17,7 +19,7 @@ export function CameraModal({
   const video = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState<'denied' | 'none' | null>(null);
   const [ready, setReady] = useState(false);
-  const [step, setStep] = useState(0);
+  const [shot, setShot] = useState<{ file: File; url: string } | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -43,6 +45,13 @@ export function CameraModal({
     };
   }, []);
 
+  useEffect(
+    () => () => {
+      if (shot) URL.revokeObjectURL(shot.url);
+    },
+    [shot],
+  );
+
   const capture = () => {
     const v = video.current;
     if (!v) return;
@@ -51,13 +60,16 @@ export function CameraModal({
     c.height = v.videoHeight;
     c.getContext('2d')?.drawImage(v, 0, 0);
     c.toBlob(
-      (b) => b && onShot(new File([b], 'selfie.jpg', { type: 'image/jpeg' })),
+      (b) => {
+        if (!b) return;
+        const file = new File([b], 'selfie.jpg', { type: 'image/jpeg' });
+        setShot({ file, url: URL.createObjectURL(b) });
+      },
       'image/jpeg',
       0.92,
     );
   };
 
-  const done = step >= LIVENESS.length;
   return (
     <Modal
       open
@@ -66,20 +78,19 @@ export function CameraModal({
       title={t('seller-onboarding.kyc.camera.title')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
-          {done ? (
+          <ModalCancel />
+          {shot ? (
+            <>
+              <Button variant="secondary" iconLeft="camera" onClick={() => setShot(null)}>
+                {t('seller-onboarding.kyc.camera.retake')}
+              </Button>
+              <Button iconLeft="check" onClick={() => onShot(shot.file)}>
+                {t('seller-onboarding.kyc.camera.use')}
+              </Button>
+            </>
+          ) : (
             <Button iconLeft="camera" disabled={!!err || !ready} onClick={capture}>
               {t('seller-onboarding.kyc.camera.shoot')}
-            </Button>
-          ) : (
-            <Button
-              iconLeft="check"
-              disabled={!!err || !ready}
-              onClick={() => setStep((s) => s + 1)}
-            >
-              {t('seller-onboarding.kyc.camera.did')}
             </Button>
           )}
         </>
@@ -98,21 +109,26 @@ export function CameraModal({
             playsInline
             muted
             aria-label={t('seller-onboarding.kyc.camera.preview')}
-            className="w-full rounded-md bg-ink-900 aspect-[4/3] object-cover -scale-x-100"
+            className={cn(
+              'w-full rounded-md bg-ink-900 aspect-[4/3] object-cover -scale-x-100',
+              shot && 'hidden',
+            )}
           />
-          <p
-            className="m-0 mt-2.5 font-semibold text-sm text-strong"
-            role="status"
-            aria-live="polite"
-          >
-            {done
-              ? t('seller-onboarding.kyc.camera.ready')
-              : t('seller-onboarding.kyc.camera.step', {
-                  n: step + 1,
-                  total: LIVENESS.length,
-                  task: t(`seller-onboarding.kyc.camera.tasks.${LIVENESS[step]}`),
-                })}
+          {shot && (
+            <img
+              src={shot.url}
+              alt={t('seller-onboarding.kyc.camera.shot_alt')}
+              className="w-full rounded-md bg-ink-900 aspect-[4/3] object-cover"
+            />
+          )}
+          <p className="m-0 mt-2.5 text-sm font-semibold text-strong" role="status">
+            {t(shot ? 'seller-onboarding.kyc.camera.check' : 'seller-onboarding.kyc.camera.tips')}
           </p>
+          <ul className="m-0 mt-1 list-disc pl-5 text-sm text-body">
+            {TIPS.map((k) => (
+              <li key={k}>{t(`seller-onboarding.kyc.camera.tip_${k}`)}</li>
+            ))}
+          </ul>
         </div>
       )}
     </Modal>

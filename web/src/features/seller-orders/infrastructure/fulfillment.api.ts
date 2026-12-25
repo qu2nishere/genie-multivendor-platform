@@ -7,15 +7,40 @@ import { mockDelay, mockFail } from '@/shared/api/mock';
 import { sellerOrdersStore, type MockSellerOrder } from '@/shared/api/mock/seller';
 import type { RejectReason, ShippingQuote } from '../domain/fulfillment.rules';
 import type { Carrier, SellerOrder } from '../domain/order.types';
+import type { SellerOrderMoney } from '../domain/order.types';
 import type { SellerOrderDto } from './order.dto';
 import { toSellerOrder } from './order.mapper';
 
 export interface SellerOrderDetail extends SellerOrder {
   address: { recipient: string; phone: string; full: string };
+  /** Vận đơn chiều đi trước (đã hoàn về) khi đơn được giao lại. */
+  previousShipments: { carrier: Carrier; trackingCode: string; status: string }[];
+  /** Tổng phí các vận đơn giao lại — shop chịu, trừ khi giải ngân. */
+  redeliveryFee: number;
+  refund: { status: string; amount: number; reason: string } | null;
+  /** Hàng hoàn về đã được cộng lại kho. */
+  restocked: boolean;
+  /** Tiền shop nhận của đơn (policy mục 7); null khi đơn chưa có ký quỹ. */
+  money: SellerOrderMoney | null;
 }
 
 interface DetailDto extends SellerOrderDto {
   shipping_address: { recipient_name: string; phone_number: string; full_address: string };
+  previous_shipments?: { carrier: Carrier; tracking_code: string; status: string }[] | null;
+  redelivery_fee?: number | null;
+  refund?: { status: string; amount: number; reason: string } | null;
+  restocked?: boolean;
+  money?: {
+    subtotal: number;
+    shop_discount: number;
+    refunded: number;
+    gross_amount: number;
+    commission: number;
+    shop_shipping: number;
+    return_shipping: number;
+    net_amount: number;
+    escrow_status: string;
+  } | null;
 }
 
 export interface ShippingLabel {
@@ -35,6 +60,27 @@ const toDetail = (d: DetailDto): SellerOrderDetail => ({
     phone: d.shipping_address.phone_number,
     full: d.shipping_address.full_address,
   },
+  previousShipments: (d.previous_shipments ?? []).map((s) => ({
+    carrier: s.carrier,
+    trackingCode: s.tracking_code,
+    status: s.status,
+  })),
+  redeliveryFee: d.redelivery_fee ?? 0,
+  refund: d.refund ?? null,
+  restocked: d.restocked ?? false,
+  money: d.money
+    ? {
+        subtotal: d.money.subtotal,
+        shopDiscount: d.money.shop_discount,
+        refunded: d.money.refunded,
+        gross: d.money.gross_amount,
+        commission: d.money.commission,
+        shopShipping: d.money.shop_shipping,
+        returnShipping: d.money.return_shipping,
+        net: d.money.net_amount,
+        closed: d.money.escrow_status === 'REFUNDED' || d.money.escrow_status === 'CLOSED_UNFUNDED',
+      }
+    : null,
 });
 
 function patch(id: number, f: (o: MockSellerOrder) => MockSellerOrder): MockSellerOrder {
@@ -58,8 +104,21 @@ export async function getSellerOrder(id: number): Promise<SellerOrderDetail> {
     await mockDelay(150);
     const o = sellerOrdersStore.get().find((x) => x.id === id);
     if (!o) mockFail('GNE-ORD-4041');
+    const subtotal = o.items.reduce((n, i) => n + i.unit_price * i.quantity, 0);
+    const commission = Math.round(subtotal * 0.05);
     return toDetail({
       ...o,
+      money: {
+        subtotal,
+        shop_discount: 0,
+        refunded: 0,
+        gross_amount: subtotal,
+        commission,
+        shop_shipping: 0,
+        return_shipping: 0,
+        net_amount: subtotal - commission,
+        escrow_status: 'HELD',
+      },
       shipping_address: {
         recipient_name: o.customer.name,
         phone_number: '09******' + String(o.customer.id).slice(-2),
@@ -82,7 +141,7 @@ export async function confirmOrder(id: number): Promise<void> {
 
 export async function rejectOrder(
   id: number,
-  body: { reason: RejectReason; note: string | null; label: string },
+  body: { reason: RejectReason; note: string | null },
 ): Promise<void> {
   if (isMocked('seller-orders')) {
     await mockDelay(300);
@@ -92,7 +151,10 @@ export async function rejectOrder(
     patch(id, (o) => ({
       ...o,
       status: 'CANCELLED',
-      reject_reason: body.reason === 'OTHER' ? (body.note ?? '') : body.label,
+      cancelled_by: 'VENDOR',
+      cancel_reason: body.reason,
+      cancel_note: body.note,
+      handover: null,
       shipment: null,
     }));
     return;
@@ -111,6 +173,28 @@ export async function prepareOrder(id: number): Promise<void> {
     return;
   }
   await api.post(`/seller/orders/${id}/prepare`);
+}
+
+/** Hàng bị hãng hoàn về: giao lại — đơn quay về PREPARING, tạo vận đơn mới như bình thường (phí shop chịu). */
+export async function redeliverOrder(id: number): Promise<void> {
+  if (isMocked('seller-orders')) {
+    await mockDelay(250);
+    need(id, 'RETURN_PENDING');
+    patch(id, (o) => ({ ...o, status: 'PREPARING' }));
+    return;
+  }
+  await api.post(`/seller/orders/${id}/redeliver`);
+}
+
+/** Hàng bị hãng hoàn về: kết thúc đơn, trả hàng về kho, hoàn tiền cho khách (COD: không thu). */
+export async function confirmReturnRefund(id: number): Promise<void> {
+  if (isMocked('seller-orders')) {
+    await mockDelay(250);
+    need(id, 'RETURN_PENDING');
+    patch(id, (o) => ({ ...o, status: 'CANCELLED' }));
+    return;
+  }
+  await api.post(`/seller/orders/${id}/confirm-return-refund`);
 }
 
 interface QuoteDto {
@@ -138,33 +222,34 @@ export async function getShippingQuotes(id: number): Promise<ShippingQuote[]> {
   return (await api.get<QuoteDto[]>(`/seller/orders/${id}/shipping-quotes`)).map(map);
 }
 
-/** 🔁 Bàn giao ĐVVC — một khóa idempotency cho mỗi lần bấm. */
+/** 🔁 Bàn giao ĐVVC — một khóa idempotency cho mỗi lần bấm; ưu tiên hãng khách đã chọn lúc đặt hàng. */
 export async function createShipment({
   id,
   carrier,
 }: {
   id: number;
-  carrier: Carrier;
+  carrier?: Carrier;
 }): Promise<{ carrier: Carrier; trackingCode: string }> {
   if (isMocked('seller-orders')) {
     await mockDelay(500);
     need(id, 'PREPARING');
+    const chosen: Carrier = carrier ?? 'GHN';
     const trackingCode = `VN${931042800 + id}`;
     patch(id, (o) => ({
       ...o,
       status: 'DELIVERING',
       shipment: {
-        carrier,
+        carrier: chosen,
         tracking_code: trackingCode,
         status: 'AWAITING_PICKUP',
         carrier_status_text: 'Chờ lấy hàng',
       },
     }));
-    return { carrier, trackingCode };
+    return { carrier: chosen, trackingCode };
   }
   const d = await api.post<{ carrier: Carrier; tracking_code: string }>(
     `/seller/orders/${id}/shipments`,
-    { carrier },
+    carrier ? { carrier } : {},
     { idempotencyKey: newIdempotencyKey() },
   );
   return { carrier: d.carrier, trackingCode: d.tracking_code };

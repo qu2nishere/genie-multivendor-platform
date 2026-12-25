@@ -84,6 +84,7 @@ class AdminDashboardIT extends CartTestSupport {
         ledger("COIN_COST", "MARKETING_EXPENSE", 5_000, 0, "2021-03-06T10:00");
         ledger("GATEWAY_FEE", "GATEWAY_FEE_EXPENSE", 3_000, 0, "2021-03-07T10:00");
         ledger("REFUND", "GATEWAY_FEE_EXPENSE", 0, 1_000, "2021-03-08T10:00");
+        ledger("REFUND", "MARKETING_EXPENSE", 0, 6_000, "2021-03-09T10:00");   // hoàn tiền: đảo voucher sàn + Điểm
         ledger("PLATFORM_VOUCHER", "MARKETING_EXPENSE", 7_000, 0, "2021-02-10T10:00");
     }
 
@@ -131,7 +132,8 @@ class AdminDashboardIT extends CartTestSupport {
                 .andExpect(jsonPath("$.data.voucher_cost.previous").value(7_000))
                 .andExpect(jsonPath("$.data.coin_cost").value(5_000))
                 .andExpect(jsonPath("$.data.gateway_fee").value(2_000))
-                .andExpect(jsonPath("$.data.net_profit").value(8_000))
+                .andExpect(jsonPath("$.data.refund_adjustment").value(-6_000))
+                .andExpect(jsonPath("$.data.net_profit").value(14_000))
                 .andExpect(jsonPath("$.data.holdings.escrow_held").exists())
                 .andExpect(jsonPath("$.data.pending_money.open_disputes").exists())
                 .andExpect(jsonPath("$.data.top_shops_by_gmv[0].name").value("Cửa hàng Đèn Lồng " + word))
@@ -222,7 +224,8 @@ class AdminDashboardIT extends CartTestSupport {
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         org.hamcrest.Matchers.containsString("bao-cao-03-2021.csv")))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(res).startsWith("\uFEFF").contains("GMV,1950000,500000").contains("Lợi nhuận ròng,8000")
+        assertThat(res).startsWith("\uFEFF").contains("Tổng giá trị đơn,1950000,500000").contains("Khuyến mãi đảo lại khi hoàn tiền,-6000")
+                .contains("Lợi nhuận ròng,14000").doesNotContain("HELD", "RELEASED", "PENDING_FUNDING", "AWAITING_PAYMENT", "GMV")
                 .contains(fx.code(orderA)).contains("Cửa hàng Đèn Lồng " + word).doesNotContain("9000000");
     }
 }

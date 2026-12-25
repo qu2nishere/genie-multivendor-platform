@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Thay cho module {@code order} (chưa làm) trong test xóa tài khoản: {@link #blockWithOrders} giả lập user còn đơn
+ * Dựng nhanh lý do chặn trong test xóa tài khoản mà không cần tạo đơn thật: {@link #blockWithOrders} giả lập user còn đơn
  * đang xử lý → {@code 409 GNE-USR-4091 {active_order_codes}}.
  */
 public class FakeAccountDeletionBlocker implements AccountDeletionBlocker {
