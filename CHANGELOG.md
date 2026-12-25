@@ -5,12 +5,16 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Cần làm khi nâng cấp
 
 - Chạy migration `V36` đến `V49` (tự động khi khởi động). `V46` thêm danh sách mã nhật ký hợp lệ: chạy
   `SELECT DISTINCT action_type FROM system_logs` trên CSDL thật trước, có mã lạ thì xử lý xong mới nâng cấp.
 - `deploy/.env` cần đủ các nhóm trong `PUBLIC_REAL_API` như `deploy/.env.example`, và các biến mới `GHN_MODE`, `GHTK_MODE`,
   `GHN_PICKUP_MODE`, `VNPAY_MIN_AMOUNT`, `VIETQR_MIN_AMOUNT`, `CHECKOUT_MIN_NET_GOODS`.
+- Lấy `deploy/scripts/deploy.sh`, `deploy/nginx/`, `deploy/backup/` bản mới trên máy chủ: `deploy.sh` nạp lại nginx sau khi thay container.
+- Máy chủ đã nạp dữ liệu mẫu: giữ `GENIE_SEED_DEMO=true` và khóa bốn tài khoản nội bộ mẫu.
 - Có máy đứng trước backend mà mang địa chỉ công khai (CDN, cân bằng tải) thì khai vào `genie.security.trusted-proxies` (ADR 0013).
 
 ### Thêm
