@@ -105,7 +105,10 @@ def moire_index(gray: np.ndarray) -> float:
 
 
 def selfie_quality(image: np.ndarray, face: np.ndarray, face_count: int) -> float:
-    """Chất lượng ảnh chân dung 0–1, trả ở ``liveness_score`` (Y-D7; không phải phép kiểm người thật): độ nét vùng mặt, tỷ lệ diện tích mặt, đúng 1 mặt, không moiré."""
+    """Chất lượng ảnh chân dung 0–1, trả ở ``liveness_score`` (Y-D7; không phải phép kiểm người thật).
+
+    Gồm độ nét vùng mặt, tỷ lệ diện tích mặt, đúng 1 mặt, không moiré.
+    """
     if face_count != 1:
         return 0.0
     x, y, w, h = (int(max(0, v)) for v in face[:4])
