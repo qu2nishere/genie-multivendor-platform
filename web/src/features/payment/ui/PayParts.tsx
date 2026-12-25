@@ -53,7 +53,7 @@ function QrImage({ qr }: { qr: VietQrView }) {
 export interface VietQrPanelProps {
   qr: VietQrView;
   onBack: () => void;
-  /** Chỉ máy dev (backend giả lập): nút "Giả lập đã chuyển khoản". */
+  /** Backend giả lập SePay: nút "Giả lập đã chuyển khoản". */
   onSimulate?: () => void;
   simulating?: boolean;
 }
@@ -68,31 +68,43 @@ export function VietQrPanel({ qr, onBack, onSimulate, simulating }: VietQrPanelP
     toast.success(t('common.action.copied'));
   };
   const rows: { k: string; v: string; mono?: boolean; can?: boolean }[] = [
-    { k: t('payment.qr.bank'), v: qr.bankName },
-    {
-      k: t('payment.qr.account'),
-      v: qr.accountNumber.replace(/(\d{4})(?=\d)/g, '$1 '),
-      mono: true,
-      can: true,
-    },
-    { k: t('payment.qr.holder'), v: qr.accountName },
+    ...(qr.simulated
+      ? []
+      : [
+          { k: t('payment.qr.bank'), v: qr.bankName },
+          {
+            k: t('payment.qr.account'),
+            v: qr.accountNumber.replace(/(\d{4})(?=\d)/g, '$1 '),
+            mono: true,
+            can: true,
+          },
+          { k: t('payment.qr.holder'), v: qr.accountName },
+        ]),
     { k: t('payment.qr.amount'), v: formatVND(qr.amount, { locale }) },
     { k: t('payment.qr.content'), v: qr.transferContent, mono: true, can: true },
   ];
   return (
     <div>
-      <div className={cn('grid place-items-center p-3', expired && 'opacity-25')}>
-        <QrImage qr={qr} />
-      </div>
+      {qr.simulated ? (
+        <div className="mb-3 rounded-md border border-solid border-line bg-primary-tint p-3.5 text-sm text-strong">
+          <b className="block mb-1">{t('payment.qr.simulated_title')}</b>
+          {t('payment.qr.simulated_note')}
+        </div>
+      ) : (
+        <div className={cn('grid place-items-center p-3', expired && 'opacity-25')}>
+          <QrImage qr={qr} />
+        </div>
+      )}
       <p
         className={cn('m-0 mb-2.5 text-center text-sm', expired ? 'text-red-600' : 'text-muted')}
         aria-live="polite"
       >
         {expired ? (
-          t('payment.qr.expired')
+          t(qr.simulated ? 'payment.qr.simulated_expired' : 'payment.qr.expired')
         ) : (
           <>
-            {t('payment.qr.valid')} <b className="font-mono text-amber-600">{formatMmSs(left)}</b>
+            {t(qr.simulated ? 'payment.qr.simulated_valid' : 'payment.qr.valid')}{' '}
+            <b className="font-mono text-amber-600">{formatMmSs(left)}</b>
           </>
         )}
       </p>
@@ -124,8 +136,10 @@ export function VietQrPanel({ qr, onBack, onSimulate, simulating }: VietQrPanelP
           </div>
         ))}
       </dl>
-      <p className="m-0 mt-2.5 mb-3.5 text-xs text-muted leading-normal">{t('payment.qr.note')}</p>
-      {!expired && (
+      <p className="m-0 mt-2.5 mb-3.5 text-xs text-muted leading-normal">
+        {!qr.simulated && t('payment.qr.note')}
+      </p>
+      {!expired && !qr.simulated && (
         <p className="m-0 mb-3 flex items-center gap-2 text-sm text-brand-700">
           <Icon name="refresh-cw" size={15} className="animate-spin" />
           {t('payment.qr.waiting')}
@@ -162,7 +176,7 @@ export interface PayModalProps {
   onPick: (m: PayMethod) => void;
   onBackFromQr: () => void;
   onClose: () => void;
-  /** Chỉ máy dev: giả lập SePay báo đã nhận tiền. */
+  /** Backend giả lập SePay: báo đã nhận tiền. */
   onSimulateTransfer?: () => void;
   simulating?: boolean;
 }

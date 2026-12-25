@@ -9,7 +9,6 @@ import {
 } from '@/shared/api/idempotency';
 import type { CheckoutQuote, PaymentMethod, PlaceOrderInput } from '../domain/checkout.types';
 import {
-  DEV_SIMULATOR,
   HOLD_TIMER_BEFORE_ORDER,
   MOCK_VNPAY_URL,
   PAYMENT_LIVE,
@@ -78,15 +77,13 @@ export function useSettleMockPayment() {
   });
 }
 
-/** Chỉ máy dev + backend stub: giả lập SePay báo đã nhận chuyển khoản (đi qua webhook thật). */
+/** Chỉ khi backend giả lập SePay: báo đã nhận chuyển khoản (đi qua webhook thật). */
 export function useSimulateTransfer() {
   return useMutation({
     mutationFn: ({ content, amount }: { content: string; amount: number }) =>
       simulateBankTransfer(content, amount),
   });
 }
-
-export { DEV_SIMULATOR };
 
 /** URL cổng VNPAY giả lập của mock (UI mở cổng mô phỏng thay vì chuyển trang). */
 export { MOCK_VNPAY_URL };
