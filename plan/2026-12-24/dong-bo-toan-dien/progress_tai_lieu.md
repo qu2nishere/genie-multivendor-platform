@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (7/49) |
+| Trạng thái | Đang làm (8/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 7 | | — | Đang làm |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 8 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **7** | | | |
+| **Tổng** | | **49** | **8** | | | |
 
 ## Công việc
 
@@ -78,7 +78,7 @@
 
 - [x] **TL08.01** SL01 → Usecase.md (UC-ORD-01, UC-ORD-07, UC-CAT-08, UC-ADM-03, UC-PRO-06); API_SPEC 3.10, 6.1, 6.8, 6.10
 - [x] **TL08.02** SL02 → API_SPEC (trả hàng, chi tiết đơn, mục 16 enum); ENTITY phụ lục A; UC-SUP-01 đến UC-SUP-03
-- [ ] **TL08.03** SL03 → API_SPEC (trang shop, trang sản phẩm); UC-CAT-16
+- [x] **TL08.03** SL03 → API_SPEC (trang shop, trang sản phẩm); UC-CAT-16
 - [ ] **TL08.04** SL04 → Usecase.md (UC-VND-02, UC-VND-03); ENTITY 1.6; `server-python/README.md`; `kyc-viec-chua-lam.md`
 - [ ] **TL08.05** SL05, SL06 → API_SPEC nếu API trả thêm mốc thời gian; CLAUDE.md mục 9
 - [x] **TL08.06** SL07 → Policy tiền: 9.1, 10.3, 10.4, bảng tham số 14.1, checklist QA mục 15
@@ -105,3 +105,4 @@
 | 2026-12-25 | TL08.01 làm cùng SL01 | |
 | 2026-12-25 | TL08.02 làm cùng SL02 | |
 | 2026-12-25 | TL08.06–TL08.10 làm cùng SL07 | |
+| 2026-12-25 | TL08.03 làm cùng SL03 | |

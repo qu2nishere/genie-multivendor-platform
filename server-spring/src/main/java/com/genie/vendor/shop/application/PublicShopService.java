@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JavaType;
 import com.genie.common.cache.JsonCache;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import com.genie.common.realtime.OnlineUsers;
 import com.genie.common.storage.ObjectStorage;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -26,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>chỉ số uy tín đọc cột tổng hợp của {@code vendor_profiles} (do sự kiện / job khác cập nhật — không tính mỗi lần mở);
  *       riêng {@code product_count} đếm sản phẩm {@code PUBLISHED} (chưa có sự kiện nào cập nhật {@code active_product_count});</li>
  *   <li>{@code categories} = danh mục gốc (cấp 1) của các sản phẩm đang bán — tab danh mục của shop;</li>
- *   <li>cache Redis 10 phút; tạm nghỉ tính lúc trả.</li>
+ *   <li>cache Redis 10 phút; tạm nghỉ và "đang hoạt động" tính lúc trả.</li>
  * </ul>
  * Lưới sản phẩm & "Tìm trong Shop" dùng {@code GET /public/products?shop_id=} của module catalog.
  * Đọc thẳng bảng {@code products}, {@code categories} bằng SQL thuần (read-model, quyết định D6) — không import class catalog.
@@ -55,20 +56,23 @@ public class PublicShopService {
     public record FeaturedShop(long id, String name, String logoUrl, double ratingAvg, long followerCount, String provinceName) {
     }
 
-    /** Bản cache: mốc tạm nghỉ thô để tính lúc trả. */
-    public record Cached(ShopPage page, OffsetDateTime vacationStartsAt, OffsetDateTime vacationEndsAt, String vacationMessage) {
+    /** Bản cache: mốc tạm nghỉ thô và id chủ shop để tính lúc trả ({@code vendorUserId} không đưa ra API). */
+    public record Cached(ShopPage page, long vendorUserId, OffsetDateTime vacationStartsAt, OffsetDateTime vacationEndsAt, String vacationMessage) {
     }
 
     private final JdbcTemplate jdbc;
     private final JsonCache cache;
     private final ObjectStorage storage;
+    private final OnlineUsers online;
     private final Clock clock;
     private final JavaType cachedType;
 
-    public PublicShopService(JdbcTemplate jdbc, JsonCache cache, ObjectStorage storage, Clock clock) {
+    public PublicShopService(JdbcTemplate jdbc, JsonCache cache, ObjectStorage storage, OnlineUsers online,
+                             Clock clock) {
         this.jdbc = jdbc;
         this.cache = cache;
         this.storage = storage;
+        this.online = online;
         this.clock = clock;
         this.cachedType = cache.type(Cached.class);
     }
@@ -91,7 +95,7 @@ public class PublicShopService {
         ShopPage p = c.page();
         return new ShopPage(p.id(), p.name(), p.logoUrl(), p.coverUrl(), p.description(), p.isMall(), p.isFavorite(),
                 p.ratingAvg(), p.followerCount(), p.productCount(), p.provinceName(), p.chatResponseRate(), p.avgResponseMinutes(),
-                p.joinedAt(), false, vacation(c), p.categories());
+                p.joinedAt(), online.isOnline(c.vendorUserId()), vacation(c), p.categories());
     }
 
     @Transactional(readOnly = true)
@@ -149,7 +153,7 @@ public class PublicShopService {
                 ((Number) r.get("follower_count")).longValue(), productCount, (String) r.get("pickup_province"), rate == null ? null : rate.doubleValue(),
                 r.get("avg_response_minutes") == null ? null : ((Number) r.get("avg_response_minutes")).intValue(),
                 created == null ? null : created.atZoneSameInstant(VN).toLocalDate(), false, null, categories);
-        return new Cached(page, toOffset(r.get("vacation_starts_at")), toOffset(r.get("vacation_ends_at")),
+        return new Cached(page, vendorId, toOffset(r.get("vacation_starts_at")), toOffset(r.get("vacation_ends_at")),
                 (String) r.get("vacation_message"));
     }
 

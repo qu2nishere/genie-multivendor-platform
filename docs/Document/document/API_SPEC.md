@@ -1105,6 +1105,7 @@ UC-CAT-16 · **Màn hình:** ảnh bìa + 4 chỉ số (Đánh giá, Người th
 }
 ```
 Khi shop tạm nghỉ: `"vacation": { "until": "2026-06-20", "message": "Shop nghỉ hè, mở lại 20/06." }`.
+`is_online` (cả ở `shop` của 5.6) = chủ shop đang có ít nhất một kết nối WebSocket, tính lúc trả nên không trễ theo cache. Giao diện chỉ ghi "Đang hoạt động" khi `true` và shop không nghỉ; vắng mặt thì không ghi gì. `chat_response_rate`, `avg_response_minutes` là `null` khi shop chưa đủ dữ liệu.
 Lưới sản phẩm: `GET /public/products?shop_id=15&sort=…&category_id=…`. Voucher của shop: 5.13. Tìm trong shop: 5.3 với `shop_id`.
 
 ### 5.12 `GET /public/shops?featured=true&limit=6` — Shop đã xác minh (trang chủ)

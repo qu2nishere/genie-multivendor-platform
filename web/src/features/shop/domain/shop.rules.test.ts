@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canOrderFrom, isOnVacation, shopHref, shopSearchHref, shopShipFee } from './shop.rules';
+import {
+  canOrderFrom,
+  isOnVacation,
+  shopHref,
+  shopPresence,
+  shopSearchHref,
+  shopShipFee,
+} from './shop.rules';
 
 describe('shop.rules', () => {
   it('đường dẫn', () => {
@@ -9,6 +16,12 @@ describe('shop.rules', () => {
   it('tạm nghỉ chặn đặt hàng', () => {
     expect(isOnVacation({ vacation: { until: '15/07/2026', message: '' } })).toBe(true);
     expect(canOrderFrom({ vacation: null })).toBe(true);
+  });
+  it('trạng thái shop: đang nghỉ thắng đang hoạt động, vắng mặt thì không hiện', () => {
+    const vacation = { until: '15/07/2026', message: '' };
+    expect(shopPresence({ vacation, online: true })).toBe('vacation');
+    expect(shopPresence({ vacation: null, online: true })).toBe('online');
+    expect(shopPresence({ vacation: null, online: false })).toBeNull();
   });
   it('phí ship theo ngưỡng miễn phí của shop', () => {
     expect(shopShipFee({ shipFee: 25000, freeShipFrom: 199000 }, 200000)).toBe(0);

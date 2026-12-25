@@ -927,7 +927,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   3. Backend trả thông tin shop từ `vendor_profiles` (`shopName`, `logoUrl`, `coverUrl`, `shopDescription`, `createdAt`) cùng số liệu tổng hợp: tổng sản phẩm đang bán, điểm đánh giá trung bình của shop (trung bình `product_reviews.rating` đang hiển thị), số đơn đã hoàn tất.
   4. Hệ thống hiển thị lưới sản phẩm của shop, cho phép sắp xếp (mới nhất, bán chạy, giá tăng / giảm) và lọc theo danh mục sàn.
   5. Người dùng có thể bấm "Chat với shop" (`UC-SOC-01`) hoặc chọn sản phẩm để xem chi tiết (`UC-CAT-06`).
-  6. Thanh thông tin shop: logo, ảnh bìa, tên, nhãn **Chính hãng**, huy hiệu **Shop Yêu Thích** (`VendorProfile.isPreferredShop()`), trạng thái Online / "Tham gia từ …".
+  6. Thanh thông tin shop: logo, ảnh bìa, tên, nhãn **Chính hãng**, huy hiệu **Shop Yêu Thích** (`VendorProfile.isPreferredShop()`), "Đang hoạt động" khi chủ shop đang mở Genie và shop không nghỉ (vắng mặt thì không ghi gì), "Tham gia từ …". Phần chưa có dữ liệu thì bỏ, không ghi 0%.
   7. Chỉ số: **Đánh giá shop** (`ratingAvg` / `ratingCount`), **Người theo dõi** (`followerCount`), **Sản phẩm** (`activeProductCount`), **Phản hồi chat** (`chatResponseRate` % — "phản hồi trong vài phút / vài giờ" theo `avgResponseMinutes`).
   8. Nút **Theo dõi** (UC-SOC-06), **Chat ngay** (UC-SOC-01); voucher của shop có nút "Lưu" (UC-PRO-03); tab Tất cả sản phẩm / Mới nhất / Bán chạy, ô "Tìm trong Shop"; nhãn tạm nghỉ (UC-VND-19).
 - **Luồng thay thế / Ngoại lệ:**

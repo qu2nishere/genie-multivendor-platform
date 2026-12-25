@@ -6,7 +6,7 @@ import StorefrontLayout from '@/layouts/StorefrontLayout.astro';
 import { listRootCategories } from '@/features/catalog';
 import { listProducts, ProductGrid, productHref, type ProductSort } from '@/features/product';
 import { listShopVouchers, SaveVoucher } from '@/features/promotions';
-import { getShop, ShopActions, shopHref, type Shop } from '@/features/shop';
+import { getShop, ShopActions, shopHref, shopPresence, type Shop } from '@/features/shop';
 import { orNull } from '@/shared/api/page-error';
 import { env } from '@/shared/config/env';
 import { formatCompact, formatNumber } from '@/shared/lib/format';
@@ -43,6 +43,14 @@ const responseLabel =
   shop.responseMinutes != null
     ? t(shop.responseMinutes <= 60 ? 'shop.head.response_minutes' : 'shop.head.response_hours')
     : shop.responseTime;
+// chỉ ghép những phần có dữ liệu thật: shop mới chưa có thời gian phản hồi thì bỏ hẳn cụm đó
+const headMeta = [
+  shopPresence(shop) === 'online' ? t('shop.state.online') : null,
+  shop.joinedYear ? t('shop.head.joined', { year: shop.joinedYear }) : null,
+  responseLabel ? t('shop.head.replies', { time: responseLabel }) : null,
+]
+  .filter(Boolean)
+  .join(' · ');
 const tabs = [
   { id: 'all', label: t('shop.tab.all') },
   { id: 'new', label: t('shop.tab.new') },
@@ -73,7 +81,10 @@ const stats = [
   { value: formatNumber(shop.rating, { locale: lang }), label: t('shop.stat.rating'), star: true },
   { value: formatCompact(shop.followerCount, { locale: lang }), label: t('shop.stat.followers') },
   { value: formatNumber(allOfShop.total_items, { locale: lang }), label: t('shop.stat.products') },
-  { value: `${shop.responseRate}%`, label: t('shop.stat.response') },
+  {
+    value: shop.responseRate == null ? t('shop.stat.no_data') : `${shop.responseRate}%`,
+    label: t('shop.stat.response'),
+  },
 ];
 const crumbs = [
   { name: t('layout.nav.home'), url: '/' },
@@ -157,7 +168,7 @@ const canonical = canonicalUrl(path, Astro.url.searchParams);
             }
           </div>
           <div class="mt-[5px] text-sm text-muted">
-            {t('shop.head.meta', { year: shop.joinedYear, time: responseLabel })}
+            {headMeta}
           </div>
           <div class="mt-[3px] text-sm text-muted">{shop.description}</div>
           <dl class="m-0 mt-2 hidden flex-wrap gap-x-4 gap-y-1 text-xs text-muted max-md:flex">
@@ -184,7 +195,8 @@ const canonical = canonicalUrl(path, Astro.url.searchParams);
           class="mb-3.5 flex items-center gap-2.5 rounded-lg bg-gray-100 px-4 py-3 text-sm text-body"
         >
           <Icon name="clock" size={17} />
-          {shop.vacation.message} {t('shop.head.reopen', { until: shop.vacation.until })}
+          {shop.vacation.message}{' '}
+          {shop.vacation.until && t('shop.head.reopen', { until: shop.vacation.until })}
         </div>
       )
     }

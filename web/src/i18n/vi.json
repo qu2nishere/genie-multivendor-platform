@@ -1255,7 +1255,7 @@
       "favorite": "Shop Yêu Thích"
     },
     "state": {
-      "online": "Online",
+      "online": "Đang hoạt động",
       "vacation": "Đang tạm nghỉ"
     },
     "strip": {
@@ -1276,16 +1276,18 @@
     },
     "empty": "Shop chưa có sản phẩm nào ở mục này.",
     "head": {
-      "meta": "Online · Tham gia từ {year} · Phản hồi {time}",
       "response_minutes": "trong vài phút",
       "response_hours": "trong vài giờ",
-      "reopen": "Dự kiến mở lại ngày {until}."
+      "reopen": "Dự kiến mở lại ngày {until}.",
+      "joined": "Tham gia từ {year}",
+      "replies": "Phản hồi {time}"
     },
     "stat": {
       "rating": "Đánh giá",
       "followers": "Người theo dõi",
       "products": "Sản phẩm",
-      "response": "Phản hồi chat"
+      "response": "Phản hồi chat",
+      "no_data": "Chưa có"
     },
     "search": {
       "label": "Tìm trong Shop",

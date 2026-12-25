@@ -1255,7 +1255,7 @@
       "favorite": "Preferred shop"
     },
     "state": {
-      "online": "Online",
+      "online": "Active now",
       "vacation": "On vacation"
     },
     "strip": {
@@ -1276,16 +1276,18 @@
     },
     "empty": "This shop has no products in this section yet.",
     "head": {
-      "meta": "Online · Joined {year} · Replies {time}",
       "response_minutes": "within minutes",
       "response_hours": "within hours",
-      "reopen": "Expected to reopen on {until}."
+      "reopen": "Expected to reopen on {until}.",
+      "joined": "Joined {year}",
+      "replies": "Replies {time}"
     },
     "stat": {
       "rating": "Rating",
       "followers": "Followers",
       "products": "Products",
-      "response": "Chat response"
+      "response": "Chat response",
+      "no_data": "No data yet"
     },
     "search": {
       "label": "Search this shop",

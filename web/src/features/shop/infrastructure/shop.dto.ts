@@ -17,6 +17,7 @@ export interface ShopDto {
   response_time: string;
   description: string;
   vacation: { until: string; message: string } | null;
+  online?: boolean;
   followed: boolean;
 }
 
