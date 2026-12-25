@@ -17,7 +17,7 @@ async function asStaff(context: BrowserContext, baseURL: string, title?: string)
   }, title);
 }
 
-const NAV = 'Điều hướng Admin Console';
+const NAV = 'Danh mục chức năng quản trị';
 
 test('Kiểm duyệt viên (MODERATOR) chỉ thấy 4 mục được cấp; mở màn khác → 403', async ({
   page,

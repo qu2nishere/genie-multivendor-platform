@@ -174,7 +174,7 @@
     "GNE-VND-4031": "The shop isn't verified (KYC) yet.",
     "GNE-VND-4041": "This shop doesn't exist or is no longer active.",
     "GNE-VND-4091": "The shop name can be changed once every 30 days.",
-    "GNE-VND-4092": "Orders are still awaiting handover, so break mode can't be turned on.",
+    "GNE-VND-4092": "Some orders still need to be handed over, so you can't pause your shop yet.",
     "GNE-VND-4093": "This account already has a shop.",
     "GNE-VND-4094": "This shop name is taken.",
     "GNE-VND-4095": "The KYC file is being processed or already approved.",
@@ -2078,7 +2078,7 @@
         },
         "commission": {
           "value": "3.5–8%",
-          "label": "Commission by category"
+          "label": "Commission fee by category"
         },
         "payout": {
           "value": "7 days",
@@ -2092,7 +2092,7 @@
       "form_sub": "It only takes 2 minutes.",
       "shop_name": "Shop name",
       "owner": "Owner's full name",
-      "email_locked": "Uses your account email — the shop OTP is sent here.",
+      "email_locked": "Uses your account email. The code to open your shop is sent here.",
       "phone": "Phone number",
       "category": "Main category",
       "type": "Business type",
@@ -2109,10 +2109,10 @@
       "submit": "Open my shop",
       "login_cta": "Sign in to open a shop",
       "already": "Already a seller?",
-      "seller_center": "Sign in to Seller Center",
+      "seller_center": "Go to Seller Center",
       "otp_title": "Verify your email",
       "otp_sent": "A 6-digit code was sent to {email}",
-      "done": "Shop created. Next: KYC verification.",
+      "done": "Shop created. Next: verify your identity.",
       "err": {
         "shop": "Shop name needs at least 3 characters",
         "shop_long": "Shop name can be at most 60 characters",
@@ -2124,11 +2124,11 @@
       "why_sub": "A complete ecosystem to run your shop efficiently.",
       "benefits": {
         "escrow": {
-          "title": "Escrow payments",
-          "desc": "Money is held safely and released to your wallet when the order completes."
+          "title": "Protected payments",
+          "desc": "Genie holds the buyer's money and moves it to your wallet when the order completes."
         },
         "logistics": {
-          "title": "3PL shipping partners",
+          "title": "Several shipping carriers",
           "desc": "GHN, GHTK, ViettelPost and J&T Express built in — print waybills in seconds. Genie Express for same-city orders."
         },
         "marketing": {
@@ -2147,19 +2147,19 @@
           "desc": "Enter your shop name, category and contact details."
         },
         "kyc": {
-          "title": "KYC verification",
+          "title": "Verify your identity",
           "desc": "Upload your ID / business licence. AI reviews instantly; flagged files are reviewed within 24 working hours."
         },
         "sell": {
           "title": "List & get orders",
-          "desc": "Once VERIFIED, list products and start selling."
+          "desc": "Once your documents are approved, list products and start selling."
         }
       }
     },
     "kyc": {
       "banner": {
         "NOT_SUBMITTED": {
-          "title": "KYC not submitted",
+          "title": "You haven't submitted your documents yet",
           "chip": "Not submitted",
           "desc": "Complete the form below to unlock listings, orders and your wallet."
         },
@@ -2193,7 +2193,7 @@
       "cccd_placeholder": "12 digits",
       "tax": "Tax code (Company / Household)",
       "rep": "Legal representative",
-      "hint_individual": "Individuals: enter your citizen ID to match the QR code and MRZ on the card.",
+      "hint_individual": "Enter the ID number exactly as printed. Genie compares it with the QR code and the character lines on the back.",
       "hint_business": "Companies / households: enter the representative's citizen ID and the tax code.",
       "docs_title": "Identity documents",
       "docs_rule": "PDF / JPG / PNG · < 10MB",
@@ -2205,7 +2205,7 @@
       },
       "docs_long": {
         "ID_FRONT": "Chip citizen ID — front (QR code and photo clearly visible)",
-        "ID_BACK": "Chip citizen ID — back (3 MRZ lines clearly visible)",
+        "ID_BACK": "Chip ID card, back (the 3 lines of characters must be readable)",
         "BUSINESS_LICENSE": "Business registration certificate",
         "SELFIE": "Portrait photo (selfie)"
       },
@@ -2216,14 +2216,14 @@
       "selfie_hint": "A clear, well-lit photo of your face, no hat or dark glasses",
       "selfie_done": "Uploaded (encrypted)",
       "selfie_empty": "Upload a photo or take one with your camera",
-      "consent": "I agree that Genie may process my biometric data for KYC. If I do not agree, automatic face matching is skipped and staff compare the photos manually.",
+      "consent": "I agree that Genie may use my face photo to verify my identity. If I do not agree, Genie staff compare the photos by hand and review takes longer.",
       "save_draft": "Save draft",
       "draft_saved": "Draft saved",
-      "submit": "Submit KYC",
+      "submit": "Submit documents",
       "resubmit": "Resubmit",
       "sent": "Your file was received and is being checked automatically",
       "sent_manual": "Your file was received. Because you declined biometric processing, staff will compare the photos manually",
-      "sent_toast": "KYC submitted",
+      "sent_toast": "Documents submitted",
       "err": {
         "cccd": "The citizen ID must be 12 digits",
         "tax": "Enter the tax code (10 digits, or 10 + 3 branch digits)",
@@ -2262,8 +2262,8 @@
         "overview": "Overview",
         "orders": "Orders",
         "products": "Products",
-        "wallet": "Wallet & Escrow",
-        "kyc": "KYC profile",
+        "wallet": "Shop wallet",
+        "kyc": "Verification",
         "catalog": "Platform catalog",
         "promo": "Promotions",
         "chat": "Chat",
@@ -2274,12 +2274,12 @@
       "badge": "{count} items to handle",
       "kyc": {
         "VERIFIED": "Verified",
-        "WAITING": "KYC pending",
-        "NOT_SUBMITTED": "KYC not submitted",
-        "REJECTED": "KYC rejected",
-        "SUPPLEMENT": "KYC needs more documents"
+        "WAITING": "Under review",
+        "NOT_SUBMITTED": "Not verified",
+        "REJECTED": "Documents rejected",
+        "SUPPLEMENT": "More documents needed"
       },
-      "locked_toast": "Complete KYC verification to use this feature",
+      "locked_toast": "Verify your identity to use this section",
       "sign_out": "Sign out",
       "help": "Help",
       "account": "Shop account",
@@ -2296,21 +2296,21 @@
       "notif_open": "Open related page",
       "got_it": "Got it",
       "gate": {
-        "cta": "Go to KYC verification",
+        "cta": "Go to Verification",
         "locked": {
-          "title": "Feature locked — KYC not verified",
-          "desc": "Complete identity verification (KYC) before listing products, managing orders, the Escrow wallet and other Seller Center features."
+          "title": "Verify your identity first",
+          "desc": "Selling, order management and withdrawals open once your documents are approved."
         },
         "waiting": {
-          "title": "Your KYC is under review",
-          "desc": "Features unlock as soon as your file is approved — usually within 24 working hours. You can still open KYC profile and Settings."
+          "title": "Your documents are under review",
+          "desc": "This usually takes 24 working hours. Meanwhile you can still open Verification and Settings."
         },
         "rejected": {
-          "title": "KYC rejected",
-          "desc": "Your documents did not meet the requirements. Check the rejection reason and resubmit to unlock all seller features."
+          "title": "Documents rejected",
+          "desc": "Your documents didn't meet the requirements. Check the reason below, fix it and submit again to unlock everything."
         },
         "supplement": {
-          "title": "KYC needs more documents",
+          "title": "More documents needed",
           "desc": "We need more documents to approve your file. Add them as instructed to unlock all seller features."
         }
       },
@@ -2321,7 +2321,7 @@
       },
       "no_shop": {
         "title": "This account has no shop",
-        "desc": "Open a free shop to use Seller Center.",
+        "desc": "Open a free shop to start selling.",
         "cta": "Open a shop"
       },
       "open_nav": "Open menu"
@@ -2378,7 +2378,7 @@
     "card": {
       "note": "Customer note",
       "detail": "Details",
-      "waybill": "Waybill: {code}",
+      "waybill": "Tracking code: {code}",
       "reprint": "Reprint waybill",
       "total": "Order total:",
       "reject": "Reject",
@@ -2409,7 +2409,7 @@
       }
     },
     "detail": {
-      "auto_confirmed": "Automatically confirmed",
+      "auto_confirmed": "Confirmed by Genie",
       "title": "Order {code}",
       "loading": "Order details",
       "placed": "Placed",
@@ -2421,7 +2421,7 @@
       "shipping_fee": "Shipping fee",
       "paid": "Customer paid",
       "shipping": "Shipping",
-      "carrier_status": "Carrier status",
+      "carrier_status": "Delivery status",
       "timeline": "Order timeline",
       "copy": "Copy",
       "copied": "Copied",
@@ -2437,24 +2437,24 @@
         "title": "What your shop receives",
         "shop_discount": "Shop voucher",
         "refunded": "Refunded to customer",
-        "gross": "Gross Amount",
-        "commission": "Commission",
+        "gross": "Item total",
+        "commission": "Commission fee",
         "shop_shipping": "Shipping paid by shop",
         "return_shipping": "Return shipping paid by shop",
-        "net": "Net Amount",
-        "hint": "Genie vouchers, Genie shipping discounts and Points are paid by the platform and never reduce your money."
+        "net": "You receive",
+        "hint": "Genie vouchers, Genie shipping discounts and Points are paid by Genie, not taken from your money."
       }
     },
     "route": {
-      "title": "Request pickup (3PL)",
+      "title": "Request a carrier pickup",
       "intro_a": "Genie compares the carriers you enabled and picks the best one for order",
       "intro_b": ":",
       "days": "{count} days",
       "selected": "Selected",
       "settings_hint": "Turn carriers on or off in Settings → Shipping.",
-      "submit": "Confirm pickup (3PL)",
+      "submit": "Confirm pickup",
       "placing": "Processing...",
-      "done": "Waybill created, the carrier will pick up the parcel"
+      "done": "Shipment created, the carrier will pick up the parcel"
     },
     "waybill": {
       "title": "Shipping label",
@@ -2470,7 +2470,7 @@
       "collect_none": "0 ₫ · Paid in advance"
     },
     "returns": {
-      "notice": "You have 48 hours to respond. After that the system accepts the option the customer chose; shipping damage is confirmed by Genie instead.",
+      "notice": "You have 48 hours to respond. After that Genie accepts the option the customer chose; carrier issues are confirmed by Genie.",
       "empty": "No return requests yet.",
       "status": {
         "REQUESTED": "Awaiting your response",
@@ -2478,7 +2478,7 @@
         "AWAITING_RETURN_SHIPMENT": "Awaiting returned item",
         "REFUNDED": "Refunded",
         "SHOP_REJECTED": "Rejected by shop",
-        "DISPUTED": "Under platform review",
+        "DISPUTED": "Under Genie review",
         "APPROVED": "Refund in progress",
         "REJECTED": "Closed",
         "RETURN_FAILED": "Item not sent back"
@@ -2517,13 +2517,13 @@
         "APPROVE_REFUND_ONLY": {
           "btn": "Approve refund",
           "title": "Approve refund",
-          "note": "Refund right away without taking the item back. The money comes from the order's escrow.",
+          "note": "Refund right away without taking the item back. The money comes from what Genie is holding for this order.",
           "done": "Refund approved"
         },
         "CONFIRM_RETURN_RECEIVED": {
           "btn": "Item received",
           "title": "Confirm returned item received",
-          "note": "The item is back in the expected condition. The customer is refunded from the order's escrow.",
+          "note": "The item is back in the expected condition. Genie refunds the customer from what it is holding for this order.",
           "done": "Item received, the customer has been refunded"
         },
         "ESCALATE": {
@@ -2533,17 +2533,17 @@
           "done": "Escalated to Genie"
         }
       },
-      "carrier_note": "Carrier issue: Genie confirms it and advances the refund. If the carrier is at fault, you still receive your full payout.",
-      "carrier_confirm": "This request is about a carrier issue, so Genie confirms it before any refund. If the carrier is at fault, you still receive your full payout.",
+      "carrier_note": "Carrier issue: Genie confirms it and advances the refund. If the carrier is at fault, you still get the full amount.",
+      "carrier_confirm": "This request is about a carrier issue, so Genie confirms it before any refund. If the carrier is at fault, you still get the full amount.",
       "ship_estimate": "Shipping you pay (estimate)",
       "ship_charged": "Shipping you paid",
       "ship_parts": "return {back}, outbound {out}",
-      "ship_confirm": "You pay about {amount} in shipping for this return. It is taken from the order escrow, then your wallet, then your next payouts.",
+      "ship_confirm": "You pay about {amount} in shipping for this return. It comes out of the money Genie holds for this order, then your wallet, then money from later orders.",
       "keep_goods_hint": "Shipping costs more than the goods. Choose \"Approve refund\" so the customer keeps the item and you save the return fee."
     },
     "return_pending": {
       "note": "The carrier could not deliver and returned the parcel to your shop. Contact the customer and redeliver (the new waybill fee is on the shop), or end the order and refund the customer.",
-      "due": "Deadline: {date} — after that the platform refunds the customer automatically.",
+      "due": "Deadline: {date}. After that Genie refunds the customer automatically.",
       "redeliver": "Redeliver",
       "redelivered": "Order moved back to To prepare — click \"Ready for carrier\" to create a new waybill.",
       "refund": "End & refund",
@@ -2554,7 +2554,7 @@
     },
     "lost": {
       "verifying": "The carrier reported this parcel as lost. Genie is checking.",
-      "confirmed": "Lost parcel confirmed: the order is cancelled, the shop still gets the full goods amount and Genie claims it from the carrier."
+      "confirmed": "Lost parcel confirmed: the order is cancelled, you still get the full item total, and Genie claims from the carrier."
     },
     "handover": {
       "badge": "Late",
@@ -2573,12 +2573,12 @@
     "see_all": "See all",
     "kyc": {
       "waiting": {
-        "title": "Your KYC is awaiting review",
+        "title": "Your documents are under review",
         "desc": "Flagged files are handled by staff within 24 working hours.",
         "cta": "View progress"
       },
       "rejected": {
-        "title": "KYC rejected",
+        "title": "Documents rejected",
         "desc": "Please update your documents and resubmit.",
         "cta": "Resubmit"
       }
@@ -2626,7 +2626,7 @@
         "held": "Held by Genie",
         "held_note": "Released when the customer receives the order",
         "payout": "Pending withdrawals",
-        "cod": "COD on the way",
+        "cod": "Cash on delivery on the way",
         "cod_note": "Held by the carrier"
       }
     },
@@ -2693,7 +2693,7 @@
       "value": "Value"
     },
     "tiles": {
-      "gross": "Gross revenue",
+      "gross": "Revenue",
       "orders": "Orders",
       "visits": "Visits",
       "conversion": "Conversion rate"
@@ -2705,11 +2705,11 @@
     },
     "net": {
       "title": "Money to the shop",
-      "hint": "Platform vouchers and Genie Points are paid by Genie, not deducted from the shop",
+      "hint": "Genie vouchers and Genie Points are paid by Genie, not deducted from your money",
       "net": "Net revenue",
-      "bar": "Gross revenue {sub}",
+      "bar": "Revenue {sub}",
       "to_shop": "To shop",
-      "commission": "Commission {rate}%",
+      "commission": "Commission fee {rate}%",
       "voucher": "Shop vouchers"
     },
     "outcome": {
@@ -2727,7 +2727,7 @@
     "health": {
       "shop_cancel": "Orders cancelled or rejected by the shop",
       "lost_disputes": "Disputes lost (30 days)",
-      "auto_confirmed": "Orders auto-confirmed after 24 hours (30 days)"
+      "auto_confirmed": "Orders confirmed by Genie after 24 hours (30 days)"
     },
     "sources": {
       "title": "Traffic sources",
@@ -2756,7 +2756,7 @@
     },
     "top": {
       "title": "Best sellers, last 30 days",
-      "sub": "Share of {total} gross revenue",
+      "sub": "Share of {total} revenue",
       "product": "Product",
       "sold": "Sold",
       "revenue": "Revenue",
@@ -2786,7 +2786,7 @@
         "LOCKED": "Locked"
       },
       "lock_reason_title": "Lock reason",
-      "lock_reason_empty": "This product has been locked by the platform for policy violation.",
+      "lock_reason_empty": "Genie locked this product because it breaks our policy.",
       "reject_reason_title": "Rejection reason",
       "add": "Add product",
       "search": "Search by product name",
@@ -2826,7 +2826,7 @@
       "stale": "This product was just updated elsewhere. Reload the page to edit the latest version.",
       "rejected": "Product rejected",
       "rejected_reason": "Reason: {reason}. Fix it and submit again for review.",
-      "locked": "Product locked by platform",
+      "locked": "Locked by Genie",
       "locked_reason": "Reason: {reason}.",
       "save_draft": "Save draft",
       "publish": "Publish",
@@ -2836,8 +2836,8 @@
       "submitted": "Product added to the review queue. Please wait within 24 business hours for the result.",
       "fix": "{count} items need fixing before you submit",
       "kyc_ok": "Your shop is verified and can publish",
-      "kyc_wait": "KYC under review — you cannot publish yet",
-      "kyc_bad": "KYC not approved — please resubmit",
+      "kyc_wait": "Your documents are under review, so you can't list products yet",
+      "kyc_bad": "Your documents weren't approved. Submit them again to list products",
       "review_title": "This product will be reviewed again",
       "review_body": "The live product goes back to review because you changed its name, images, description, category, brand or documents. Price and stock changes do not need review.",
       "review_ok": "Continue",
@@ -3011,7 +3011,7 @@
         "width": "W",
         "height": "H"
       },
-      "hint": "Used to calculate shipping. Leave blank and the carrier will weigh and measure it.",
+      "hint": "Used to work out shipping. Leave blank and the carrier will weigh and measure the parcel.",
       "from": "Ships from",
       "from_none": "No pickup address yet — add one in Settings",
       "from_hint": "Taken from your shop's pickup address — change it in Settings.",
@@ -3039,7 +3039,7 @@
       "tree": "Category tree",
       "tree_hint": "A product's final category sets its commission and suggested specs.",
       "count": "{count} products",
-      "rate": "Commission {rate}%",
+      "rate": "Commission fee {rate}%",
       "proposals": "Your proposals",
       "propose": "Propose a new category",
       "none": "You have not sent any proposals.",
@@ -3070,23 +3070,23 @@
     "balance": {
       "available": "Available balance",
       "available_hint": "Can be withdrawn to your bank",
-      "held": "Held (Escrow)",
+      "held": "Held by Genie",
       "held_hint": "Moves to your balance when the customer confirms receipt, or after 7 days",
-      "held_auto": "Released automatically after the customer confirms",
+      "held_auto": "Moves to your wallet after the customer confirms",
       "revenue": "Revenue, last 30 days",
       "revenue_against": "vs previous 30 days",
-      "cod": "COD awaiting reconciliation",
-      "cod_hint": "Goes into escrow when the carrier pays the collected cash to Genie",
+      "cod": "Cash on delivery on the way",
+      "cod_hint": "The carrier has it. Once they pay it in, Genie holds it until the order completes",
       "pending": "Withdrawing",
       "pending_hint": "Withdrawals waiting for Genie's transfer"
     },
     "how": {
       "title": "How your money is calculated",
       "rate": "Category of the latest order: {rate}%",
-      "gross": "Gross Amount (after shop voucher)",
-      "commission": "Commission ({rate}%)",
-      "net": "Net Amount → Escrow",
-      "release": "Released on completion",
+      "gross": "Item total after your vouchers",
+      "commission": "Commission fee ({rate}%)",
+      "net": "You receive, held until the order completes",
+      "release": "Paid to your wallet on completion",
       "shipping": "Shipping paid by shop"
     },
     "ledger": {
@@ -3104,19 +3104,19 @@
         "ref": "Reference",
         "type": "Type",
         "desc": "Description",
-        "commission": "Commission",
+        "commission": "Commission fee",
         "state": "Status"
       }
     },
     "type": {
       "SALE": "Sale",
-      "RELEASE": "Release",
+      "RELEASE": "Sales money received",
       "PAYOUT": "Withdrawal",
       "REFUND": "Refund",
       "RETURN_SHIPPING": "Return shipping"
     },
     "state": {
-      "HELD": "Escrow",
+      "HELD": "Held",
       "AVAILABLE": "Available",
       "PAYOUT_PENDING": "Pending",
       "PAYOUT_DONE": "Withdrawn",
@@ -3132,13 +3132,13 @@
       "placeholder": "At least {min}",
       "all": "Withdraw all",
       "next": "Continue",
-      "otp_for": "Enter the OTP to confirm withdrawing {amount}.",
+      "otp_for": "Enter the code to withdraw {amount}.",
       "confirm": "Confirm withdrawal",
-      "done": "Withdrawal {code} created. Genie's accountants approve it within 24 working hours."
+      "done": "Withdrawal {code} created. Genie's finance staff review it within 24 working hours."
     },
     "debt": {
       "title": "Return shipping you still owe",
-      "hint": "This is deducted from your next payouts, oldest first. You do not need to top up."
+      "hint": "Genie deducts this from money of later orders, oldest first. You do not need to top up."
     }
   },
   "seller-chat": {
@@ -3278,7 +3278,7 @@
       "err_stock": "Slots must be between 1 and {max}",
       "add": "Add product",
       "added": "{name} registered",
-      "registered": "Registered, awaiting approval",
+      "registered": "Registered, waiting for Genie",
       "row": "{price} · {stock} slots",
       "status": {
         "PENDING": "Pending",
@@ -3335,7 +3335,7 @@
     "report_title": "Report a review",
     "report_reason": "Reason",
     "report_note": "Additional note (optional)",
-    "report_hint": "A report is only a priority signal. Genie moderators decide whether to hide the review.",
+    "report_hint": "A report moves the review up the queue. Genie moderators decide whether to hide it.",
     "report_send": "Send report",
     "report_sent": "Report sent",
     "hidden": "Hidden",
@@ -3375,15 +3375,15 @@
         },
         "GHTK": {
           "name": "GHTK — Giao Hàng Tiết Kiệm",
-          "desc": "3PL partner"
+          "desc": "Shipping carrier"
         },
         "VIETTEL_POST": {
           "name": "ViettelPost",
-          "desc": "3PL partner"
+          "desc": "Shipping carrier"
         },
         "JNT_EXPRESS": {
           "name": "J&T Express",
-          "desc": "3PL partner"
+          "desc": "Shipping carrier"
         },
         "GENIE_EXPRESS": {
           "name": "Genie Express",
@@ -3401,9 +3401,9 @@
       "phone": "Warehouse phone",
       "region": "Province / Ward",
       "line": "Street address",
-      "save": "Save and sync with GHN",
-      "saved": "Pickup address saved and synced with GHN",
-      "ghn": "GHN Shop ID:"
+      "save": "Save pickup address",
+      "saved": "Pickup address saved",
+      "ghn": "GHN warehouse code:"
     },
     "payout": {
       "section": "Payout account",
@@ -3418,7 +3418,7 @@
       "number": "Account number",
       "verify": "Verify ownership",
       "confirm": "Confirm & save",
-      "matched": "The holder name matches your profile. Enter the OTP sent to your email.",
+      "matched": "The holder name matches your profile. Enter the code sent to your email to confirm.",
       "saved": "Payout account saved",
       "err_fill": "Please fill in all fields",
       "err_name": "The holder name does not match your citizen ID ({name})",
@@ -3443,15 +3443,15 @@
       "label": "Vacation mode",
       "desc": "Products stay visible but customers cannot buy",
       "active": "On vacation until {date}. Products show \"Shop on vacation\" and cannot be bought.",
-      "title": "Turn on vacation mode",
+      "title": "Pause my shop",
       "until": "Reopen on (within 30 days)",
       "msg": "Automatic message while away",
       "default_msg": "We are on a short break and will reply when we are back!",
       "hint": "This message replaces the auto-reply greeting while you are away.",
-      "turn_on": "Turn on vacation mode",
+      "turn_on": "Pause shop",
       "pending": "Some orders are not handed over yet — handle them first:",
-      "on": "Vacation mode on",
-      "off": "Vacation mode off, your shop is open again",
+      "on": "Your shop is paused",
+      "off": "Your shop is open again",
       "until_range": "Choose a date from tomorrow up to {days} days ahead"
     },
     "security": {
@@ -3460,8 +3460,8 @@
       "login_with": "Sign in with:",
       "email": "Email and password",
       "manage": "Manage sign-in methods",
-      "note": "Your shop shares the account and password of the buyer account with the same email. Changing it requires an OTP sent to your email to protect the Escrow wallet.",
-      "note_set": "This account only signs in with Google, so it has no password yet. Once set, you can sign in with email or Google. An OTP to your email is still required."
+      "note": "Your shop shares its account and password with your buyer account. Changing the password needs a code sent to your email.",
+      "note_set": "This account only signs in with Google, so it has no password yet. Once set, you can sign in with email or Google. You still need the code sent to your email."
     }
   },
   "admin": {

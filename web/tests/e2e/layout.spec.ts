@@ -10,8 +10,8 @@ test.beforeEach(async ({ page, context, baseURL }) => {
 const isNarrow = (page: Page) => page.viewportSize()!.width <= 768;
 
 for (const [url, label] of [
-  ['/seller/orders', 'Điều hướng Seller Center'],
-  ['/admin/audit-logs', 'Điều hướng Admin Console'],
+  ['/seller/orders', 'Danh mục chức năng của Kênh Người bán'],
+  ['/admin/audit-logs', 'Danh mục chức năng quản trị'],
 ] as const) {
   test(`${url}: đầu trang một dòng, menu mở bằng nút và tự đóng khi đổi trang`, async ({
     page,
