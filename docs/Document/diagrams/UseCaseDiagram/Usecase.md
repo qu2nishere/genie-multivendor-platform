@@ -753,7 +753,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - Ràng buộc quan hệ: `ON DELETE CASCADE` từ Product sang ProductVariant và ProductImage.
   - Tồn kho ban đầu trong `product_variants.stock_count` phải lớn hơn hoặc bằng 0.
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** (2026-11-26, plan C1 P01–P04, P10): backend `GET`/`POST`/`PUT /seller/products`, listing-rules, thương hiệu; web nối API thật (cờ `seller-products`). Chủ dự án đã chạy thật một phần (đăng → bị từ chối → sửa, gửi lại → được duyệt); `./mvnw verify` xanh 2026-11-27; chưa kiểm sửa sản phẩm đang bán / hiển thị ở storefront.
+  - *Hiện trạng:* **Đang triển khai** (2026-11-26, plan C1 P01–P04, P10): backend `GET` / `POST /seller/products`, `PUT /seller/products/{id}`, listing-rules, thương hiệu; web nối API thật (cờ `seller-products`). Chủ dự án đã chạy thật một phần (đăng → bị từ chối → sửa, gửi lại → được duyệt); `./mvnw verify` xanh 2026-11-27; chưa kiểm sửa sản phẩm đang bán / hiển thị ở storefront.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu), [ProductVariant](../ClassDiagram/ENTITY.md#23-productvariant--biến-thể-sản-phẩm-sku), [ProductImage](../ClassDiagram/ENTITY.md#24-productimage--ảnh-sản-phẩm), [Brand](../ClassDiagram/ENTITY.md#27-brand--thương-hiệu), [ProductDocument](../ClassDiagram/ENTITY.md#28-productdocument--giấy-tờ-chứng-thực-sản-phẩm), [CategoryAttribute](../ClassDiagram/ENTITY.md#26-categoryattribute--bộ-thuộc-tính-chuẩn-theo-ngành-hàng), [ProductModerationResult](../ClassDiagram/ENTITY.md#210-productmoderationresult--kết-quả-kiểm-duyệt-sản-phẩm-tự-động).
 
@@ -777,7 +777,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   8. Sản phẩm đang chờ duyệt chỉ xem, không sửa được ("Sản phẩm đang chờ duyệt. Bạn chỉ có thể xem thông tin…").
 - **Quan hệ Use Case:** `<<include>>` Tải tệp lên Silo (Presigned URL) — tác nhân phụ: `ACT-MIN` Silo S3 Storage; `<<include>>` Kiểm duyệt sản phẩm tự động qua AI (Google Gemini API) (`UC-CAT-12`).
 - **Đối chiếu Hiện trạng & Thực thể:**
-  - *Hiện trạng:* **Đang triển khai** (2026-11-26, plan C1 P01–P04, P10): backend `GET`/`POST`/`PUT /seller/products`, listing-rules, thương hiệu; web nối API thật (cờ `seller-products`). Chủ dự án đã chạy thật một phần (đăng → bị từ chối → sửa, gửi lại → được duyệt); `./mvnw verify` xanh 2026-11-27; chưa kiểm sửa sản phẩm đang bán / hiển thị ở storefront.
+  - *Hiện trạng:* **Đang triển khai** (2026-11-26, plan C1 P01–P04, P10): backend `GET` / `POST /seller/products`, `PUT /seller/products/{id}`, listing-rules, thương hiệu; web nối API thật (cờ `seller-products`). Chủ dự án đã chạy thật một phần (đăng → bị từ chối → sửa, gửi lại → được duyệt); `./mvnw verify` xanh 2026-11-27; chưa kiểm sửa sản phẩm đang bán / hiển thị ở storefront.
   - *Kế hoạch:* Sprint 2 (tuần 3–4) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
   - *Thực thể CSDL:* [Product](../ClassDiagram/ENTITY.md#22-product--sản-phẩm-spu), [ProductDocument](../ClassDiagram/ENTITY.md#28-productdocument--giấy-tờ-chứng-thực-sản-phẩm).
 
@@ -1024,7 +1024,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   7. Chọn tất cả / xóa nhiều món đã chọn (hộp xác nhận); cảnh báo vượt tồn "Sản phẩm này chỉ còn N sản phẩm trong kho".
   8. **Mua lại / Mua lại tất cả** (từ Đơn mua): thêm lại các SKU còn bán với giá hiện tại; SKU hết hàng / ngừng bán được bỏ qua và báo cho khách.
 - **Luồng thay thế / Ngoại lệ:**
-  - *3a. Số lượng yêu cầu vượt quá tồn kho hiện có:* Báo lỗi 400 "Số lượng trong kho không đủ đáp ứng".
+  - *3a. Số lượng yêu cầu vượt quá tồn kho hiện có:* `409 GNE-INV-4094` kèm số lượng còn mua được; hết hẳn hàng thì `409 GNE-INV-4090`.
   - *Shop bị đình chỉ hoặc không còn xác minh:* dòng hàng của shop chuyển "Không còn bán", không chọn và không đặt được; shop được mở khóa thì mua lại được.
   - *Sản phẩm bị thay đổi giá trong lúc để trong giỏ:* Giao diện hiển thị cảnh báo "Giá của sản phẩm X vừa thay đổi từ A sang B" để khách hàng nắm rõ trước khi đặt hàng.
 - **Luồng thay thế — Giỏ hàng khách vãng lai & gộp giỏ khi đăng nhập:**
@@ -1049,7 +1049,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** Trả về đối tượng Preview gồm Tạm tính từng Shop, Phí ship từng Shop, Giảm giá Voucher (shop + sàn) và Tổng tiền cuối cùng.
 - **Luồng sự kiện chính:**
   1. Khách hàng tích chọn các món hàng trong giỏ và bấm "Mua hàng". Giao diện chuyển sang màn hình Checkout Preview.
-  2. Client gọi API `POST /api/v1/checkout/preview`.
+  2. Client gọi API `POST /api/v1/me/checkout/preview`.
   3. **Thuật toán Tách Giỏ Hàng (Cart Splitting):**
      - Backend nhóm toàn bộ các dòng hàng theo `vendor_id`. Giả sử giỏ có hàng của Shop A và Shop B, hệ thống tách thành 2 kiện hàng riêng biệt.
      - Với mỗi Shop: Lấy địa chỉ kho lấy hàng (`pickupProvinceId`, `pickupDistrictId`, `pickupWardCode`) từ `vendor_profiles`.
@@ -1341,7 +1341,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
        - Cập nhật `payment_transactions.status = 'SUCCESS'`.
        - `StockReservation.confirm()` + `ProductVariant.commitSale(qty)` (trừ tồn cứng), cập nhật `checkout_sessions` → `COMPLETED` và các `orders` con → `PAID` (`Order.markPaid()`).
        - Kích hoạt `UC-PAY-05`: Ghi nhận dòng tiền ký quỹ `escrow_ledgers`.
-     - Nếu `vnp_ResponseCode != "00"` (Thất bại / Hủy): Cập nhật `payment_transactions.status = 'FAILED'`, hoàn kho.
+     - Nếu `vnp_ResponseCode != "00"` (Thất bại / Hủy): Cập nhật `payment_transactions.status = 'FAILED'`, **giữ nguyên** hàng đang giữ chỗ để khách thanh toán lại trong 15 phút; hết hạn thì cron UC-ORD-08 nhả.
   8. Trả về `{"RspCode": "00", "Message": "Confirm Success"}` cho cổng thanh toán.
 - **Luồng thay thế / Ngoại lệ:**
   - *Không tìm thấy mã đơn hàng:* Trả `{"RspCode": "01", "Message": "Order not found"}`.
@@ -1350,7 +1350,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Quan hệ Use Case:** `<<include>>` Ghi nhận ký quỹ (Escrow) & Khấu trừ hoa hồng (`UC-PAY-05`); `<<include>>` Ghi sổ cái tài chính kép bất biến (Financial Ledger) (`UC-PAY-06`).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - Bắt buộc kiểm tra Idempotency để chống Race Condition khi người dùng bấm quay lại từ trình duyệt (Return URL) cùng lúc với server-to-server IPN.
-- **Hiện thực (plan C3, 2026-11-29):** IPN khóa dòng giao dịch và phiên (`FOR UPDATE`) — chạy cùng lúc với Return / IPN gửi lại / cron hủy phiên vẫn chỉ ghi nhận một lần. **Thanh toán thất bại không nhả giữ chỗ** (thay câu b7 "hoàn kho"): khách còn thanh toán lại được tới hết 15 phút, cron UC-ORD-08 nhả khi hết hạn. Mọi webhook SePay ghi `bank_transactions` trước khi khớp; tiền về khi đơn đã `AUTO_CANCELLED`, vào mã đã trả hoặc mã cũ sau khi đổi cách thanh toán → không gán cho đơn, tự mở lệnh hoàn `TRDP` đúng số vừa nhận (`UC-SUP-04` 1f; máy trạng thái không cho đơn đã hủy sống lại); tiền về khi phiên quá hạn nhưng cron chưa chạy → giữ chỗ lại, đủ hàng thì xác nhận như thành công.
+- **Hiện thực (plan C3, 2026-11-29):** IPN khóa dòng giao dịch và phiên (`FOR UPDATE`) — chạy cùng lúc với Return / IPN gửi lại / cron hủy phiên vẫn chỉ ghi nhận một lần. **Thanh toán thất bại không nhả giữ chỗ** (bước 7): khách còn thanh toán lại được tới hết 15 phút, cron UC-ORD-08 nhả khi hết hạn. Mọi webhook SePay ghi `bank_transactions` trước khi khớp; tiền về khi đơn đã `AUTO_CANCELLED`, vào mã đã trả hoặc mã cũ sau khi đổi cách thanh toán → không gán cho đơn, tự mở lệnh hoàn `TRDP` đúng số vừa nhận (`UC-SUP-04` 1f; máy trạng thái không cho đơn đã hủy sống lại); tiền về khi phiên quá hạn nhưng cron chưa chạy → giữ chỗ lại, đủ hàng thì xác nhận như thành công.
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* **Đang triển khai** (2026-11-30, plan C3) — `GET /payments/vnpay/ipn` (97 → 01 → 04 → 02 → 00, khóa giao dịch), Return chỉ chuyển trang; `POST /payments/sepay/webhook` (Apikey, ghi `bank_transactions` trước, khớp `TR{id}`, trùng `id` bỏ qua, lệch tiền / không mã → Staff); test `VnpayIpnIT`, `VnpayIpnConcurrencyIT`, `SepayWebhookIT`; chạy thật qua giả lập (IPN gửi lại → `02`, webhook trùng / sai khóa) đạt. Còn: IPN / webhook từ hãng thật; khớp `TRRF` / `TRWD` (C8 / C9).
   - *Kế hoạch:* Sprint 3 (tuần 5–6) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -1464,8 +1464,8 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - Loại hình kinh doanh: Cá nhân (`INDIVIDUAL`), Hộ kinh doanh (`HOUSEHOLD`), Doanh nghiệp (`BUSINESS`).
      - Ngành hàng chính (`categoryId`).
      - Số điện thoại và Email liên hệ của gian hàng.
-  3. Người dùng bấm "Đăng ký mở shop".
-  4. Hệ thống mở transaction CSDL:
+  3. Người dùng bấm "Đăng ký mở shop" và nhập mã OTP gửi tới email. Chưa nhập đúng mã thì chưa tạo gì trong CSDL.
+  4. Mã đúng, hệ thống mở transaction CSDL:
      - Tạo bản ghi mới trong bảng `vendor_profiles`: Gán `userId = currentUserId`, `shopName`, `businessType`, `categoryId`, `kycStatus = 'NOT_SUBMITTED'`, `commissionRate = NULL` (chưa có thỏa thuận riêng → áp tỷ lệ ngành hàng, không có thì 5% mặc định). Các trường kho lấy hàng `pickup*` và `ghnShopId` để **NULL** — chỉ có sau khi đăng ký GHN ở `UC-VND-05` (shop chưa được đăng bán khi `isPickupConfigured() = false`).
      - Cập nhật vai trò người dùng: `users.role = 'VENDOR'`.
   5. Commit transaction. Hệ thống cấp lại JWT Access Token mang `ROLE_VENDOR` (kế thừa `ROLE_CUSTOMER`) và chuyển hướng người dùng vào giao diện Cài đặt hồ sơ định danh KYC (`UC-VND-02`).
@@ -1542,7 +1542,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
      - **PASS** (`riskScore` < 30, không bị lấy mẫu) ➔ `approveKyc(…, OCR_AUTO)`, shop được đăng bán.
      - **PARTIAL** (30 ≤ `riskScore` < 70, hoặc bị lấy mẫu) ➔ `routeToManualReview()`, chuyển `UC-VND-04` kèm danh sách tín hiệu.
      - **FAIL** (`riskScore` ≥ 70) ➔ `rejectKyc(reason)` với lý do theo tín hiệu, cho phép nộp lại.
-  6. AI Worker gọi callback `PATCH /api/v1/internal/vendor/{id}/kyc-result` để Spring Boot lưu `kyc_results` và thực thi chuyển trạng thái ở bước 5.
+  6. AI Worker gọi callback `PATCH /api/v1/internal/kyc/{id}/result` để Spring Boot lưu `kyc_results` và thực thi chuyển trạng thái ở bước 5.
   7. Màn duyệt hiển thị **Thông tin trích xuất** (số CCCD, họ tên, ngày sinh, giới tính, quốc tịch, nơi thường trú, ngày cấp, nơi cấp) và **bảng kiểm tra**: Số CCCD hợp lệ, Mã QR, MRZ hợp lệ, So sánh khuôn mặt (kiểm *quốc huy* và *vân tay* để cho DATN; API giữ sẵn hai trường, trống thì màn duyệt không hiện); mức rủi ro thấp / trung bình / cao theo `riskScore`.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-VND-02`; được mở rộng bởi `UC-VND-04` (điểm «Kết luận thẩm định»).
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
@@ -1563,7 +1563,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Tác nhân chính:** `ACT-MOD` Moderator (Nhân viên kiểm duyệt); `ACT-ADM` Admin
 - **Tác nhân phụ:** `ACT-EML` Email Service
 - **Mục đích nghiệp vụ:** Cho phép chuyên viên thẩm định rà soát các hồ sơ bị AI đánh giá `PARTIAL` hoặc xác nhận phê duyệt cấp phép hoạt động chính thức cho gian hàng.
-- **Tiền điều kiện:** Đăng nhập vai trò `STAFF` / `ADMIN` (MVP không chia quyền chi tiết).
+- **Tiền điều kiện:** Đăng nhập vai trò `STAFF` / `ADMIN` và có quyền `REVIEW_KYC` (đặt hoa hồng riêng khi duyệt cần thêm `UPDATE_COMMISSION`).
 - **Hậu điều kiện:** `vendor_profiles.kycStatus` chuyển sang `VERIFIED`, `REJECTED` hoặc `SUPPLEMENT_REQUESTED`; lưu `kycVerifiedBy`, `kycVerifiedAt`.
 - **Luồng sự kiện chính:**
   1. Nhân viên thẩm định vào Admin Portal > Quản lý KYC người bán.
@@ -1596,7 +1596,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Người bán vào Cài đặt gian hàng > Địa chỉ lấy hàng.
   2. Nhập Địa chỉ chi tiết (Số nhà, ngõ ngách, tên đường).
-  3. Chọn Tỉnh/Thành phố, Phường/Xã/Đặc khu từ danh mục hành chính **2 cấp** (địa giới từ 01/07/2025 — không còn Quận/Huyện; `GET /public/regions/**`, cùng nguồn với sổ địa chỉ UC-AUTH-09).
+  3. Chọn Tỉnh/Thành phố, Phường/Xã/Đặc khu từ danh mục hành chính **2 cấp** (địa giới từ 01/07/2025 — không còn Quận/Huyện; `GET /public/regions/provinces` và các đường dẫn con, cùng nguồn với sổ địa chỉ UC-AUTH-09).
   4. Nhập Số điện thoại hotline kho (tên liên hệ gửi GHN = tên shop).
   5. Người bán bấm "Lưu và Đồng bộ với GHN".
   6. Backend kiểm shop `VERIFIED`, tra tên tỉnh / phường từ mã (không tin tên client gửi), rồi gửi thông tin kho sang GHN `…/v2/shop/register` (ngoài transaction, timeout 5 giây, thử lại 2 lần). Máy dev / demo dùng bản giả lập (`GHN_PICKUP_MODE=stub`).
@@ -1675,7 +1675,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Luồng sự kiện chính:**
   1. Người bán truy cập Vendor Portal > Tổng quan kinh doanh.
   2. Chọn mốc thời gian: Hôm nay, 7 ngày qua, 30 ngày qua, hoặc Tùy chọn ngày.
-  3. Client gọi `GET /api/v1/vendor/analytics/overview`.
+  3. Client gọi `GET /api/v1/seller/analytics/overview?range=7d`.
   4. Backend thực hiện các câu truy vấn tổng hợp (Aggregation queries):
      - Tổng doanh thu gộp (Gross Merchandise Value - GMV).
      - Doanh thu thuần sau trừ hoa hồng và chiết khấu.
@@ -1883,7 +1883,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   - *Mọi hãng đều lỗi:* dùng GHN với phí đã tính ở checkout (UC-ORD-06), báo shop thử lại nếu tạo vận đơn thất bại.
 - **Quan hệ Use Case:** được bao gồm bởi `UC-LOG-02`.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
-  - Phí ship khách đã trả ở checkout giữ nguyên; chênh lệch phí giữa các hãng do sàn hưởng / chịu (ghi `FinancialLedger` `FREESHIP_COST` khi âm).
+  - Khách chọn hãng ở checkout và phí chốt theo hãng đó; shop bàn giao đúng hãng khách đã chọn (policy 5.5). Hóa đơn của hãng lệch với số đã ghi thì chênh lệch do sàn hưởng / chịu, ghi khi tất toán phí ship (policy 9.4).
 - **Đối chiếu Hiện trạng & Thực thể:**
   - *Hiện trạng:* Đang triển khai (C4, 2026-11-30). Backend và web đã nối, có kiểm thử tự động; chờ xác nhận trên giao diện thật. GHN hỗ trợ HTTP, các hãng còn lại dùng stub.
   - *Kế hoạch:* Sprint 7 (tuần 13–14) — [implement.md](../../kien-thuc/implement.md) Phần 1.2.
@@ -2045,7 +2045,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
 - **Hậu điều kiện:** `flash_sale_campaigns` và `flash_sale_items` được tạo; chiến dịch chạy và kết thúc tự động.
 - **Luồng sự kiện chính:**
   1. Nhân viên tạo chiến dịch: tên ("FLASH SALE 12.12"), khung giờ `startsAt` – `endsAt`, số sản phẩm tối đa (mặc định 20), hạn đăng ký.
-  2. Người bán đăng ký sản phẩm: chọn sản phẩm / SKU, giá Flash Sale (giảm tối thiểu 15% so với giá bán 30 ngày gần nhất), số suất `flashStock` (`FlashSaleItem.validateAgainst()`: 0 < suất ≤ tồn khả dụng).
+  2. Người bán đăng ký sản phẩm: chọn sản phẩm / SKU, giá Flash Sale (giảm tối thiểu 15% so với giá đang bán), số suất `flashStock` (`FlashSaleItem.validateAgainst()`: 0 < suất ≤ tồn khả dụng).
   3. Nhân viên duyệt danh sách sản phẩm tham gia rồi `schedule()` (`DRAFT` → `SCHEDULED`).
   4. Đúng giờ bắt đầu, Cron kiểm tra lại tồn và `activate()` (`ACTIVE`); trang chủ hiện đồng hồ đếm ngược và giá sốc; gửi `FLASH_SALE_REMINDER` cho người theo dõi shop.
   5. Hết giờ hoặc hết suất, Cron `end()` (`ENDED`); sản phẩm trở về giá gốc.
@@ -2537,7 +2537,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Trung tâm thông báo: tab **Đơn hàng / Khuyến mãi / Hệ thống / Chat**, "Đánh dấu tất cả đã đọc", modal "Chi tiết thông báo"; người nhận gồm khách, shop, nhân viên / Admin (chuông Admin Console).
   7. Sự kiện WebSocket: `NEW_NOTIFICATION`, `PLATFORM_NOTIFICATION` (UC-NOT-05), `CHAT_MESSAGE`, `CHAT_READ_RECEIPT`, `VENDOR_PRODUCT_UPDATE` (kết quả duyệt sản phẩm); badge số đơn / chat / thông báo đồng bộ giữa nhiều tab trình duyệt (BroadcastChannel: `METRICS_SYNC`, `NOTIFICATION_SYNC`, `READ_ONE`, `READ_ALL`).
   8. Loại cảnh báo bảo mật `NEW_DEVICE_LOGIN` (UC-AUTH-02).
-  9. **Chuông Admin Console** dùng bảng riêng `admin_notifications` (hộp thư chung của đội vận hành, không gắn `userId`): `NEW_ORDER` khi đơn thanh toán thành công (UC-PAY-03), `USER_APPROVAL` khi shop nộp hồ sơ KYC (UC-VND-02), `WITHDRAW_REQUEST` khi shop yêu cầu rút tiền (UC-ADM-04), `ESCROW_DISCREPANCY` khi lệch số dư ví / sổ cái, `SYSTEM_ALERT`; mỗi bản ghi có `referenceUrl` tới trang xử lý; nhân viên mở → `AdminNotification.markRead()`; badge = số chưa đọc (`GET /admin/notifications/unread-count`).
+  9. **Chuông Admin Console** dùng bảng riêng `admin_notifications` (hộp thư chung của đội vận hành, không gắn `userId`): `NEW_ORDER` khi đơn thanh toán thành công (UC-PAY-03), `USER_APPROVAL` khi shop nộp hồ sơ KYC (UC-VND-02), `WITHDRAW_REQUEST` khi shop yêu cầu rút tiền (UC-ADM-04), `ESCROW_DISCREPANCY` khi lệch số dư ví / sổ cái, `SYSTEM_ALERT`; mỗi bản ghi có `referenceUrl` tới trang xử lý; nhân viên mở → `AdminNotification.markRead()`; badge = số chưa đọc (`summary.unread_count` của `GET /me/notifications`, hộp thư gộp cả thông báo nhân viên).
 - **Quan hệ Use Case:** Không có.
 - **Ràng buộc nghiệp vụ & Kỹ thuật:**
   - TLCN chạy **một instance** backend: bước 3–4 dùng simple broker STOMP trong bộ nhớ (không qua Redis Pub/Sub); Redis Pub/Sub cho nhiều instance thuộc bản DATN. Mất kết nối WebSocket thì thông báo vẫn nằm trong hộp thư (`GET /me/notifications`).
@@ -2705,7 +2705,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   6. Commit transaction. Thông báo: "Lệnh rút tiền đã được tạo thành công và đang chờ kế toán sàn phê duyệt giải ngân trong 24 giờ làm việc".
   7. Form rút tiền chỉ hiển thị tài khoản nhận tiền đã đăng ký và xác minh ở UC-VND-07 (không nhập lại số tài khoản mỗi lần).
 - **Luồng thay thế / Ngoại lệ:**
-  - *Số tiền rút lớn hơn số dư khả dụng:* Báo lỗi 400 "Số dư ví không đủ để thực hiện giao dịch".
+  - *Số tiền rút lớn hơn số dư khả dụng:* `400 GNE-WAL-4001`.
   - *Tài khoản nhận tiền chưa xác minh chính chủ:* Báo lỗi `GNE-WAL-4032` (ngay khi xin OTP), chuyển người bán tới `UC-VND-07` để xác minh.
   - *Dưới 100.000₫:* `422 GNE-WAL-4221`.
   - *Đã có lệnh rút đang chờ:* `409 GNE-WAL-4093` — đợi lệnh trước hoàn tất / bị từ chối.
@@ -2820,7 +2820,7 @@ Genie TLCN là sàn TMĐT đa người bán **khép kín vòng nghiệp vụ và
   5. Lượt hiển thị / bấm đếm trên Redis, job 5 phút ghi `recordStats()`; màn quản lý hiển thị CTR.
   6. Cách hiển thị theo vị trí: băng chuyền đổi banner mỗi 6 giây và chiếm hết chiều ngang khi không có banner `HOME_TOP_SIDE`; `HOME_TOP_SIDE` xếp banner lẻ vào ô trên, chẵn vào ô dưới, mỗi ô tự lướt; `HOME_MIDDLE` 1 banner chiếm hết, 2 banner chia đôi, từ 3 thì hai bên thay nhau lướt; `FLASH_SALE_TOP` từ 2 banner thì lướt; `POPUP` hiện mỗi phiên một lần, nhiều banner xếp chồng như bộ bài (thứ tự nhỏ nằm trên cùng).
   7. Nút "Xem" mở đúng trang storefront nơi banner hiển thị để kiểm tra.
-  8. **Trang chiến dịch:** liên kết dạng `/{slug}` mở trang gồm màu / ảnh chủ đạo, tiêu đề, đoạn giới thiệu, voucher sàn để lưu ngay (UC-PRO-03) và lưới sản phẩm tham gia. TLCN cấu hình nội dung trang chiến dịch tĩnh trong mã nguồn frontend — không có bảng / màn quản lý riêng (để DATN); slug không khớp → "Chiến dịch không tồn tại hoặc đã kết thúc" kèm nút về trang chủ.
+  8. **Trang chiến dịch:** liên kết dạng `/campaign/{slug}` mở trang gồm màu / ảnh chủ đạo, tiêu đề, đoạn giới thiệu, voucher sàn để lưu ngay (UC-PRO-03) và lưới sản phẩm tham gia. TLCN cấu hình nội dung trang chiến dịch tĩnh trong mã nguồn frontend — không có bảng / màn quản lý riêng (để DATN); slug không khớp → "Chiến dịch không tồn tại hoặc đã kết thúc" kèm nút về trang chủ.
 - **Luồng thay thế / Ngoại lệ:**
   - *Sai giá / sai nội dung:* "Tắt ngay" → `deactivate()`, xóa cache vị trí; "Bật lại" khi đã sửa.
   - *Liên kết ra ngoài miền sàn (`//other.com`, `/\other.com`, `javascript:`…):* từ chối "Liên kết đích phải thuộc miền của sàn".
