@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_tai_lieu.md](./plan_tai_lieu.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (2/49) |
+| Trạng thái | Đang làm (7/49) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -18,9 +18,9 @@
 | TL04 | Xác minh danh tính | 2 | 0 | | `docs/kyc-capabilities` | Chưa làm |
 | TL05 | Ghi chú đã cũ | 5 | 0 | | `docs/stale-notes` | Chưa làm |
 | TL06 | Phép kiểm chống lệch | 5 | 0 | | `feature/docs-usecase-check` | Chưa làm |
-| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 2 | | — | Đang làm |
+| TL08 | Tài liệu đi cùng từng thay đổi | 14 | 7 | | — | Đang làm |
 | TL07 | Chốt cuối | 3 | 0 | | `docs/final-sync` | Chưa làm |
-| **Tổng** | | **49** | **2** | | | |
+| **Tổng** | | **49** | **7** | | | |
 
 ## Công việc
 
@@ -81,11 +81,11 @@
 - [ ] **TL08.03** SL03 → API_SPEC (trang shop, trang sản phẩm); UC-CAT-16
 - [ ] **TL08.04** SL04 → Usecase.md (UC-VND-02, UC-VND-03); ENTITY 1.6; `server-python/README.md`; `kyc-viec-chua-lam.md`
 - [ ] **TL08.05** SL05, SL06 → API_SPEC nếu API trả thêm mốc thời gian; CLAUDE.md mục 9
-- [ ] **TL08.06** SL07 → Policy tiền: 9.1, 10.3, 10.4, bảng tham số 14.1, checklist QA mục 15
-- [ ] **TL08.07** SL07 → Usecase.md: UC-LOG-01, UC-LOG-16, UC-ORD-09, UC-ORD-10, UC-VND-08; SRS
-- [ ] **TL08.08** SL07 → API_SPEC 7.3, 12.2, 16.4; LLD 6.2 và 10; Document_Vi 3.4
-- [ ] **TL08.09** SL07 → ENTITY, GIAI_NGHIA_ENTITY: `orders.shipping_expected_at`
-- [ ] **TL08.10** SL07 → `docs/cau-hinh-moi-truong.md`, `.env.example`, `deploy/.env.example`
+- [x] **TL08.06** SL07 → Policy tiền: 9.1, 10.3, 10.4, bảng tham số 14.1, checklist QA mục 15
+- [x] **TL08.07** SL07 → Usecase.md: UC-LOG-01, UC-LOG-16, UC-ORD-09, UC-ORD-10, UC-VND-08; SRS
+- [x] **TL08.08** SL07 → API_SPEC 7.3, 12.2, 16.4; LLD 6.2 và 10; Document_Vi 3.4
+- [x] **TL08.09** SL07 → ENTITY, GIAI_NGHIA_ENTITY: `orders.shipping_expected_at`
+- [x] **TL08.10** SL07 → `docs/cau-hinh-moi-truong.md`, `.env.example`, `deploy/.env.example`
 - [ ] **TL08.11** SL07 → Trang chính sách `help-center`, `shipping`, `seller-terms`
 - [ ] **TL08.12** CU01 đến CU07 → `docs/tu-dien-giao-dien.md`, mục lục tài liệu, CLAUDE.md mục 5
 - [ ] **TL08.13** CS02 → Sơ đồ trang, BAO_CAO_DOI_CHIEU_GIAO_DIEN
@@ -104,3 +104,4 @@
 | 2026-12-24 | Lập plan; bổ sung SL07 (tự hủy sau 7 ngày trễ) và TL08 (tài liệu đi cùng thay đổi). Chưa sửa code | |
 | 2026-12-25 | TL08.01 làm cùng SL01 | |
 | 2026-12-25 | TL08.02 làm cùng SL02 | |
+| 2026-12-25 | TL08.06–TL08.10 làm cùng SL07 | |

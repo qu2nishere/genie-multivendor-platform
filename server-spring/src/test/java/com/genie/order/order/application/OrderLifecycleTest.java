@@ -59,7 +59,8 @@ class OrderLifecycleTest {
     private final OrderLifecycleService lifecycle = new OrderLifecycleService(orders,
             mock(CheckoutSessionRepository.class), mock(StockReservationRepository.class), reservations, escrow, refunds,
             compensation, facts, mock(AuditLogger.class), events, clock, Duration.ofDays(7),
-            mock(NotificationFacade.class), staffInbox, Duration.ofHours(48));
+            mock(NotificationFacade.class), staffInbox, Duration.ofHours(48), new HandoverPolicy(Duration.ofHours(48),
+            Duration.ofHours(24), Duration.ofDays(7), Duration.ofHours(24)));
     private final ClientInfo client = ClientInfo.system();
 
     private Order order(PaymentMethod method, OrderStatus status) {
@@ -84,9 +85,10 @@ class OrderLifecycleTest {
         lifecycle.confirm(2, 1, client);
         verify(events, times(1)).publishEvent(any(Object.class));
         assertEquals(now, order.getConfirmedAt());
+        assertEquals(now.plusHours(48), order.getShippingExpectedAt());
         lifecycle.prepare(2, 1, client);
         assertEquals(OrderStatus.PREPARING, order.getStatus());
-        assertEquals(now.plusHours(24), order.getShippingExpectedAt());
+        assertEquals(now.plusHours(48), order.getShippingExpectedAt());   // không rút ngắn hạn đã báo (policy 10.7)
     }
 
     @Test

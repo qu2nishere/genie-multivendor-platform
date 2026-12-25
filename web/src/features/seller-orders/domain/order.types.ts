@@ -73,7 +73,14 @@ export interface SellerOrder {
   returnDecisionDueAt?: string | null;
   /** Hãng báo thất lạc kiện chiều đi (policy 10.6) — shop vẫn nhận đủ tiền hàng khi Genie xác nhận. */
   lostParcel?: { status: 'VERIFYING' | 'CONFIRMED'; reportedAt: string } | null;
-  rejectReason: string | null;
+  /** Đơn đã hủy: ai hủy và vì sao (mã 16.4). */
+  cancel?: {
+    by: 'CUSTOMER' | 'VENDOR' | 'SYSTEM';
+    reason: string | null;
+    note: string | null;
+  } | null;
+  /** Hạn bàn giao cho đơn vị vận chuyển — chỉ có khi đơn đang chờ shop (policy 10.7). */
+  handover?: { dueAt: string; overdue: boolean; autoCancelAt: string } | null;
   shipment: {
     carrier: Carrier;
     trackingCode: string | null;

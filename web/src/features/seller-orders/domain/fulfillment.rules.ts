@@ -27,8 +27,7 @@ export function allowedActions(o: Pick<SellerOrder, 'status' | 'shipment'>): Ord
   if (o.status === 'NEW') return ['CONFIRM', 'REJECT'];
   if (o.status === 'CONFIRMED') return ['PREPARE', 'REJECT'];
   // giao lại hàng đã hoàn về: vận đơn cũ RETURNED, chỉ còn bàn giao (không từ chối được)
-  if (o.status === 'PREPARING')
-    return o.shipment?.status === 'RETURNED' ? ['HAND_OVER'] : ['HAND_OVER', 'REJECT'];
+  if (o.status === 'PREPARING') return ['HAND_OVER', 'REJECT'];
   if (o.status === 'RETURN_PENDING') return ['REDELIVER', 'CONFIRM_RETURN_REFUND'];
   if (o.shipment?.trackingCode && o.status === 'DELIVERING') return ['PRINT_LABEL'];
   return [];

@@ -19,13 +19,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class OrderLifecycleListener {
 
-    static final Map<String, String> REASON_LABELS = Map.of(
-            "CHANGE_OF_MIND", "Đổi ý",
-            "CHANGE_ADDRESS", "Muốn đổi địa chỉ",
-            "CHANGE_VARIANT", "Muốn đổi sản phẩm / phân loại",
-            "FOUND_BETTER_PRICE", "Tìm được giá tốt hơn",
-            "OTHER", "Lý do khác");
-
     private final NotificationFacade notifications;
 
     public OrderLifecycleListener(NotificationFacade notifications) {
@@ -37,7 +30,7 @@ public class OrderLifecycleListener {
         if (!"CANCELLED".equals(e.to()) || !"CUSTOMER".equals(e.actor())) {
             return;
         }
-        String label = REASON_LABELS.getOrDefault(e.reason(), e.reason());
+        String label = CancelReasonLabels.describe(e.reason(), null);
         notifications.sendNow(new NotificationCommand(e.vendorUserId(), NotificationKind.ORDER_STATUS_CHANGED,
                 "Khách đã hủy đơn " + e.orderCode(), "Lý do: " + label + ".", null,
                 NotificationLink.of(NotificationLink.ORDER, e.orderId()),

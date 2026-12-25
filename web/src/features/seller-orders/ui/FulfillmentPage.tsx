@@ -38,7 +38,7 @@ import {
 import { orderBadge } from '../domain/order.rules';
 import type { SellerOrder } from '../domain/order.types';
 import { DetailModal, RejectModal, WaybillModal } from './OrderModals';
-import { OrderTabs, SkuLine } from './OrderParts';
+import { CancelText, OrderTabs, SkuLine } from './OrderParts';
 
 function OrderCard({
   o,
@@ -68,6 +68,11 @@ function OrderCard({
       <div className="flex items-center gap-2.5 px-[18px] py-3.5 border-0 border-b border-solid border-line-subtle bg-gray-25 flex-wrap">
         <span className="code text-[13px] font-semibold text-strong">{o.code}</span>
         <StatusBadge status={b.tone} label={t(b.key)} />
+        {o.handover?.overdue && (
+          <Badge variant="danger" icon="clock">
+            {t('seller-orders.handover.badge')}
+          </Badge>
+        )}
         <Badge variant="neutral">{PAYMENT_NAME[o.payment]}</Badge>
         {o.shippingCarrier && !o.shipment?.trackingCode && (
           <Badge variant="mint" icon="truck">
@@ -131,9 +136,23 @@ function OrderCard({
             </span>
           </div>
         )}
-        {o.rejectReason && !o.lostParcel && (
+        {o.handover?.overdue && (
+          <div
+            className="flex gap-2 mt-2 px-3 py-2 bg-red-50 rounded-md text-sm text-body"
+            role="status"
+          >
+            <Icon name="clock" size={15} className="text-red-600 flex-none mt-0.5" />
+            <span>
+              {t('seller-orders.handover.overdue', {
+                due: formatDateTime(o.handover.dueAt, { locale }),
+                cancel: formatDateTime(o.handover.autoCancelAt, { locale }),
+              })}
+            </span>
+          </div>
+        )}
+        {o.cancel && !o.lostParcel && (
           <div className="mt-2 text-xs text-red-600">
-            {t('seller-orders.card.rejected', { reason: o.rejectReason })}
+            <CancelText cancel={o.cancel} />
           </div>
         )}
       </div>

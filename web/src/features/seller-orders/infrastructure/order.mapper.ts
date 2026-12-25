@@ -31,7 +31,16 @@ export const toSellerOrder = (d: SellerOrderDto): SellerOrder => ({
   lostParcel: d.lost_parcel
     ? { status: d.lost_parcel.status, reportedAt: d.lost_parcel.reported_at }
     : null,
-  rejectReason: d.reject_reason,
+  cancel: d.cancelled_by
+    ? { by: d.cancelled_by, reason: d.cancel_reason ?? null, note: d.cancel_note ?? null }
+    : null,
+  handover: d.handover
+    ? {
+        dueAt: d.handover.due_at,
+        overdue: d.handover.overdue,
+        autoCancelAt: d.handover.auto_cancel_at,
+      }
+    : null,
   shipment: d.shipment && {
     carrier: d.shipment.carrier,
     trackingCode: d.shipment.tracking_code,

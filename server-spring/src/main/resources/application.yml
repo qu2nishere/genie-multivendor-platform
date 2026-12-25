@@ -94,6 +94,13 @@ genie:
     queue-capacity: 500
   scheduling:
     enabled: ${GENIE_SCHEDULING_ENABLED:true}    # false = tắt mọi cron
+  order:
+    # Shop trễ bàn giao (policy 10.7, bảng tham số 14.1)
+    handover-window: PT48H                       # hạn bàn giao tính từ lúc xác nhận đơn
+    handover-after-prepare: PT24H                # hạn không sớm hơn mốc này sau khi shop bấm chuẩn bị / giao lại
+    handover-cancel-after: P7D                   # trễ bao lâu thì đơn tự hủy
+    handover-final-notice: PT24H                 # cảnh báo trước khi tự hủy
+    handover-enabled: ${ORDER_HANDOVER_ENABLED:true}   # false khi hãng vận chuyển gặp sự cố diện rộng
   coin:
     # Điểm Genie (UC-PRO-08, UC-PRO-09; plan 2026-11-16 Điểm Genie D3, P01.02) — hằng số nghiệp vụ theo tài liệu
     expiry-months: 12              # mỗi lô Điểm hết hạn sau 12 tháng (LLD 9.9)

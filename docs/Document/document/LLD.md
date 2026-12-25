@@ -289,9 +289,9 @@ stateDiagram-v2
     PAID --> CANCELLED : Khách hủy đơn online chưa giao (hoàn tiền UC-SUP-04)
     PAID --> CANCELLED_BY_VENDOR : Shop hủy đơn online đã thanh toán
     CONFIRMED --> CANCELLED : Khách hủy trước khi đóng gói xong (UC-ORD-10)
-    CONFIRMED --> CANCELLED_BY_VENDOR : Shop hết hàng / Hủy
+    CONFIRMED --> CANCELLED_BY_VENDOR : Shop hết hàng / Hủy / Tự hủy khi trễ bàn giao 7 ngày
     PREPARING --> CANCELLED : Khách hủy khi chưa bàn giao vận chuyển (UC-ORD-10)
-    PREPARING --> CANCELLED_BY_VENDOR : Shop hủy khi đang đóng gói
+    PREPARING --> CANCELLED_BY_VENDOR : Shop hủy khi đang đóng gói / Tự hủy khi trễ bàn giao 7 ngày
     DELIVERING --> DELIVERY_FAILED : Không liên lạc được / Sai địa chỉ (tổng tối đa 3 lần giao = 1 lần đầu + 2 lần giao lại)
     DELIVERY_FAILED --> DELIVERING : Tái phát giao (Leg tiếp theo)
     DELIVERY_FAILED --> RETURNING : Chuyển hoàn về kho Shop sau 3 lần thất bại
@@ -905,6 +905,7 @@ Tối thiểu 100.000đ, tối đa số dư khả dụng (`GNE-WAL-4001`); mỗi
 | `ExpiredSessionSweeper` | 60 giây | Phiên quá hạn thanh toán → `EXPIRED`, đơn → `AUTO_CANCELLED`; nhả tồn, trả voucher, Điểm, suất Flash Sale. Mỗi phiên một transaction; giữ chỗ chỉ nhả khi còn `ACTIVE`, nên tiền về trước thì phiên không bị hủy. Phiên COD không bị quét | ORD-08 |
 | `AutoConfirmOrdersJob` | 15 phút | Shop chưa xử lý quá 24 giờ → tự xác nhận, tính vào chỉ số "chậm xác nhận" | LOG-16 |
 | `AutoCompleteOrdersJob` | Phút 0 mỗi giờ | `DELIVERED` quá 7 ngày không khiếu nại → `COMPLETED` (đơn COD phải đối soát xong) | ORD-12 |
+| `OverdueHandoverJob` | Phút 20 mỗi giờ | Đơn `CONFIRMED` / `PREPARING` quá hạn bàn giao: nhắc, cảnh báo sau 6 ngày trễ, tự hủy sau 7 ngày trễ → `CANCELLED_BY_VENDOR` (`HANDOVER_TIMEOUT`), hoàn tiền, hàng về kho. Tắt riêng bằng `ORDER_HANDOVER_ENABLED=false` | LOG-01, LOG-16 |
 | `ReturnDecisionTimeoutJob` | 15 phút | `RETURNED_AWAITING_ACTION` quá 48 giờ → `RETURNED_TO_VENDOR`; đơn trả trước hoàn đủ, đơn COD đóng lại | LOG-03, SUP-04 |
 | `EscrowReleaseJob` | 15 phút | Ký quỹ `HELD` tới hạn, đơn `COMPLETED` hoặc shop đã được quyền nhận → cộng ví shop | PAY-07 |
 | `VnpayRefundSyncJob` | 15 phút | Lệnh hoàn VNPay `PENDING` quá 10 phút → hỏi lại VNPay, hoặc gọi lần đầu nếu lượt gọi sau commit bị mất | SUP-04 |

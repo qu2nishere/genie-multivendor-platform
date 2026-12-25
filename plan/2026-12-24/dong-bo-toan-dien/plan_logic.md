@@ -203,7 +203,7 @@ Hệ thống có đối chiếu mã QR, dãy ký tự mặt sau và khuôn mặt
 | H + 6 ngày | Cảnh báo đơn sẽ tự hủy sau 24 giờ | Báo đơn sẽ tự hủy và được hoàn tiền |
 | **H + 7 ngày** | Đơn tự hủy, tính vào tỷ lệ hủy của shop | Đã trả thì nhận lại 100% kể cả phí ship; COD thì đơn đóng |
 
-Cách ghi khi tự hủy: `CANCELLED_BY_VENDOR`, `cancelled_by = SYSTEM`, `cancel_reason = HANDOVER_TIMEOUT`. Bảng chuyển trạng thái hiện tại đã cho phép, không thêm enum, không cần migration. Hàng về kho, voucher, Điểm và suất Flash Sale đi đúng đường của "shop từ chối đơn".
+Cách ghi khi tự hủy: `CANCELLED_BY_VENDOR`, `cancelled_by = SYSTEM`, `cancel_reason = HANDOVER_TIMEOUT`. Bảng chuyển trạng thái hiện tại đã cho phép, không thêm enum. Hai mốc đã nhắc / đã cảnh báo lưu ở `orders` (`V49`). Hàng về kho, voucher, Điểm và suất Flash Sale đi đúng đường của "shop từ chối đơn".
 
 - **SL07.01** Ghi H vào `orders.shipping_expected_at` ngay khi xác nhận (shop bấm hoặc hệ thống tự xác nhận); khi bấm chuẩn bị thì lấy mốc muộn hơn giữa H cũ và 24 giờ. Đơn cũ chưa có mốc thì tính 48 giờ từ `confirmed_at`.
 - **SL07.02** Tác vụ mỗi giờ `OverdueHandoverJob` tìm đơn `CONFIRMED`, `PREPARING` quá H và chưa có vận đơn, gửi hai lượt nhắc. Chạy lại không gửi trùng.

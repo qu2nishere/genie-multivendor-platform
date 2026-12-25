@@ -7,8 +7,8 @@ import { cn } from '@/shared/lib/cn';
 import { withPage } from '@/shared/lib/pageParams';
 import { Tabs } from '@/shared/ui';
 import { sellerNow } from '../application/useSellerOrders';
-import { whenLabel } from '../domain/order.rules';
-import type { OrderTab } from '../domain/order.types';
+import { cancelLine, whenLabel } from '../domain/order.rules';
+import type { OrderTab, SellerOrder } from '../domain/order.types';
 
 export type TabId = OrderTab | 'RETURN';
 const TABS: TabId[] = [
@@ -93,4 +93,12 @@ export const labelCls = 'block font-semibold text-sm text-strong mb-1.5';
 /** Mã SKU ở dòng phụ dưới tên hàng — để tìm đúng món trong kho. */
 export function SkuLine({ sku }: { sku: string }) {
   return <span className="block font-mono text-[11px] text-subtle break-all">SKU {sku}</span>;
+}
+
+/** Vì sao đơn bị hủy: khách hủy, shop từ chối hay tự hủy vì trễ bàn giao. */
+export function CancelText({ cancel }: { cancel: NonNullable<SellerOrder['cancel']> }) {
+  const { t } = useT();
+  const c = cancelLine(cancel);
+  const reason = [c.reasonKey && t(c.reasonKey), c.note].filter(Boolean).join(': ');
+  return <>{t(c.key, { reason })}</>;
 }

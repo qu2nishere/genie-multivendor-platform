@@ -4,9 +4,11 @@ package com.genie.order.order.application;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
 import com.genie.common.error.InvalidRequestException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -35,6 +37,8 @@ public class SellerOrderQuery {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final HandoverPolicy handover;
+    private final Clock clock;
 
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -96,9 +100,10 @@ public class SellerOrderQuery {
                 'return_decision_due_at', o.return_decision_due_at,
                 'order_status', o.status, 'created_at', o.created_at, 'confirmed_at', o.confirmed_at,
                 'auto_confirmed', o.auto_confirmed, 'ready_for_pickup_at', o.ready_for_pickup_at,
-                'shipping_expected_at', o.shipping_expected_at, 'delivered_at', o.delivered_at,
-                'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note, 'reject_reason', CASE WHEN o.cancel_reason IS NULL THEN NULL
-                                      ELSE concat_ws(' — ', o.cancel_reason, o.cancel_note) END,
+                'shipping_expected_at', o.shipping_expected_at,
+                'handover_final_notice_at', o.handover_final_notice_at, 'delivered_at', o.delivered_at,
+                'cancelled_at', o.cancelled_at, 'buyer_note', o.buyer_note,
+                'cancel_reason', o.cancel_reason, 'cancel_note', o.cancel_note, 'cancelled_by', o.cancelled_by,
                 'lost_parcel', (SELECT jsonb_build_object('status', CASE WHEN c.status = 'PENDING_REVIEW' THEN 'VERIFYING'
                                                                     ELSE 'CONFIRMED' END, 'reported_at', c.created_at)
                                 FROM carrier_claims c WHERE c.order_id = o.id AND c.kind = 'LOST_OUTBOUND'
@@ -141,6 +146,10 @@ public class SellerOrderQuery {
             FROM seller_orders o
             """;
 
+    /** Đơn trễ hạn bàn giao lên đầu để shop thấy trước (policy 10.7). */
+    private static final String OVERDUE_FIRST = "(status IN ('CONFIRMED', 'PREPARING') AND "
+            + "coalesce(shipping_expected_at, confirmed_at + make_interval(secs => ?)) <= ?) IS TRUE DESC";
+
     public Listing list(long vendorId, String tab, String q, Placed placed, String sort, int page, int size) {
         PageRequest paging = PageRequest.of(Math.max(1, page) - 1, Math.clamp(size, 1, 100));
         Map<String, Long> counts = new LinkedHashMap<>();
@@ -152,10 +161,10 @@ public class SellerOrderQuery {
         counts.put("DELIVERING", counts.getOrDefault("SHIPPING", 0L));   // tên tab phía web
         String filter = "DELIVERING".equals(tab) ? "SHIPPING" : tab;
         String direction = "OLDEST".equals(sort) ? "ASC" : "DESC";       // chỉ 2 giá trị cố định — không ghép chuỗi người dùng
-        var items = jdbc.query(SOURCE + VIEW + " WHERE (? = 'ALL' OR tab = ?) ORDER BY created_at " + direction
-                        + ", id " + direction + " LIMIT ? OFFSET ?",
+        var items = jdbc.query(SOURCE + VIEW + " WHERE (? = 'ALL' OR tab = ?) ORDER BY "
+                        + OVERDUE_FIRST + ", created_at " + direction + ", id " + direction + " LIMIT ? OFFSET ?",
                 (rs, n) -> parse(rs.getString(1)), vendorId, q, placed.from(), placed.until(), filter,
-                filter, paging.getPageSize(), paging.getOffset());
+                filter, handover.window().toSeconds(), OffsetDateTime.now(clock), paging.getPageSize(), paging.getOffset());
         return new Listing(new PageImpl<>(items, paging, counts.getOrDefault(filter, 0L)), counts);
     }
 
@@ -168,9 +177,17 @@ public class SellerOrderQuery {
 
     private JsonNode parse(String value) {
         try {
-            return json.readTree(value);
+            ObjectNode o = (ObjectNode) json.readTree(value);
+            o.set("handover", json.valueToTree(handover.view(o.path("order_status").asText(), time(o, "shipping_expected_at"),
+                    time(o, "confirmed_at"), time(o, "handover_final_notice_at"), OffsetDateTime.now(clock))));
+            o.remove("handover_final_notice_at");
+            return o;
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static OffsetDateTime time(JsonNode o, String field) {
+        return o.path(field).isTextual() ? OffsetDateTime.parse(o.path(field).asText()) : null;
     }
 }

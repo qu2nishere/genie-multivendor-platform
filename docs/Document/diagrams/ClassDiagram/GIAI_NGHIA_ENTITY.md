@@ -1139,7 +1139,9 @@
 | `completedAt` | thời điểm hoàn tất | ngày + giờ (có múi giờ) | Không | Thời điểm đơn chuyển COMPLETED (giải ngân Escrow). |
 | `status` | trạng thái | danh sách cố định `OrderStatus` | Có | Trạng thái đơn con (Phụ lục A — OrderStatus, máy trạng thái ALLOWED bên dưới). Giá trị: `PENDING_PAYMENT` (chờ thanh toán), `PAID` (đã thanh toán), `CONFIRMED` (đã xác nhận), `PREPARING` (đang chuẩn bị), `READY_FOR_PICKUP` (chờ hãng lấy hàng), `DELIVERING` (đang giao), `DELIVERED` (đã giao), `DELIVERY_FAILED` (giao thất bại), `RETURNING` (đang hoàn về), `RETURNED_TO_VENDOR` (đã hoàn về shop), `COMPLETED` (đã hoàn tất), `RETURN_REQUESTED` (khách yêu cầu trả hàng), …. |
 | `ghnOrderCode` | mã vận đơn bên GHN | chuỗi ≤ 100 ký tự | Không | Mã vận đơn bên GHN, để tra cứu hành trình. |
-| `shippingExpectedAt` | ngày giao dự kiến | ngày + giờ (có múi giờ) | Không | Ngày dự kiến giao hàng. |
+| `shippingExpectedAt` | hạn shop bàn giao | ngày + giờ (có múi giờ) | Không | Shop phải giao kiện cho hãng vận chuyển trước mốc này. Trễ 7 ngày thì đơn tự hủy và khách được hoàn tiền. |
+| `handoverRemindedAt` | lúc đã nhắc shop trễ | ngày + giờ (có múi giờ) | Không | Để không nhắc trùng. Shop dời hạn (bấm chuẩn bị, giao lại) thì xóa trống. |
+| `handoverFinalNoticeAt` | lúc đã cảnh báo sắp tự hủy | ngày + giờ (có múi giờ) | Không | Đơn chỉ tự hủy khi cảnh báo này đã gửi đủ 24 giờ. |
 | `version` | số phiên bản (khóa lạc quan) | số nguyên lớn | Có | Optimistic Lock — chống 2 luồng cùng đổi trạng thái đơn. Mỗi lần sửa dòng, số này tăng 1; nếu hai người sửa cùng lúc, người sau bị chặn và phải tải lại (chống ghi đè, chống bán vượt / rút tiền 2 lần). |
 | `createdAt` | thời điểm tạo | ngày + giờ (có múi giờ) | Có | Thời điểm tạo đơn. Hệ thống tự ghi khi tạo dòng. |
 | `updatedAt` | thời điểm cập nhật gần nhất | ngày + giờ (có múi giờ) | Có | Thời điểm cập nhật gần nhất. Hệ thống tự ghi mỗi lần sửa. |

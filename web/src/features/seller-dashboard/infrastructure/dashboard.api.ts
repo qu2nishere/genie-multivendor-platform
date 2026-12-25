@@ -19,6 +19,7 @@ const toDashboard = (d: DashboardDto): Dashboard => ({
   work: {
     toConfirm: d.work_queue.orders_to_confirm,
     toPrepare: d.work_queue.orders_to_prepare,
+    overdue: d.work_queue.orders_overdue ?? 0,
     deliveryFailed: d.work_queue.orders_delivery_failed,
     returns: {
       count: d.work_queue.return_requests.count,
@@ -53,6 +54,7 @@ function mockDashboard(): DashboardDto {
       orders_to_confirm: orders.filter((o) => o.status === 'NEW').length,
       orders_to_prepare: orders.filter((o) => o.status === 'CONFIRMED' || o.status === 'PREPARING')
         .length,
+      orders_overdue: orders.filter((o) => o.handover?.overdue).length,
       orders_delivery_failed: orders.filter((o) => o.shipment?.status === 'DELIVERY_FAILED').length,
       return_requests: {
         count: open.length,

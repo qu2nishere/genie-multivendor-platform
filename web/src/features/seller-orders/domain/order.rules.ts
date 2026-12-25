@@ -101,3 +101,30 @@ export function whenLabel(iso: string, now: number): WhenLabel {
   if (d < 7) return { kind: 'days', days: d };
   return { kind: 'date' };
 }
+
+const SHOP_REASONS: Record<string, string> = {
+  OUT_OF_STOCK: 'seller-orders.reject.reasons.OUT_OF_STOCK',
+  WRONG_PRICE: 'seller-orders.reject.reasons.WRONG_PRICE',
+  CANNOT_DELIVER_AREA: 'seller-orders.reject.reasons.UNSERVICEABLE_AREA',
+  UNSERVICEABLE_AREA: 'seller-orders.reject.reasons.UNSERVICEABLE_AREA',
+  CHANGE_OF_MIND: 'orders.cancel.reasons.CHANGE_OF_MIND',
+  CHANGE_ADDRESS: 'orders.cancel.reasons.CHANGE_ADDRESS',
+  CHANGE_VARIANT: 'orders.cancel.reasons.CHANGE_VARIANT',
+  FOUND_BETTER_PRICE: 'orders.cancel.reasons.FOUND_BETTER_PRICE',
+};
+
+/** Câu báo đơn đã hủy: khóa theo người hủy, lý do là khóa nhãn hoặc ghi chú — không bao giờ là mã. */
+export function cancelLine(c: NonNullable<SellerOrder['cancel']>): {
+  key: string;
+  reasonKey: string | null;
+  note: string | null;
+} {
+  if (c.reason === 'HANDOVER_TIMEOUT' || c.reason === 'PAYMENT_TIMEOUT')
+    return { key: `seller-orders.cancelled.${c.reason}`, reasonKey: null, note: null };
+  const reasonKey = (c.reason && SHOP_REASONS[c.reason]) || null;
+  return {
+    key: `seller-orders.cancelled.${c.by}`,
+    reasonKey: reasonKey ?? (c.note ? null : 'seller-orders.reject.reasons.OTHER'),
+    note: c.note,
+  };
+}

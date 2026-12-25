@@ -4,10 +4,12 @@ package com.genie.vendor.analytics.application;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -44,9 +46,12 @@ public class SellerReportQueries {
     public static final List<String> SOURCES = List.of("SEARCH", "HOME", "PROMOTION", "EXTERNAL");
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final Duration handoverWindow;
 
-    public SellerReportQueries(NamedParameterJdbcTemplate jdbc) {
+    public SellerReportQueries(NamedParameterJdbcTemplate jdbc,
+                               @Value("${genie.order.handover-window:PT48H}") Duration handoverWindow) {
         this.jdbc = jdbc;
+        this.handoverWindow = handoverWindow;
     }
 
     public record Totals(long orders, long gross, long commission, long shopVoucher) {
@@ -62,7 +67,7 @@ public class SellerReportQueries {
                              long uniqueVisitors) {
     }
 
-    public record WorkQueue(long toConfirm, long toPrepare, long deliveryFailed, long returnRequests,
+    public record WorkQueue(long toConfirm, long toPrepare, long overdue, long deliveryFailed, long returnRequests,
                             OffsetDateTime nearestReturnDeadline, long unreadChats) {
     }
 
@@ -185,13 +190,17 @@ public class SellerReportQueries {
         return jdbc.queryForObject(TO_CONFIRM, new MapSqlParameterSource("v", v), Long.class);
     }
 
-    public WorkQueue workQueue(long v) {
-        MapSqlParameterSource p = new MapSqlParameterSource("v", v);
+    /** {@code overdue}: đơn quá hạn bàn giao (policy 10.7) — cùng luật với nhãn "Trễ bàn giao" ở danh sách đơn. */
+    public WorkQueue workQueue(long v, OffsetDateTime now) {
+        MapSqlParameterSource p = new MapSqlParameterSource("v", v).addValue("now", now)
+                .addValue("window", handoverWindow.toSeconds());
         return jdbc.queryForObject("""
                 SELECT
                   (""" + TO_CONFIRM + """
                   ) AS to_confirm,
                   (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND o.status IN ('CONFIRMED', 'PREPARING')) AS to_prepare,
+                  (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND o.status IN ('CONFIRMED', 'PREPARING')
+                    AND coalesce(o.shipping_expected_at, o.confirmed_at + make_interval(secs => :window)) <= :now) AS overdue,
                   (SELECT count(*) FROM orders o WHERE o.vendor_id = :v AND o.status = 'DELIVERY_FAILED') AS delivery_failed,
                   (SELECT count(*) FROM refund_requests r JOIN orders o ON o.id = r.order_id
                     WHERE o.vendor_id = :v AND r.status = 'REQUESTED') AS returns,
@@ -199,6 +208,7 @@ public class SellerReportQueries {
                     WHERE o.vendor_id = :v AND r.status = 'REQUESTED') AS nearest,
                   (SELECT coalesce(sum(c.vendor_unread_count), 0) FROM conversations c WHERE c.vendor_id = :v) AS unread
                 """, p, (rs, n) -> new WorkQueue(rs.getLong("to_confirm"), rs.getLong("to_prepare"),
+                rs.getLong("overdue"),
                 rs.getLong("delivery_failed"), rs.getLong("returns"), rs.getObject("nearest", OffsetDateTime.class),
                 rs.getLong("unread")));
     }

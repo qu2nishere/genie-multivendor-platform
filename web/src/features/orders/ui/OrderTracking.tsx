@@ -11,7 +11,14 @@ import { formatDateTime, formatVND } from '@/shared/lib/format';
 import { Providers } from '@/shared/providers/Providers';
 import { Badge, Button, Icon, Seal, Skeleton, VendorChip, type IconName } from '@/shared/ui';
 import { useOrder } from '../application/useOrders';
-import { STEPS, stepOf, stepOverride, timelineOf, type StepOverride } from '../domain/order.rules';
+import {
+  cancelNoteKey,
+  STEPS,
+  stepOf,
+  stepOverride,
+  timelineOf,
+  type StepOverride,
+} from '../domain/order.rules';
 import type { OrderDetail } from '../domain/order.types';
 import { chatHref, useOrderHandlers, type OrderHandlers } from './OrderActions';
 import { OrderStatus } from './OrdersPanel';
@@ -162,6 +169,40 @@ function ReturnedNote({ o }: { o: OrderDetail }) {
             date: formatDateTime(o.returnDecisionDueAt, { locale }),
           })}`}
       </p>
+    </div>
+  );
+}
+
+/** Shop trễ hạn bàn giao: khách chờ thêm hoặc hủy, kèm lúc đơn tự hủy (policy 10.7). */
+function LateNote({ o }: { o: OrderDetail }) {
+  const { t, locale } = useT();
+  if (!o.handover?.overdue) return null;
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-amber-50 border-amber-200"
+    >
+      <Icon name="clock" size={19} className="text-amber-600 flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">
+        {t(o.paymentMethod === 'COD' ? 'orders.late_note.text_cod' : 'orders.late_note.text', {
+          date: formatDateTime(o.handover.autoCancelAt, { locale }),
+        })}
+      </p>
+    </div>
+  );
+}
+
+function CancelledNote({ o }: { o: OrderDetail }) {
+  const { t } = useT();
+  const key = cancelNoteKey(o);
+  if (!key) return null;
+  return (
+    <div
+      role="status"
+      className="flex gap-[11px] px-4 py-3.5 rounded-md border border-solid bg-gray-50 border-line-subtle"
+    >
+      <Icon name="ban" size={19} className="text-muted flex-none mt-px" />
+      <p className="m-0 text-sm text-body leading-relaxed">{t(key)}</p>
     </div>
   );
 }
@@ -572,6 +613,8 @@ function Tracking({ id }: OrderTrackingProps) {
           <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-[18px] mt-[18px] items-start max-[900px]:grid-cols-1">
             <div className="flex flex-col gap-[18px] min-w-0">
               <Carrier o={o} />
+              <LateNote o={o} />
+              {!o.lostParcel && <CancelledNote o={o} />}
               {o.lostParcel ? (
                 <LostNote o={o} />
               ) : o.status === 'RETURNED_AWAITING_ACTION' ? (

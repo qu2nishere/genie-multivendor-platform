@@ -139,6 +139,8 @@ export interface OrderDetail extends OrderSummary {
   escrowReleaseAt: string | null;
   /** Hạn shop / khách xử lý hàng hoàn về (RETURNED_AWAITING_ACTION) — quá hạn Genie tự hoàn tiền. */
   returnDecisionDueAt: string | null;
+  /** Shop trễ hạn bàn giao và lúc đơn tự hủy (policy 10.7). */
+  handover: { overdue: boolean; autoCancelAt: string } | null;
   returnWindowClosed: boolean;
   refund: OrderRefund | null;
   cancelReason: string | null;

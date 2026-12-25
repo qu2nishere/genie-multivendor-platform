@@ -1,0 +1,27 @@
+<!doctype html>
+<!--/*
+  ORDER_HANDOVER_LATE — shop trễ hạn bàn giao kiện hàng: lượt nhắc và cảnh báo cuối (policy 10.7; UC-LOG-01; plan 2026-12-24 SL07).
+  Biến: name, code (mã đơn), shopName, finalNotice (true = 24 giờ trước khi tự hủy), cancelAt, paidOnline, forShop, orderUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email/layout/base :: page(${lang == 'en'} ? ('Order ' + ${code} + ' is running late') : ('Đơn hàng ' + ${code} + ' giao trễ'),
+                   ${lang == 'en'} ? ('It will be cancelled automatically at ' + ${cancelAt} + '.') : ('Đơn tự hủy vào ' + ${cancelAt} + ' nếu shop vẫn chưa giao.'),
+                   ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <p style="margin:0 0 8px 0;" th:if="${forShop}">
+    <th:block th:if="${en}">Order <b th:text="${code}">TR</b> has passed its handover deadline. Please hand it to the carrier before <b th:text="${cancelAt}">09:30</b>. After that it is cancelled automatically and counts towards your cancellation rate.</th:block>
+    <th:block th:unless="${en}">Đơn <b th:text="${code}">TR</b> đã quá hạn bàn giao. Vui lòng giao cho đơn vị vận chuyển trước <b th:text="${cancelAt}">09:30</b>. Quá mốc này đơn tự hủy và tính vào tỷ lệ hủy của shop.</th:block>
+  </p>
+  <p style="margin:0 0 8px 0;" th:unless="${forShop}">
+    <th:block th:if="${en}"><b th:text="${shopName}">TechZone</b> has not shipped order <b th:text="${code}">TR</b> yet. </th:block>
+    <th:block th:unless="${en}">Shop <b th:text="${shopName}">TechZone</b> vẫn chưa giao đơn <b th:text="${code}">TR</b>. </th:block>
+    <th:block th:unless="${finalNotice}" th:text="${en} ? 'You can keep waiting or cancel the order.' : 'Bạn có thể chờ thêm hoặc hủy đơn.'">Chờ hoặc hủy</th:block>
+    <th:block th:if="${en}">It will be cancelled automatically at <b th:text="${cancelAt}">09:30</b>.</th:block>
+    <th:block th:unless="${en}">Đơn tự hủy vào <b th:text="${cancelAt}">09:30</b> nếu shop vẫn chưa giao.</th:block>
+    <th:block th:if="${paidOnline}" th:text="${en} ? 'You will get a full refund, including shipping.' : 'Bạn được hoàn đủ tiền, gồm cả phí vận chuyển.'">Hoàn tiền</th:block>
+  </p>
+  <table th:replace="~{email/fragments/blocks :: button(${orderUrl}, ${en} ? 'View order' : 'Xem đơn hàng')}"></table>
+</th:block>
+</body>
+</html>

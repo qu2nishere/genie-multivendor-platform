@@ -211,6 +211,7 @@ Cột **Mặc định dev** = giá trị khi không đặt biến và chạy pro
 | `LOG_LEVEL_GENIE` | `DEBUG` (prod `INFO`) | Mức log package `com.genie` |
 | `LOG_LEVEL_ROOT` | `INFO` | Mức log chung |
 | `GENIE_SCHEDULING_ENABLED` | `true` | `false` = tắt mọi `@Scheduled` (test luôn tắt) |
+| `ORDER_HANDOVER_ENABLED` | `true` | `false` = ngừng nhắc và tự hủy đơn shop trễ bàn giao, dùng khi hãng vận chuyển gặp sự cố diện rộng |
 | `HEALTH_SHOW_DETAILS` | `always` (prod `when-authorized`) | Chi tiết `/actuator/health` |
 | `VIRTUAL_THREADS_ENABLED` | `false` | Bật virtual thread Java 21 |
 | `TRACING_SAMPLING` | `1.0` | Tỷ lệ lấy mẫu tracing |

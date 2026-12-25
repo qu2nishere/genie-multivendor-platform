@@ -6,6 +6,7 @@ export interface DashboardDto {
   work_queue: {
     orders_to_confirm: number;
     orders_to_prepare: number;
+    orders_overdue?: number;
     orders_delivery_failed: number;
     return_requests: { count: number; nearest_deadline_at: string | null };
     unread_chats: number;

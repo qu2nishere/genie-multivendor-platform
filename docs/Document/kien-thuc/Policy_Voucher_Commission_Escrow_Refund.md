@@ -1,6 +1,6 @@
 # POLICY VOUCHER, FREESHIP, COMMISSION, ESCROW & REFUND
 
-**Phiên bản:** 2.5 · **Ngày:** 2026-12-24 · **Thay thế:** bản 2.4 (không đổi luật tính tiền; thêm luật đánh giá đơn COD ở 9.1, tiền của shop khi xóa tài khoản ở 9.1, bảng tham số ở 14.1)
+**Phiên bản:** 2.6 · **Ngày:** 2026-12-25 · **Thay thế:** bản 2.5 (không đổi luật tính tiền; thêm mục 10.7: shop trễ bàn giao 7 ngày thì đơn tự hủy, khách nhận lại 100%)
 **Đọc kèm:** [Policy_Thanh_Toan_Toi_Thieu.md](Policy_Thanh_Toan_Toi_Thieu.md)
 
 Tài liệu chốt cách tính tiền từ lúc khách đặt hàng tới lúc shop nhận tiền hoặc khách được hoàn. Luật hệ thống đã làm có dấu ✅ ở mục 14. Luật chưa có trong code thì đánh dấu **[Chưa làm]** ngay tại chỗ, và bỏ dấu khi làm xong. Từ 2026-12-23 ([plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md) xong) tài liệu không còn luật nào chưa làm.
@@ -346,6 +346,7 @@ Bốn tài khoản trung gian chỉ tăng khi có đơn. Chúng phải về 0 kh
 | Hãng làm vỡ, khách đã nhận hàng (mục 11.4) | Nhận lại đủ tiền | **Vẫn nhận đủ** | Ứng tiền trước rồi đòi hãng |
 | Hãng làm mất trước khi giao (mục 10.6) | Nhận lại đủ tiền và Điểm; COD thì không bị thu | **Vẫn nhận đủ**, ngay khi sàn xác nhận | Ứng tiền trước rồi đòi hãng |
 | Hãng làm mất hàng khách trả trên đường về shop (mục 10.6) | Nhận lại đủ tiền như trả hàng thường | **Vẫn nhận đủ**, không chịu ship chiều về | Ứng tiền trước rồi đòi hãng |
+| Shop không bàn giao hàng, đơn tự hủy (mục 10.7) | Nhận lại 100% tiền và Điểm, gồm cả ship; COD thì đơn đóng | 0đ, tính vào tỷ lệ hủy của shop | 0đ; đơn giao lại thì lỗ 2 lượt ship như dòng giao thất bại |
 | Yêu cầu sau khi đã Release | Không nhận trong bản TLCN | | |
 
 Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở rộng, chưa áp dụng.
@@ -366,6 +367,8 @@ Hoàn sau Release (trừ Vendor Wallet, ví âm, trừ kỳ sau) là phần mở
 | Shop kết thúc đơn | Đơn trả trước được Refund đủ; đơn COD đóng lại, khách không bị thu tiền |
 | Khách hủy | Như trên |
 | Hết 48 giờ không ai làm gì | Hệ thống tự kết thúc đơn, như trên |
+
+Shop đã bấm giao lại nhưng **chưa tạo vận đơn mới** thì khách và shop vẫn hủy được đơn. Tiền hoàn như dòng "Shop kết thúc đơn": hai lượt ship đã đi do sàn chịu. Shop không tạo vận đơn thì áp mục 10.7.
 
 ### 10.6. Hàng thất lạc
 
@@ -393,6 +396,29 @@ Ledger Entry, ví dụ D1 (hàng 500.000đ, ship 30.000đ, Commission 25.000đ):
 | Release cho shop | Escrow 500.000 | Commission Revenue 25.000 · Vendor Payable 475.000 |
 | Đơn trả trước: hoàn cho khách | Carrier Claim 530.000 | Bank 530.000 |
 | Hãng đền 500.000 | Bank 500.000 · Carrier Loss 30.000 | Carrier Claim 530.000 |
+
+### 10.7. Shop không bàn giao hàng
+
+**Hạn bàn giao (H)** là mốc shop phải giao kiện cho đơn vị vận chuyển, tức là tạo xong vận đơn.
+
+| Tình huống | H |
+|---|---|
+| Đơn đã xác nhận (shop bấm, hoặc hệ thống tự xác nhận sau 24 giờ) | 48 giờ sau khi xác nhận |
+| Đơn có hàng đặt trước | Không sớm hơn lúc xác nhận cộng số ngày chuẩn bị dài nhất trong đơn |
+| Shop bấm chuẩn bị hàng | Mốc muộn hơn giữa H cũ và 24 giờ sau khi bấm |
+| Shop bấm giao lại hàng hoàn về (mục 10.5) | 24 giờ sau khi bấm |
+
+| Mốc | Hệ thống làm gì |
+|---|---|
+| H | Nhắc shop; báo khách shop trễ, khách chờ tiếp hoặc tự hủy |
+| H + 6 ngày | Cảnh báo cả hai bên: đơn sẽ tự hủy sau 24 giờ |
+| **H + 7 ngày** | Đơn tự hủy. Đơn đã trả tiền: khách nhận lại 100% tiền và Điểm, gồm cả ship. Đơn COD: đơn đóng, khách không bị thu tiền |
+
+- Đơn chuyển `CANCELLED_BY_VENDOR`, bên hủy `SYSTEM`, lý do `HANDOVER_TIMEOUT`. Tính vào tỷ lệ hủy của shop.
+- Chỉ tự hủy khi lượt cảnh báo cuối đã gửi **ít nhất 24 giờ**. Máy chủ ngừng lâu rồi chạy lại cũng không hủy đơn mà chưa báo trước.
+- Không tự hủy khi đã có vận đơn đang chạy, hoặc shop đang tạo vận đơn đúng lúc đó.
+- Lượt voucher trả theo mục 10.4, hàng về kho, giống shop từ chối đơn.
+- Ledger Entry giống dòng "Hủy đơn đã thanh toán, trước khi giao" (mục 10.3). Đơn giao lại đã có hai lượt ship thì giống dòng "giao thất bại, không giao lại".
 
 ## 11. Cách tính Refund (tiền hoàn)
 
@@ -622,8 +648,9 @@ a) Khách, shop nhận gì? b) Sàn đòi hãng bao nhiêu là hợp lý? Sàn l
 | 20 | ✅ Lệnh hoàn cho khoản trả trùng, trả trễ | 9.4 |
 | 21 | ✅ Tất toán Gateway Clearing, Shipping Payable, Carrier Claim | 9.4 |
 | 22 | ✅ Đối soát hằng đêm bắt các lỗi trên | 9 |
+| 23 | ✅ Nhắc shop trễ bàn giao và tự hủy sau 7 ngày; hủy được đơn đang chờ giao lại | 10.5, 10.7 |
 
-Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md).
+Cách làm việc 1 đến 15 nằm trong [plan sửa code](../../../plan/2026-12-22/code/plan_sua_code_policy.md); việc 16 đến 22 trong [plan sửa sổ cái](../../../plan/2026-12-22/so-cai/plan_sua_so_cai.md); việc 23 trong [plan đồng bộ](../../../plan/2026-12-24/dong-bo-toan-dien/plan_logic.md).
 
 ### 14.1. Bảng tham số
 
@@ -644,6 +671,10 @@ Giá trị mặc định trong code. Đổi số nào thì sửa bảng này tr�
 | Shop phản hồi, khách bổ sung, khách khiếu nại | 48 giờ mỗi bước | `RefundRequest`, `RefundRequestService` | `PolicyScenariosIT` K8, `RefundDeadlineJobIT` |
 | Khách gửi hàng trả | 7 ngày | `RefundRequest` | `PolicyScenariosIT` K8 |
 | Shop quyết định khi giao thất bại | 48 giờ | `genie.order.return-decision-window` | — |
+| Hạn bàn giao sau khi xác nhận | 48 giờ | `genie.order.handover-window` | `OverdueHandoverIT` |
+| Hạn bàn giao sau khi bấm chuẩn bị hoặc giao lại | 24 giờ | `genie.order.handover-after-prepare` | `HandoverPolicyTest` |
+| Tự hủy khi trễ bàn giao | 7 ngày sau hạn | `genie.order.handover-cancel-after` | `OverdueHandoverIT` |
+| Cảnh báo trước khi tự hủy | 24 giờ | `genie.order.handover-final-notice` | `OverdueHandoverIT` |
 | Nhắc nhân viên xác minh hàng thất lạc | sau 24 và 48 giờ | `LostParcelReminderJob` | `LostParcelIT` |
 | Rút tiền tối thiểu | 100.000đ | `genie.wallet.min-withdrawal` | `WithdrawalRequestIT` |
 | Điểm hết hạn | 12 tháng | `genie.coin.expiry-months` | — |
@@ -680,6 +711,7 @@ Ca thử và kết quả gần nhất: [kich-ban-policy-2-2.md](../../kiem-thu/k
 - [ ] Hoàn hai lần cùng một yêu cầu không xảy ra.
 - [ ] Hủy trước khi giao: khách nhận 100%, sàn không lỗ ship.
 - [ ] Giao thất bại: shop giao lại thì shop chịu phí lượt đó; quá 48 giờ thì tự kết thúc và hoàn đủ.
+- [ ] Trễ bàn giao: nhắc ở H, cảnh báo ở H + 6 ngày, tự hủy ở H + 7 ngày và hoàn 100%; chưa cảnh báo đủ 24 giờ thì không hủy.
 - [ ] Không phong tỏa được khi lệnh hoàn đang chạy; gỡ phong tỏa thì shop vẫn được Release đúng một lần.
 
 **Thất lạc và tất toán**

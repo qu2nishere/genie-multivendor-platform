@@ -22,6 +22,7 @@ import com.genie.order.order.domain.CancelledBy;
 import com.genie.order.order.domain.Order;
 import com.genie.order.order.domain.OrderRepository;
 import com.genie.order.order.domain.OrderStatus;
+import com.genie.order.order.event.HandoverOverdueEvent;
 import com.genie.order.order.event.OrderCompletedEvent;
 import com.genie.order.order.event.OrderStatusChangedEvent;
 import com.genie.order.reservation.application.ReservationService;
@@ -61,6 +62,8 @@ public class OrderLifecycleService {
     public static final String HINT_RETURN_IN_PROGRESS = "RETURN_IN_PROGRESS";
     public static final String COD_AWAITING_REMITTANCE = "COD_AWAITING_REMITTANCE";
     public static final String ESCROW_ON_HOLD = "ESCROW_ON_HOLD";
+    /** Lý do tự hủy vì shop không bàn giao (policy 10.7). */
+    public static final String HANDOVER_TIMEOUT = "HANDOVER_TIMEOUT";
 
     private static final Set<OrderStatus> CANCELLED = Set.of(OrderStatus.CANCELLED, OrderStatus.CANCELLED_BY_VENDOR,
             OrderStatus.AUTO_CANCELLED);
@@ -83,6 +86,7 @@ public class OrderLifecycleService {
     private final Duration returnDecisionWindow;
     private final NotificationFacade notifications;
     private final AdminInboxFacade staffInbox;
+    private final HandoverPolicy handover;
 
     public OrderLifecycleService(OrderRepository orders, CheckoutSessionRepository sessions,
                                  StockReservationRepository reservations, ReservationService reservationService,
@@ -90,7 +94,8 @@ public class OrderLifecycleService {
                                  OrderReadFacts facts, AuditLogger audit, ApplicationEventPublisher events, Clock clock,
                                  @Value("${genie.order.auto-complete-after:P7D}") Duration autoCompleteAfter,
                                  NotificationFacade notifications, AdminInboxFacade staffInbox,
-                                 @Value("${genie.order.return-decision-window:PT48H}") Duration returnDecisionWindow) {
+                                 @Value("${genie.order.return-decision-window:PT48H}") Duration returnDecisionWindow,
+                                 HandoverPolicy handover) {
         this.orders = orders;
         this.sessions = sessions;
         this.reservations = reservations;
@@ -106,6 +111,7 @@ public class OrderLifecycleService {
         this.notifications = notifications;
         this.staffInbox = staffInbox;
         this.returnDecisionWindow = returnDecisionWindow;
+        this.handover = handover;
     }
 
     public Duration autoCompleteAfter() {
@@ -140,19 +146,35 @@ public class OrderLifecycleService {
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         OrderStatus from = o.getStatus();
-        boolean cod = isCod(o);
-        boolean paidOnline = !cod && o.getPaymentConfirmedAt() != null;
-        o.cancel(OrderStatus.CANCELLED, CancelledBy.CUSTOMER, reason, cleanNote, now);
-        orders.save(o);
-        reservationService.returnAll(o.getId(), now);
-        if (cod) {
-            escrow.closeUnfunded(o.getId());
-        } else if (paidOnline) {
-            refunds.refund(o.getId(), o.getOrderCode(), CancellationRefunds.Cause.ORDER_CANCELLED);
-        }
-        compensation.onOrderCancelled(o.getCheckoutSessionId(), userId, o.getId());
+        boolean paidOnline = cancelBeforeHandover(o, OrderStatus.CANCELLED, CancelledBy.CUSTOMER, reason, cleanNote, now);
         recordTransition(o, from, CancelledBy.CUSTOMER, userId, reason, now, client);
         return new BuyerOrderViews.CancelResult(o.getStatus().name(), paidOnline, List.of(o.getId()));
+    }
+
+    /**
+     * Phần chung của khách hủy, shop từ chối và tự hủy vì trễ bàn giao: đổi trạng thái, trả hàng về kho, đóng ký quỹ hoặc
+     * hoàn tiền, trả voucher / Điểm. Đơn đang chờ giao lại đã phát sinh hai lượt ship nên đi đường "hàng về shop" (policy
+     * 10.5). Trả {@code true} khi đơn đã trả tiền online.
+     */
+    private boolean cancelBeforeHandover(Order o, OrderStatus to, CancelledBy by, String reason, String note,
+                                         OffsetDateTime now) {
+        boolean paidOnline = !isCod(o) && o.getPaymentConfirmedAt() != null;
+        boolean shippedOnce = facts.wasReturnedToShop(o.getId());
+        o.cancel(to, by, reason, note, now);
+        orders.save(o);
+        reservationService.returnAll(o.getId(), now);
+        if (isCod(o)) {
+            if (shippedOnce) {
+                escrow.closeReturned(o.getId());
+            } else {
+                escrow.closeUnfunded(o.getId());
+            }
+        } else if (paidOnline) {
+            refunds.refund(o.getId(), o.getOrderCode(), shippedOnce ? CancellationRefunds.Cause.DELIVERY_FAILED_RETURNED
+                    : CancellationRefunds.Cause.ORDER_CANCELLED);
+        }
+        compensation.onOrderCancelled(o.getCheckoutSessionId(), o.getCustomerId(), o.getId());
+        return paidOnline;
     }
 
     /** Khách hủy được: COD chờ shop / online đã trả, cùng {@code CONFIRMED}, {@code PREPARING} — đều trước khi giao. */
@@ -339,6 +361,7 @@ public class OrderLifecycleService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         order.confirmByVendor();
         order.setConfirmedAt(now);
+        order.scheduleHandover(handover.dueAfterConfirm(now, facts.preOrderDays(order.getId())));
         order.setAutoConfirmed(automatic);
         if (automatic) {
             recordTransition(order, previous, CancelledBy.SYSTEM, null, "AUTO_CONFIRM_24H", now, client);
@@ -362,30 +385,85 @@ public class OrderLifecycleService {
         }
         OrderStatus previous = order.getStatus();
         OffsetDateTime now = OffsetDateTime.now(clock);
-        boolean handingOver = order.getShipmentClaimUntil() != null && order.getShipmentClaimUntil().isAfter(now);
         boolean allowed = previous == awaitingStatus(order) || previous == OrderStatus.CONFIRMED
                 || previous == OrderStatus.PREPARING;
-        if (!allowed || handingOver || facts.hasOutboundShipment(order.getId())) {
+        if (!allowed || handingOver(order, now) || facts.hasOutboundShipment(order.getId())) {
             throw invalidStep();
         }
-        boolean cod = isCod(order);
-        boolean paidOnline = !cod && order.getPaymentConfirmedAt() != null;
         String cleanNote = note == null || note.isBlank() ? null : note.strip();
-        order.cancel(OrderStatus.CANCELLED_BY_VENDOR, CancelledBy.VENDOR, reason.name(), cleanNote, now);
-        orders.save(order);
-        reservationService.returnAll(order.getId(), now);
-        if (cod) {
-            escrow.closeUnfunded(order.getId());
-        } else if (paidOnline) {
-            refunds.refund(order.getId(), order.getOrderCode(), CancellationRefunds.Cause.ORDER_CANCELLED);
-        }
-        compensation.onOrderCancelled(order.getCheckoutSessionId(), order.getCustomerId(), order.getId());
+        cancelBeforeHandover(order, OrderStatus.CANCELLED_BY_VENDOR, CancelledBy.VENDOR, reason.name(), cleanNote, now);
         recordTransition(order, previous, CancelledBy.VENDOR, vendorId, reason.name(), now, client);
         notify(order.getCustomerId(), order, "Shop đã từ chối đơn hàng",
-                reason.name() + (cleanNote == null ? "" : " — " + cleanNote));
+                CancelReasonLabels.describe(reason.name(), cleanNote));
     }
 
-    /** Bắt đầu chuẩn bị (D4): {@code CONFIRMED} → {@code PREPARING}, hạn bàn giao {@code now + 24h}. */
+    /** Shop đang gọi hãng tạo vận đơn đúng lúc này. */
+    private static boolean handingOver(Order order, OffsetDateTime now) {
+        return order.getShipmentClaimUntil() != null && order.getShipmentClaimUntil().isAfter(now);
+    }
+
+    // ===== Shop trễ bàn giao (policy 10.7; plan 2026-12-24 SL07) =====
+
+    /**
+     * Một đơn quá hạn bàn giao ({@code OverdueHandoverJob} gọi, mỗi đơn một transaction): nhắc ở hạn, cảnh báo 24 giờ trước
+     * khi hủy, tự hủy sau 7 ngày trễ. Kiểm lại mọi điều kiện sau khi khóa; đơn đang bị khách / shop giữ thì để lượt sau.
+     * Đơn quá 6 ngày mà chưa nhắc lần nào thì gửi thẳng cảnh báo cuối, và vẫn chờ đủ 24 giờ mới hủy.
+     */
+    @Transactional
+    public OverdueHandoverJob.HandoverStep checkHandover(long id, OffsetDateTime now) {
+        Order o = orders.lockIfFree(id).orElse(null);
+        if (o == null || !HandoverPolicy.WAITING.contains(o.getStatus().name()) || handingOver(o, now)
+                || facts.hasOutboundShipment(o.getId())) {
+            return OverdueHandoverJob.HandoverStep.NONE;
+        }
+        OffsetDateTime due = handover.dueOf(o.getShippingExpectedAt(), o.getConfirmedAt());
+        if (due == null || now.isBefore(due)) {
+            return OverdueHandoverJob.HandoverStep.NONE;
+        }
+        if (handover.cancelDue(due, o.getHandoverFinalNoticeAt(), now)) {
+            cancelOverdue(o, now);
+            return OverdueHandoverJob.HandoverStep.CANCELLED;
+        }
+        boolean last = o.getHandoverFinalNoticeAt() == null && handover.finalNoticeDue(due, now);
+        if (!last && o.getHandoverRemindedAt() != null) {
+            return OverdueHandoverJob.HandoverStep.NONE;
+        }
+        if (o.getHandoverRemindedAt() == null) {
+            o.setHandoverRemindedAt(now);
+        }
+        if (last) {
+            o.setHandoverFinalNoticeAt(now);
+        }
+        orders.save(o);
+        String cancelAt = VN_TIME.format(handover.autoCancelAt(due, o.getHandoverFinalNoticeAt(), now));
+        if (last) {
+            notify(o.getVendorId(), o, "Đơn sắp tự hủy vì chưa bàn giao", "Bàn giao trước " + cancelAt
+                    + ", quá mốc này đơn tự hủy và tính vào tỷ lệ hủy của shop");
+            notify(o.getCustomerId(), o, "Đơn hàng sắp tự hủy", "Shop chưa giao hàng. Đơn tự hủy vào " + cancelAt
+                    + (isCod(o) ? "" : " và bạn được hoàn đủ tiền"));
+        } else {
+            notify(o.getVendorId(), o, "Đơn đã trễ hạn bàn giao", "Hãy giao cho đơn vị vận chuyển sớm. Đơn tự hủy vào "
+                    + cancelAt);
+            notify(o.getCustomerId(), o, "Shop giao hàng trễ", "Bạn có thể chờ thêm hoặc hủy đơn"
+                    + (isCod(o) ? "" : " để nhận lại tiền") + ". Đơn tự hủy vào " + cancelAt + " nếu shop vẫn chưa giao");
+        }
+        events.publishEvent(new HandoverOverdueEvent(o.getId(), last, handover.autoCancelAt(due,
+                o.getHandoverFinalNoticeAt(), now)));
+        return last ? OverdueHandoverJob.HandoverStep.WARNED : OverdueHandoverJob.HandoverStep.REMINDED;
+    }
+
+    private void cancelOverdue(Order o, OffsetDateTime now) {
+        OrderStatus from = o.getStatus();
+        boolean paidOnline = cancelBeforeHandover(o, OrderStatus.CANCELLED_BY_VENDOR, CancelledBy.SYSTEM, HANDOVER_TIMEOUT,
+                null, now);
+        recordTransition(o, from, CancelledBy.SYSTEM, null, HANDOVER_TIMEOUT, now, ClientInfo.system());
+        notify(o.getCustomerId(), o, "Đơn hàng đã tự hủy", "Shop không giao hàng đúng hạn. "
+                + (paidOnline ? "Genie đang hoàn tiền về phương thức thanh toán của bạn" : "Bạn không bị thu tiền"));
+        notify(o.getVendorId(), o, "Đơn đã tự hủy vì trễ bàn giao",
+                "Hàng đã trở lại kho. Đơn này tính vào tỷ lệ hủy của shop");
+    }
+
+    /** Bắt đầu chuẩn bị (D4): {@code CONFIRMED} → {@code PREPARING}, hạn bàn giao muộn hơn giữa hạn cũ và 24 giờ nữa. */
     @Transactional
     public void prepare(long vendorId, long id, ClientInfo client) {
         Order order = owned(vendorId, id);
@@ -394,7 +472,8 @@ public class OrderLifecycleService {
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         order.startPreparing();
-        order.setShippingExpectedAt(now.plusHours(24));
+        order.scheduleHandover(handover.dueAfterPrepare(
+                handover.dueOf(order.getShippingExpectedAt(), order.getConfirmedAt()), now));
         recordTransition(order, OrderStatus.CONFIRMED, CancelledBy.VENDOR, vendorId, null, now, client);
     }
 
@@ -527,7 +606,7 @@ public class OrderLifecycleService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         order.redeliver();
         order.setShipmentClaimUntil(null);
-        order.setShippingExpectedAt(now.plusHours(24));
+        order.scheduleHandover(handover.dueAfterPrepare(null, now));
         recordTransition(order, OrderStatus.RETURNED_AWAITING_ACTION, CancelledBy.VENDOR, vendorId, "REDELIVER", now,
                 client);
         notify(order.getCustomerId(), order, "Shop sẽ giao lại đơn hàng", "Shop đang gửi lại hàng cho đơn vị vận chuyển");

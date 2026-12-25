@@ -4,7 +4,7 @@
 |---|---|
 | Plan | [plan_logic.md](./plan_logic.md) |
 | Cập nhật | 2026-12-25 |
-| Trạng thái | Đang làm (19/48) |
+| Trạng thái | Đang làm (30/48) |
 
 `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[-]` bỏ, kèm lý do
 
@@ -19,8 +19,8 @@
 | SL04 | Nói đúng việc hệ thống làm khi xác minh | 5 | 0 | | `bugfix/kyc-honest-capture` | Chưa làm |
 | SL05 | Số liệu và nhãn sai lẻ | 5 | 0 | | `bugfix/labels-and-periods` | Chưa làm |
 | SL06 | Phép kiểm để lỗi không quay lại | 3 | 0 | | `feature/enum-label-check` | Chưa làm |
-| SL07 | Đơn shop không bàn giao | 11 | 0 | | `feature/overdue-handover` | Chưa làm |
-| **Tổng** | | **48** | **19** | | | |
+| SL07 | Đơn shop không bàn giao | 11 | 11 | | `feature/overdue-handover` | Xong |
+| **Tổng** | | **48** | **30** | | | |
 
 ## Công việc
 
@@ -84,17 +84,17 @@
 
 ### SL07. Đơn shop không bàn giao
 
-- [ ] **SL07.01** Ghi H vào `orders.shipping_expected_at` ngay khi xác nhận (shop bấm hoặc hệ thống tự xác nhận); khi bấm chuẩn bị thì lấy mốc muộn hơn giữa H cũ và 24 giờ
-- [ ] **SL07.02** Tác vụ mỗi giờ `OverdueHandoverJob` tìm đơn `CONFIRMED`, `PREPARING` quá H và chưa có vận đơn, gửi hai lượt nhắc
-- [ ] **SL07.03** Tự hủy ở H + 7 ngày
-- [ ] **SL07.04** Gom phần hủy chung của `reject` thành một hàm dùng cho cả hai đường, để hoàn tiền và trả voucher không lệch nhau
-- [ ] **SL07.05** Đơn shop giao lại sau khi hàng hoàn về: đã phát sinh phí ship nên hoàn theo `DELIVERY_FAILED_RETURNED` (policy 10.5), không theo `ORDER_CANCELLED`
-- [ ] **SL07.06** Trang đơn của khách: báo trễ, ngày sẽ tự hủy, nút hủy đã có
-- [ ] **SL07.07** Kênh Người bán: đơn trễ lên đầu danh sách, có nhãn và ngày sẽ tự hủy; thẻ việc cần làm ở Tổng quan đếm đơn trễ
-- [ ] **SL07.08** Email và thông báo trong ứng dụng cho ba mốc, tiếng Việt và tiếng Anh
-- [ ] **SL07.09** Tham số `genie.order.handover-*` (48 giờ, 7 ngày, chu kỳ chạy); giao diện lấy ngày từ API, không ghi cứng số 7
-- [ ] **SL07.10** Test tích hợp: đúng mốc và trước mốc một phút; VNPay, VietQR, COD; phiên nhiều shop chỉ hủy đơn trễ; tạo vận đơn cùng lúc với tự hủy; khách bấm hủy cùng lúc; hàng đặt trước; đơn giao lại; đơn cũ tồn đọng; đối soát sổ cái ra 0 dòng
-- [ ] **SL07.11** Tài liệu trong cùng PR: theo dòng SL07 ở plan_tai_lieu.md, giai đoạn TL08. Sửa policy tiền **trước** khi viết code
+- [x] **SL07.01** Ghi H vào `orders.shipping_expected_at` ngay khi xác nhận (shop bấm hoặc hệ thống tự xác nhận); khi bấm chuẩn bị thì lấy mốc muộn hơn giữa H cũ và 24 giờ
+- [x] **SL07.02** Tác vụ mỗi giờ `OverdueHandoverJob` tìm đơn `CONFIRMED`, `PREPARING` quá H và chưa có vận đơn, gửi hai lượt nhắc
+- [x] **SL07.03** Tự hủy ở H + 7 ngày
+- [x] **SL07.04** Gom phần hủy chung của `reject` thành một hàm dùng cho cả hai đường, để hoàn tiền và trả voucher không lệch nhau
+- [x] **SL07.05** Đơn shop giao lại sau khi hàng hoàn về: đã phát sinh phí ship nên hoàn theo `DELIVERY_FAILED_RETURNED` (policy 10.5), không theo `ORDER_CANCELLED`
+- [x] **SL07.06** Trang đơn của khách: báo trễ, ngày sẽ tự hủy, nút hủy đã có
+- [x] **SL07.07** Kênh Người bán: đơn trễ lên đầu danh sách, có nhãn và ngày sẽ tự hủy; thẻ việc cần làm ở Tổng quan đếm đơn trễ
+- [x] **SL07.08** Email và thông báo trong ứng dụng cho ba mốc, tiếng Việt và tiếng Anh
+- [x] **SL07.09** Tham số `genie.order.handover-*` (48 giờ, 7 ngày, chu kỳ chạy); giao diện lấy ngày từ API, không ghi cứng số 7
+- [x] **SL07.10** Test tích hợp: đúng mốc và trước mốc một phút; VNPay, VietQR, COD; phiên nhiều shop chỉ hủy đơn trễ; tạo vận đơn cùng lúc với tự hủy; khách bấm hủy cùng lúc; hàng đặt trước; đơn giao lại; đơn cũ tồn đọng; đối soát sổ cái ra 0 dòng
+- [x] **SL07.11** Tài liệu trong cùng PR: theo dòng SL07 ở plan_tai_lieu.md, giai đoạn TL08. Sửa policy tiền **trước** khi viết code
 
 ## Nhật ký
 
@@ -103,3 +103,4 @@
 | 2026-12-24 | Lập plan; bổ sung SL07 (tự hủy sau 7 ngày trễ) và TL08 (tài liệu đi cùng thay đổi). Chưa sửa code | |
 | 2026-12-25 | SL00, SL01: 7 test đỏ trước khi sửa (đơn của shop bị khóa đặt thành công thật), xanh sau khi sửa. Khối Flash Sale dùng cache 30 giây sẵn có nên không thêm đường xóa cache riêng | |
 | 2026-12-25 | SL02: `RefundClosure` ở `common/domain` dùng chung cho đơn mua và trả hàng (không đặt được ở `support` vì `order` không import). Test IT so hai API ở 5 đường đóng. SL02.08: thông báo và email đã nói đúng lý do, không phải sửa. Nhánh `bugfix/refund-close-reason` | |
+| 2026-12-25 | SL07 xong (V49, OverdueHandoverJob, thư ORDER_HANDOVER_LATE; IT + web xanh). Sửa kèm: đơn đang chờ giao lại không ai hủy được; shop thấy 'Shop đã từ chối' kèm mã khi khách hủy; mã lý do lộ ra ở thông báo và thẻ đơn | |

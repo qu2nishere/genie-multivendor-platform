@@ -31,7 +31,12 @@ export interface SellerOrderDto {
   /** RETURN_PENDING: hạn giao lại / xác nhận hoàn tiền — quá hạn sàn tự hoàn tiền cho khách. */
   return_decision_due_at?: string | null;
   lost_parcel?: { status: 'VERIFYING' | 'CONFIRMED'; reported_at: string } | null;
-  reject_reason: string | null;
+  /** Đơn đã hủy: ai hủy, mã lý do (16.4), ghi chú. */
+  cancelled_by?: 'CUSTOMER' | 'VENDOR' | 'SYSTEM' | null;
+  cancel_reason?: string | null;
+  cancel_note?: string | null;
+  /** Đơn đang chờ shop bàn giao: hạn, đã trễ chưa, lúc tự hủy (policy 10.7). */
+  handover?: { due_at: string; overdue: boolean; auto_cancel_at: string } | null;
   shipment: {
     carrier: 'GHN' | 'GHTK' | 'VIETTEL_POST' | 'JNT_EXPRESS' | 'GENIE_EXPRESS';
     tracking_code: string | null;
