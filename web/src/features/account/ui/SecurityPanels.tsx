@@ -238,6 +238,11 @@ const SOCIAL: { provider: IdentityProvider; slug: SocialLogoProvider; label: str
   { provider: 'GOOGLE', slug: 'google', label: 'Google' },
   { provider: 'ZALO', slug: 'zalo', label: 'Zalo' },
 ];
+/**
+ * Chưa mở cho người dùng (cùng lý do với COMING_SOON ở auth/ui/SocialButtons): ẩn dòng liên kết. Tài khoản đã liên kết
+ * từ trước vẫn thấy để gỡ được, vì mỗi tài khoản chỉ gắn một mạng xã hội.
+ */
+const NOT_OPEN: IdentityProvider[] = ['ZALO'];
 
 export function LoginsPanel() {
   const { t, locale } = useT();
@@ -360,6 +365,7 @@ export function LoginsPanel() {
           </div>
           {SOCIAL.map((s) => {
             const id = d.identities.find((i) => i.provider === s.provider);
+            if (!id && NOT_OPEN.includes(s.provider)) return null;
             // Mỗi tài khoản chỉ liên kết một mạng xã hội (plan D16) → đã gắn cái khác thì khóa nút liên kết
             const other = !id && linked ? SOCIAL.find((x) => x.provider === linked.provider) : null;
             return (

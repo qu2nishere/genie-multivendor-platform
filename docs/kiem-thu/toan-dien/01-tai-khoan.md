@@ -75,7 +75,7 @@ Nơi thao tác: `/auth/login`, `/account/logins`. Kịch bản có sẵn: [tai-k
 | TC-AUTH03-12 | Sai dữ liệu | Sửa tham số `state` trên đường dẫn callback; để quá 10 phút mới quay lại | `GNE-AUTH-4001`, có nút đăng nhập lại | ☐ |
 | TC-AUTH03-13 | Biên | Đóng cửa sổ chọn tài khoản hoặc bấm Hủy ở Google | Về màn đăng nhập, không có tài khoản rác | ☐ |
 | TC-AUTH03-14 | Đồng thời | Tải lại trang callback sau khi đã đăng nhập | Không lỗi trắng, không tạo phiên hay tài khoản thứ hai | ☐ |
-| TC-AUTH03-15 | Sự cố | Tắt khóa Zalo trong cấu hình rồi mở màn đăng nhập | Không hiện nút dẫn tới lỗi; không nhắc tới Apple ở bất cứ đâu (plan TL02) | ☐ |
+| TC-AUTH03-15 | Sự cố | Mở màn đăng nhập và đăng ký, rê chuột rồi bấm nút Zalo; mở Liên kết đăng nhập | Nút mờ, bấm không có tác dụng, hiện "Tính năng đang được phát triển"; trang Liên kết đăng nhập không có dòng Zalo (trừ tài khoản đã liên kết từ trước); không nhắc tới Apple ở bất cứ đâu (plan TL02) | ☐ |
 
 ## UC-AUTH-04 — Quên mật khẩu
 

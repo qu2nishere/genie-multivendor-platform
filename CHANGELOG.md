@@ -5,6 +5,9 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 ## [Unreleased]
 
+- Nút Zalo ở trang đăng nhập và đăng ký tạm khóa, rê chuột vào hiện "Tính năng đang được phát triển".
+- Trang Liên kết đăng nhập ẩn dòng Zalo; tài khoản đã liên kết Zalo từ trước vẫn thấy để gỡ.
+
 ## [0.2.3] - 2026-12-25
 
 - Nút đăng nhập và liên kết Zalo dùng đúng logo Zalo.

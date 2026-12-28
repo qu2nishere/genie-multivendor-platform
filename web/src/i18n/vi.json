@@ -680,6 +680,7 @@
       "title": "Tiếp tục với {provider}",
       "continue": "Tiếp tục",
       "text": "Mô phỏng cửa sổ đăng nhập {provider}. Genie sẽ nhận tên, email và ảnh đại diện từ tài khoản {email}. Email chưa có tài khoản thì hệ thống tự tạo tài khoản mới.",
+      "coming_soon": "Tính năng đang được phát triển",
       "text_zalo": "Mô phỏng cửa sổ đăng nhập Zalo. Zalo không cung cấp email nên lần đầu bạn sẽ nhập email và xác minh bằng mã OTP."
     },
     "oauth": {
