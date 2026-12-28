@@ -7,6 +7,7 @@ Chi tiết và lý do của mỗi mục nằm trong thư mục `plan/` cùng ng�
 
 - Nút Zalo ở trang đăng nhập và đăng ký tạm khóa, rê chuột vào hiện "Tính năng đang được phát triển".
 - Trang Liên kết đăng nhập ẩn dòng Zalo; tài khoản đã liên kết Zalo từ trước vẫn thấy để gỡ.
+- Bấm Đăng ký khi chưa đồng ý với điều khoản và chính sách thì hiện dòng nhắc màu đỏ trên nút, tích vào thì ẩn.
 
 ## [0.2.3] - 2026-12-25
 

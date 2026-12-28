@@ -1,4 +1,4 @@
-// E2E tài khoản: nút Zalo tạm khóa ở đăng nhập / đăng ký, ẩn ở Liên kết đăng nhập.
+// E2E tài khoản: nút Zalo tạm khóa ở đăng nhập / đăng ký, ẩn ở Liên kết đăng nhập; dòng nhắc đồng ý điều khoản.
 import { expect, test } from '@playwright/test';
 
 for (const url of ['/auth/login', '/auth/register']) {
@@ -24,6 +24,27 @@ for (const url of ['/auth/login', '/auth/register']) {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 }
+
+test('đăng ký: bấm Đăng ký khi chưa tích điều khoản mới hiện dòng nhắc, tích vào thì ẩn', async ({
+  page,
+}) => {
+  await page.goto('/auth/register', { waitUntil: 'networkidle' });
+  const notice = page.getByText(/^Vui lòng đồng ý với Điều khoản dịch vụ/);
+  const agree = page.getByRole('checkbox', { name: /Tôi đồng ý với/ });
+  const submit = page.getByRole('button', { name: 'Đăng ký', exact: true });
+  await expect(notice).toHaveCount(0);
+
+  await submit.click();
+  await expect(notice).toBeVisible();
+  expect((await notice.boundingBox())!.y).toBeLessThan((await submit.boundingBox())!.y);
+
+  await agree.check({ force: true });
+  await expect(notice).toHaveCount(0);
+  await agree.uncheck({ force: true });
+  await expect(notice).toHaveCount(0);
+  await submit.click();
+  await expect(notice).toBeVisible();
+});
 
 for (const linked of [false, true]) {
   test(`liên kết đăng nhập: ${linked ? 'đã gắn Zalo thì còn dòng để gỡ' : 'chưa gắn thì không có dòng Zalo'}`, async ({

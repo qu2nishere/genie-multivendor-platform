@@ -588,7 +588,7 @@
       "name_required": "Enter your full name",
       "name_long": "Full name can be at most 100 characters",
       "phone_invalid": "Invalid phone number",
-      "agree": "You need to accept the Terms of Service and Privacy Policy"
+      "agree": "Please agree to Genie's Terms of Service and Privacy Policy to continue creating your account."
     },
     "field": {
       "email": "Email",
