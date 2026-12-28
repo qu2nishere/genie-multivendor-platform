@@ -588,7 +588,7 @@
       "name_required": "Nhập họ và tên",
       "name_long": "Họ và tên tối đa 100 ký tự",
       "phone_invalid": "Số điện thoại không hợp lệ",
-      "agree": "Bạn cần đồng ý với Điều khoản dịch vụ và Chính sách bảo mật"
+      "agree": "Vui lòng đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Genie để tiếp tục đăng ký tài khoản."
     },
     "field": {
       "email": "Email",
@@ -680,6 +680,7 @@
       "title": "Tiếp tục với {provider}",
       "continue": "Tiếp tục",
       "text": "Mô phỏng cửa sổ đăng nhập {provider}. Genie sẽ nhận tên, email và ảnh đại diện từ tài khoản {email}. Email chưa có tài khoản thì hệ thống tự tạo tài khoản mới.",
+      "coming_soon": "Tính năng đang được phát triển",
       "text_zalo": "Mô phỏng cửa sổ đăng nhập Zalo. Zalo không cung cấp email nên lần đầu bạn sẽ nhập email và xác minh bằng mã OTP."
     },
     "oauth": {
