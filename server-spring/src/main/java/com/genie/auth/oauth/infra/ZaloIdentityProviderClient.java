@@ -5,12 +5,15 @@ import com.genie.auth.oauth.application.IdentityProviderClient;
 import com.genie.auth.oauth.application.OAuthProvider;
 import com.genie.common.error.BusinessException;
 import com.genie.common.error.ErrorCode;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -28,6 +31,8 @@ import org.springframework.web.util.UriComponentsBuilder;
  *       {@code code_verifier}. Zalo không phát {@code id_token} → danh tính lấy bằng access token vừa nhận (chỉ backend
  *       giữ, không lưu) từ {@code GET graph.zalo.me/v2.0/me?fields=id,name,picture}.</li>
  *   <li>Zalo KHÔNG trả email → {@link IdentityClaims#email()} = null, {@code emailVerified} = false.</li>
+ *   <li>Zalo trả JSON với {@code Content-Type: text/json} (không phải {@code application/json}) → phải khai báo thêm
+ *       bộ đọc, xem {@link #acceptTextJson}.</li>
  *   <li>Zalo không dùng {@code nonce}; chống giả mạo dựa vào {@code state} dùng một lần + PKCE.</li>
  * </ul>
  */
@@ -43,21 +48,40 @@ public class ZaloIdentityProviderClient implements IdentityProviderClient {
     private final String appSecret;
     private final RestClient http;
 
+    @Autowired
     public ZaloIdentityProviderClient(@Value("${ZALO_APP_ID:}") String appId,
                                       @Value("${ZALO_APP_SECRET:}") String appSecret,
                                       RestClient.Builder builder) {
-        this.appId = appId == null ? "" : appId.trim();
-        this.appSecret = appSecret == null ? "" : appSecret.trim();
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5_000);
-        factory.setReadTimeout(10_000);
-        this.http = builder.requestFactory(factory).build();
+        this(appId, appSecret, acceptTextJson(builder.requestFactory(timeouts())).build());
         if (!configured()) {
             log.warn("Đăng nhập Zalo CHƯA cấu hình: thiếu biến môi trường {}{} — nút \"Zalo\" sẽ báo lỗi 503.",
                     this.appId.isEmpty() ? "ZALO_APP_ID " : "", this.appSecret.isEmpty() ? "ZALO_APP_SECRET" : "");
         } else {
             log.info("Đăng nhập Zalo đã cấu hình (app id {}).", this.appId);
         }
+    }
+
+    ZaloIdentityProviderClient(String appId, String appSecret, RestClient http) {
+        this.appId = appId == null ? "" : appId.trim();
+        this.appSecret = appSecret == null ? "" : appSecret.trim();
+        this.http = http;
+    }
+
+    private static SimpleClientHttpRequestFactory timeouts() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5_000);
+        factory.setReadTimeout(10_000);
+        return factory;
+    }
+
+    /**
+     * Thêm một bộ đọc JSON riêng cho {@code text/json}. KHÔNG sửa bộ đọc có sẵn trong danh sách: Spring Boot dùng chung
+     * đối tượng đó với các API của Genie, sửa ở đây sẽ đổi hành vi toàn hệ thống.
+     */
+    static RestClient.Builder acceptTextJson(RestClient.Builder builder) {
+        MappingJackson2HttpMessageConverter textJson = new MappingJackson2HttpMessageConverter();
+        textJson.setSupportedMediaTypes(List.of(new MediaType("text", "json")));
+        return builder.messageConverters(converters -> converters.add(textJson));
     }
 
     @Override
