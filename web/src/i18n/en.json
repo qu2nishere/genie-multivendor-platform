@@ -588,7 +588,7 @@
       "name_required": "Enter your full name",
       "name_long": "Full name can be at most 100 characters",
       "phone_invalid": "Invalid phone number",
-      "agree": "You need to accept the Terms of Service and Privacy Policy"
+      "agree": "Please agree to Genie's Terms of Service and Privacy Policy to continue creating your account."
     },
     "field": {
       "email": "Email",
@@ -680,6 +680,7 @@
       "title": "Continue with {provider}",
       "continue": "Continue",
       "text": "Simulated {provider} sign-in window. Genie will receive the name, email and profile picture of {email}. If the email has no account yet, a new one is created.",
+      "coming_soon": "This feature is under development",
       "text_zalo": "Simulated Zalo sign-in window. Zalo doesn't share an email, so the first time you'll enter your email and verify it with a code."
     },
     "oauth": {

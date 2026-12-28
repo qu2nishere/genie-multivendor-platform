@@ -20,7 +20,7 @@ Nơi thao tác: `/auth/register`. Kịch bản có sẵn: [tai-khoan-va-dang-ban
 | TC-AUTH01-03 | Biên | SĐT lần lượt: `012345678` (9 số), `0123456789`, `01234567890` (11 số), `012345678901` (12 số) | Chỉ 10 và 11 số được nhận; hai giá trị còn lại báo lỗi ngay dưới ô SĐT | ☐ |
 | TC-AUTH01-04 | Biên | Mật khẩu 7, 8, 128, 129 ký tự; 8 ký tự nhưng thiếu lần lượt chữ hoa, chữ thường, số, ký tự đặc biệt | Chỉ 8 và 128 ký tự đủ bốn loại được nhận; còn lại báo lỗi dưới ô mật khẩu, nói rõ thiếu gì | ☐ |
 | TC-AUTH01-05 | Biên | Email có chữ hoa và khoảng trắng hai đầu: ` Moi.Test@Gmail.com ` | Được chuẩn hóa thành chữ thường, bỏ khoảng trắng; đăng nhập bằng chữ thường được | ☐ |
-| TC-AUTH01-06 | Sai dữ liệu | Bỏ trống từng ô; bỏ tích điều khoản | Mỗi ô thiếu có câu báo riêng, nút Đăng ký không gửi; dữ liệu ô khác còn nguyên | ☐ |
+| TC-AUTH01-06 | Sai dữ liệu | Bỏ trống từng ô; bỏ tích điều khoản | Mỗi ô thiếu có câu báo riêng, nút Đăng ký không gửi; dữ liệu ô khác còn nguyên. Bấm Đăng ký khi chưa tích điều khoản thì hiện dòng nhắc màu đỏ trên nút, tích vào thì dòng này ẩn; lúc mới mở trang không hiện | ☐ |
 | TC-AUTH01-07 | Sai dữ liệu | Email đã có tài khoản | Hộp thoại "Email này đã được đăng ký" có nút tới Đăng nhập và gợi ý lấy lại mật khẩu (`GNE-AUTH-4091`) | ☐ |
 | TC-AUTH01-08 | Sai dữ liệu | Nhập sai mã 4 lần rồi đúng ở lần 5 | Mỗi lần sai báo số lần còn lại; lần 5 đúng thì tạo tài khoản | ☐ |
 | TC-AUTH01-09 | Sai dữ liệu | Nhập sai mã đủ 5 lần | Mã bị hủy (`GNE-AUTH-4221`), phải đăng ký lại từ đầu; không có tài khoản nào được tạo | ☐ |
@@ -75,7 +75,7 @@ Nơi thao tác: `/auth/login`, `/account/logins`. Kịch bản có sẵn: [tai-k
 | TC-AUTH03-12 | Sai dữ liệu | Sửa tham số `state` trên đường dẫn callback; để quá 10 phút mới quay lại | `GNE-AUTH-4001`, có nút đăng nhập lại | ☐ |
 | TC-AUTH03-13 | Biên | Đóng cửa sổ chọn tài khoản hoặc bấm Hủy ở Google | Về màn đăng nhập, không có tài khoản rác | ☐ |
 | TC-AUTH03-14 | Đồng thời | Tải lại trang callback sau khi đã đăng nhập | Không lỗi trắng, không tạo phiên hay tài khoản thứ hai | ☐ |
-| TC-AUTH03-15 | Sự cố | Tắt khóa Zalo trong cấu hình rồi mở màn đăng nhập | Không hiện nút dẫn tới lỗi; không nhắc tới Apple ở bất cứ đâu (plan TL02) | ☐ |
+| TC-AUTH03-15 | Sự cố | Mở màn đăng nhập và đăng ký, rê chuột rồi bấm nút Zalo; mở Liên kết đăng nhập | Nút mờ, bấm không có tác dụng, hiện "Tính năng đang được phát triển"; trang Liên kết đăng nhập không có dòng Zalo (trừ tài khoản đã liên kết từ trước); không nhắc tới Apple ở bất cứ đâu (plan TL02) | ☐ |
 
 ## UC-AUTH-04 — Quên mật khẩu
 

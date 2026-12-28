@@ -2,7 +2,7 @@
 // Họ tên, email (trùng → GNE-AUTH-4091: hộp thoại "Email đã được sử dụng" + nút tới trang đăng nhập), số điện thoại, mật khẩu có
 // thanh độ mạnh, nhập lại, đồng ý điều khoản → OTP xác minh email → đăng nhập luôn.
 // Sai OTP 5 lần → quay lại form với thông báo "Đăng ký thất bại".
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { errorMessage, toApiError } from '@/shared/api/errors';
 import { useT } from '@/shared/hooks/useT';
 import { Providers } from '@/shared/providers/Providers';
@@ -25,6 +25,7 @@ function Form({ next }: { next: string | null }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const reg = useRegister();
+  const agreeMsgId = useId();
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => {
     setF((s) => ({ ...s, [k]: v }));
     setErrors((e) => ({ ...e, [k]: '' }));
@@ -181,6 +182,7 @@ function Form({ next }: { next: string | null }) {
           checked={f.agree}
           onChange={() => set('agree', !f.agree)}
           aria-invalid={!!errors.agree}
+          aria-describedby={errors.agree ? agreeMsgId : undefined}
           className="items-start text-xs"
         >
           <span className={errors.agree ? 'text-red-600' : 'text-muted'}>
@@ -195,6 +197,16 @@ function Form({ next }: { next: string | null }) {
             .
           </span>
         </Checkbox>
+        {errors.agree && (
+          <p
+            id={agreeMsgId}
+            role="alert"
+            className="m-0 flex items-start gap-1 text-xs leading-snug text-red-600"
+          >
+            <Icon name="circle-alert" size={13} className="mt-px flex-none" />
+            {errors.agree}
+          </p>
+        )}
         <Button type="submit" block size="lg" loading={reg.isPending}>
           {t('auth.register.submit')}
         </Button>
